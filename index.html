@@ -141,8 +141,19 @@
   body.has-cookie-bar{padding-bottom:88px}
 
   /* ===== وحدات Adsterra ===== */
-  #ad-slot{min-height:50px;padding:0;border-style:dashed;overflow:hidden;transition:height .2s}
-  #ad-slot.has-ad{border-style:none;background:transparent}
+  #ad-slot{margin:0 0 20px;padding:0;border:0;background:transparent;display:block;overflow:hidden}
+  #ad-slot .ad-unit{max-width:100%;margin:0 auto}
+  .house-ad{
+    display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:64px;
+    border-radius:14px;background:var(--card);border:1px solid rgba(255,255,255,.07);
+    text-decoration:none;color:var(--text);
+  }
+  .house-ad[hidden]{display:none}
+  .house-ad img{border-radius:10px;flex:0 0 auto;display:block}
+  .house-txt{display:flex;flex-direction:column;gap:2px;flex:1 1 auto;min-width:0;line-height:1.35}
+  .house-txt strong{font-size:.95rem;font-weight:700}
+  .house-txt em{font-style:normal;color:var(--muted);font-size:.78rem}
+  .house-cta{background:var(--accent);color:#fff;border-radius:10px;padding:8px 14px;font-size:.8rem;font-weight:700;flex:0 0 auto;white-space:nowrap}
   .ad-inline{
     grid-column:1/-1;display:flex;align-items:center;justify-content:center;
     margin:4px 0;min-height:250px;
@@ -165,7 +176,14 @@
   </header>
 
   <!-- ====== AD SLOT ====== -->
-  <div id="ad-slot" class="ad-slot" aria-hidden="true" data-ad="top"></div>
+  <div id="ad-slot" data-ad="top">
+    <!-- الحالة الافتراضية: بطاقة من تطبيقاتنا على AppGallery، تُستبدل بالإعلان عند وصوله -->
+    <a id="ad-house" class="house-ad" href="https://appgallery.huawei.com/app/C117708587" target="_blank" rel="noopener">
+      <img src="/celia-games/lucky-spin.png" alt="عجلة الحظ الذهبية" width="44" height="44" loading="lazy">
+      <span class="house-txt"><strong>عجلة الحظ الذهبية</strong><em>من ألعابنا على AppGallery</em></span>
+      <span class="house-cta">تحميل</span>
+    </a>
+  </div>
   <!-- ====================== -->
 
   <main class="grid" id="games">
@@ -472,12 +490,14 @@
     f.setAttribute('title','إعلان');
     f.style.height = h + 'px';
     f.style.maxWidth = w + 'px';
-    container.innerHTML = '';
+    if (!container.querySelector('.house-ad')) container.innerHTML = '';
     container.appendChild(f);
     return f;
   }
 
   function banner(container, unit){
+    var house = container.querySelector('.house-ad');
+    if (house) house.hidden = true;
     var f = adBox(container, unit.w, unit.h);
     var d = f.contentDocument;
     d.open();
@@ -491,10 +511,15 @@
       try {
         var doc = f.contentDocument;
         var drawn = doc && doc.body && (doc.body.querySelector('iframe, img, ins, a') || doc.body.children.length > 2);
-        if (!drawn) { container.hidden = true; container.style.height = '0px'; container.innerHTML = ''; }
-        else if (container.id === 'ad-slot') container.classList.add('has-ad');
+        if (!drawn) {
+          // لا يوجد إعلان: نعود إلى البطاقة الداخلية في الأعلى، ونطوي الباقي
+          if (f && f.parentNode) f.parentNode.removeChild(f);
+          container.style.height = '';
+          if (house && house.isConnected) { house.hidden = false; }
+          else { container.hidden = true; container.style.height = '0px'; container.innerHTML = ''; }
+        }
       } catch (e) {}
-    }, 4000);
+    }, 12000);
   }
 
   function nativeAd(container){
@@ -510,7 +535,7 @@
     setTimeout(function(){
       var box = document.getElementById(id);
       if (!box || box.children.length === 0) { container.hidden = true; container.innerHTML = ''; }
-    }, 5000);
+    }, 12000);
   }
 
   function loadAds(){
