@@ -1,6 +1,7 @@
 <html>
 	<head>
 		<title></title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366f1'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23fbbf24'/%3E%3C/svg%3E">
 	<script src="sound.js"></script>
 </head>
 	<body style="background-color:#0066FF;color:#FF0000;">
@@ -25,46 +26,15 @@
 					<div style="padding:20px; font-family:Arial; color:white; background:#0066FF; margin-top:10px; border-radius:10px;">
 						<div>
 							<!-- رسالة التحذير --></div>
-						<div>
-							<div id="warning" style="</div>
-						<div>
-							position:fixed;</div>
-						<div>
-							top:0;</div>
-						<div>
-							left:0;</div>
-						<div>
-							width:100%;</div>
-						<div>
-							background:#ff3b3b;</div>
-						<div>
-							color:white;</div>
-						<div>
-							text-align:center;</div>
-						<div>
-							padding:10px;</div>
-						<div>
-							z-index:9999;</div>
-						<div>
-							font-size:14px;"></div>
-						<div>
-							⚠️ The game may restart when changing screen mode or multitasking.</div>
-						<div>
-							</div></div>
-						<div>
-							 </div>
-						<div>
-							<script></div>
-						<div>
-							setTimeout(function(){</div>
-						<div>
-							  var w = document.getElementById("warning");</div>
-						<div>
-							  if(w){ w.style.display = "none"; }</div>
-						<div>
-							}, 4000);</div>
-						<div>
-							</script></div>
+						<div id="warning" style="position:fixed; top:0; left:0; width:100%; background:#ff3b3b; color:white; text-align:center; padding:10px; z-index:9999; font-size:14px;">
+							⚠️ The game may restart when changing screen mode or multitasking.
+						</div>
+						<script>
+							setTimeout(function(){
+							  var w = document.getElementById("warning");
+							  if(w){ w.style.display = "none"; }
+							}, 4000);
+						</script>
 						<div>
 							 </div>
 						<div>
@@ -116,14 +86,13 @@
 					<div id="rules-text">
 						There will be some beakers or test tubes to be exact, your job is to put the liquids of the same color together! You can only transfer different colored water from one glass to another if the other glass is empty or if the top layer of water is the same color as the glass from which the water will be taken. The glass you selected will be marked to prevent confusion. The restart button will take you back to the beginning of the level, also every time you open the same level the water will be mixed. Check out the game<br />
 						Water sort puzzle</div>
-					<a href="https://oobioo.com/fadisaleh">Call me</a>
 					<div id="back" onclick="HideRules();">
 						ok</div>
 				</div>
 			</div>
 		</div>
 		<style type="text/css">
-@import url('https://fonts.googleapis.com/css2?family=Sriracha&family=Raleway&display=swap');
+@import url('fonts/fonts.css');
 
 body {
 	font-family: Raleway;

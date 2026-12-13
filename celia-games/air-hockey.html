@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366f1'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23fbbf24'/%3E%3C/svg%3E">
   <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
   <title>Air Hockey Championship</title>
   <style>
@@ -147,8 +148,6 @@
 
 <script>
   var Store=(function(){var m={};return{get:function(k,d){try{var v=localStorage.getItem(k);return v!==null?v:(m[k]||d);}catch(e){return m[k]||d;}},set:function(k,v){m[k]=''+v;try{localStorage.setItem(k,''+v);}catch(e){}}};})();
-  var UNITY_CFG={id:'6083656',plc:'Rewarded_Android'};var adsReady=false;
-  (function(){try{var s=document.createElement('script');s.src='https://unityads.unity3d.com/sdk/3.0/javaScript/unityads.js';s.async=true;s.onload=function(){if(typeof UnityAds!=='undefined'){UnityAds.init(UNITY_CFG.id,false,{onSuccess:function(){adsReady=true;}});}};document.head.appendChild(s);}catch(e){}})();
 
   var TW=500,TH=800,GW=180,PR=20,MR=34;
   var STAGES=[
@@ -379,12 +378,7 @@ try{CeliaSound.play('goal')}catch(e){}
 
   function showAd(btn){
     initAudio();
-    if(typeof UnityAds!=='undefined'&&adsReady){
-      UnityAds.show(UNITY_CFG.plc,{
-        onComplete:function(){coins+=250;Store.set('ah_coins',coins);document.getElementById('coinTxt').innerText=coins;},
-        onFailed:function(){simAd();}
-      });
-    }else if(window.Android&&window.Android.showRewardedAd){
+    if(window.Android&&window.Android.showRewardedAd){
       window.Android.showRewardedAd();
     }else{simAd();}
   }
