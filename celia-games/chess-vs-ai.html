@@ -71,6 +71,7 @@ font-weight:bold;
 background:#00c2a8;
 }
 </style>
+<script src="sound.js"></script>
 </head>
 
 <body>
@@ -123,6 +124,7 @@ board.appendChild(cell);
 }
 
 function click(square){
+try{CeliaSound.play('move')}catch(e){}
 
 if(game.game_over()) return;
 
@@ -151,6 +153,7 @@ draw();
 }
 
 function aiMove(){
+try{CeliaSound.play('move')}catch(e){}
 if(game.game_over()) return;
 
 setTimeout(()=>{

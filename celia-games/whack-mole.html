@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>اضرب الخلد — سيليا جيمز</title>
+<style>
+  :root{--bg:#0b0f1a;--accent:#6366f1;--gold:#fbbf24;--text:#eef2ff;--muted:#9aa5bd}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+  html,body{margin:0;min-height:100%}
+  body{background:radial-gradient(800px 420px at 20% -10%,rgba(34,211,238,.18),transparent 60%),var(--bg);color:var(--text);
+       font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;
+       justify-content:center;min-height:100vh;padding:14px;overflow:hidden}
+  h1{font-size:1.15rem;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:.82rem;margin:0 0 12px}
+  .hud{display:flex;gap:20px;font-size:.95rem;margin-bottom:10px;color:#c7d2fe}
+  .hud b{color:var(--gold)}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(90vw,360px)}
+  .hole{aspect-ratio:1/1;border-radius:50%;background:radial-gradient(circle at 50% 30%,#243049,#131a29);
+        border:2px solid rgba(99,102,241,.25);display:grid;place-items:center;cursor:pointer;overflow:hidden}
+  .mole{font-size:clamp(26px,9vw,42px);transform:translateY(120%);transition:transform .12s ease}
+  .hole.up .mole{transform:translateY(0)}
+  .hole.hit{background:radial-gradient(circle at 50% 30%,#3b2f6b,#241b45)}
+  .over{position:fixed;inset:0;background:rgba(6,9,16,.88);display:none;place-items:center;text-align:center;padding:24px}
+  .over.show{display:grid}
+  .over h2{font-size:1.4rem;margin:0 0 6px}
+  .over p{color:var(--muted);margin:0 0 16px}
+  button.go{background:linear-gradient(145deg,var(--accent),#8b5cf6);color:#fff;border:none;border-radius:14px;
+        padding:13px 26px;font-size:1rem;font-weight:600;cursor:pointer;font-family:inherit}
+</style>
+<script src="sound.js"></script>
+</head>
+<body>
+  <h1>اضرب الخلد</h1>
+  <p class="sub">اضغط الخلد قبل أن يختفي — 30 ثانية</p>
+  <div class="hud"><span>النقاط: <b id="score">0</b></span><span>الوقت: <b id="time">30</b></span></div>
+  <div class="grid" id="grid"></div>
+  <div class="over show" id="over">
+    <div>
+      <h2 id="title">اضرب الخلد</h2>
+      <p id="msg">اضغط "ابدأ" وستظهر الخلاد في الحفر</p>
+      <button class="go" id="start">ابدأ اللعب</button>
+    </div>
+  </div>
+<script>
+(function(){
+  var holes=[], score=0, left=30, scoreEl=document.getElementById('score'), timeEl=document.getElementById('time'),
+      over=document.getElementById('over'), title=document.getElementById('title'), msg=document.getElementById('msg'),
+      startBtn=document.getElementById('start'), grid=document.getElementById('grid');
+  var popTimer=null, clockTimer=null, active=null;
+
+  for(var i=0;i<9;i++){
+    var h=document.createElement('button');
+    h.className='hole'; h.type='button'; h.innerHTML='<span class="mole">🐹</span>';
+    (function(hole){
+      hole.addEventListener('click', function(){
+        if(!hole.classList.contains('up') || !active){ try{CeliaSound.play('miss')}catch(e){} return; }
+        score++; scoreEl.textContent=score; try{CeliaSound.play('hit')}catch(e){}
+        hole.classList.remove('up'); hole.classList.add('hit');
+        setTimeout(function(){hole.classList.remove('hit')},120);
+        active=null;
+      });
+    })(h);
+    grid.appendChild(h);
+    holes.push(h);
+  }
+
+  function pop(){
+try{CeliaSound.play('pop')}catch(e){}
+    if(active) active.classList.remove('up');
+    var h=holes[Math.floor(Math.random()*holes.length)];
+    h.classList.add('up'); active=h;
+    popTimer=setTimeout(pop, Math.max(420, 950 - score*15));
+  }
+
+  function tick(){
+    left--; timeEl.textContent=left;
+    if(left<=0) end();
+  }
+
+  function end(){
+try{CeliaSound.play('lose')}catch(e){}
+    clearInterval(clockTimer); clearTimeout(popTimer);
+    if(active){active.classList.remove('up'); active=null;}
+    title.textContent='انتهى الوقت!';
+    msg.textContent='نتيجتك: '+score+' نقطة';
+    startBtn.textContent='العب مرة أخرى';
+    over.classList.add('show');
+  }
+
+  startBtn.addEventListener('click', function(){
+    score=0; left=30; scoreEl.textContent='0'; timeEl.textContent='30';
+    over.classList.remove('show');
+    clearTimeout(popTimer); clearInterval(clockTimer);
+    pop(); clockTimer=setInterval(tick,1000);
+  });
+})();
+</script>
+</body>
+</html>

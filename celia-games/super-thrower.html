@@ -1,0 +1,3093 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Thrower 3D - Standalone</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="tailwind.js"></script>
+    <!-- Google Fonts for exquisite typography -->
+    <!-- Three.js Library (vendored locally) -->
+    <script src="three.min.js"></script>
+<script src="sound.js"></script>
+    <style>
+        body, button, div, span { font-family: system-ui, 'Segoe UI', Tahoma, sans-serif; }
+        body {
+            font-family: 'Space Grotesk', 'Cairo', sans-serif;
+            background-color: #020617;
+            color: #f1f5f9;
+            user-select: none;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+        }
+        /* Hide scrollbars */
+        ::-webkit-scrollbar {
+            display: none;
+        }
+        /* Custom joystick touch zone */
+        #joystick-zone {
+            touch-action: none;
+        }
+
+        /* ملء الشاشة على الجوال والكمبيوتر */
+        html, body { height: 100%; }
+        #canvas-container { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; }
+        #canvas-container canvas { width: 100% !important; height: 100% !important; display: block; }
+            #vignette-overlay { position: fixed; inset: 0; pointer-events: none; z-index: 5;
+            background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 45%, rgba(8,10,22,0.42) 100%); }
+            html, body { max-width: 100%; overflow-x: hidden; }
+        @media (max-width: 520px) {
+            #hud { transform: none; left: 6px !important; right: 6px !important; width: auto !important;
+                   gap: 6px; flex-wrap: wrap; }
+            #hud > div { transform: scale(0.82); transform-origin: top right; max-width: 46vw; }
+            #game-controls-tip { transform: scale(0.8); transform-origin: bottom left; max-width: 60vw; }
+        }
+    </style>
+    <script>
+        // Configure Tailwind with fonts and custom properties
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Space Grotesk', 'Cairo', 'sans-serif'],
+                        mono: ['Courier New', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="relative w-screen h-screen">
+
+    <!-- GAME CANVAS CONTAINER -->
+    <div id="canvas-container" class="absolute inset-0 w-full h-full bg-slate-950"></div>
+
+    <!-- UI LAYER (SCREENS & OVERLAYS) -->
+    <div id="vignette-overlay"></div>
+<div id="ui-layer" class="absolute inset-0 z-10 pointer-events-none flex flex-col justify-between p-4">
+        
+        <!-- TOP HUD (Visible during gameplay) -->
+        <div id="hud" class="w-full flex items-center justify-between pointer-events-auto opacity-0 transition-opacity duration-300">
+            <!-- HP & Coins -->
+            <div class="flex flex-col gap-2">
+                <!-- HP Bar -->
+                <div class="bg-slate-950/80 border border-slate-800 px-4 py-2.5 rounded-2xl flex flex-col gap-1 shadow-2xl backdrop-blur-md">
+                    <div class="flex items-center justify-between text-xs font-bold gap-8">
+                        <span id="hud-hp-text" class="text-rose-400 font-mono">100 / 100</span>
+                        <span class="text-slate-400" id="hud-hp-label">الصحة</span>
+                    </div>
+                    <div class="w-48 h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                        <div id="hud-hp-bar" class="h-full bg-gradient-to-r from-rose-500 to-red-500 transition-all duration-150 w-full"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Level Info & Stats -->
+            <div class="flex items-center gap-3">
+                <div class="bg-slate-950/80 border border-slate-800 px-4 py-2.5 rounded-2xl flex flex-col items-center justify-center shadow-2xl backdrop-blur-md">
+                    <span id="hud-level-title" class="text-rose-500 font-bold text-sm tracking-wide">الغرفة 1</span>
+                    <span id="hud-level-name" class="text-slate-400 text-xs">المستودع الرئيسي</span>
+                </div>
+
+                <div class="bg-slate-950/80 border border-slate-800 px-4 py-2.5 rounded-2xl flex items-center gap-2 shadow-2xl backdrop-blur-md">
+                    <span id="hud-enemy-count" class="text-amber-500 font-bold font-mono text-lg">0</span>
+                    <span class="text-slate-400 text-xs" id="hud-enemy-label">الحراس</span>
+                </div>
+
+                <div class="bg-slate-950/80 border border-slate-800 px-4 py-2.5 rounded-2xl flex items-center gap-2 shadow-2xl backdrop-blur-md">
+                    <span id="hud-coins" class="text-yellow-400 font-bold font-mono text-lg">0</span>
+                    <span class="text-yellow-500 text-xs">🪙</span>
+                </div>
+
+                <!-- Pause Button -->
+                <button id="pause-btn" class="bg-slate-950/80 border border-slate-800 p-2.5 rounded-2xl hover:bg-slate-900 text-slate-300 transition-all shadow-2xl backdrop-blur-md">
+                    ⏸️
+                </button>
+            </div>
+        </div>
+
+        <!-- CENTER AREA (Screens / Modals) -->
+        <div id="screens-container" class="flex-1 w-full flex items-center justify-center pointer-events-auto">
+            
+            <!-- MAIN MENU SCREEN (Matching sky blue UI screenshot) -->
+            <div id="screen-menu" class="w-full max-w-md h-full sm:h-auto sm:max-h-[92vh] flex flex-col justify-between items-center bg-gradient-to-b from-[#61c3fc] to-[#2594dd] p-6 rounded-3xl shadow-2xl z-20 relative animate-fade-in">
+                
+                <!-- Top Bar: Coins & Utility Buttons -->
+                <div class="w-full flex items-center justify-between">
+                    <div class="flex items-center gap-1.5 bg-white/20 backdrop-blur-md border border-white/30 px-3.5 py-1.5 rounded-full text-white font-mono text-sm font-black shadow-md">
+                        <span class="text-amber-300">🪙</span>
+                        <span id="menu-coins-count">3448</span>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button id="lang-btn" class="flex items-center gap-1 bg-white/20 backdrop-blur-md border border-white/30 hover:bg-white/35 px-3 py-1.5 rounded-full text-xs font-black transition-all text-white cursor-pointer shadow-md">
+                            🌐 <span id="lang-btn-text">EN</span>
+                        </button>
+                        <button id="mute-btn" style="display:none" class="flex items-center justify-center bg-white/20 backdrop-blur-md border border-white/30 hover:bg-white/35 w-8 h-8 rounded-full text-xs font-black transition-all text-white cursor-pointer shadow-md">
+                            🔊
+                        </button>
+                        <button id="credits-btn" class="flex items-center justify-center bg-white/20 backdrop-blur-md border border-white/30 hover:bg-white/35 w-8 h-8 rounded-full text-xs font-black transition-all text-white cursor-pointer shadow-md">
+                            🧠
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Center Content: Logo, Title, Subtitle, Main Buttons -->
+                <div class="flex flex-col items-center text-center my-auto w-full py-4">
+                    <!-- Controller Icon with 3D Tag -->
+                    <div class="relative mb-3">
+                        <div class="w-20 h-20 bg-white rounded-3xl shadow-xl flex items-center justify-center text-4xl text-[#2594dd]">
+                            🎮
+                        </div>
+                        <span class="absolute -bottom-1 -right-2 bg-amber-400 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full border-2 border-white shadow-md">
+                            3D
+                        </span>
+                    </div>
+
+                    <!-- Game Title -->
+                    <h1 class="text-3xl sm:text-4xl font-black text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.3)] mb-3 tracking-wide">
+                        سوبر ثروير 3D
+                    </h1>
+
+                    <!-- Description Box -->
+                    <div class="bg-black/20 backdrop-blur-md border border-white/15 p-3.5 rounded-2xl max-w-xs text-center text-white/95 text-xs sm:text-sm font-semibold leading-relaxed mb-6 shadow-inner">
+                        اقذف المكاتب، النباتات، الصناديق وحتى الأعداء لتدمير كل المنافسين في الغرفة!
+                    </div>
+
+                    <!-- Red Play Button -->
+                    <button id="menu-play-btn" class="w-full max-w-xs bg-gradient-to-r from-[#f43f5e] to-[#e11d48] hover:from-[#e11d48] hover:to-[#be123c] text-white font-black text-base sm:text-lg py-4 rounded-2xl shadow-lg shadow-rose-950/40 transition-all transform hover:scale-[1.02] active:scale-95 mb-3 cursor-pointer flex items-center justify-center gap-2">
+                        <span>▶</span>
+                        <span id="menu-play-text">ابدأ اللعب (المرحلة 1)</span>
+                    </button>
+
+                    <!-- Orange Level Select Button -->
+                    <button id="menu-level-select-btn" class="w-full max-w-xs bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-sm sm:text-base py-3.5 rounded-2xl shadow-lg shadow-amber-950/30 transition-all transform hover:scale-[1.02] active:scale-95 mb-4 cursor-pointer flex items-center justify-center gap-2">
+                        <span>📋</span>
+                        <span id="menu-level-select-text">اختيار المراحل (1-20)</span>
+                    </button>
+
+                    <!-- Skins & Upgrades Sub Buttons -->
+                    <div class="grid grid-cols-2 gap-3 w-full max-w-xs">
+                        <button id="menu-skins-btn" class="bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/30 text-white py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-md">
+                            <span>✨</span>
+                            <span id="menu-skins-text">المتجر</span>
+                        </button>
+                        <button id="menu-upgrades-btn" class="bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/30 text-white py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-md">
+                            <span>❓</span>
+                            <span id="menu-upgrades-text">التعليمات</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Footer Status -->
+                <div class="w-full border-t border-white/20 pt-3 text-center">
+                    <span class="text-white/80 text-xs font-bold">
+                        المرحلة القصوى المفتوحة: <span id="menu-highscore-room" class="font-mono text-white">1</span>
+                    </span>
+                </div>
+            </div>
+
+            <!-- LEVEL SELECT SCREEN -->
+            <div id="screen-level-select" class="hidden bg-slate-950/95 border-2 border-slate-800 p-6 rounded-3xl shadow-2xl max-w-lg w-full flex flex-col max-h-[85vh] backdrop-blur-xl">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
+                    <button id="level-select-back-btn" class="text-slate-400 hover:text-white text-lg p-1 cursor-pointer">⬅️</button>
+                    <h2 id="level-select-title" class="text-xl font-extrabold text-amber-400 flex items-center gap-2">
+                        🕹️ اختيار المراحل (1-20)
+                    </h2>
+                    <div class="text-xs text-slate-400 font-bold">
+                        مفتوح: <span id="level-select-unlocked-count" class="text-emerald-400 font-mono">1</span>/20
+                    </div>
+                </div>
+
+                <!-- Grid of 20 levels -->
+                <div id="level-select-grid" class="flex-1 overflow-y-auto grid grid-cols-4 sm:grid-cols-5 gap-3 pr-1 py-1">
+                    <!-- Populated dynamically in JS -->
+                </div>
+            </div>
+
+            <!-- SKINS SCREEN -->
+            <div id="screen-skins" class="hidden bg-slate-950/90 border-2 border-slate-800 p-6 rounded-3xl shadow-2xl max-w-lg w-full flex flex-col max-h-[80vh] backdrop-blur-xl">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
+                    <button id="skins-back-btn" class="text-slate-400 hover:text-white text-lg p-1">⬅️</button>
+                    <h2 id="skins-title" class="text-xl font-bold text-rose-500">متجر الشخصيات</h2>
+                    <div class="flex items-center gap-1.5 bg-amber-950/40 border border-amber-600/30 px-3 py-1 rounded-full text-amber-400 text-sm font-semibold">
+                        <span>🪙</span>
+                        <span id="skins-coins" class="font-mono">100</span>
+                    </div>
+                </div>
+
+                <!-- Skin cards grid -->
+                <div id="skins-grid" class="flex-1 overflow-y-auto grid grid-cols-2 gap-4 pr-1">
+                    <!-- Loaded dynamically in JS -->
+                </div>
+            </div>
+
+            <!-- UPGRADES SCREEN -->
+            <div id="screen-upgrades" class="hidden bg-slate-950/90 border-2 border-slate-800 p-6 rounded-3xl shadow-2xl max-w-md w-full flex flex-col backdrop-blur-xl">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
+                    <button id="upgrades-back-btn" class="text-slate-400 hover:text-white text-lg p-1">⬅️</button>
+                    <h2 id="upgrades-title" class="text-xl font-bold text-amber-500">منصة الترقيات</h2>
+                    <div class="flex items-center gap-1.5 bg-amber-950/40 border border-amber-600/30 px-3 py-1 rounded-full text-amber-400 text-sm font-semibold">
+                        <span>🪙</span>
+                        <span id="upgrades-coins" class="font-mono">100</span>
+                    </div>
+                </div>
+
+                <div id="upgrades-list" class="flex flex-col gap-4">
+                    <!-- Dynamically Loaded in JS -->
+                </div>
+            </div>
+
+            <!-- PAUSE OVERLAY -->
+            <div id="screen-pause" class="hidden bg-slate-950/95 border-2 border-slate-800 p-8 rounded-3xl shadow-2xl max-w-sm w-full flex flex-col items-center text-center backdrop-blur-xl">
+                <h2 id="pause-title" class="text-2xl font-bold text-rose-500 mb-6">اللعبة متوقفة مؤقتاً</h2>
+                <button id="pause-resume-btn" class="w-full bg-rose-600 hover:bg-rose-500 py-3 rounded-2xl font-bold transition-all mb-3">
+                    ▶️ استئناف اللعب
+                </button>
+                <button id="pause-menu-btn" class="w-full bg-slate-900 border border-slate-800 hover:bg-slate-800 py-3 rounded-2xl font-bold text-slate-300 transition-all">
+                    🏠 العودة للقائمة الرئيسية
+                </button>
+            </div>
+
+            <!-- LEVEL WIN MODAL -->
+            <div id="screen-win" class="hidden bg-slate-950/95 border-2 border-slate-800 p-8 rounded-3xl shadow-2xl max-w-sm w-full flex flex-col items-center text-center backdrop-blur-xl">
+                <div class="w-16 h-16 bg-emerald-500/10 text-emerald-500 rounded-full flex items-center justify-center mb-4 text-3xl">🎉</div>
+                <h2 id="win-title" class="text-2xl font-extrabold text-emerald-400 mb-1">تمت تصفية الغرفة!</h2>
+                <p id="win-desc" class="text-slate-400 text-sm mb-6">لقد نجحت في القضاء على جميع الحراس بكفاءة.</p>
+
+                <!-- Coins Reward Info -->
+                <div class="bg-amber-950/30 border border-amber-500/20 rounded-2xl py-3 px-6 w-full mb-6 flex items-center justify-between">
+                    <span id="win-reward-label" class="text-slate-300 text-sm">مكافأة الغرفة:</span>
+                    <span id="win-reward-amount" class="text-amber-400 font-bold font-mono text-lg">🪙 +50</span>
+                </div>
+
+                <button id="win-next-btn" class="w-full bg-emerald-600 hover:bg-emerald-500 py-3.5 rounded-2xl font-bold text-lg transition-all scale-100 hover:scale-[1.02]">
+                    المرحلة التالية ➡️
+                </button>
+            </div>
+
+            <!-- GAME OVER MODAL -->
+            <div id="screen-lose" class="hidden bg-slate-950/95 border-2 border-slate-800 p-8 rounded-3xl shadow-2xl max-w-sm w-full flex flex-col items-center text-center backdrop-blur-xl">
+                <div class="w-16 h-16 bg-rose-500/10 text-rose-500 rounded-full flex items-center justify-center mb-4 text-3xl">💀</div>
+                <h2 id="lose-title" class="text-2xl font-extrabold text-rose-400 mb-1">لقد هُزمت!</h2>
+                <p id="lose-desc" class="text-slate-400 text-sm mb-6">تغلّب الحراس عليك هذه المرة. قم بترقية مهاراتك وحاول مجدداً!</p>
+
+                <div class="grid grid-cols-2 gap-3 w-full">
+                    <button id="lose-retry-btn" class="bg-rose-600 hover:bg-rose-500 py-3.5 rounded-2xl font-bold transition-all">
+                        🔄 إعادة المحاولة
+                    </button>
+                    <button id="lose-menu-btn" class="bg-slate-900 border border-slate-800 hover:bg-slate-800 py-3.5 rounded-2xl font-bold transition-all text-slate-300">
+                        🏠 القائمة
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- BOTTOM CONTROLS ZONE -->
+        <div class="w-full flex items-end justify-between select-none">
+            <!-- Left Side: Joystick Touch Zone -->
+            <div id="joystick-container" class="opacity-0 transition-opacity duration-300 w-32 h-32 bg-slate-900/40 border border-slate-800 rounded-full flex items-center justify-center relative shadow-2xl backdrop-blur-md">
+                <div id="joystick-handle" class="w-12 h-12 bg-rose-600 rounded-full shadow-lg absolute cursor-pointer"></div>
+            </div>
+
+            <!-- Right Side: Floating Action Punch / Throw Button & Controls Tip -->
+            <div class="flex flex-col items-end gap-2">
+                <button id="mobile-action-btn" class="w-18 h-18 bg-rose-600 active:bg-rose-700 active:scale-90 text-white rounded-full border-4 border-white shadow-2xl flex items-center justify-center font-black text-xs text-center leading-tight uppercase tracking-wider transition-all cursor-pointer hover:bg-rose-500 p-1 opacity-0 pointer-events-none">
+                    <span id="action-btn-text">🥊 ضرب / رمي</span>
+                </button>
+
+                <div id="game-controls-tip" class="opacity-0 transition-opacity duration-300 bg-slate-950/80 border border-slate-800 px-3 py-2 rounded-2xl text-[10px] max-w-xs leading-relaxed text-slate-400 shadow-2xl backdrop-blur-md flex flex-col gap-0.5 text-right">
+                    <span class="text-rose-400 font-bold" id="controls-header">طريقة التحكم:</span>
+                    <span id="controls-p1">💻 الكمبيوتر: WASD/الأسهم + المسافة (Space) للضرب والرمي</span>
+                    <span id="controls-p2">📱 الجوال: الذراع الذكي + زر الضرب والرمي الأحمر</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- SOUND MANAGER & GAME LOGIC CODE -->
+    <script>
+        // 1. SOUND SYSTEM MANAGER (Pure AudioContext Synthesizer)
+        class StandaloneSounds {
+            // يستخدم وحدة الصوت المشتركة (sound.js) بدل AudioContext خاص
+            constructor() { this.isMuted = false; }
+            initContext() { if (window.CeliaSound) { try { CeliaSound.unlock(); } catch (e) {} } }
+            setMute(m) { this.isMuted = !!m; if (window.CeliaSound) { try { CeliaSound.setMuted(!!m); } catch (e) {} } }
+            playButton()    { if (window.CeliaSound) { try { CeliaSound.play('tap'); } catch (e) {} } }
+            playLift()      { if (window.CeliaSound) { try { CeliaSound.play('flip'); } catch (e) {} } }
+            playThrow()     { if (window.CeliaSound) { try { CeliaSound.play('puck'); } catch (e) {} } }
+            playHit()       { if (window.CeliaSound) { try { CeliaSound.play('hit'); } catch (e) {} } }
+            playExplosion() { if (window.CeliaSound) { try { CeliaSound.play('lose'); } catch (e) {} } }
+        }
+        const sound = new StandaloneSounds();
+
+        // 2. CONFIGURATIONS (Skins, Levels, Upgrades)
+        const ALL_SKINS = [
+            { id: 'default', name: 'Standard Hero', nameAr: 'البطل التقليدي', cost: 0, color: '#3b82f6', headColor: '#fecdd3', type: 'default' },
+            { id: 'ninja', name: 'Forest Ninja', nameAr: 'نينجا الغابة', cost: 150, color: '#10b981', headColor: '#059669', type: 'ninja' },
+            { id: 'knight', name: 'Royal Knight', nameAr: 'الفارس الملكي', cost: 300, color: '#ef4444', headColor: '#1e293b', type: 'knight' },
+            { id: 'robot', name: 'Gold Android', nameAr: 'الآلي الذهبي', cost: 500, color: '#f59e0b', headColor: '#ca8a04', type: 'robot' },
+            { id: 'alien', name: 'Pluto Alien', nameAr: 'مخلوق فضائي', cost: 750, color: '#a855f7', headColor: '#701a75', type: 'alien' },
+            { id: 'superhero', name: 'Cyber Avenger', nameAr: 'المنتقم الإلكتروني', cost: 1000, color: '#06b6d4', headColor: '#0891b2', type: 'superhero' },
+        ];
+
+        const LEVELS = [
+            { levelNumber: 1, name: 'Warehouse Entry', nameAr: 'مدخل المستودع', enemiesCount: 3, bossActive: false, width: 18, depth: 14, crateCount: 5, barrelCount: 1, explosiveCount: 0, enemyHp: 40, enemySpeed: 2.2 },
+            { levelNumber: 2, name: 'Main Hallway', nameAr: 'الممر الرئيسي', enemiesCount: 4, bossActive: false, width: 20, depth: 16, crateCount: 6, barrelCount: 3, explosiveCount: 0, enemyHp: 55, enemySpeed: 2.5 },
+            { levelNumber: 3, name: 'Storage Yard', nameAr: 'ساحة التخزين', enemiesCount: 5, bossActive: false, width: 22, depth: 18, crateCount: 6, barrelCount: 2, explosiveCount: 4, enemyHp: 70, enemySpeed: 2.8 },
+            { levelNumber: 4, name: 'Loading Dock', nameAr: 'رصيف الشحن', enemiesCount: 5, bossActive: false, width: 24, depth: 20, crateCount: 8, barrelCount: 4, explosiveCount: 5, enemyHp: 85, enemySpeed: 3.1 },
+            { levelNumber: 5, name: 'Command Center', nameAr: 'عرين الزعيم الأكبر', enemiesCount: 2, bossActive: true, width: 26, depth: 22, crateCount: 10, barrelCount: 4, explosiveCount: 6, enemyHp: 100, enemySpeed: 3.4 },
+            { levelNumber: 6, name: 'Storage Depot', nameAr: 'مستودع التخزين', enemiesCount: 5, bossActive: false, width: 20, depth: 18, crateCount: 7, barrelCount: 3, explosiveCount: 3, enemyHp: 110, enemySpeed: 3.2 },
+            { levelNumber: 7, name: 'Chemical Laboratory', nameAr: 'المختبر الكيميائي', enemiesCount: 6, bossActive: false, width: 22, depth: 18, crateCount: 8, barrelCount: 4, explosiveCount: 4, enemyHp: 120, enemySpeed: 3.3 },
+            { levelNumber: 8, name: 'High Security Facility', nameAr: 'منشأة أمنية عالية', enemiesCount: 6, bossActive: false, width: 22, depth: 20, crateCount: 9, barrelCount: 5, explosiveCount: 5, enemyHp: 130, enemySpeed: 3.4 },
+            { levelNumber: 9, name: 'Underground Bunker', nameAr: 'مخبأ تحت الأرض', enemiesCount: 7, bossActive: false, width: 24, depth: 20, crateCount: 10, barrelCount: 4, explosiveCount: 6, enemyHp: 140, enemySpeed: 3.5 },
+            { levelNumber: 10, name: "General's Headquarters", nameAr: 'مقر الجنرال', enemiesCount: 3, bossActive: true, width: 26, depth: 22, crateCount: 12, barrelCount: 5, explosiveCount: 6, enemyHp: 150, enemySpeed: 3.6 },
+            { levelNumber: 11, name: 'Desert Outpost', nameAr: 'مخفر الصحراء', enemiesCount: 7, bossActive: false, width: 24, depth: 20, crateCount: 9, barrelCount: 6, explosiveCount: 5, enemyHp: 160, enemySpeed: 3.5 },
+            { levelNumber: 12, name: 'Secret Runway', nameAr: 'مدرج سري', enemiesCount: 8, bossActive: false, width: 24, depth: 22, crateCount: 10, barrelCount: 5, explosiveCount: 6, enemyHp: 170, enemySpeed: 3.6 },
+            { levelNumber: 13, name: 'Power Grid', nameAr: 'شبكة الطاقة', enemiesCount: 8, bossActive: false, width: 26, depth: 20, crateCount: 11, barrelCount: 6, explosiveCount: 7, enemyHp: 180, enemySpeed: 3.7 },
+            { levelNumber: 14, name: 'Abandoned Refinery', nameAr: 'مصفاة مهجورة', enemiesCount: 9, bossActive: false, width: 26, depth: 22, crateCount: 12, barrelCount: 6, explosiveCount: 8, enemyHp: 195, enemySpeed: 3.8 },
+            { levelNumber: 15, name: 'Cyborg Factory', nameAr: 'مصنع السايبورغ', enemiesCount: 4, bossActive: true, width: 28, depth: 24, crateCount: 14, barrelCount: 7, explosiveCount: 8, enemyHp: 210, enemySpeed: 3.9 },
+            { levelNumber: 16, name: 'Neon Skyscraper', nameAr: 'ناطحة سحاب النيون', enemiesCount: 9, bossActive: false, width: 26, depth: 22, crateCount: 12, barrelCount: 8, explosiveCount: 7, enemyHp: 225, enemySpeed: 3.8 },
+            { levelNumber: 17, name: 'Tech Vault', nameAr: 'خزينة التكنولوجيا', enemiesCount: 10, bossActive: false, width: 28, depth: 22, crateCount: 13, barrelCount: 8, explosiveCount: 8, enemyHp: 240, enemySpeed: 3.9 },
+            { levelNumber: 18, name: 'Armored Fortress', nameAr: 'القلعة المدرعة', enemiesCount: 10, bossActive: false, width: 28, depth: 24, crateCount: 14, barrelCount: 9, explosiveCount: 9, enemyHp: 255, enemySpeed: 4.0 },
+            { levelNumber: 19, name: 'The Final Gate', nameAr: 'البوابة الأخيرة', enemiesCount: 11, bossActive: false, width: 30, depth: 24, crateCount: 15, barrelCount: 9, explosiveCount: 10, enemyHp: 275, enemySpeed: 4.1 },
+            { levelNumber: 20, name: "The Emperor's Citadel", nameAr: 'قلعة الإمبراطور', enemiesCount: 5, bossActive: true, width: 32, depth: 26, crateCount: 16, barrelCount: 10, explosiveCount: 12, enemyHp: 300, enemySpeed: 4.2 },
+        ];
+
+        const UPGRADES_DEF = [
+            { id: 'health', name: 'Max Health', nameAr: 'زيادة الصحة القصوى', maxLevel: 5, baseCost: 100, costMultiplier: 1.5, baseValue: 100, valueStep: 20, desc: 'الصحة +20 لكل مستوى', unit: 'HP' },
+            { id: 'speed', name: 'Movement Speed', nameAr: 'سرعة الحركة', maxLevel: 5, baseCost: 150, costMultiplier: 1.6, baseValue: 6.0, valueStep: 0.6, desc: 'سرعة الجري +10%', unit: 'm/s' },
+            { id: 'damage', name: 'Throw Damage', nameAr: 'قوة القذف والضرر', maxLevel: 5, baseCost: 200, costMultiplier: 1.7, baseValue: 25.0, valueStep: 8.0, desc: 'الضرر الأساسي +8 نقاط', unit: 'DMG' },
+            { id: 'range', name: 'Auto-Aim Range', nameAr: 'مدى التصويب الآلي', maxLevel: 5, baseCost: 120, costMultiplier: 1.5, baseValue: 10.0, valueStep: 1.2, desc: 'محيط التصويب +1.2متر', unit: 'm' },
+        ];
+
+        // 3. PERSISTENT STORAGE MANAGER
+        const store = {
+            getCoins: () => {
+                try { return parseInt(localStorage.getItem('st3d_coins') || '3448', 10); } catch(e) { return 3448; }
+            },
+            setCoins: (c) => {
+                try { localStorage.setItem('st3d_coins', c); } catch(e) {}
+            },
+            getUnlockedSkins: () => {
+                try { return JSON.parse(localStorage.getItem('st3d_skins') || '["default"]'); } catch(e) { return ["default"]; }
+            },
+            setUnlockedSkins: (arr) => {
+                try { localStorage.setItem('st3d_skins', JSON.stringify(arr)); } catch(e) {}
+            },
+            getActiveSkin: () => {
+                try { return localStorage.getItem('st3d_active_skin') || 'default'; } catch(e) { return 'default'; }
+            },
+            setActiveSkin: (id) => {
+                try { localStorage.setItem('st3d_active_skin', id); } catch(e) {}
+            },
+            getUpgrades: () => {
+                try { return JSON.parse(localStorage.getItem('st3d_upgrades') || '{"health":1,"speed":1,"damage":1,"range":1}'); } catch(e) { return {"health":1,"speed":1,"damage":1,"range":1}; }
+            },
+            setUpgrades: (obj) => {
+                try { localStorage.setItem('st3d_upgrades', JSON.stringify(obj)); } catch(e) {}
+            },
+            getHighScore: () => {
+                try { return parseInt(localStorage.getItem('st3d_highscore') || '12', 10); } catch(e) { return 12; }
+            },
+            setHighScore: (room) => {
+                try { localStorage.setItem('st3d_highscore', room); } catch(e) {}
+            },
+        };
+
+        // 4. STANDALONE THREE.JS GAME ENGINE
+        class StandaloneGameEngine {
+            constructor(container, callbacks) {
+                this.container = container;
+                this.callbacks = callbacks;
+                this.scene = null;
+                this.camera = null;
+                this.renderer = null;
+                this.clock = new THREE.Clock();
+                this.animationFrameId = null;
+
+                this.levelConfig = null;
+                this.playerHp = 100;
+                this.playerMaxHp = 100;
+                this.playerSpeed = 6;
+                this.playerDamage = 25;
+                this.playerRange = 10;
+                this.coinsInLevel = 0;
+                this.isGameOver = false;
+                this.isLevelCleared = false;
+                this.isPaused = false;
+
+                this.cameraLeadX = 0;
+                this.cameraYaw = Math.PI;
+
+                this.joystickInput = { x: 0, y: 0, active: false };
+                this.keys = {};
+                this.raycaster = new THREE.Raycaster();
+                this.mouse = new THREE.Vector2();
+
+                this.playerMesh = null;
+                this.playerSkinColor = '#38bdf8';
+                this.playerHeadColor = '#38bdf8';
+                this.playerRunTime = 0;
+
+                this.enemies = [];
+                this.throwables = [];
+                this.projectiles = [];
+                this.levelWalls = [];
+                this.particles = [];
+
+                this.carriedObject = null;
+                this.aimingIndicator = null;
+                this.groundPlane = null;
+                this.cameraYaw = Math.PI;
+                this.playerPunchCooldown = 0;
+
+                this.initThree();
+                this.setupInputs();
+            }
+
+            initThree() {
+                const width = this.container.clientWidth;
+                const height = this.container.clientHeight;
+
+                this.scene = new THREE.Scene();
+                this.scene.background = new THREE.Color('#ffffff');
+                this.scene.fog = new THREE.Fog('#e6eefc', 26, 78);
+
+                const aspect = width / height;
+                this.camera = new THREE.PerspectiveCamera(45, aspect, 0.1, 1000);
+                this.camera.position.set(0, 2.2, 5.5);
+                this.camera.lookAt(0, 0.8, -1.2);
+
+                this.renderer = new THREE.WebGLRenderer({ antialias: true });
+                this.renderer.setSize(width, height);
+                this.renderer.shadowMap.enabled = true;
+                this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                this.container.appendChild(this.renderer.domElement);
+
+                // Lights
+                const ambientLight = new THREE.AmbientLight('#ffffff', 0.65);
+                this.scene.add(ambientLight);
+
+                const dirLight = new THREE.DirectionalLight('#ffffff', 0.8);
+                dirLight.position.set(15, 30, 15);
+                dirLight.castShadow = true;
+                dirLight.shadow.mapSize.width = 1024;
+                dirLight.shadow.mapSize.height = 1024;
+                const sd = 20;
+                dirLight.shadow.camera.left = -sd;
+                dirLight.shadow.camera.right = sd;
+                dirLight.shadow.camera.top = sd;
+                dirLight.shadow.camera.bottom = -sd;
+                dirLight.shadow.camera.near = 0.5;
+                dirLight.shadow.camera.far = 100;
+                this.scene.add(dirLight);
+
+                // Aim Indicator
+                const points = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1)];
+                const aimGeo = new THREE.BufferGeometry().setFromPoints(points);
+                const aimMat = new THREE.LineBasicMaterial({ color: '#f43f5e', linewidth: 3 });
+                this.aimingIndicator = new THREE.Line(aimGeo, aimMat);
+                this.aimingIndicator.visible = false;
+                this.scene.add(this.aimingIndicator);
+
+                window.addEventListener('resize', this.onWindowResize);
+            }
+
+            setupInputs() {
+                window.addEventListener('keydown', this.onKeyDown);
+                window.addEventListener('keyup', this.onKeyUp);
+                this.container.addEventListener('pointerdown', this.onPointerDown);
+            }
+
+            onKeyDown = (e) => {
+                this.keys[e.code] = true;
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    this.throwCarried();
+                }
+            };
+
+            onKeyUp = (e) => {
+                this.keys[e.code] = false;
+            };
+
+            onPointerDown = (e) => {
+                if (this.isGameOver || this.isPaused) return;
+                // Clicking throws item if carrying, OR picks up item / punches enemy if not carrying!
+                this.throwCarried();
+            };
+
+            onWindowResize = () => {
+                if (!this.container || !this.camera) return;
+                const width = this.container.clientWidth || window.innerWidth;
+                const height = this.container.clientHeight || window.innerHeight;
+                if (this.renderer && this.renderer.setPixelRatio) {
+                    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                }
+                this.camera.aspect = width / height;
+                this.camera.updateProjectionMatrix();
+                this.renderer.setSize(width, height);
+            };
+
+            startLevel(config, upgrades, skin) {
+                this.levelConfig = config;
+                this.isGameOver = false;
+                this.isLevelCleared = false;
+                this.coinsInLevel = 0;
+
+                // Clear scene
+                this.enemies.forEach(e => e.destroy(this.scene));
+                this.throwables.forEach(t => t.destroy(this.scene));
+                this.projectiles.forEach(p => p.destroy(this.scene));
+                this.particles.forEach(p => p.destroy(this.scene));
+
+                this.enemies = [];
+                this.throwables = [];
+                this.projectiles = [];
+                this.particles = [];
+                this.carriedObject = null;
+
+                // Stats calculation
+                const healthLvl = (upgrades && upgrades.health) ? upgrades.health : 1;
+                const speedLvl = (upgrades && upgrades.speed) ? upgrades.speed : 1;
+                const damageLvl = (upgrades && upgrades.damage) ? upgrades.damage : 1;
+                const rangeLvl = (upgrades && upgrades.range) ? upgrades.range : 1;
+
+                this.playerMaxHp = 100 + (healthLvl - 1) * 20;
+                this.playerHp = this.playerMaxHp;
+                this.playerSpeed = 6 + (speedLvl - 1) * 0.6;
+                this.playerDamage = 25 + (damageLvl - 1) * 8;
+                this.playerRange = 10 + (rangeLvl - 1) * 1.2;
+
+                this.playerSkinColor = (skin && skin.color) ? skin.color : '#3b82f6';
+                this.playerHeadColor = (skin && skin.headColor) ? skin.headColor : '#fecdd3';
+
+                // Callbacks
+                this.callbacks.onHpChange(this.playerHp, this.playerMaxHp);
+
+                // Build Level Elements
+                this.buildFloorAndWalls();
+                this.spawnPlayer();
+                this.spawnLevelContents();
+
+                this.callbacks.onEnemyCountChange(this.enemies.length);
+
+                // Start Loop
+                this.clock.getDelta(); // flush
+                if (this.animationFrameId) cancelAnimationFrame(this.animationFrameId);
+                this.tick();
+            }
+
+            buildFloorAndWalls() {
+                // Clear existing map meshes
+                const removeList = [];
+                this.scene.traverse((child) => {
+                    if (child.name === 'map_element') {
+                        removeList.push(child);
+                    }
+                });
+                removeList.forEach(child => this.scene.remove(child));
+
+                const w = this.levelConfig.width;
+                const d = this.levelConfig.depth;
+
+                // Main Floor (Lavender purple-indigo street from screenshot)
+                const floorGeo = new THREE.PlaneGeometry(w, d);
+                const floorTex = (function(){
+                    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+                    const g = c.getContext('2d');
+                    g.fillStyle = '#6f6f9c'; g.fillRect(0,0,256,256);
+                    g.strokeStyle = 'rgba(226,232,255,0.55)'; g.lineWidth = 3;
+                    for (let i = 0; i <= 256; i += 64) {
+                        g.beginPath(); g.moveTo(i,0); g.lineTo(i,256); g.stroke();
+                        g.beginPath(); g.moveTo(0,i); g.lineTo(256,i); g.stroke();
+                    }
+                    g.strokeStyle = 'rgba(30,27,60,0.22)'; g.lineWidth = 1;
+                    for (let i = 0; i < 400; i++) {
+                        const x = Math.random()*256, y = Math.random()*256;
+                        g.beginPath(); g.arc(x,y,Math.random()*1.6,0,6.28); g.stroke();
+                    }
+                    const t = new THREE.CanvasTexture(c);
+                    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+                    t.repeat.set(Math.max(3, w/2), Math.max(3, d/2));
+                    t.magFilter = THREE.LinearFilter;
+                    t.anisotropy = 4;
+                    return t;
+                })();
+                const floorMat = new THREE.MeshStandardMaterial({ color: '#8a8ab4', roughness: 0.85, map: floorTex });
+                this.groundPlane = new THREE.Mesh(floorGeo, floorMat);
+                this.groundPlane.rotation.x = -Math.PI / 2;
+                this.groundPlane.receiveShadow = true;
+                this.groundPlane.name = 'map_element';
+                this.scene.add(this.groundPlane);
+
+                // Distant background city buildings (Skyline backdrop)
+                const bgGroup = new THREE.Group();
+                bgGroup.name = 'map_element';
+
+                const skyGeo = new THREE.PlaneGeometry(80, 40);
+                const skyMat = new THREE.MeshBasicMaterial({ color: '#38bdf8' });
+                const sky = new THREE.Mesh(skyGeo, skyMat);
+                sky.position.set(0, 15, -d / 2 - 12);
+                bgGroup.add(sky);
+
+                const skyBuildingMat = new THREE.MeshStandardMaterial({ color: '#93c5fd', roughness: 0.9 });
+                for (let i = -3; i <= 3; i++) {
+                    const bGeo = new THREE.BoxGeometry(6, 18 + (Math.abs(i) % 2) * 5, 4);
+                    const bMesh = new THREE.Mesh(bGeo, skyBuildingMat);
+                    bMesh.position.set(i * 7, 9, -d / 2 - 10);
+                    bgGroup.add(bMesh);
+                }
+                this.scene.add(bgGroup);
+
+                // Walls & Storefronts
+                const wallHeight = 3.2;
+                const wallThickness = 0.8;
+                this.levelWalls = [];
+                const createWall = (width, depth, x, z, colorHex = '#b2cddc') => {
+                    const wallGeo = new THREE.BoxGeometry(width, wallHeight, depth);
+                    const wallMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.8 });
+                    const wallMesh = new THREE.Mesh(wallGeo, wallMat);
+                    wallMesh.position.set(x, wallHeight / 2, z);
+                    wallMesh.castShadow = true;
+                    wallMesh.receiveShadow = true;
+                    wallMesh.name = 'map_element';
+                    this.scene.add(wallMesh);
+                    this.levelWalls.push({ x, z, width, depth });
+                };
+
+                // Central Back Yellow Building (from reference image)
+                const yellowWallGeo = new THREE.BoxGeometry(w * 0.4, 7.0, wallThickness * 1.5);
+                const yellowWallMat = new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.7 });
+                const yellowBuilding = new THREE.Mesh(yellowWallGeo, yellowWallMat);
+                yellowBuilding.position.set(0, 3.5, -d / 2 - wallThickness);
+                yellowBuilding.name = 'map_element';
+                yellowBuilding.castShadow = true;
+                this.scene.add(yellowBuilding);
+
+                // North back wall sides
+                createWall(w * 0.35, wallThickness, -w * 0.35, -d / 2 - wallThickness / 2, '#a7f3d0');
+                createWall(w * 0.35, wallThickness, w * 0.35, -d / 2 - wallThickness / 2, '#a7f3d0');
+
+                // South wall
+                createWall(w + wallThickness * 2, wallThickness, 0, d / 2 + wallThickness / 2, '#4e617d');
+
+                // West Storefront Building (Left mint store from screenshot)
+                createWall(wallThickness, d, -w / 2 - wallThickness / 2, 0, '#ccfbf1');
+                // East Storefront Building (Right mint store from screenshot)
+                createWall(wallThickness, d, w / 2 + wallThickness / 2, 0, '#ccfbf1');
+
+                // Add Storefront facade banners & shop windows on left and right walls!
+                const roofMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.4 });
+                const awningMat = new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.5 });
+
+                const leftRoof = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.4, d), roofMat);
+                leftRoof.position.set(-w / 2 + 0.3, wallHeight + 0.2, 0);
+                leftRoof.name = 'map_element';
+                this.scene.add(leftRoof);
+
+                const leftAwning = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, d), awningMat);
+                leftAwning.position.set(-w / 2 + 0.15, wallHeight - 0.4, 0);
+                leftAwning.name = 'map_element';
+                this.scene.add(leftAwning);
+
+                const rightRoof = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.4, d), roofMat);
+                rightRoof.position.set(w / 2 - 0.3, wallHeight + 0.2, 0);
+                rightRoof.name = 'map_element';
+                this.scene.add(rightRoof);
+
+                const rightAwning = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, d), awningMat);
+                rightAwning.position.set(w / 2 - 0.15, wallHeight - 0.4, 0);
+                rightAwning.name = 'map_element';
+                this.scene.add(rightAwning);
+
+                // Internal walls
+                const mode = this.levelConfig.levelNumber % 4;
+                if (this.levelConfig.levelNumber > 1) {
+                    if (mode === 2) {
+                        createWall(wallThickness, d * 0.45, -w * 0.25, -d * 0.1);
+                        createWall(wallThickness, d * 0.45, w * 0.25, d * 0.1);
+                    } else if (mode === 3) {
+                        createWall(w * 0.4, wallThickness, 0, 0);
+                        createWall(wallThickness, d * 0.3, -w * 0.2, d * 0.2);
+                        createWall(wallThickness, d * 0.3, w * 0.2, -d * 0.2);
+                    } else if (mode === 0) {
+                        createWall(w * 0.35, wallThickness, -w * 0.2, -d * 0.2);
+                        createWall(w * 0.35, wallThickness, w * 0.2, d * 0.2);
+                        createWall(wallThickness, d * 0.4, 0, 0);
+                    } else if (mode === 1) {
+                        createWall(2.0, 2.0, -w * 0.25, -d * 0.15);
+                        createWall(2.0, 2.0, w * 0.25, -d * 0.15);
+                        createWall(w * 0.3, wallThickness, 0, d * 0.2);
+                    }
+                }
+            }
+
+            spawnPlayer() {
+                if (this.playerMesh) this.scene.remove(this.playerMesh);
+
+                this.playerMesh = new THREE.Group();
+
+                // Player body container
+                const bodyContainer = new THREE.Group();
+                bodyContainer.name = 'player_body_container';
+                this.playerMesh.add(bodyContainer);
+
+                // Player torso (light blue / white stickman style matching reference image)
+                const bodyGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.9, 16);
+                const bodyMat = new THREE.MeshStandardMaterial({
+                    color: this.playerSkinColor || '#e0f2fe',
+                    roughness: 0.3,
+                });
+                const body = new THREE.Mesh(bodyGeo, bodyMat);
+                body.position.y = 0.75;
+                body.castShadow = true;
+                body.receiveShadow = true;
+                body.name = 'player_body';
+                bodyContainer.add(body);
+
+                // Player head (big rounded sphere matching image)
+                const headGeo = new THREE.SphereGeometry(0.34, 16, 16);
+                const headMat = new THREE.MeshStandardMaterial({
+                    color: this.playerHeadColor || '#e0f2fe',
+                    roughness: 0.4,
+                });
+                const head = new THREE.Mesh(headGeo, headMat);
+                head.position.y = 1.35;
+                head.castShadow = true;
+                head.name = 'player_head';
+
+                // Cute minimal facial features (eyes)
+                const eyeGeo = new THREE.SphereGeometry(0.04, 8, 8);
+                const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+                
+                const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+                eyeL.position.set(0.11, 0.05, 0.29);
+                head.add(eyeL);
+
+                const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
+                eyeR.position.set(-0.11, 0.05, 0.29);
+                head.add(eyeR);
+
+                bodyContainer.add(head);
+
+                // Big Red Boxing Gloves (oversized & vibrant red from reference image!)
+                const gloveGeo = new THREE.SphereGeometry(0.22, 16, 16);
+                const gloveMat = new THREE.MeshStandardMaterial({
+                    color: '#dc2626',
+                    roughness: 0.2,
+                    metalness: 0.1,
+                });
+
+                // Left Arm (flexed out wide in action stance)
+                const armLGroup = new THREE.Group();
+                armLGroup.name = 'player_left_arm_group';
+                armLGroup.position.set(-0.25, 0.95, 0);
+                const armLMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.45, 12), bodyMat);
+                armLMesh.position.y = -0.225;
+                armLMesh.castShadow = true;
+                armLGroup.add(armLMesh);
+
+                const leftGlove = new THREE.Mesh(gloveGeo, gloveMat);
+                leftGlove.position.set(-0.05, -0.45, 0.1);
+                leftGlove.castShadow = true;
+                armLGroup.add(leftGlove);
+                bodyContainer.add(armLGroup);
+
+                // Right Arm (flexed out wide in action stance)
+                const armRGroup = new THREE.Group();
+                armRGroup.name = 'player_right_arm_group';
+                armRGroup.position.set(0.25, 0.95, 0);
+                const armRMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.45, 12), bodyMat);
+                armRMesh.position.y = -0.225;
+                armRMesh.castShadow = true;
+                armRGroup.add(armRMesh);
+
+                const rightGlove = new THREE.Mesh(gloveGeo, gloveMat);
+                rightGlove.position.set(0.05, -0.45, 0.1);
+                rightGlove.castShadow = true;
+                armRGroup.add(rightGlove);
+                bodyContainer.add(armRGroup);
+
+                // Bright Pink Trousers (magenta legs from reference image!)
+                const legGeo = new THREE.CylinderGeometry(0.07, 0.07, 0.4, 12);
+                const legMat = new THREE.MeshStandardMaterial({
+                    color: '#db2777',
+                    roughness: 0.4,
+                });
+                const shoeGeo = new THREE.BoxGeometry(0.12, 0.09, 0.22);
+                const shoeMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.2 });
+
+                // Left Leg Group (wide stance)
+                const legLGroup = new THREE.Group();
+                legLGroup.name = 'player_left_leg_group';
+                legLGroup.position.set(-0.16, 0.35, 0);
+                const legLMesh = new THREE.Mesh(legGeo, legMat);
+                legLMesh.position.y = -0.2;
+                legLMesh.castShadow = true;
+                legLGroup.add(legLMesh);
+
+                const shoeL = new THREE.Mesh(shoeGeo, shoeMat);
+                shoeL.position.set(0, -0.4, 0.05);
+                shoeL.castShadow = true;
+                legLGroup.add(shoeL);
+                bodyContainer.add(legLGroup);
+
+                // Right Leg Group (wide stance)
+                const legRGroup = new THREE.Group();
+                legRGroup.name = 'player_right_leg_group';
+                legRGroup.position.set(0.16, 0.35, 0);
+                const legRMesh = new THREE.Mesh(legGeo, legMat);
+                legRMesh.position.y = -0.2;
+                legRMesh.castShadow = true;
+                legRGroup.add(legRMesh);
+
+                const shoeR = new THREE.Mesh(shoeGeo, shoeMat);
+                shoeR.position.set(0, -0.4, 0.05);
+                shoeR.castShadow = true;
+                legRGroup.add(shoeR);
+                bodyContainer.add(legRGroup);
+
+                // Glasses
+                const glassGeo = new THREE.BoxGeometry(0.5, 0.1, 0.2);
+                const glassMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.1 });
+                const glasses = new THREE.Mesh(glassGeo, glassMat);
+                glasses.position.set(0, 1.38, 0.22);
+                bodyContainer.add(glasses);
+
+                // Shadow helper
+                const shadowGeo = new THREE.RingGeometry(0.01, 0.5, 32);
+                const shadowMat = new THREE.MeshBasicMaterial({
+                    color: 0x000000,
+                    transparent: true,
+                    opacity: 0.3,
+                    side: THREE.DoubleSide,
+                });
+                const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+                shadow.rotation.x = Math.PI / 2;
+                shadow.position.y = 0.02;
+                this.playerMesh.add(shadow);
+
+                // Position starting at south end of level (using y = 0 to align leg cylinder)
+                this.playerMesh.position.set(0, 0, this.levelConfig.depth / 2 - 2.5);
+                this.scene.add(this.playerMesh);
+            }
+
+            spawnLevelContents() {
+                const w = this.levelConfig.width;
+                const d = this.levelConfig.depth;
+
+                // Avoid player start circle
+                const safeDist = 3.5;
+
+                // Spawn Throwables
+                const types = ['crate', 'barrel', 'explosive'];
+                const count = this.levelConfig.crateCount + this.levelConfig.barrelCount + this.levelConfig.explosiveCount;
+                
+                let crateSpawned = 0;
+                let barrelSpawned = 0;
+                let explosiveSpawned = 0;
+
+                for (let i = 0; i < count; i++) {
+                    let type = 'crate';
+                    if (barrelSpawned < this.levelConfig.barrelCount && Math.random() < 0.4) {
+                        type = 'barrel';
+                        barrelSpawned++;
+                    } else if (explosiveSpawned < this.levelConfig.explosiveCount && Math.random() < 0.4) {
+                        type = 'explosive';
+                        explosiveSpawned++;
+                    } else {
+                        crateSpawned++;
+                    }
+
+                    // Random position away from player
+                    let pos = null;
+                    while (!pos) {
+                        const rx = (Math.random() - 0.5) * (w - 2.5);
+                        const rz = (Math.random() - 0.5) * (d - 2.5);
+                        const dist = new THREE.Vector3(rx, 0, rz).distanceTo(new THREE.Vector3(0, 0, d/2 - 2.5));
+                        if (dist > safeDist) {
+                            pos = new THREE.Vector3(rx, 0.4, rz);
+                        }
+                    }
+
+                    this.throwables.push(new StandaloneThrowable(this.scene, type, pos));
+                }
+
+                // Spawn street objects (cones, trash bags, trash cans, signboards)
+                const streetTypes = ['cone', 'cone', 'trash_bag', 'trash_bag', 'trash_can', 'signboard'];
+                for (const sType of streetTypes) {
+                    let sPos = null;
+                    while (!sPos) {
+                        const rx = (Math.random() - 0.5) * (w - 2.5);
+                        const rz = (Math.random() - 0.5) * (d - 2.5);
+                        const dist = new THREE.Vector3(rx, 0, rz).distanceTo(new THREE.Vector3(0, 0, d / 2 - 2.5));
+                        if (dist > safeDist) {
+                            sPos = new THREE.Vector3(rx, 0.4, rz);
+                        }
+                    }
+                    this.throwables.push(new StandaloneThrowable(this.scene, sType, sPos));
+                }
+
+                // Spawn Enemies
+                const guardHp = this.levelConfig.enemyHp;
+                const guardSpeed = this.levelConfig.enemySpeed;
+
+                if (this.levelConfig.bossActive) {
+                    // Giant Boss!
+                    const bossPos = new THREE.Vector3(0, 0.4, -d / 2 + 3.0);
+                    this.enemies.push(new StandaloneEnemy(this.scene, 'boss', bossPos, guardHp * 4, guardSpeed * 0.75));
+
+                    // Plus regular guards
+                    for (let i = 0; i < this.levelConfig.enemiesCount; i++) {
+                        const gPos = new THREE.Vector3((Math.random() - 0.5) * (w - 4), 0.4, -d / 2 + 5.0 + i * 1.5);
+                        const etype = Math.random() < 0.4 ? 'thrower' : 'normal';
+                        this.enemies.push(new StandaloneEnemy(this.scene, etype, gPos, guardHp, guardSpeed));
+                    }
+                } else {
+                    // Regular Enemies
+                    for (let i = 0; i < this.levelConfig.enemiesCount; i++) {
+                        let pos = null;
+                        while (!pos) {
+                            const rx = (Math.random() - 0.5) * (w - 2.5);
+                            const rz = (Math.random() - 0.5) * (d - 4.5);
+                            const dist = new THREE.Vector3(rx, 0, rz).distanceTo(new THREE.Vector3(0, 0, d/2 - 2.5));
+                            if (dist > safeDist + 1.0) {
+                                pos = new THREE.Vector3(rx, 0.4, rz);
+                            }
+                        }
+                        const rType = Math.random();
+                        let etype = 'normal';
+                        if (rType < 0.25) etype = 'fast';
+                        else if (rType < 0.55) etype = 'thrower';
+
+                        this.enemies.push(new StandaloneEnemy(this.scene, etype, pos, guardHp, guardSpeed));
+                    }
+                }
+            }
+
+            tick = () => {
+                if (this.isGameOver || this.isPaused) return;
+
+                const delta = Math.min(this.clock.getDelta(), 0.1);
+                
+                if (this.playerPunchCooldown > 0) this.playerPunchCooldown -= delta;
+                
+                this.updatePlayerMovement(delta);
+                this.updateCarriedObjectPosition();
+                this.updateAimingLine();
+                this.updateEnemies(delta);
+                this.updateProjectiles(delta);
+                this.updateThrowables(delta);
+                this.updateParticles(delta);
+
+                this.checkCollisions();
+                this.updateCameraFollow();
+
+                this.renderer.render(this.scene, this.camera);
+                this.animationFrameId = requestAnimationFrame(this.tick);
+            };
+
+            updatePlayerMovement(delta) {
+                let moveX = 0;
+                let moveZ = 0;
+
+                // Keyboard controls
+                if (this.keys['KeyW'] || this.keys['ArrowUp']) moveZ -= 1;
+                if (this.keys['KeyS'] || this.keys['ArrowDown']) moveZ += 1;
+                if (this.keys['KeyA'] || this.keys['ArrowLeft']) moveX -= 1;
+                if (this.keys['KeyD'] || this.keys['ArrowRight']) moveX += 1;
+
+                // Joystick override
+                if (this.joystickInput.active) {
+                    moveX = this.joystickInput.x;
+                    moveZ = -this.joystickInput.y;
+                }
+
+                const inputLen = Math.sqrt(moveX * moveX + moveZ * moveZ);
+                if (inputLen > 0.05) {
+                    const normX = moveX / inputLen;
+                    const normZ = moveZ / inputLen;
+
+                    // Calculate camera-relative movement direction
+                    const dx = Math.sin(this.cameraYaw) * (-normZ) - Math.cos(this.cameraYaw) * normX;
+                    const dz = Math.cos(this.cameraYaw) * (-normZ) + Math.sin(this.cameraYaw) * normX;
+
+                    let carrySlowdown = 1.0;
+                    if (this.carriedObject) {
+                        carrySlowdown = this.carriedObject.type === 'barrel' ? 0.65 : 0.8;
+                    }
+
+                    const actualSpeed = this.playerSpeed * carrySlowdown * (this.joystickInput.active ? inputLen : 1.0);
+                    const nextX = this.playerMesh.position.x + dx * actualSpeed * delta;
+                    const nextZ = this.playerMesh.position.z + dz * actualSpeed * delta;
+
+                    this.playerMesh.position.x = nextX;
+                    this.playerMesh.position.z = nextZ;
+
+                    // Boundary check & resolve wall collisions
+                    this.clampToLevelBounds(this.playerMesh.position, 0.45);
+                    this.resolveWallCollisions(this.playerMesh.position, 0.45);
+                    this.clampToLevelBounds(this.playerMesh.position, 0.45);
+
+                    const angle = Math.atan2(dx, dz);
+                    this.playerMesh.rotation.y = angle;
+
+                    let diff = angle - this.cameraYaw;
+                    diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+                    this.cameraYaw += diff * 0.08;
+
+                    // footstep dust
+                    if (Math.random() < 0.15) {
+                        this.spawnDustParticle(this.playerMesh.position);
+                    }
+
+                    // Animate limbs & body
+                    this.playerRunTime += delta * actualSpeed * 3.2;
+                    const bodyContainer = this.playerMesh.getObjectByName('player_body_container');
+                    const leftLegGroup = this.playerMesh.getObjectByName('player_left_leg_group');
+                    const rightLegGroup = this.playerMesh.getObjectByName('player_right_leg_group');
+                    const leftArmGroup = this.playerMesh.getObjectByName('player_left_arm_group');
+                    const rightArmGroup = this.playerMesh.getObjectByName('player_right_arm_group');
+
+                    if (leftLegGroup) leftLegGroup.rotation.x = Math.sin(this.playerRunTime) * 0.85;
+                    if (rightLegGroup) rightLegGroup.rotation.x = -Math.sin(this.playerRunTime) * 0.85;
+                    if (leftArmGroup) leftArmGroup.rotation.x = -Math.sin(this.playerRunTime) * 0.75;
+                    if (rightArmGroup) rightArmGroup.rotation.x = Math.sin(this.playerRunTime) * 0.75;
+
+                    if (bodyContainer) {
+                        bodyContainer.rotation.x = 0.18; // Lean forward into run
+                        bodyContainer.position.y = Math.abs(Math.sin(this.playerRunTime * 2)) * 0.08; // Running bounce
+                    }
+                } else {
+                    const bodyContainer = this.playerMesh.getObjectByName('player_body_container');
+                    const leftLegGroup = this.playerMesh.getObjectByName('player_left_leg_group');
+                    const rightLegGroup = this.playerMesh.getObjectByName('player_right_leg_group');
+                    const leftArmGroup = this.playerMesh.getObjectByName('player_left_arm_group');
+                    const rightArmGroup = this.playerMesh.getObjectByName('player_right_arm_group');
+
+                    if (leftLegGroup) leftLegGroup.rotation.x += (0 - leftLegGroup.rotation.x) * 0.2;
+                    if (rightLegGroup) rightLegGroup.rotation.x += (0 - rightLegGroup.rotation.x) * 0.2;
+                    if (leftArmGroup) leftArmGroup.rotation.x += (0 - leftArmGroup.rotation.x) * 0.2;
+                    if (rightArmGroup) rightArmGroup.rotation.x += (0 - rightArmGroup.rotation.x) * 0.2;
+
+                    if (bodyContainer) {
+                        bodyContainer.rotation.x += (0 - bodyContainer.rotation.x) * 0.2;
+                        bodyContainer.position.y += (0 - bodyContainer.position.y) * 0.2;
+                    }
+                }
+            }
+
+            clampToLevelBounds(position, radius = 0.5) {
+                if (!this.levelConfig) return;
+                const halfW = this.levelConfig.width / 2 - radius - 0.2;
+                const halfD = this.levelConfig.depth / 2 - radius - 0.2;
+                position.x = Math.max(-halfW, Math.min(halfW, position.x));
+                position.z = Math.max(-halfD, Math.min(halfD, position.z));
+            }
+
+            checkIsInsideWall(position, radius = 0.4) {
+                if (!this.levelConfig) return false;
+                const halfW = this.levelConfig.width / 2 - radius - 0.1;
+                const halfD = this.levelConfig.depth / 2 - radius - 0.1;
+
+                if (Math.abs(position.x) > halfW || Math.abs(position.z) > halfD) {
+                    return true;
+                }
+
+                if (this.levelWalls) {
+                    for (let i = 0; i < this.levelWalls.length; i++) {
+                        const wall = this.levelWalls[i];
+                        const minX = wall.x - wall.width / 2 - radius;
+                        const maxX = wall.x + wall.width / 2 + radius;
+                        const minZ = wall.z - wall.depth / 2 - radius;
+                        const maxZ = wall.z + wall.depth / 2 + radius;
+                        if (position.x >= minX && position.x <= maxX && position.z >= minZ && position.z <= maxZ) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+
+            resolveWallCollisions(position, radius) {
+                if (!this.levelWalls) return;
+                for (let i = 0; i < this.levelWalls.length; i++) {
+                    const wall = this.levelWalls[i];
+                    const minX = wall.x - wall.width / 2;
+                    const maxX = wall.x + wall.width / 2;
+                    const minZ = wall.z - wall.depth / 2;
+                    const maxZ = wall.z + wall.depth / 2;
+
+                    const cx = Math.max(minX, Math.min(position.x, maxX));
+                    const cz = Math.max(minZ, Math.min(position.z, maxZ));
+
+                    const dx = position.x - cx;
+                    const dz = position.z - cz;
+                    const dist = Math.sqrt(dx * dx + dz * dz);
+
+                    if (dist < radius) {
+                        if (dist > 0.0001) {
+                            const penetration = radius - dist;
+                            position.x += (dx / dist) * penetration;
+                            position.z += (dz / dist) * penetration;
+                        } else {
+                            const distL = position.x - minX;
+                            const distR = maxX - position.x;
+                            const distT = position.z - minZ;
+                            const distB = maxZ - position.z;
+
+                            const minDist = Math.min(distL, distR, distT, distB);
+                            if (minDist === distL) position.x = minX - radius;
+                            else if (minDist === distR) position.x = maxX + radius;
+                            else if (minDist === distT) position.z = minZ - radius;
+                            else if (minDist === distB) position.z = maxZ + radius;
+                        }
+                    }
+                }
+            }
+
+            updateCarriedObjectPosition() {
+                if (!this.carriedObject) return;
+                const carryHeight = 1.8;
+                this.carriedObject.mesh.position.set(
+                    this.playerMesh.position.x,
+                    this.playerMesh.position.y + carryHeight,
+                    this.playerMesh.position.z
+                );
+                this.carriedObject.mesh.rotation.set(0, this.playerMesh.rotation.y, 0);
+            }
+
+            updateAimingLine() {
+                if (!this.carriedObject) {
+                    this.aimingIndicator.visible = false;
+                    return;
+                }
+
+                // Find nearest alive enemy in range
+                let nearest = null;
+                let minDist = this.playerRange;
+
+                this.enemies.forEach((enemy) => {
+                    if (enemy.isDead) return;
+                    const dist = this.playerMesh.position.distanceTo(enemy.mesh.position);
+                    if (dist < minDist) {
+                        minDist = dist;
+                        nearest = enemy;
+                    }
+                });
+
+                if (nearest) {
+                    this.aimingIndicator.visible = true;
+                    // Aim path line from carry position to enemy head
+                    const start = new THREE.Vector3(
+                        this.playerMesh.position.x,
+                        this.playerMesh.position.y + 1.8,
+                        this.playerMesh.position.z
+                    );
+                    const target = nearest.mesh.position.clone();
+                    target.y += 0.5;
+
+                    // Update aim points
+                    const points = [start, target];
+                    this.aimingIndicator.geometry.setFromPoints(points);
+                } else {
+                    this.aimingIndicator.visible = false;
+                }
+            }
+
+            updateEnemies(delta) {
+                this.enemies.forEach((enemy) => {
+                    if (enemy.isDead) return;
+                    enemy.update(delta, this.playerMesh.position, this.throwables, (proj) => {
+                        this.projectiles.push(proj);
+                    });
+                });
+                this.checkLevelWin();
+            }
+
+            updateProjectiles(delta) {
+                const activeProj = [];
+                this.projectiles.forEach((p) => {
+                    p.update(delta);
+                    const dist = p.mesh.position.distanceTo(this.playerMesh.position);
+                    if (dist < 1.0) {
+                        this.damagePlayer(p.damage);
+                        p.destroy(this.scene);
+                    } else if (p.mesh.position.y <= 0.1 || p.mesh.position.z < -50 || p.mesh.position.z > 50) {
+                        p.destroy(this.scene);
+                    } else {
+                        activeProj.push(p);
+                    }
+                });
+                this.projectiles = activeProj;
+            }
+
+            updateThrowables(delta) {
+                const active = [];
+                this.throwables.forEach((t) => {
+                    if (this.carriedObject === t || t.isCarriedByEnemy) {
+                        active.push(t);
+                        return;
+                    }
+                    const alive = t.update(delta, this.levelConfig);
+                    if (alive && !t.shouldDestroy) {
+                        active.push(t);
+                    } else {
+                        t.destroy(this.scene);
+                    }
+                });
+                this.throwables = active;
+            }
+
+            updateParticles(delta) {
+                const active = [];
+                this.particles.forEach((p) => {
+                    p.update(delta);
+                    if (p.life > 0) {
+                        active.push(p);
+                    } else {
+                        p.destroy(this.scene);
+                    }
+                });
+                this.particles = active;
+            }
+
+            checkCollisions() {
+                // Auto Lift
+                if (!this.carriedObject) {
+                    for (const t of this.throwables) {
+                        if (t.isThrown || t.isCarriedByEnemy) continue;
+                        const dist = this.playerMesh.position.distanceTo(t.mesh.position);
+                        if (dist < 1.4) {
+                            this.carriedObject = t;
+                            sound.playLift();
+                            this.spawnPopParticles(t.mesh.position, '#e2e8f0');
+                            break;
+                        }
+                    }
+
+                    // Auto Lift Stunned Enemy
+                    if (!this.carriedObject) {
+                        for (const enemy of this.enemies) {
+                            if (enemy.isStunned && !enemy.isDead && !enemy.isBeingCarried) {
+                                const dist = this.playerMesh.position.distanceTo(enemy.mesh.position);
+                                if (dist < 1.4) {
+                                    this.carriedObject = enemy;
+                                    enemy.isBeingCarried = true;
+                                    sound.playLift();
+                                    this.spawnPopParticles(enemy.mesh.position, '#ef4444');
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // AUTO THROW AT ENEMY: If carrying an object, automatically launch at nearest enemy or forward!
+                if (this.carriedObject) {
+                    const targetEnemy = this.getNearestEnemyInRange();
+                    if (targetEnemy) {
+                        const targetPos = targetEnemy.mesh.position.clone();
+                        const angle = Math.atan2(targetPos.x - this.playerMesh.position.x, targetPos.z - this.playerMesh.position.z);
+                        this.playerMesh.rotation.y = angle;
+                        this.throwCarriedTowards(targetPos);
+                    } else {
+                        const forwardPos = this.playerMesh.position.clone().add(
+                            new THREE.Vector3(Math.sin(this.playerMesh.rotation.y) * 8, 0, Math.cos(this.playerMesh.rotation.y) * 8)
+                        );
+                        this.throwCarriedTowards(forwardPos);
+                    }
+                } else {
+                    // MELEE BOXING PUNCHES: If player is close to an enemy without holding an object, punch!
+                    if (this.playerPunchCooldown <= 0) {
+                        for (const enemy of this.enemies) {
+                            if (enemy.isDead || enemy.isBeingCarried) continue;
+                            const dist = this.playerMesh.position.distanceTo(enemy.mesh.position);
+                            if (dist < 1.35) {
+                                this.playerPunchCooldown = 0.32;
+                                const punchDir = enemy.mesh.position.clone().sub(this.playerMesh.position).normalize();
+                                this.playerMesh.rotation.y = Math.atan2(punchDir.x, punchDir.z);
+
+                                const armL = this.playerMesh.getObjectByName('player_left_arm_group');
+                                const armR = this.playerMesh.getObjectByName('player_right_arm_group');
+                                const activeArm = Math.random() > 0.5 ? armL : armR;
+                                if (activeArm) {
+                                    activeArm.position.z += 0.35;
+                                    setTimeout(() => { if (activeArm) activeArm.position.z -= 0.35; }, 140);
+                                }
+
+                                sound.playHit();
+                                enemy.takeDamage(this.playerDamage, this.scene, (coins) => {
+                                    this.coinsInLevel += coins;
+                                    this.callbacks.onCoinCollect(this.coinsInLevel);
+                                });
+
+                                enemy.mesh.position.addScaledVector(punchDir, 0.45);
+                                this.spawnCrashParticles(enemy.mesh.position, '#fbbf24', 8);
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                // Throwable impact
+                this.throwables.forEach((t) => {
+                    if (!t.isThrown) return;
+
+                    if (!t.thrownByPlayer) {
+                        // Thrown by enemy, check collision with player
+                        const dist = t.mesh.position.distanceTo(this.playerMesh.position);
+                        if (dist < 1.1) {
+                            t.isThrown = false;
+                            t.shouldDestroy = true;
+                            this.damagePlayer(15);
+                            sound.playHit();
+                            if (t.type === 'explosive') {
+                                this.triggerExplosion(t.mesh.position);
+                            } else {
+                                const color = t.type === 'crate' ? '#d97706' : '#64748b';
+                                this.spawnCrashParticles(t.mesh.position, color, 12);
+                            }
+                        }
+                    } else {
+                        // Thrown by player, check collision with enemies
+                        this.enemies.forEach((enemy) => {
+                            if (enemy.isDead || enemy.isBeingCarried) return;
+                            const dist = t.mesh.position.distanceTo(enemy.mesh.position);
+                            if (dist < 1.1) {
+                                this.handleThrowableImpact(t, enemy);
+                            }
+                        });
+                    }
+                });
+
+                // Thrown enemies colliding with other enemies
+                this.enemies.forEach((thrown) => {
+                    if (!thrown.isThrown || thrown.isDead) return;
+                    this.enemies.forEach((hit) => {
+                        if (hit === thrown || hit.isDead || hit.isBeingCarried) return;
+                        const dist = thrown.mesh.position.distanceTo(hit.mesh.position);
+                        if (dist < 1.2) {
+                            this.handleEnemyImpact(thrown, hit);
+                        }
+                    });
+                });
+            }
+
+            handleThrowableImpact(t, hitEnemy) {
+                t.isThrown = false;
+                t.shouldDestroy = true;
+
+                const dealDamage = t.type === 'barrel' ? this.playerDamage * 1.5 : this.playerDamage;
+                hitEnemy.takeDamage(dealDamage, this.scene, (coins) => {
+                    this.coinsInLevel += coins;
+                    this.callbacks.onCoinCollect(this.coinsInLevel);
+                });
+
+                sound.playHit();
+                if (t.type === 'explosive') {
+                    this.triggerExplosion(t.mesh.position);
+                } else {
+                    const color = t.type === 'crate' ? '#d97706' : '#64748b';
+                    this.spawnCrashParticles(t.mesh.position, color, 12);
+                }
+                this.checkLevelWin();
+            }
+
+            handleEnemyImpact(thrownEnemy, hitEnemy) {
+                thrownEnemy.isThrown = false;
+                thrownEnemy.takeDamage(this.playerDamage, this.scene, (coins) => {
+                    this.coinsInLevel += coins;
+                    this.callbacks.onCoinCollect(this.coinsInLevel);
+                });
+                hitEnemy.takeDamage(this.playerDamage, this.scene, (coins) => {
+                    this.coinsInLevel += coins;
+                    this.callbacks.onCoinCollect(this.coinsInLevel);
+                });
+                sound.playHit();
+                this.spawnCrashParticles(thrownEnemy.mesh.position, '#ef4444', 15);
+                thrownEnemy.mesh.position.y = 0.4;
+                this.checkLevelWin();
+            }
+
+            triggerExplosion(pos) {
+                sound.playExplosion();
+                this.spawnPopParticles(pos, '#f97316', 30);
+                
+                const explosionRadius = 3.5;
+                const damage = this.playerDamage * 2.0;
+
+                this.enemies.forEach((enemy) => {
+                    if (enemy.isDead || enemy.isBeingCarried) return;
+                    const dist = pos.distanceTo(enemy.mesh.position);
+                    if (dist < explosionRadius) {
+                        const pct = 1.0 - dist / explosionRadius;
+                        const finalDmg = damage * pct;
+                        enemy.takeDamage(finalDmg, this.scene, (coins) => {
+                            this.coinsInLevel += coins;
+                            this.callbacks.onCoinCollect(this.coinsInLevel);
+                        });
+                        const dir = enemy.mesh.position.clone().sub(pos).normalize();
+                        enemy.mesh.position.addScaledVector(dir, pct * 2.0);
+                    }
+                });
+
+                // Also check player damage if near explosion
+                const pDist = pos.distanceTo(this.playerMesh.position);
+                if (pDist < explosionRadius) {
+                    const pct = 1.0 - pDist / explosionRadius;
+                    this.damagePlayer(Math.floor(25 * pct));
+                }
+            }
+
+            getNearestEnemyInRange() {
+                let nearest = null;
+                let minDist = Math.max(25, this.playerRange);
+                this.enemies.forEach((enemy) => {
+                    if (enemy.isDead || this.carriedObject === enemy) return;
+                    const dist = this.playerMesh.position.distanceTo(enemy.mesh.position);
+                    if (dist < minDist) {
+                        minDist = dist;
+                        nearest = enemy;
+                    }
+                });
+                return nearest;
+            }
+
+            performPunch() {
+                if (this.isGameOver) return;
+
+                // Turn towards nearest enemy if close
+                const nearest = this.getNearestEnemyInRange();
+                if (nearest) {
+                    const dist = this.playerMesh.position.distanceTo(nearest.mesh.position);
+                    if (dist < 3.5) {
+                        const dir = nearest.mesh.position.clone().sub(this.playerMesh.position);
+                        this.playerMesh.rotation.y = Math.atan2(dir.x, dir.z);
+                    }
+                }
+
+                // Boxing glove arm extension animation
+                const armL = this.playerMesh.getObjectByName('player_left_arm_group');
+                const armR = this.playerMesh.getObjectByName('player_right_arm_group');
+                const activeArm = Math.random() > 0.5 ? armL : armR;
+                if (activeArm) {
+                    activeArm.position.z += 0.45;
+                    setTimeout(() => { if (activeArm) activeArm.position.z -= 0.45; }, 150);
+                }
+
+                sound.playHit();
+
+                // Check melee punch range on enemies
+                let hitAny = false;
+                this.enemies.forEach((enemy) => {
+                    if (enemy.isDead || enemy.isBeingCarried) return;
+                    const dist = this.playerMesh.position.distanceTo(enemy.mesh.position);
+                    if (dist < 2.2) {
+                        const punchDir = enemy.mesh.position.clone().sub(this.playerMesh.position).normalize();
+                        enemy.takeDamage(this.playerDamage, this.scene, (coins) => {
+                            this.coinsInLevel += coins;
+                            this.callbacks.onCoinCollect(this.coinsInLevel);
+                        });
+                        enemy.mesh.position.addScaledVector(punchDir, 0.5);
+                        const r = enemy.type === 'boss' ? 0.95 : 0.45;
+                        this.clampToLevelBounds(enemy.mesh.position, r);
+                        this.resolveWallCollisions(enemy.mesh.position, r);
+                        this.clampToLevelBounds(enemy.mesh.position, r);
+                        this.spawnCrashParticles(enemy.mesh.position, '#fbbf24', 8);
+                        hitAny = true;
+                    }
+                });
+
+                // If no enemy hit, try picking up nearby object or stunned enemy
+                if (!hitAny) {
+                    for (let i = 0; i < this.throwables.length; i++) {
+                        const t = this.throwables[i];
+                        if (t.isThrown || t.isCarriedByEnemy) continue;
+                        const dist = this.playerMesh.position.distanceTo(t.mesh.position);
+                        if (dist < 2.2) {
+                            this.carriedObject = t;
+                            sound.playLift();
+                            this.spawnPopParticles(t.mesh.position, '#e2e8f0', 10);
+                            break;
+                        }
+                    }
+
+                    if (!this.carriedObject) {
+                        this.enemies.forEach((enemy) => {
+                            if (enemy.isStunned && !enemy.isDead) {
+                                const dist = this.playerMesh.position.distanceTo(enemy.mesh.position);
+                                if (dist < 2.2) {
+                                    this.carriedObject = enemy;
+                                    enemy.isBeingCarried = true;
+                                    sound.playLift();
+                                    this.spawnPopParticles(enemy.mesh.position, '#ef4444', 10);
+                                }
+                            }
+                        });
+                    }
+                }
+
+                // Update action button label
+                const actionBtnTxt = document.getElementById('action-btn-text');
+                if (actionBtnTxt) {
+                    actionBtnTxt.innerText = this.carriedObject 
+                        ? (window._appController && window._appController.isAr ? '🚀 رمي' : '🚀 THROW')
+                        : (window._appController && window._appController.isAr ? '🥊 ضرب / رمي' : '🥊 PUNCH / THROW');
+                }
+            }
+
+            throwCarried() {
+                if (!this.carriedObject) {
+                    this.performPunch();
+                    return;
+                }
+
+                // Find nearest enemy in range
+                let targetEnemy = this.getNearestEnemyInRange();
+
+                sound.playThrow();
+
+                if (targetEnemy) {
+                    const targetPos = targetEnemy.mesh.position.clone();
+                    targetPos.y += 0.5;
+                    this.throwCarriedTowards(targetPos);
+                } else {
+                    // Throw directly forward where player is facing
+                    const dirX = Math.sin(this.playerMesh.rotation.y);
+                    const dirZ = Math.cos(this.playerMesh.rotation.y);
+                    const targetPos = this.playerMesh.position.clone().add(
+                        new THREE.Vector3(dirX * 8.0, 0, dirZ * 8.0)
+                    );
+                    this.throwCarriedTowards(targetPos);
+                }
+
+                const actionBtnTxt = document.getElementById('action-btn-text');
+                if (actionBtnTxt) {
+                    actionBtnTxt.innerText = window._appController && window._appController.isAr ? '🥊 ضرب / رمي' : '🥊 PUNCH / THROW';
+                }
+            }
+
+            throwCarriedTowards(targetPos) {
+                if (!this.carriedObject) return;
+                const startPos = this.carriedObject.mesh.position.clone();
+
+                if (this.carriedObject instanceof StandaloneThrowable) {
+                    this.carriedObject.throwAt(startPos, targetPos);
+                    this.carriedObject.thrownByPlayer = true;
+                } else if (this.carriedObject instanceof StandaloneEnemy) {
+                    this.carriedObject.throwAt(startPos, targetPos);
+                }
+
+                this.carriedObject = null;
+                this.aimingIndicator.visible = false;
+            }
+
+            damagePlayer(amount) {
+                if (this.isGameOver) return;
+                this.playerHp = Math.max(0, this.playerHp - amount);
+                this.callbacks.onHpChange(this.playerHp, this.playerMaxHp);
+
+                sound.playHit();
+
+                if (this.playerMesh) {
+                    this.playerMesh.traverse((child) => {
+                        if (child instanceof THREE.Mesh && child.material) {
+                            const mat = child.material;
+                            if (mat && mat.color && typeof mat.color.getHex === 'function') {
+                                const origColor = mat.color.getHex();
+                                mat.color.setHex(0xef4444);
+                                setTimeout(() => {
+                                    if (mat && mat.color) mat.color.setHex(origColor);
+                                }, 150);
+                            }
+                        }
+                    });
+                }
+
+                if (this.playerHp <= 0) {
+                    this.isGameOver = true;
+                    this.callbacks.onLose();
+                }
+            }
+
+            updateCameraFollow() {
+                if (!this.playerMesh || !this.camera) return;
+
+                const camDist = 7.8;
+                const camHeight = 3.4;
+
+                const targetCamX = this.playerMesh.position.x - Math.sin(this.cameraYaw) * camDist;
+                const targetCamY = this.playerMesh.position.y + camHeight;
+                const targetCamZ = this.playerMesh.position.z - Math.cos(this.cameraYaw) * camDist;
+
+                this.camera.position.x += (targetCamX - this.camera.position.x) * 0.12;
+                this.camera.position.y += (targetCamY - this.camera.position.y) * 0.12;
+                this.camera.position.z += (targetCamZ - this.camera.position.z) * 0.12;
+
+                this.camera.lookAt(
+                    this.playerMesh.position.x,
+                    this.playerMesh.position.y + 1.35,
+                    this.playerMesh.position.z
+                );
+
+                if (!this._occRay) { this._occRay = new THREE.Raycaster(); this._occluded = []; }
+                for (let i = 0; i < this._occluded.length; i++) this._occluded[i].visible = true;
+                this._occluded.length = 0;
+                const occTarget = this.playerMesh.position.clone(); occTarget.y += 1.0;
+                const occDir = new THREE.Vector3().subVectors(occTarget, this.camera.position);
+                const occDist = occDir.length();
+                if (occDist > 0.5) {
+                    occDir.normalize();
+                    this._occRay.set(this.camera.position, occDir);
+                    this._occRay.far = occDist - 0.8;
+                    const occHits = this._occRay.intersectObjects(this.scene.children, true);
+                    for (let i = 0; i < occHits.length; i++) {
+                        const m = occHits[i].object;
+                        if (!m.isMesh || m === this.playerMesh) continue;
+                        if (m.name === 'map_element') { m.visible = false; this._occluded.push(m); }
+                        break;
+                    }
+                }
+            }
+
+            checkLevelWin() {
+                const alive = this.enemies.filter(e => !e.isDead).length;
+                this.callbacks.onEnemyCountChange(alive);
+
+                if (alive === 0 && !this.isLevelCleared) {
+                    this.isLevelCleared = true;
+                    setTimeout(() => {
+                        this.callbacks.onWin(20 + this.levelConfig.levelNumber * 5 + this.coinsInLevel);
+                    }, 1000);
+                }
+            }
+
+            spawnDustParticle(pos) {
+                const geo = new THREE.BoxGeometry(0.12, 0.12, 0.12);
+                const mat = new THREE.MeshBasicMaterial({ color: '#e2e8f0', transparent: true, opacity: 0.6 });
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.position.set(pos.x + (Math.random() - 0.5) * 0.4, 0.05, pos.z + (Math.random() - 0.5) * 0.4);
+                this.scene.add(mesh);
+
+                const vel = new THREE.Vector3((Math.random() - 0.5) * 0.5, 0.2 + Math.random() * 0.5, (Math.random() - 0.5) * 0.5);
+                this.particles.push(new StandaloneParticle(mesh, vel, 0.4, true));
+            }
+
+            spawnPopParticles(pos, colorHex, count = 8) {
+                for (let i = 0; i < count; i++) {
+                    const geo = new THREE.BoxGeometry(0.15, 0.15, 0.15);
+                    const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.5 });
+                    const mesh = new THREE.Mesh(geo, mat);
+                    mesh.position.copy(pos);
+                    this.scene.add(mesh);
+
+                    const vel = new THREE.Vector3(
+                        (Math.random() - 0.5) * 3,
+                        1.5 + Math.random() * 2.5,
+                        (Math.random() - 0.5) * 3
+                    );
+                    this.particles.push(new StandaloneParticle(mesh, vel, 0.6, true));
+                }
+            }
+
+            spawnCrashParticles(pos, colorHex, count = 12) {
+                this.spawnPopParticles(pos, colorHex, count);
+            }
+
+            setPaused(paused) {
+                this.isPaused = paused;
+                if (!paused) {
+                    this.clock.getDelta(); // flush
+                    this.tick();
+                }
+            }
+
+            cleanup() {
+                if (this.animationFrameId) cancelAnimationFrame(this.animationFrameId);
+                window.removeEventListener('resize', this.onWindowResize);
+                window.removeEventListener('keydown', this.onKeyDown);
+                window.removeEventListener('keyup', this.onKeyUp);
+                if (this.renderer && this.renderer.domElement) {
+                    this.container.removeChild(this.renderer.domElement);
+                }
+            }
+        }
+
+        // 5. THROWABLE ENTITY CLASS
+        class StandaloneThrowable {
+            constructor(scene, type, pos) {
+                this.mesh = new THREE.Group();
+                this.type = type; // crate | barrel | explosive
+                this.isThrown = false;
+                this.shouldDestroy = false;
+                this.thrownByPlayer = true;
+                this.isCarriedByEnemy = false;
+
+                this.velocity = new THREE.Vector3();
+                this.gravity = -18;
+                this.groundY = 0.4;
+
+                this.buildModel(type);
+                this.mesh.position.copy(pos);
+                scene.add(this.mesh);
+            }
+
+            buildModel(type) {
+                if (type === 'crate') {
+                    // Wood Crate
+                    const geo = new THREE.BoxGeometry(0.7, 0.7, 0.7);
+                    const mat = new THREE.MeshStandardMaterial({ color: '#d97706', roughness: 0.8 });
+                    const m = new THREE.Mesh(geo, mat);
+                    m.castShadow = true;
+                    m.receiveShadow = true;
+                    this.mesh.add(m);
+
+                    // Cross planks
+                    const plankGeo = new THREE.BoxGeometry(0.75, 0.1, 0.1);
+                    const plankMat = new THREE.MeshStandardMaterial({ color: '#b45309' });
+                    const plank = new THREE.Mesh(plankGeo, plankMat);
+                    plank.rotation.z = Math.PI / 4;
+                    this.mesh.add(plank);
+                } else if (type === 'barrel') {
+                    // Heavy Metal Oil Barrel
+                    const geo = new THREE.CylinderGeometry(0.35, 0.35, 0.8, 12);
+                    const mat = new THREE.MeshStandardMaterial({ color: '#64748b', roughness: 0.4, metalness: 0.6 });
+                    const m = new THREE.Mesh(geo, mat);
+                    m.castShadow = true;
+                    m.receiveShadow = true;
+                    this.mesh.add(m);
+
+                    // Yellow warning bands
+                    const bandGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.08, 12);
+                    const bandMat = new THREE.MeshStandardMaterial({ color: '#eab308' });
+                    const b1 = new THREE.Mesh(bandGeo, bandMat);
+                    b1.position.y = 0.2;
+                    const b2 = new THREE.Mesh(bandGeo, bandMat);
+                    b2.position.y = -0.2;
+                    this.mesh.add(b1);
+                    this.mesh.add(b2);
+                } else if (type === 'explosive') {
+                    // Bright Red TNT barrel
+                    const geo = new THREE.CylinderGeometry(0.35, 0.35, 0.8, 12);
+                    const mat = new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.5 });
+                    const m = new THREE.Mesh(geo, mat);
+                    m.castShadow = true;
+                    m.receiveShadow = true;
+                    this.mesh.add(m);
+
+                    // Danger warning strip
+                    const bandGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.15, 12);
+                    const bandMat = new THREE.MeshStandardMaterial({ color: '#f97316' });
+                    const b = new THREE.Mesh(bandGeo, bandMat);
+                    this.mesh.add(b);
+                } else if (type === 'cone') {
+                    // Orange Traffic Cone (from reference screenshot)
+                    const baseGeo = new THREE.BoxGeometry(0.55, 0.06, 0.55);
+                    const coneMat = new THREE.MeshStandardMaterial({ color: '#ea580c', roughness: 0.4 });
+                    const base = new THREE.Mesh(baseGeo, coneMat);
+                    base.position.y = -0.32;
+                    base.castShadow = true;
+                    this.mesh.add(base);
+
+                    const coneGeo = new THREE.ConeGeometry(0.22, 0.65, 16);
+                    const coneMesh = new THREE.Mesh(coneGeo, coneMat);
+                    coneMesh.castShadow = true;
+                    this.mesh.add(coneMesh);
+
+                    const ringGeo = new THREE.CylinderGeometry(0.14, 0.17, 0.16, 16);
+                    const ringMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.2 });
+                    const ring = new THREE.Mesh(ringGeo, ringMat);
+                    ring.position.y = 0.02;
+                    this.mesh.add(ring);
+                } else if (type === 'trash_bag') {
+                    // Dark Trash Bag (from reference screenshot)
+                    const bagGeo = new THREE.DodecahedronGeometry(0.4, 1);
+                    const bagMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.6 });
+                    const bag = new THREE.Mesh(bagGeo, bagMat);
+                    bag.scale.set(1.1, 0.9, 1.0);
+                    bag.castShadow = true;
+                    this.mesh.add(bag);
+
+                    const knotGeo = new THREE.BoxGeometry(0.12, 0.15, 0.12);
+                    const knotMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.8 });
+                    const knot = new THREE.Mesh(knotGeo, knotMat);
+                    knot.position.y = 0.38;
+                    this.mesh.add(knot);
+                } else if (type === 'trash_can') {
+                    // Blue Recycle Trash Bin (from reference screenshot)
+                    const binGeo = new THREE.BoxGeometry(0.45, 0.75, 0.45);
+                    const binMat = new THREE.MeshStandardMaterial({ color: '#0284c7', roughness: 0.4 });
+                    const bin = new THREE.Mesh(binGeo, binMat);
+                    bin.castShadow = true;
+                    this.mesh.add(bin);
+
+                    const lidGeo = new THREE.BoxGeometry(0.48, 0.1, 0.48);
+                    const lidMat = new THREE.MeshStandardMaterial({ color: '#0369a1', roughness: 0.3 });
+                    const lid = new THREE.Mesh(lidGeo, lidMat);
+                    lid.position.y = 0.38;
+                    this.mesh.add(lid);
+                } else if (type === 'signboard') {
+                    // A-Frame Sandwich Board Sign (from reference screenshot)
+                    const signMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.5 });
+                    const boardL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.8, 0.05), signMat);
+                    boardL.rotation.x = 0.25;
+                    boardL.position.set(0, 0, 0.1);
+                    boardL.castShadow = true;
+                    this.mesh.add(boardL);
+
+                    const boardR = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.8, 0.05), signMat);
+                    boardR.rotation.x = -0.25;
+                    boardR.position.set(0, 0, -0.1);
+                    boardR.castShadow = true;
+                    this.mesh.add(boardR);
+
+                    const posterGeo = new THREE.PlaneGeometry(0.4, 0.6);
+                    const posterMat = new THREE.MeshBasicMaterial({ color: '#f97316' });
+                    const poster = new THREE.Mesh(posterGeo, posterMat);
+                    poster.position.set(0, 0, 0.13);
+                    poster.rotation.x = 0.25;
+                    this.mesh.add(poster);
+                }
+            }
+
+            throwAt(start, target) {
+                this.isThrown = true;
+                this.mesh.position.copy(start);
+
+                const dist = start.distanceTo(target);
+                const speed = 15.0; // horizontal speed
+                const duration = dist / speed;
+
+                this.velocity.set(
+                    (target.x - start.x) / duration,
+                    (target.y + 3.0 - start.y) / duration, // arcs up
+                    (target.z - start.z) / duration
+                );
+            }
+
+            update(delta, levelConfig) {
+                const engine = window._currentEngine;
+
+                if (this.isThrown) {
+                    // Apply gravity
+                    this.velocity.y += this.gravity * delta;
+                    this.mesh.position.addScaledVector(this.velocity, delta);
+
+                    // Spin in air
+                    this.mesh.rotation.x += 4.0 * delta;
+                    this.mesh.rotation.y += 2.0 * delta;
+
+                    const hitWall = engine ? engine.checkIsInsideWall(this.mesh.position, 0.45) : false;
+
+                    // Rest on ground or explode or break on wall
+                    if (this.mesh.position.y <= this.groundY || hitWall) {
+                        this.isThrown = false;
+                        this.shouldDestroy = true; // impact break
+                        if (engine) {
+                            engine.clampToLevelBounds(this.mesh.position, 0.45);
+                            engine.resolveWallCollisions(this.mesh.position, 0.45);
+                            if (this.type === 'explosive') {
+                                engine.triggerExplosion(this.mesh.position);
+                            } else {
+                                const color = this.type === 'crate' ? '#d97706' : this.type === 'barrel' ? '#64748b' : '#ef4444';
+                                engine.spawnCrashParticles(this.mesh.position, color, 12);
+                                sound.playHit();
+                            }
+                        }
+                        return false;
+                    }
+                } else {
+                    // Grounded throwable - clamp inside level bounds and outside walls
+                    if (engine && !this.isCarriedByEnemy) {
+                        engine.clampToLevelBounds(this.mesh.position, 0.4);
+                        engine.resolveWallCollisions(this.mesh.position, 0.4);
+                        engine.clampToLevelBounds(this.mesh.position, 0.4);
+                    }
+                }
+
+                return true;
+            }
+
+            destroy(scene) {
+                scene.remove(this.mesh);
+            }
+        }
+
+        // 6. ENEMY ENTITY CLASS
+        class StandaloneEnemy {
+            constructor(scene, type, pos, hp, speed) {
+                this.mesh = new THREE.Group();
+                this.type = type; // normal | fast | thrower | boss
+                this.isDead = false;
+                this.isStunned = false;
+                this.isThrown = false;
+                this.isBeingCarried = false;
+                this.runTime = 0;
+
+                this.carriedThrowable = null;
+                this.targetThrowable = null;
+                this.pickupSearchTimer = 0;
+
+                this.maxHp = hp;
+                this.hp = hp;
+                this.speed = speed;
+
+                this.velocity = new THREE.Vector3();
+                this.gravity = -18;
+                this.stunTimer = 0;
+                this.shootCooldown = Math.random() * 2;
+
+                this.buildModel();
+                this.mesh.position.copy(pos);
+                scene.add(this.mesh);
+            }
+
+            buildModel() {
+                const group = new THREE.Group();
+                const bodyContainer = new THREE.Group();
+                bodyContainer.name = 'enemy_body_container';
+                group.add(bodyContainer);
+
+                // Dimensions
+                const isBoss = this.type === 'boss';
+                const bodyRad = isBoss ? 0.35 : 0.12;
+                const bodyHeight = isBoss ? 2.0 : 0.9;
+                const headRad = isBoss ? 0.6 : 0.3;
+                const legRad = isBoss ? 0.18 : 0.06;
+                const legHeight = isBoss ? 0.8 : 0.4;
+                const armRad = isBoss ? 0.12 : 0.04;
+                const armHeight = isBoss ? 1.0 : 0.45;
+                const gloveRad = isBoss ? 0.4 : 0.18;
+
+                // Colors
+                let bodyColor = '#fdbb74'; // Peach/Beige skin
+                if (isBoss) bodyColor = '#f97316'; // Orange boss torso
+
+                // Body Cylinder
+                const bodyGeo = new THREE.CylinderGeometry(bodyRad, bodyRad, bodyHeight, 16);
+                const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.5 });
+                const body = new THREE.Mesh(bodyGeo, bodyMat);
+                body.position.y = isBoss ? 1.0 : 0.75;
+                body.castShadow = true;
+                body.receiveShadow = true;
+                body.name = 'enemy_body';
+                bodyContainer.add(body);
+
+                // Head
+                const headGeo = new THREE.SphereGeometry(headRad, 16, 16);
+                const headMat = new THREE.MeshStandardMaterial({ color: '#fdbb74', roughness: 0.6 });
+                const head = new THREE.Mesh(headGeo, headMat);
+                head.position.y = isBoss ? bodyHeight + 0.3 : bodyHeight + 0.42;
+                head.castShadow = true;
+                head.name = 'enemy_head';
+
+                // Face details: eyes
+                const eyeGeo = new THREE.SphereGeometry(isBoss ? 0.08 : 0.04, 8, 8);
+                const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
+                
+                const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+                eyeL.position.set(isBoss ? 0.2 : 0.1, isBoss ? 0.1 : 0.05, headRad * 0.85);
+                head.add(eyeL);
+
+                const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
+                eyeR.position.set(isBoss ? -0.2 : -0.1, isBoss ? 0.1 : 0.05, headRad * 0.85);
+                head.add(eyeR);
+
+                // Angry expression: narrow flat line mouth
+                const mouthGeo = new THREE.BoxGeometry(isBoss ? 0.15 : 0.06, isBoss ? 0.03 : 0.015, isBoss ? 0.04 : 0.02);
+                const mouthMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
+                const mouth = new THREE.Mesh(mouthGeo, mouthMat);
+                mouth.position.set(0, isBoss ? -0.15 : -0.08, headRad * 0.88);
+                head.add(mouth);
+
+                bodyContainer.add(head);
+
+                // Red Pants/Legs & Shoes
+                const legGeo = new THREE.CylinderGeometry(legRad, legRad, legHeight, 12);
+                const legMat = new THREE.MeshStandardMaterial({
+                    color: isBoss ? '#7f1d1d' : '#ef4444',
+                    roughness: 0.5,
+                });
+                const shoeGeo = new THREE.BoxGeometry(isBoss ? 0.2 : 0.1, isBoss ? 0.12 : 0.08, isBoss ? 0.35 : 0.2);
+                const shoeMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.2 });
+
+                const legLGroup = new THREE.Group();
+                legLGroup.name = 'enemy_left_leg_group';
+                legLGroup.position.set(isBoss ? -0.35 : -0.12, isBoss ? 0.5 : 0.35, 0);
+                const legLMesh = new THREE.Mesh(legGeo, legMat);
+                legLMesh.position.y = -legHeight / 2;
+                legLMesh.castShadow = true;
+                legLGroup.add(legLMesh);
+
+                const shoeL = new THREE.Mesh(shoeGeo, shoeMat);
+                shoeL.position.set(0, -legHeight, 0.05);
+                shoeL.castShadow = true;
+                legLGroup.add(shoeL);
+                bodyContainer.add(legLGroup);
+
+                const legRGroup = new THREE.Group();
+                legRGroup.name = 'enemy_right_leg_group';
+                legRGroup.position.set(isBoss ? 0.35 : 0.12, isBoss ? 0.5 : 0.35, 0);
+                const legRMesh = new THREE.Mesh(legGeo, legMat);
+                legRMesh.position.y = -legHeight / 2;
+                legRMesh.castShadow = true;
+                legRGroup.add(legRMesh);
+
+                const shoeR = new THREE.Mesh(shoeGeo, shoeMat);
+                shoeR.position.set(0, -legHeight, 0.05);
+                shoeR.castShadow = true;
+                legRGroup.add(shoeR);
+                bodyContainer.add(legRGroup);
+
+                // Red boxing gloves
+                const gloveGeo = new THREE.SphereGeometry(gloveRad, 12, 12);
+                const gloveMat = new THREE.MeshStandardMaterial({
+                    color: '#ef4444',
+                    roughness: 0.3,
+                });
+
+                const armLGroup = new THREE.Group();
+                armLGroup.name = 'enemy_left_arm_group';
+                armLGroup.position.set(isBoss ? -0.6 : -0.22, isBoss ? 1.3 : 0.9, 0);
+                const armLMesh = new THREE.Mesh(new THREE.CylinderGeometry(armRad, armRad, armHeight, 12), bodyMat);
+                armLMesh.position.y = -armHeight / 2;
+                armLMesh.castShadow = true;
+                armLGroup.add(armLMesh);
+
+                const leftGlove = new THREE.Mesh(gloveGeo, gloveMat);
+                leftGlove.position.set(0, -armHeight, 0.1);
+                leftGlove.castShadow = true;
+                armLGroup.add(leftGlove);
+                bodyContainer.add(armLGroup);
+
+                const armRGroup = new THREE.Group();
+                armRGroup.name = 'enemy_right_arm_group';
+                armRGroup.position.set(isBoss ? 0.6 : 0.22, isBoss ? 1.3 : 0.9, 0);
+                const armRMesh = new THREE.Mesh(new THREE.CylinderGeometry(armRad, armRad, armHeight, 12), bodyMat);
+                armRMesh.position.y = -armHeight / 2;
+                armRMesh.castShadow = true;
+                armRGroup.add(armRMesh);
+
+                const rightGlove = new THREE.Mesh(gloveGeo, gloveMat);
+                rightGlove.position.set(0, -armHeight, 0.1);
+                rightGlove.castShadow = true;
+                armRGroup.add(rightGlove);
+                bodyContainer.add(armRGroup);
+
+                // Horns / Accessories for specific type
+                if (isBoss) {
+                    const hornGeo = new THREE.ConeGeometry(0.2, 0.6, 8);
+                    const hornMat = new THREE.MeshStandardMaterial({ color: '#f59e0b' });
+                    const hornL = new THREE.Mesh(hornGeo, hornMat);
+                    hornL.position.set(-0.4, bodyHeight + 1.2, 0.1);
+                    hornL.rotation.z = 0.4;
+                    const hornR = hornL.clone();
+                    hornR.position.x = 0.4;
+                    hornR.rotation.z = -0.4;
+                    group.add(hornL);
+                    group.add(hornR);
+                } else if (this.type === 'thrower') {
+                    // Give thrower a neat bandanna
+                    const bandGeo = new THREE.BoxGeometry(0.7, 0.12, 0.7);
+                    const bandMat = new THREE.MeshStandardMaterial({ color: '#3b82f6' });
+                    const band = new THREE.Mesh(bandGeo, bandMat);
+                    band.position.y = bodyHeight + 0.18;
+                    group.add(band);
+                }
+
+                // Shadow on floor
+                const sSize = isBoss ? 1.2 : 0.45;
+                const shadowGeo = new THREE.RingGeometry(0.01, sSize, 32);
+                const shadowMat = new THREE.MeshBasicMaterial({
+                    color: 0x000000,
+                    transparent: true,
+                    opacity: 0.3,
+                    side: THREE.DoubleSide,
+                });
+                const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+                shadow.rotation.x = Math.PI / 2;
+                shadow.position.y = 0.02;
+                group.add(shadow);
+
+                this.mesh.add(group);
+
+                // Health bar backplate floating above head
+                const barWidth = isBoss ? 2.0 : 0.8;
+                const barHeight = isBoss ? bodyHeight + headRad * 1.5 + 0.5 : bodyHeight + headRad * 1.5 + 0.2;
+                const barGeo = new THREE.PlaneGeometry(barWidth, 0.12);
+                const barMatBack = new THREE.MeshBasicMaterial({ color: '#334155', side: THREE.DoubleSide });
+                this.healthBarBack = new THREE.Mesh(barGeo, barMatBack);
+                this.healthBarBack.position.set(0, barHeight, 0);
+                this.mesh.add(this.healthBarBack);
+
+                const barMatFront = new THREE.MeshBasicMaterial({ color: '#22c55e', side: THREE.DoubleSide });
+                this.healthBarFront = new THREE.Mesh(barGeo, barMatFront);
+                this.healthBarFront.position.set(0, barHeight, 0.01);
+                this.mesh.add(this.healthBarFront);
+            }
+
+            update(delta, playerPos, throwables, onShootProjectile) {
+                if (this.isDead || this.isBeingCarried) return;
+
+                // Animate enemy limb swinging and body dynamics
+                const bodyContainer = this.mesh.getObjectByName('enemy_body_container');
+                const leftLeg = this.mesh.getObjectByName('enemy_left_leg_group');
+                const rightLeg = this.mesh.getObjectByName('enemy_right_leg_group');
+                const leftArm = this.mesh.getObjectByName('enemy_left_arm_group');
+                const rightArm = this.mesh.getObjectByName('enemy_right_arm_group');
+
+                const isMoving = !this.isStunned && !this.isThrown;
+                if (isMoving) {
+                    this.runTime += delta * this.speed * 3.5;
+                    if (leftLeg) leftLeg.rotation.x = Math.sin(this.runTime) * 0.85;
+                    if (rightLeg) rightLeg.rotation.x = -Math.sin(this.runTime) * 0.85;
+                    if (leftArm) leftArm.rotation.x = -Math.sin(this.runTime) * 0.75;
+                    if (rightArm) rightArm.rotation.x = Math.sin(this.runTime) * 0.75;
+
+                    if (bodyContainer) {
+                        bodyContainer.rotation.x = 0.18; // Lean forward into run
+                        bodyContainer.position.y = Math.abs(Math.sin(this.runTime * 2)) * 0.08; // Running bounce
+                    }
+                } else {
+                    if (leftLeg) leftLeg.rotation.x += (0 - leftLeg.rotation.x) * 0.2;
+                    if (rightLeg) rightLeg.rotation.x += (0 - rightLeg.rotation.x) * 0.2;
+                    if (leftArm) leftArm.rotation.x += (0 - leftArm.rotation.x) * 0.2;
+                    if (rightArm) rightArm.rotation.x += (0 - rightArm.rotation.x) * 0.2;
+
+                    if (bodyContainer) {
+                        bodyContainer.rotation.x += (0 - bodyContainer.rotation.x) * 0.2;
+                        bodyContainer.position.y += (0 - bodyContainer.position.y) * 0.2;
+                    }
+                }
+
+                // Update position of any carried throwable
+                if (this.carriedThrowable) {
+                    const carryHeight = this.type === 'boss' ? 2.5 : 1.6;
+                    this.carriedThrowable.mesh.position.set(
+                        this.mesh.position.x,
+                        this.mesh.position.y + carryHeight,
+                        this.mesh.position.z
+                    );
+                    this.carriedThrowable.mesh.rotation.set(0, this.mesh.rotation.y, 0);
+                }
+
+                // Rotate Health bars to face camera
+                this.healthBarBack.rotation.set(-0.6, -0.6, 0);
+                this.healthBarFront.rotation.set(-0.6, -0.6, 0);
+
+                if (this.isThrown) {
+                    this.velocity.y += this.gravity * delta;
+                    this.mesh.position.addScaledVector(this.velocity, delta);
+
+                    this.mesh.rotation.x += 4.0 * delta;
+                    this.mesh.rotation.y += 2.0 * delta;
+
+                    if (this.mesh.position.y <= 0.4) {
+                        this.mesh.position.y = 0.4;
+                        this.isThrown = false;
+                        this.takeDamage(15, null, () => {});
+                    }
+                    return;
+                }
+
+                if (this.isStunned) {
+                    this.stunTimer -= delta;
+                    this.mesh.rotation.z = Math.PI / 2; // lie down flat
+                    if (this.stunTimer <= 0) {
+                        this.isStunned = false;
+                        this.mesh.rotation.set(0, 0, 0);
+                        this.hp = Math.floor(this.maxHp * 0.4); // wake up with partial HP
+                        this.updateHealthBar();
+                    }
+                    return;
+                }
+
+                // CHASE BEHAVIOR
+                const dist = this.mesh.position.distanceTo(playerPos);
+                
+                if (this.type === 'boss') {
+                    // Boss logic (shoot and summon)
+                    this.updateBossBehavior(delta, playerPos, dist, onShootProjectile);
+                } else if (this.type === 'thrower') {
+                    this.updateThrowerBehavior(delta, playerPos, dist, throwables, onShootProjectile);
+                } else {
+                    // Normal/Fast melee chase
+                    const dir = playerPos.clone().sub(this.mesh.position);
+                    dir.y = 0;
+                    dir.normalize();
+
+                    this.mesh.position.addScaledVector(dir, this.speed * delta);
+                    this.mesh.rotation.y = Math.atan2(dir.x, dir.z);
+
+                    // Collision attack
+                    if (dist < 1.0) {
+                        const engine = window._currentEngine;
+                        if (engine) engine.damagePlayer(12);
+                    }
+                }
+
+                // Wall collision resolution for enemies
+                const engine = window._currentEngine;
+                if (engine) {
+                    const radius = this.type === 'boss' ? 0.95 : 0.45;
+                    engine.resolveWallCollisions(this.mesh.position, radius);
+                }
+            }
+
+            updateBossBehavior(delta, playerPos, dist, onShootProjectile) {
+                // Shoot giant stones
+                this.shootCooldown -= delta;
+                
+                const dir = playerPos.clone().sub(this.mesh.position);
+                dir.y = 0;
+                dir.normalize();
+                this.mesh.rotation.y = Math.atan2(dir.x, dir.z);
+
+                // Move slowly towards player
+                this.mesh.position.addScaledVector(dir, this.speed * delta);
+
+                if (this.shootCooldown <= 0) {
+                    this.shootCooldown = 3.5 + Math.random() * 2;
+                    // Shoot projectile
+                    const start = this.mesh.position.clone();
+                    start.y += 1.5;
+                    const proj = new StandaloneProjectile(
+                        window._currentEngine.scene,
+                        'giant_rock',
+                        start,
+                        playerPos.clone(),
+                        30
+                    );
+                    onShootProjectile(proj);
+                }
+            }
+
+            updateThrowerBehavior(delta, playerPos, distToPlayer, throwables, onShootProjectile) {
+                // If carrying throwable, move to throwing range and lob it!
+                if (this.carriedThrowable) {
+                    const dir = playerPos.clone().sub(this.mesh.position);
+                    dir.y = 0;
+                    dir.normalize();
+                    this.mesh.rotation.y = Math.atan2(dir.x, dir.z);
+
+                    const maxThrowDist = 12.0;
+                    const minThrowDist = 4.0;
+
+                    if (distToPlayer > maxThrowDist) {
+                        this.mesh.position.addScaledVector(dir, this.speed * 0.9 * delta);
+                    } else if (distToPlayer < minThrowDist) {
+                        const awayDir = this.mesh.position.clone().sub(playerPos);
+                        awayDir.y = 0;
+                        awayDir.normalize();
+                        this.mesh.position.addScaledVector(awayDir, this.speed * 1.1 * delta);
+                    }
+
+                    this.shootCooldown -= delta;
+                    if (this.shootCooldown <= 0) {
+                        this.shootCooldown = 2.5 + Math.random() * 1.5;
+
+                        // Throw the carried throwable!
+                        const start = this.carriedThrowable.mesh.position.clone();
+                        const target = playerPos.clone();
+                        target.y += 0.5;
+
+                        this.carriedThrowable.throwAt(start, target);
+                        this.carriedThrowable.thrownByPlayer = false; // thrown by enemy
+                        this.carriedThrowable.isCarriedByEnemy = false;
+                        this.carriedThrowable = null;
+
+                        sound.playThrow();
+                    }
+                    return;
+                }
+
+                // If walking to target throwable
+                if (this.targetThrowable) {
+                    const engine = window._currentEngine;
+                    const carriedByPlayer = engine && engine.carriedObject === this.targetThrowable;
+
+                    if (
+                        this.targetThrowable.shouldDestroy ||
+                        this.targetThrowable.isThrown ||
+                        this.targetThrowable.isCarriedByEnemy ||
+                        carriedByPlayer
+                    ) {
+                        this.targetThrowable = null;
+                    } else {
+                        const dir = this.targetThrowable.mesh.position.clone().sub(this.mesh.position);
+                        dir.y = 0;
+                        const distToT = dir.length();
+                        dir.normalize();
+
+                        this.mesh.position.addScaledVector(dir, this.speed * 1.0 * delta);
+                        this.mesh.rotation.y = Math.atan2(dir.x, dir.z);
+
+                        if (distToT < 1.0) {
+                            this.carriedThrowable = this.targetThrowable;
+                            this.carriedThrowable.isCarriedByEnemy = true;
+                            this.targetThrowable = null;
+                            sound.playLift();
+                            this.shootCooldown = 1.0 + Math.random() * 1.0;
+                        }
+                        return;
+                    }
+                }
+
+                // Search for throwable
+                this.pickupSearchTimer -= delta;
+                if (this.pickupSearchTimer <= 0) {
+                    this.pickupSearchTimer = 1.0;
+
+                    let nearestT = null;
+                    let minTDist = 10.0;
+
+                    const engine = window._currentEngine;
+
+                    throwables.forEach((t) => {
+                        if (t.shouldDestroy || t.isThrown || t.isCarriedByEnemy) return;
+                        if (engine && engine.carriedObject === t) return;
+
+                        const dist = this.mesh.position.distanceTo(t.mesh.position);
+                        if (dist < minTDist) {
+                            minTDist = dist;
+                            nearestT = t;
+                        }
+                    });
+
+                    if (nearestT) {
+                        this.targetThrowable = nearestT;
+                        return;
+                    }
+                }
+
+                // Default fallbacks: shoot rocks
+                this.shootCooldown -= delta;
+                if (this.shootCooldown <= 0 && distToPlayer < 12.0) {
+                    this.shootCooldown = 2.0 + Math.random() * 1.5;
+                    const start = this.mesh.position.clone();
+                    start.y += 1.0;
+                    const proj = new StandaloneProjectile(
+                        window._currentEngine.scene,
+                        'rock',
+                        start,
+                        playerPos.clone(),
+                        15
+                    );
+                    onShootProjectile(proj);
+                }
+            }
+
+            dropCarriedThrowable() {
+                if (this.carriedThrowable) {
+                    this.carriedThrowable.isCarriedByEnemy = false;
+                    this.carriedThrowable.mesh.position.y = this.carriedThrowable.groundY;
+                    this.carriedThrowable = null;
+                }
+            }
+
+            takeDamage(amount, scene, onCoinEarned) {
+                if (this.isDead) return;
+
+                this.dropCarriedThrowable();
+
+                this.hp = Math.max(0, this.hp - amount);
+                this.updateHealthBar();
+
+                // Flash white/red
+                if (this.mesh) {
+                    this.mesh.traverse((child) => {
+                        if (child instanceof THREE.Mesh && child.material) {
+                            const mat = child.material;
+                            if (mat && mat.color && typeof mat.color.getHex === 'function') {
+                                const origColor = mat.color.getHex();
+                                mat.color.setHex(0xffffff); // White flash
+                                setTimeout(() => {
+                                    if (mat && mat.color) mat.color.setHex(origColor);
+                                }, 120);
+                            }
+                        }
+                    });
+                }
+
+                if (this.hp <= 0) {
+                    this.isDead = true;
+                    this.mesh.rotation.z = Math.PI / 2; // lie down flat
+                    
+                    // Award coins
+                    const earn = this.type === 'boss' ? 100 : 15;
+                    if (onCoinEarned) onCoinEarned(earn);
+
+                    // Check level victory immediately on enemy death!
+                    if (window._currentEngine) {
+                        window._currentEngine.checkLevelWin();
+                    }
+
+                    // Particles
+                    if (scene) {
+                        const engine = window._currentEngine;
+                        if (engine) engine.spawnPopParticles(this.mesh.position, '#ef4444', 18);
+                    }
+
+                    setTimeout(() => {
+                        this.destroy(window._currentEngine.scene);
+                    }, 1000);
+                } else if (this.hp < this.maxHp * 0.35 && !this.isStunned && this.type !== 'boss') {
+                    // Stun if under 35% health
+                    this.isStunned = true;
+                    this.stunTimer = 6.0; // 6 seconds stun
+                    this.mesh.rotation.z = Math.PI / 2;
+                }
+            }
+
+            updateHealthBar() {
+                const pct = this.hp / this.maxHp;
+                this.healthBarFront.scale.x = Math.max(0.001, pct);
+                // Shift to maintain left alignment
+                const fullWidth = this.type === 'boss' ? 2.0 : 0.8;
+                this.healthBarFront.position.x = -(1 - pct) * (fullWidth / 2);
+            }
+
+            throwAt(start, target) {
+                this.isThrown = true;
+                this.mesh.position.copy(start);
+
+                const dist = start.distanceTo(target);
+                const speed = 12.0;
+                const duration = dist / speed;
+
+                this.velocity.set(
+                    (target.x - start.x) / duration,
+                    (target.y + 2.5 - start.y) / duration,
+                    (target.z - start.z) / duration
+                );
+            }
+
+            destroy(scene) {
+                scene.remove(this.mesh);
+                this.dropCarriedThrowable();
+            }
+        }
+
+        // 7. PROJECTILE ENTITY CLASS
+        class StandaloneProjectile {
+            constructor(scene, type, start, target, damage) {
+                this.mesh = new THREE.Group();
+                this.type = type; // rock | giant_rock
+                this.damage = damage;
+
+                const scale = type === 'giant_rock' ? 0.7 : 0.35;
+                const geo = new THREE.DodecahedronGeometry(scale);
+                const mat = new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.9 });
+                const m = new THREE.Mesh(geo, mat);
+                m.castShadow = true;
+                this.mesh.add(m);
+
+                this.mesh.position.copy(start);
+                scene.add(this.mesh);
+
+                const dist = start.distanceTo(target);
+                const speed = type === 'giant_rock' ? 10.0 : 14.0;
+                const duration = dist / speed;
+
+                this.velocity = new THREE.Vector3(
+                    (target.x - start.x) / duration,
+                    (target.y + (type==='giant_rock'?4.5:1.5) - start.y) / duration,
+                    (target.z - start.z) / duration
+                );
+                this.gravity = -18;
+            }
+
+            update(delta) {
+                this.velocity.y += this.gravity * delta;
+                this.mesh.position.addScaledVector(this.velocity, delta);
+                this.mesh.rotation.x += 3.0 * delta;
+                this.mesh.rotation.y += 1.5 * delta;
+            }
+
+            destroy(scene) {
+                scene.remove(this.mesh);
+            }
+        }
+
+        // 8. PARTICLE ENTITY CLASS
+        class StandaloneParticle {
+            constructor(mesh, velocity, maxLife, fade) {
+                this.mesh = mesh;
+                this.velocity = velocity;
+                this.maxLife = maxLife;
+                this.life = maxLife;
+                this.fade = fade;
+                this.gravity = -14;
+            }
+
+            update(delta) {
+                this.life -= delta;
+                this.velocity.y += this.gravity * delta;
+                this.mesh.position.addScaledVector(this.velocity, delta);
+
+                if (this.fade) {
+                    const pct = this.life / this.maxLife;
+                    this.mesh.material.opacity = pct;
+                }
+            }
+
+            destroy(scene) {
+                scene.remove(this.mesh);
+            }
+        }
+
+        // 9. APP VIEW & UI CONTROLLER
+        class AppController {
+            constructor() {
+                this.currentLevel = 1;
+                this.coins = store.getCoins();
+                this.unlockedSkins = store.getUnlockedSkins();
+                this.activeSkin = store.getActiveSkin();
+                this.upgrades = store.getUpgrades();
+                this.highScoreRoom = store.getHighScore();
+                
+                this.isAr = true;
+                this.isMuted = false;
+                this.engine = null;
+
+                this.joystickHandle = document.getElementById('joystick-handle');
+                this.joystickZone = document.getElementById('joystick-container');
+
+                this.initUI();
+                this.initJoystick();
+            }
+
+            initUI() {
+                // Main Play Btn
+                document.getElementById('menu-play-btn').onclick = () => {
+                    sound.playButton();
+                    this.startLevelPlay(this.highScoreRoom);
+                };
+
+                // Level Select Btn
+                document.getElementById('menu-level-select-btn').onclick = () => {
+                    sound.playButton();
+                    this.showLevelSelectScreen();
+                };
+                document.getElementById('level-select-back-btn').onclick = () => {
+                    sound.playButton();
+                    this.showMenuScreen();
+                };
+
+                // Mobile Action Punch/Throw Btn
+                const mobileActionBtn = document.getElementById('mobile-action-btn');
+                if (mobileActionBtn) {
+                    mobileActionBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        if (this.engine) {
+                            this.engine.throwCarried();
+                        }
+                    };
+                }
+
+                // Skins Shop Btn
+                document.getElementById('menu-skins-btn').onclick = () => {
+                    sound.playButton();
+                    this.showSkinsScreen();
+                };
+                document.getElementById('skins-back-btn').onclick = () => {
+                    sound.playButton();
+                    this.showMenuScreen();
+                };
+
+                // Upgrades Btn
+                document.getElementById('menu-upgrades-btn').onclick = () => {
+                    sound.playButton();
+                    this.showUpgradesScreen();
+                };
+                document.getElementById('upgrades-back-btn').onclick = () => {
+                    sound.playButton();
+                    this.showMenuScreen();
+                };
+
+                // Pause Btns
+                document.getElementById('pause-btn').onclick = () => {
+                    sound.playButton();
+                    this.pauseGame();
+                };
+                document.getElementById('pause-resume-btn').onclick = () => {
+                    sound.playButton();
+                    this.resumeGame();
+                };
+                document.getElementById('pause-menu-btn').onclick = () => {
+                    sound.playButton();
+                    this.exitToMenu();
+                };
+
+                // Win & Lose screen btns
+                document.getElementById('win-next-btn').onclick = () => {
+                    sound.playButton();
+                    this.startLevelPlay(this.currentLevel + 1);
+                };
+                document.getElementById('lose-retry-btn').onclick = () => {
+                    sound.playButton();
+                    this.startLevelPlay(this.currentLevel);
+                };
+                document.getElementById('lose-menu-btn').onclick = () => {
+                    sound.playButton();
+                    this.exitToMenu();
+                };
+
+                // Audio toggle
+                document.getElementById('mute-btn').onclick = () => {
+                    this.isMuted = !this.isMuted;
+                    sound.setMute(this.isMuted);
+                    document.getElementById('mute-btn').innerText = this.isAr 
+                        ? (this.isMuted ? '🔇 الصوت: صامت' : '🔊 الصوت: مفعل')
+                        : (this.isMuted ? '🔇 Audio: Muted' : '🔊 Audio: On');
+                    sound.playButton();
+                };
+
+                // Lang toggle
+                document.getElementById('lang-btn').onclick = () => {
+                    this.isAr = !this.isAr;
+                    this.updateLanguage();
+                    sound.playButton();
+                };
+
+                // Load initial language translation
+                this.updateLanguage();
+                this.updateHighScoreBadge();
+            }
+
+            updateHighScoreBadge() {
+                const high = store.getHighScore();
+                document.getElementById('menu-highscore-room').innerText = high;
+            }
+
+            updateLanguage() {
+                const elements = {
+                    'menu-play-text': this.isAr ? `ابدأ اللعب (المرحلة ${this.highScoreRoom})` : `Play (Room ${this.highScoreRoom})`,
+                    'menu-level-select-text': this.isAr ? 'اختيار المراحل (1-20)' : 'Select Level (1-20)',
+                    'level-select-title': this.isAr ? '🕹️ اختيار المراحل (1-20)' : '🕹️ Select Level (1-20)',
+                    'menu-skins-text': this.isAr ? 'المتجر' : 'Shop',
+                    'menu-upgrades-text': this.isAr ? 'التعليمات' : 'How to Play',
+                    'lang-btn-text': this.isAr ? 'EN' : 'عربي',
+                    'hud-hp-label': this.isAr ? 'الصحة' : 'HP',
+                    'hud-enemy-label': this.isAr ? 'الحراس' : 'Guards',
+                    'pause-title': this.isAr ? 'اللعبة متوقفة مؤقتاً' : 'Game Paused',
+                    'pause-resume-btn': this.isAr ? '▶️ استئناف اللعب' : '▶️ Resume Game',
+                    'pause-menu-btn': this.isAr ? '🏠 العودة للقائمة' : '🏠 Exit to Menu',
+                    'win-title': this.isAr ? 'تمت تصفية الغرفة!' : 'Room Cleared!',
+                    'win-desc': this.isAr ? 'لقد نجحت في القضاء على جميع الحراس بكفاءة.' : 'You have cleared all guards efficiently.',
+                    'win-reward-label': this.isAr ? 'مكافأة الغرفة:' : 'Room Reward:',
+                    'win-next-btn': this.isAr ? 'المرحلة التالية ➡️' : 'Next Room ➡️',
+                    'lose-title': this.isAr ? 'لقد هُزمت!' : 'You Were Defeated!',
+                    'lose-desc': this.isAr ? 'تغلّب الحراس عليك هذه المرة. قم بترقية مهاراتك وحاول مجدداً!' : 'Guards overcame you. Upgrade and try again!',
+                    'lose-retry-btn': this.isAr ? '🔄 إعادة المحاولة' : '🔄 Retry',
+                    'lose-menu-btn': this.isAr ? '🏠 القائمة' : '🏠 Menu',
+                    'controls-header': this.isAr ? 'طريقة التحكم:' : 'Controls Guide:',
+                    'controls-p1': this.isAr ? '💻 الكمبيوتر: WASD/الأسهم + المسافة (Space) للضرب والرمي' : '💻 PC: WASD/Arrows + Space to Punch & Throw',
+                    'controls-p2': this.isAr ? '📱 الجوال: الذراع الذكي + زر الضرب والرمي الأحمر' : '📱 Mobile: Virtual Joystick + Red Punch/Throw Button',
+                    'action-btn-text': this.isAr ? '🥊 ضرب / رمي' : '🥊 PUNCH / THROW',
+                    'skins-title': this.isAr ? 'متجر الشخصيات' : 'Skins Shop',
+                    'upgrades-title': this.isAr ? 'منصة الترقيات' : 'Upgrade Center'
+                };
+
+                for (const [id, txt] of Object.entries(elements)) {
+                    const el = document.getElementById(id);
+                    if (el) el.innerText = txt;
+                }
+
+                // Update directions
+                document.getElementById('ui-layer').setAttribute('dir', this.isAr ? 'rtl' : 'ltr');
+                const muteBtn = document.getElementById('mute-btn');
+                if (muteBtn) {
+                    muteBtn.innerText = this.isMuted ? '🔇' : '🔊';
+                }
+            }
+
+            initJoystick() {
+                let startX = 0;
+                let startY = 0;
+                const maxLimit = 50;
+
+                const onTouchStart = (e) => {
+                    const touch = e.touches ? e.touches[0] : e;
+                    startX = touch.clientX;
+                    startY = touch.clientY;
+                    this.engine.joystickInput.active = true;
+                };
+
+                const onTouchMove = (e) => {
+                    if (!this.engine || !this.engine.joystickInput.active) return;
+                    const touch = e.touches ? e.touches[0] : e;
+                    let dx = touch.clientX - startX;
+                    let dy = touch.clientY - startY;
+
+                    const len = Math.sqrt(dx*dx + dy*dy);
+                    if (len > maxLimit) {
+                        dx = (dx / len) * maxLimit;
+                        dy = (dy / len) * maxLimit;
+                    }
+
+                    this.joystickHandle.style.transform = `translate(${-dx}px, ${dy}px)`;
+
+                    // Normalize to engine input -1 to 1 range
+                    this.engine.joystickInput.x = -dx / maxLimit;
+                    this.engine.joystickInput.y = -dy / maxLimit;
+                };
+
+                const onTouchEnd = () => {
+                    if (!this.engine) return;
+                    this.engine.joystickInput.active = false;
+                    this.engine.joystickInput.x = 0;
+                    this.engine.joystickInput.y = 0;
+                    this.joystickHandle.style.transform = 'none';
+                };
+
+                this.joystickZone.addEventListener('touchstart', onTouchStart);
+                this.joystickZone.addEventListener('touchmove', onTouchMove);
+                this.joystickZone.addEventListener('touchend', onTouchEnd);
+
+                // Mouse fallback
+                this.joystickZone.addEventListener('mousedown', onTouchStart);
+                window.addEventListener('mousemove', onTouchMove);
+                window.addEventListener('mouseup', onTouchEnd);
+            }
+
+            hideAllScreens() {
+                ['screen-menu', 'screen-level-select', 'screen-skins', 'screen-upgrades', 'screen-pause', 'screen-win', 'screen-lose'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.classList.add('hidden');
+                });
+                const mobileBtn = document.getElementById('mobile-action-btn');
+                if (mobileBtn) {
+                    mobileBtn.classList.add('opacity-0', 'pointer-events-none');
+                    mobileBtn.classList.remove('opacity-100', 'pointer-events-auto');
+                }
+            }
+
+            showMenuScreen() {
+                this.hideAllScreens();
+                document.getElementById('screen-menu').classList.remove('hidden');
+                document.getElementById('hud').classList.add('opacity-0');
+                document.getElementById('joystick-container').classList.add('opacity-0');
+                document.getElementById('game-controls-tip').classList.add('opacity-0');
+
+                const coinsEl = document.getElementById('menu-coins-count');
+                if (coinsEl) coinsEl.innerText = this.coins;
+
+                this.updateHighScoreBadge();
+                this.updateLanguage();
+            }
+
+            showLevelSelectScreen() {
+                this.hideAllScreens();
+                document.getElementById('screen-level-select').classList.remove('hidden');
+                document.getElementById('level-select-unlocked-count').innerText = Math.min(20, this.highScoreRoom);
+
+                const grid = document.getElementById('level-select-grid');
+                grid.innerHTML = '';
+
+                LEVELS.forEach((lvl) => {
+                    const isUnlocked = lvl.levelNumber <= this.highScoreRoom;
+                    const card = document.createElement('div');
+                    card.className = `p-3 rounded-2xl flex flex-col items-center justify-between border-2 transition-all cursor-pointer select-none ${
+                        isUnlocked 
+                            ? 'bg-slate-900 border-amber-500/60 hover:border-amber-400 hover:scale-105 shadow-md hover:shadow-amber-950/50' 
+                            : 'bg-slate-950/60 border-slate-800 opacity-60 cursor-not-allowed'
+                    }`;
+
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between w-full mb-1">
+                            <span class="text-[10px] font-black px-2 py-0.5 rounded-full ${isUnlocked ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40' : 'bg-slate-800 text-slate-500'} font-mono">
+                                #${lvl.levelNumber}
+                            </span>
+                            ${lvl.bossActive ? '<span class="text-xs">👑</span>' : ''}
+                        </div>
+                        <div class="text-2xl my-1">${isUnlocked ? (lvl.bossActive ? '👹' : '⚔️') : '🔒'}</div>
+                        <h3 class="text-xs font-extrabold text-slate-200 text-center line-clamp-1 mb-0.5">
+                            ${this.isAr ? lvl.nameAr : lvl.name}
+                        </h3>
+                        <span class="text-[9px] font-bold ${isUnlocked ? 'text-amber-400' : 'text-slate-600'}">
+                            ${isUnlocked ? (this.isAr ? 'دخول' : 'ENTER') : (this.isAr ? 'مغلق' : 'LOCKED')}
+                        </span>
+                    `;
+
+                    card.onclick = () => {
+                        if (!isUnlocked) return;
+                        sound.playButton();
+                        this.startLevelPlay(lvl.levelNumber);
+                    };
+
+                    grid.appendChild(card);
+                });
+            }
+
+            showSkinsScreen() {
+                this.hideAllScreens();
+                document.getElementById('screen-skins').classList.remove('hidden');
+                document.getElementById('skins-coins').innerText = this.coins;
+
+                const grid = document.getElementById('skins-grid');
+                grid.innerHTML = '';
+
+                ALL_SKINS.forEach((skin) => {
+                    const isUnlocked = this.unlockedSkins.includes(skin.id);
+                    const isSelected = this.activeSkin === skin.id;
+
+                    const card = document.createElement('div');
+                    card.className = `p-4 rounded-xl flex flex-col items-center justify-between border-2 transition-all duration-200 select-none ${
+                        isSelected
+                            ? 'bg-rose-950/20 border-rose-500 shadow-lg scale-[1.02]'
+                            : isUnlocked
+                            ? 'bg-slate-800/40 border-slate-700/80 hover:border-slate-600 hover:bg-slate-800/60'
+                            : 'bg-slate-950/40 border-slate-800 opacity-90'
+                    }`;
+
+                    card.innerHTML = `
+                        <div class="relative w-16 h-16 flex items-center justify-center mb-3">
+                            <div class="absolute inset-0 bg-slate-950/50 rounded-full blur-sm"></div>
+                            <div class="flex flex-col items-center gap-1 z-10">
+                                <div class="w-6 h-6 rounded-full border border-slate-950 shadow-md" style="background-color: ${skin.headColor}"></div>
+                                <div class="w-8 h-8 rounded-md border border-slate-950 shadow-md" style="background-color: ${skin.color}"></div>
+                            </div>
+                        </div>
+                        <h3 class="text-sm font-bold text-white mb-0.5">${this.isAr ? skin.nameAr : skin.name}</h3>
+                        <p class="text-[10px] text-slate-500 mb-3">${isUnlocked ? (this.isAr ? 'مفتوحة' : 'Unlocked') : `🪙 ${skin.cost}`}</p>
+                    `;
+
+                    const btn = document.createElement('button');
+                    btn.className = `w-full py-1.5 rounded-lg text-xs font-bold transition-all ${
+                        isSelected
+                            ? 'bg-rose-600 text-white cursor-default'
+                            : isUnlocked
+                            ? 'bg-slate-700 hover:bg-slate-600 text-slate-200'
+                            : this.coins >= skin.cost
+                            ? 'bg-amber-600 hover:bg-amber-500 text-white'
+                            : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                    }`;
+                    btn.innerText = isSelected 
+                        ? (this.isAr ? 'مجهزة' : 'Equipped') 
+                        : isUnlocked 
+                        ? (this.isAr ? 'تجهيز' : 'Equip') 
+                        : (this.isAr ? 'شراء' : 'Buy');
+
+                    btn.onclick = () => {
+                        sound.playButton();
+                        if (isSelected) return;
+                        if (isUnlocked) {
+                            this.activeSkin = skin.id;
+                            store.setActiveSkin(skin.id);
+                            this.showSkinsScreen();
+                        } else if (this.coins >= skin.cost) {
+                            this.coins -= skin.cost;
+                            store.setCoins(this.coins);
+                            this.unlockedSkins.push(skin.id);
+                            store.setUnlockedSkins(this.unlockedSkins);
+                            this.activeSkin = skin.id;
+                            store.setActiveSkin(skin.id);
+                            this.showSkinsScreen();
+                        }
+                    };
+
+                    card.appendChild(btn);
+                    grid.appendChild(card);
+                });
+            }
+
+            showUpgradesScreen() {
+                this.hideAllScreens();
+                document.getElementById('screen-upgrades').classList.remove('hidden');
+                document.getElementById('upgrades-coins').innerText = this.coins;
+
+                const list = document.getElementById('upgrades-list');
+                list.innerHTML = '';
+
+                UPGRADES_DEF.forEach((upgrade) => {
+                    const currentLvl = this.upgrades[upgrade.id] || 1;
+                    const isMax = currentLvl >= upgrade.maxLevel;
+                    const cost = Math.floor(upgrade.baseCost * Math.pow(upgrade.costMultiplier, currentLvl - 1));
+
+                    const item = document.createElement('div');
+                    item.className = "bg-slate-900 border border-slate-800 p-4 rounded-2xl flex items-center justify-between";
+                    
+                    const canAfford = this.coins >= cost;
+
+                    item.innerHTML = `
+                        <div class="flex-1 text-right pl-4">
+                            <h3 class="text-sm font-bold text-slate-100 mb-0.5">${this.isAr ? upgrade.nameAr : upgrade.name}</h3>
+                            <p class="text-[11px] text-slate-400 mb-2">${upgrade.desc}</p>
+                            <!-- Progress Level Steps -->
+                            <div class="flex items-center gap-1">
+                                ${Array.from({ length: upgrade.maxLevel }).map((_, idx) => `
+                                    <div class="w-3.5 h-1.5 rounded-full ${idx < currentLvl ? 'bg-amber-500' : 'bg-slate-800'}"></div>
+                                `).join('')}
+                                <span class="text-[10px] text-slate-500 font-mono mr-2">Lv. ${currentLvl}/${upgrade.maxLevel}</span>
+                            </div>
+                        </div>
+                    `;
+
+                    const btn = document.createElement('button');
+                    btn.className = `px-4 py-2.5 rounded-xl text-xs font-bold transition-all min-w-[85px] flex flex-col items-center justify-center ${
+                        isMax
+                            ? 'bg-slate-950 text-slate-600 border border-slate-900 cursor-not-allowed'
+                            : canAfford
+                            ? 'bg-amber-600 hover:bg-amber-500 text-white'
+                            : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                    }`;
+
+                    if (isMax) {
+                        btn.innerHTML = `<span>${this.isAr ? 'أقصى حد' : 'MAX'}</span>`;
+                    } else {
+                        btn.innerHTML = `
+                            <span>${this.isAr ? 'ترقية' : 'Upgrade'}</span>
+                            <span class="text-[10px] opacity-90 font-mono mt-0.5">🪙 ${cost}</span>
+                        `;
+                    }
+
+                    btn.onclick = () => {
+                        if (isMax || !canAfford) return;
+                        sound.playButton();
+                        this.coins -= cost;
+                        store.setCoins(this.coins);
+                        this.upgrades[upgrade.id] = currentLvl + 1;
+                        store.setUpgrades(this.upgrades);
+                        this.showUpgradesScreen();
+                    };
+
+                    item.appendChild(btn);
+                    list.appendChild(item);
+                });
+            }
+
+            startLevelPlay(levelNumber) {
+                this.currentLevel = levelNumber;
+                this.hideAllScreens();
+                
+                document.getElementById('hud').classList.remove('opacity-0');
+                document.getElementById('joystick-container').classList.remove('opacity-0');
+                document.getElementById('game-controls-tip').classList.remove('opacity-0');
+                
+                const mobileBtn = document.getElementById('mobile-action-btn');
+                if (mobileBtn) {
+                    mobileBtn.classList.remove('opacity-0', 'pointer-events-none');
+                    mobileBtn.classList.add('opacity-100', 'pointer-events-auto');
+                }
+
+                // Adjust HUD labels
+                document.getElementById('hud-level-title').innerText = this.isAr ? `الغرفة ${levelNumber}` : `Room ${levelNumber}`;
+                
+                const lvlIdx = Math.min(LEVELS.length - 1, levelNumber - 1);
+                const config = LEVELS[lvlIdx];
+                document.getElementById('hud-level-name').innerText = this.isAr ? config.nameAr : config.name;
+
+                if (!this.engine) {
+                    this.engine = new StandaloneGameEngine(document.getElementById('canvas-container'), {
+                        onHpChange: (hp, max) => {
+                            document.getElementById('hud-hp-text').innerText = `${hp} / ${max}`;
+                            const pct = (hp / max) * 100;
+                            document.getElementById('hud-hp-bar').style.width = `${pct}%`;
+                        },
+                        onEnemyCountChange: (count) => {
+                            document.getElementById('hud-enemy-count').innerText = count;
+                        },
+                        onCoinCollect: (coinsInRoom) => {
+                            document.getElementById('hud-coins').innerText = coinsInRoom;
+                        },
+                        onWin: (totalReward) => {
+                            this.coins += totalReward;
+                            store.setCoins(this.coins);
+
+                            const nextLvl = this.currentLevel + 1;
+                            if (nextLvl > this.highScoreRoom) {
+                                this.highScoreRoom = nextLvl;
+                                store.setHighScore(nextLvl);
+                                this.updateHighScoreBadge();
+                            }
+
+                            this.hideAllScreens();
+                            document.getElementById('screen-win').classList.remove('hidden');
+                            document.getElementById('win-reward-amount').innerText = `🪙 +${totalReward}`;
+                            document.getElementById('hud').classList.add('opacity-0');
+                            document.getElementById('joystick-container').classList.add('opacity-0');
+                            document.getElementById('game-controls-tip').classList.add('opacity-0');
+                        },
+                        onLose: () => {
+                            this.hideAllScreens();
+                            document.getElementById('screen-lose').classList.remove('hidden');
+                            document.getElementById('hud').classList.add('opacity-0');
+                            document.getElementById('joystick-container').classList.add('opacity-0');
+                            document.getElementById('game-controls-tip').classList.add('opacity-0');
+                        }
+                    });
+                }
+
+                const activeSkin = ALL_SKINS.find(s => s.id === this.activeSkin) || ALL_SKINS[0];
+                this.engine.startLevel(config, this.upgrades, activeSkin);
+            }
+
+            pauseGame() {
+                this.engine.setPaused(true);
+                document.getElementById('screen-pause').classList.remove('hidden');
+            }
+
+            resumeGame() {
+                document.getElementById('screen-pause').classList.add('hidden');
+                this.engine.setPaused(false);
+            }
+
+            exitToMenu() {
+                if (this.engine) {
+                    this.engine.cleanup();
+                    this.engine = null;
+                }
+                this.showMenuScreen();
+            }
+
+            downloadStandaloneFile() {
+                const htmlContent = document.documentElement.outerHTML;
+                const blob = new Blob([htmlContent], { type: 'text/html' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'super_thrower_3d.html';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            }
+        }
+
+        // 10. LAUNCH ON RUNTIME
+        function bootApp() {
+            if (window._appController) return;
+            try {
+                window._appController = new AppController();
+            } catch(e) {
+                console.error("Boot error:", e);
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', bootApp);
+        } else {
+            bootApp();
+        }
+        window.addEventListener('load', bootApp);
+    </script>
+<script>window.addEventListener('load',function(){setTimeout(function(){window.dispatchEvent(new Event('resize'));},300);});</script>
+<script>
+(function(){
+  var lw=0,lh=0;
+  function chk(){
+    var w=window.innerWidth,h=window.innerHeight;
+    if(w!==lw||h!==lh){ lw=w; lh=h; window.dispatchEvent(new Event('resize')); }
+    requestAnimationFrame(chk);
+  }
+  chk();
+  window.addEventListener('orientationchange',function(){ setTimeout(function(){ window.dispatchEvent(new Event('resize')); },300); });
+})();
+</script>
+</body>
+</html>

@@ -56,6 +56,7 @@
 
         #confettiCanvas { position: fixed; top: 0; left: 0; pointer-events: none; width: 100%; height: 100%; z-index: 1500; }
     </style>
+<script src="sound.js"></script>
 </head>
 <body>
 
@@ -270,6 +271,7 @@
         }
 
         function spin() {
+try{CeliaSound.spin(2200)}catch(e){}
             document.getElementById('spinBtn').disabled = true;
             spinSound.play().catch(e=>{});
             const rot = Math.floor(Math.random() * 360) + 3600;
@@ -311,6 +313,7 @@
         }
 
         function claimDay(dayNum, prizeValue) {
+try{CeliaSound.play('win')}catch(e){}
             const box = document.getElementById('d' + dayNum);
             if(box && !box.classList.contains('claimed')) {
                 box.classList.add('claimed');
@@ -329,6 +332,7 @@
         }
 
         function triggerMegaWin() {
+try{CeliaSound.play('win')}catch(e){}
             document.body.classList.add('mega-win');
             megaWinSound.play().catch(e=>{});
             triggerConfetti(150);

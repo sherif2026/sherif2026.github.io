@@ -94,6 +94,7 @@ button{
   z-index: 100;
 }
 </style>
+<script src="sound.js"></script>
 </head>
 
 <body>
@@ -205,6 +206,7 @@ function aiMove() {
 }
 
 function drop(col, color) {
+try{CeliaSound.play('drop')}catch(e){}
     for (let r = ROWS - 1; r >= 0; r--) {
         if (board[r][col] === "") {
             board[r][col] = color;
@@ -258,6 +260,7 @@ function bestMove() {
 }
 
 function endGame(text) {
+try{CeliaSound.play('lose')}catch(e){}
     gameOver = true;
     localStorage.removeItem("cd_board"); // امسح الحفظ عند انتهاء اللعبة
     document.getElementById("result").innerText = text;

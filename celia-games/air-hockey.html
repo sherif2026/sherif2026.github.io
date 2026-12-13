@@ -38,6 +38,7 @@
     #goalBanner{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(0.5);font-size:3.5rem;font-weight:900;color:#00f0ff;text-shadow:0 0 30px #00f0ff;pointer-events:none;opacity:0;transition:0.3s;z-index:35;}
     #goalBanner.show{opacity:1;transform:translate(-50%,-50%) scale(1.2);}
   </style>
+<script src="sound.js"></script>
 </head>
 <body>
 <div id="appContainer">
@@ -225,6 +226,7 @@
   }
 
   function collide(m){
+try{CeliaSound.play('puck')}catch(e){}
     var dx=puck.x-m.x,dy=puck.y-m.y,d=Math.sqrt(dx*dx+dy*dy),min=puck.r+m.r;
     if(d<min){
       var nx=dx/(d||1),ny=dy/(d||1);
@@ -240,6 +242,7 @@
   }
 
   function goal(p){
+try{CeliaSound.play('goal')}catch(e){}
     if(goalLock)return;goalLock=true;beep('goal');
     if(p===1)p1s++;else p2s++;
     document.getElementById('p1Score').innerText=p1s;document.getElementById('p2Score').innerText=p2s;

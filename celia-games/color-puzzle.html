@@ -1,7 +1,8 @@
 <html>
 	<head>
 		<title></title>
-	</head>
+	<script src="sound.js"></script>
+</head>
 	<body style="background-color:#0066FF;color:#FF0000;">
 		<div id="game">
 			<div id="menu">
@@ -519,6 +520,7 @@ function TransferAnim(a,b) {
 }
 
 function Transfer(a,b) {
+try{CeliaSound.play('tap')}catch(e){}
 /* يمثل A مؤشر الزجاج الذي يتم أخذ الماء منه ، ويمثل B مؤشر الزجاج الذي سيتم نقل الماء إليه. */
 
 	if (!water[b].includes("transparent") || water[a] == ["transparent","transparent","transparent","transparent"]) {
@@ -628,6 +630,7 @@ window.ShowMenu = function() {
 }
 
 function Won() {
+try{CeliaSound.play('win')}catch(e){}
 	for (let i of water) {
 		if (i[0]!=i[1]||i[1]!=i[2]||i[2]!=i[3]) {
 			return;

@@ -101,6 +101,7 @@
         }
         .btn-restart { background: rgba(255,255,255,0.1); border: 1px solid #444; color: #fff; padding: 6px 15px; font-size: 12px; border-radius: 5px; }
     </style>
+<script src="sound.js"></script>
 </head>
 <body>
 
@@ -183,6 +184,7 @@
     }
 
     function tubeClick(i) {
+try{CeliaSound.play('tap')}catch(e){}
         if (selectedIdx === null) {
             if (tubes[i].length > 0) {
                 selectedIdx = i;
@@ -208,6 +210,7 @@
     }
 
     function checkWin() {
+try{CeliaSound.play('win')}catch(e){}
         if (tubes.every(t => t.length === 0 || (t.length === capacity && t.every(b => b === t[0])))) {
             setTimeout(() => { document.getElementById('win-screen').style.display = 'flex'; }, 400);
         }
