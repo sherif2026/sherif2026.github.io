@@ -139,6 +139,18 @@
   #cookie-accept{background:var(--accent);color:#fff}
   #cookie-decline{background:transparent;color:var(--muted);border:1px solid rgba(154,165,189,.45)}
   body.has-cookie-bar{padding-bottom:88px}
+
+  /* ===== وحدات Adsterra ===== */
+  #ad-slot{min-height:50px;padding:0;border-style:dashed;overflow:hidden;transition:height .2s}
+  #ad-slot.has-ad{border-style:none;background:transparent}
+  .ad-inline{
+    grid-column:1/-1;display:flex;align-items:center;justify-content:center;
+    margin:4px 0;min-height:250px;
+  }
+  .ad-inline[hidden]{display:none}
+  .ad-native{margin:18px 0 8px;min-height:0;overflow:hidden}
+  .ad-native[hidden]{display:none}
+  .ad-unit{display:block;border:0;width:100%;height:100%;background:transparent}
 </style>
 </head>
 <body>
@@ -153,7 +165,7 @@
   </header>
 
   <!-- ====== AD SLOT ====== -->
-  <div id="ad-slot" class="ad-slot" aria-hidden="true"><!-- كود الإعلان يوضع هنا --></div>
+  <div id="ad-slot" class="ad-slot" aria-hidden="true" data-ad="top"></div>
   <!-- ====================== -->
 
   <main class="grid" id="games">
@@ -236,6 +248,9 @@
         <span class="also">متاح كمان على هواوي</span>
       </div>
     </article>
+
+    <!-- إعلان داخل الشبكة 300x250 -->
+    <div id="ad-inline" class="ad-inline" aria-hidden="true" data-ad="inline" hidden></div>
 
     <article class="card" data-src="/celia-games/crowd-runner3d.html">
       <img src="/celia-games/crowd-runner3d.png" alt="أيقونة كراود رانر" width="76" height="76" loading="lazy">
@@ -346,6 +361,9 @@
 
   </main>
 
+  <!-- إعلان Native أسفل الصفحة -->
+  <div id="ad-native" class="ad-native" aria-hidden="true" data-ad="native" hidden></div>
+
   <footer>
     <p><span id="count">10</span> ألعاب مجانية — تعمل على الجوال والكمبيوتر.</p>
     <p><a href="/privacy.html">سياسة الخصوصية</a> · © 2026 Celia Games · سيليا جيمز</p>
@@ -425,16 +443,87 @@
 
   function apply(v){
     document.documentElement.setAttribute('data-consent', v);
-    // ← يوضع كود Adsterra هنا داخل هذا الشرط، فلا يعمل إلا عند الموافقة.
-    if (v === 'granted') {
-      try { window.dispatchEvent(new Event('celia-consent-granted')); } catch (e) {}
-    }
+    if (v === 'granted') { loadAds(); }
   }
   function decide(v){
     try { localStorage.setItem(KEY, v); } catch (e) {}
     bar.hidden = true;
     document.body.classList.remove('has-cookie-bar');
     apply(v);
+  }
+
+
+  /* ===== Adsterra: لا يُحمَّل أي شيء قبل الموافقة ===== */
+  var ADS_LOADED = false;
+  var ADS = {
+    topMobile:  {key:'47f3527f14a1fba9a3b4d2ff3b58924c', w:320, h:50},
+    topDesktop: {key:'17f3d09fa85e6fb809cd39844eb6dc1c', w:728, h:90},
+    inline:     {key:'3aa07a1682d47758fbff68819f73429c', w:300, h:250},
+    native:     {hash:'abfd0076b6233d9b61e5ec3609282b07'}
+  };
+
+  // صندوق ثابت الارتفاع ثم إطار معزول: كود الإعلان يكتب داخل الإطار فلا يمسّ الصفحة.
+  function adBox(container, w, h){
+    container.hidden = false;
+    container.style.height = h + 'px';
+    var f = document.createElement('iframe');
+    f.className = 'ad-unit';
+    f.setAttribute('scrolling','no');
+    f.setAttribute('title','إعلان');
+    f.style.height = h + 'px';
+    f.style.maxWidth = w + 'px';
+    container.innerHTML = '';
+    container.appendChild(f);
+    return f;
+  }
+
+  function banner(container, unit){
+    var f = adBox(container, unit.w, unit.h);
+    var d = f.contentDocument;
+    d.open();
+    d.write('<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;overflow:hidden;background:transparent}</style></head><body>' +
+      '<script type="text/javascript">atOptions=' + JSON.stringify({key:unit.key, format:'iframe', height:unit.h, width:unit.w, params:{}}) + ';<\/script>' +
+      '<script type="text/javascript" src="https://bauval.org/22/' + unit.key + '"><\/script>' +
+      '</body></html>');
+    d.close();
+    // حالة فراغ: إذا لم يرسم الإعلان شيئاً خلال 4 ثوانٍ يُطوى الصندوق
+    setTimeout(function(){
+      try {
+        var doc = f.contentDocument;
+        var drawn = doc && doc.body && (doc.body.querySelector('iframe, img, ins, a') || doc.body.children.length > 2);
+        if (!drawn) { container.hidden = true; container.style.height = '0px'; container.innerHTML = ''; }
+        else if (container.id === 'ad-slot') container.classList.add('has-ad');
+      } catch (e) {}
+    }, 4000);
+  }
+
+  function nativeAd(container){
+    container.hidden = false;
+    container.style.height = 'auto';
+    var id = 'container-' + ADS.native.hash;
+    container.innerHTML = '<div id="' + id + '"></div>';
+    var s = document.createElement('script');
+    s.async = true;
+    s.setAttribute('data-cfasync','false');
+    s.src = 'https://bauval.org/21/' + ADS.native.hash;
+    container.appendChild(s);
+    setTimeout(function(){
+      var box = document.getElementById(id);
+      if (!box || box.children.length === 0) { container.hidden = true; container.innerHTML = ''; }
+    }, 5000);
+  }
+
+  function loadAds(){
+    if (ADS_LOADED) return;
+    ADS_LOADED = true;
+    var mobile = window.matchMedia('(max-width: 760px)').matches;
+    var top = document.getElementById('ad-slot');
+    var inline = document.getElementById('ad-inline');
+    var nat = document.getElementById('ad-native');
+    if (top) banner(top, mobile ? ADS.topMobile : ADS.topDesktop);
+    // البانرات المتتالية تُحمَّل بالتتابع حتى لا تختلط قيمة atOptions بينها
+    setTimeout(function(){ if (inline) banner(inline, ADS.inline); }, 900);
+    setTimeout(function(){ if (nat) nativeAd(nat); }, 1800);
   }
 
   if (choice === 'granted' || choice === 'denied') {
