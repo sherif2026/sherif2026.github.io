@@ -16,7 +16,8 @@
   li{margin:6px 0}
   .card{background:var(--card);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:16px 18px;margin:18px 0}
   .en{direction:ltr;text-align:left;border-top:1px solid rgba(255,255,255,.08);margin-top:34px;padding-top:22px}
-  code{background:rgba(255,255,255,.07);padding:1px 6px;border-radius:6px;font-size:.9em}
+  code{background:rgba(255,255,255,.07);padding:1px 6px;border-radius:6px;font-size:.9em;overflow-wrap:anywhere;word-break:break-word}
+  code.pkg{white-space:nowrap}
   table{width:100%;border-collapse:collapse;font-size:.92rem;margin:10px 0}
   th,td{border:1px solid rgba(255,255,255,.12);padding:8px 10px;text-align:start;vertical-align:top}
   th{background:rgba(255,255,255,.05)}
@@ -27,7 +28,7 @@
 <body>
 <div class="wrap">
   <h1>سيليا جيمز — سياسة الخصوصية</h1>
-  <p class="sub">آخر تحديث: 13 ديسمبر 2026 · اسم الحزمة: <code>com.celiagames.app</code> · الإصدار 1.2.0</p>
+  <p class="sub">آخر تحديث: 13 ديسمبر 2026 · اسم الحزمة: <code class="pkg" dir="ltr"><bdi>com.celiagames.app</bdi></code> · الإصدار 1.2.0 (versionCode 3)</p>
 
   <div class="card">
     <p>تطبيق <strong>سيليا جيمز</strong> يحتوي على 14 لعبة مدمجة داخل التطبيق، ويعرض إعلانات من شبكة <strong>Unity Ads</strong> ليبقى مجانياً. الألعاب نفسها لا تحتاج اتصالاً بالإنترنت، أما الإعلانات فتحتاج اتصالاً، وبدونه لا يظهر أي إعلان ولا تتأثر اللعبة.</p>
@@ -36,9 +37,9 @@
   <h2>ما لا يجمعه التطبيق</h2>
   <ul>
     <li>لا يوجد حساب ولا تسجيل دخول ولا بريد إلكتروني.</li>
-    <li>لا توجد أدوات تحليل خاصة بالتطبيق، ولا تتبّع لسلوك اللعب، ولا إحصاءات عن الألعاب التي تفتحها.</li>
+    <li>لا توجد أدوات تحليل من تطويرنا، ولا تتبّع لسلوك اللعب، ولا إحصاءات عن الألعاب التي تفتحها (قياس الإعلانات موضح أدناه).</li>
     <li>لا يطلب التطبيق أذونات الكاميرا أو الميكروفون أو جهات الاتصال أو الموقع الدقيق أو التخزين.</li>
-    <li>لا يبيع التطبيق أي بيانات ولا يشاركها مع أي طرف غير شبكة الإعلانات الموضحة أدناه.</li>
+    <li>لا نبيع أي بيانات. لا يشارك التطبيق أي بيانات مع أي جهة غير شبكة الإعلانات الموضحة أدناه، وهذه الشبكة قد تشاركها بدورها مع شركائها في تقديم الإعلانات وقياسها.</li>
   </ul>
 
   <h2>الإعلانات: ما تجمعه Unity Ads</h2>
@@ -67,6 +68,7 @@
     <li><code>com.google.android.gms.permission.AD_ID</code>: للوصول إلى معرّف الإعلانات.</li>
     <li><code>ACCESS_ADSERVICES_TOPICS</code> و<code>ACCESS_ADSERVICES_ATTRIBUTION</code>: من حزمة الإعلانات في أندرويد 13 وما بعده.</li>
     <li><code>WAKE_LOCK</code> و<code>FOREGROUND_SERVICE</code> و<code>RECEIVE_BOOT_COMPLETED</code>: تأتي من مكتبة جدولة المهام التي تستخدمها حزمة الإعلانات، وليست من الألعاب.</li>
+    <li><code dir="ltr"><bdi>com.celiagames.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</bdi></code>: إذن خاص بالتطبيق نفسه (signature level) تضيفه مكتبة androidx، ولا يمنح أي تطبيق آخر أي وصول.</li>
   </ul>
 
   <h2>ما يُحفظ على جهازك</h2>
@@ -86,16 +88,16 @@
 
   <div class="en">
     <h1>Celia Games — Privacy Policy</h1>
-    <p class="sub">Last updated: 13 December 2026 · Package: <code>com.celiagames.app</code> · Version 1.2.0</p>
+    <p class="sub">Last updated: 13 December 2026 · Package: <code class="pkg" dir="ltr"><bdi>com.celiagames.app</bdi></code> · Version 1.2.0 (versionCode 3)</p>
     <div class="card">
       <p><strong>Celia Games</strong> bundles 14 games inside the app and shows ads from the <strong>Unity Ads</strong> network so the app can stay free. The games themselves need no connection; the ads do, and with no connection no ad appears and the games are unaffected.</p>
     </div>
     <h2>What the app does not collect</h2>
     <ul>
       <li>No account, no sign-in, no email address.</li>
-      <li>No analytics of our own, no tracking of how you play, no record of which games you open.</li>
+      <li>No analytics of our own, no tracking of how you play, no record of which games you open (the ad SDK's own measurement is described below).</li>
       <li>No camera, microphone, contacts, precise location or storage permissions.</li>
-      <li>No selling of data and no sharing with anyone except the ad network described below.</li>
+      <li>We do not sell data. The app shares nothing with anyone except the ad network described below, and that network may in turn share it with its advertising and measurement partners.</li>
     </ul>
     <h2>Advertising: what Unity Ads collects</h2>
     <p>When the device is online, the Unity Ads SDK runs inside the app and may collect and share the following, for advertising, measurement, fraud prevention and security:</p>
@@ -121,6 +123,7 @@
       <li><code>com.google.android.gms.permission.AD_ID</code>: access to the advertising ID.</li>
       <li><code>ACCESS_ADSERVICES_TOPICS</code> and <code>ACCESS_ADSERVICES_ATTRIBUTION</code>: declared by the ad SDK for Android 13 and later.</li>
       <li><code>WAKE_LOCK</code>, <code>FOREGROUND_SERVICE</code>, <code>RECEIVE_BOOT_COMPLETED</code>: contributed by the job-scheduling library the ad SDK uses, not by the games.</li>
+      <li><code dir="ltr"><bdi>com.celiagames.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</bdi></code>: a signature-level permission the app declares for itself (added by androidx.core). It grants no access to any other app.</li>
     </ul>
     <h2>What is stored on your device</h2>
     <ul>
