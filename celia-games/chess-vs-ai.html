@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Chess Vs AI</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+
+<style>
+body{
+margin:0;
+background:radial-gradient(#0f172a,#020617);
+font-family:Arial;
+text-align:center;
+color:white;
+}
+
+h1{
+margin:10px 0;
+font-size:28px;
+color:#00ffd5;
+text-shadow:0 0 10px rgba(0,255,213,0.5);
+}
+
+.board{
+width:480px;
+height:480px;
+margin:10px auto;
+display:grid;
+grid-template-columns:repeat(8,1fr);
+grid-template-rows:repeat(8,1fr);
+border-radius:10px;
+overflow:hidden;
+box-shadow:0 0 25px rgba(0,255,213,0.25);
+}
+
+.cell{
+display:flex;
+align-items:center;
+justify-content:center;
+cursor:pointer;
+}
+
+.white{background:#f0d9b5;}
+.black{background:#b58863;}
+
+.cell img{
+width:55px;
+height:55px;
+filter: drop-shadow(0 3px 3px rgba(0,0,0,0.5));
+transition:0.1s;
+}
+
+.cell:hover img{
+transform:scale(1.05);
+}
+
+#rewardBtn{
+padding:12px 20px;
+font-size:16px;
+background:#00ffd5;
+color:#000;
+border:none;
+border-radius:8px;
+cursor:pointer;
+margin:10px;
+font-weight:bold;
+}
+
+#rewardBtn:hover{
+background:#00c2a8;
+}
+</style>
+</head>
+
+<body>
+
+<h1>♟ Chess Vs AI</h1>
+
+<div id="board" class="board"></div>
+
+<!-- 🎁 Reward Button -->
+<button id="rewardBtn">🎁 Restart Game</button>
+
+<script>
+
+const game = new Chess();
+const board = document.getElementById("board");
+
+let selected = null;
+
+function pieceImg(p){
+const base="https://images.chesscomfiles.com/chess-themes/pieces/neo/150/";
+const map={p:"p",r:"r",n:"n",b:"b",q:"q",k:"k"};
+const color=p.color==="w"?"w":"b";
+return base + color + map[p.type] + ".png";
+}
+
+function draw(){
+board.innerHTML="";
+const state = game.board();
+
+for(let r=0;r<8;r++){
+for(let c=0;c<8;c++){
+
+const cell=document.createElement("div");
+cell.className="cell "+((r+c)%2===0?"white":"black");
+
+const p=state[r][c];
+
+if(p){
+const img=document.createElement("img");
+img.src=pieceImg(p);
+cell.appendChild(img);
+}
+
+const square=String.fromCharCode(97+c)+(8-r);
+cell.onclick=()=>click(square);
+
+board.appendChild(cell);
+}
+}
+}
+
+function click(square){
+
+if(game.game_over()) return;
+
+if(selected){
+
+const move = game.move({
+from:selected,
+to:square,
+promotion:"q"
+});
+
+selected=null;
+
+if(move){
+update();
+setTimeout(aiMove,500);
+}else draw();
+
+}else{
+
+const p=game.get(square);
+if(p && p.color==="w") selected=square;
+}
+
+draw();
+}
+
+function aiMove(){
+if(game.game_over()) return;
+
+setTimeout(()=>{
+
+const moves = game.moves({verbose:true});
+const caps = moves.filter(m=>m.captured);
+
+const move = caps.length
+? caps[Math.floor(Math.random()*caps.length)]
+: moves[Math.floor(Math.random()*moves.length)];
+
+game.move(move);
+draw();
+
+},400);
+}
+
+function update(){
+draw();
+}
+
+// 🎁 زر إعادة تشغيل (بدون إعلانات مزعجة)
+document.getElementById("rewardBtn").onclick = function(){
+
+    game.reset();
+    update();
+    alert("🎉 Game Restarted!");
+
+};
+
+update();
+
+</script>
+
+</body>
+</html>

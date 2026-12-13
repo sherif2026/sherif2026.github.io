@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BATTLE FOUR - PRO EDITION</title>
+    <style>
+        :root { --gold: #facc15; --bg: #020617; }
+        body { margin: 0; background: var(--bg); color: white; font-family: 'Arial Black', sans-serif; display: flex; flex-direction: column; align-items: center; overflow: hidden; height: 100vh; }
+        
+        #lobby, #final-screen { position: fixed; inset: 0; background: var(--bg); z-index: 2000; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        .battle-btn { width: 250px; padding: 15px; margin: 8px; background: var(--gold); border: none; border-radius: 10px; font-weight: 900; cursor: pointer; font-size: 18px; text-transform: uppercase; transition: 0.3s; color: #000; }
+        .battle-btn:hover { transform: scale(1.05); background: white; box-shadow: 0 0 20px var(--gold); }
+        .ai-btn { background: #fff; border: 3px solid var(--gold); }
+
+        #celebration { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1500; display: none; text-align: center; pointer-events: none; animation: winBounce 0.5s ease-in-out infinite alternate; }
+        @keyframes winBounce { from { transform: scale(1); } to { transform: scale(1.1); } }
+
+        .header { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 10px 25px; box-sizing: border-box; }
+        .exit-btn { background: #ef4444; color: white; border: none; padding: 8px 18px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+
+        .board-container { position: relative; width: 75vmin; height: 75vmin; border: 3px solid #1e293b; background: #000; }
+        canvas { width: 100%; height: 100%; display: block; }
+        
+        .dice-area { margin-top: 15px; text-align: center; }
+        #dice { width: 65px; height: 65px; background: white; color: black; display: inline-flex; align-items: center; justify-content: center; font-size: 35px; font-weight: bold; border: 4px solid var(--gold); border-radius: 12px; cursor: pointer; }
+        #status { color: var(--gold); margin-top: 8px; letter-spacing: 2px; font-size: 14px; text-transform: uppercase; }
+    </style>
+</head>
+<body>
+
+<div id="lobby">
+    <h1 style="color:var(--gold); font-size: 55px; margin-bottom: 0;">BATTLE FOUR</h1>
+    <h2 style="letter-spacing: 5px; margin-bottom: 30px;">START THE BATTLE!</h2>
+    
+    <button class="battle-btn ai-btn" onclick="init(2, true)">VS COMPUTER (AI)</button>
+    <div style="height: 10px;"></div>
+    <button class="battle-btn" onclick="init(2, false)">2 PLAYERS</button>
+    <button class="battle-btn" onclick="init(3, false)">3 PLAYERS</button>
+    <button class="battle-btn" onclick="init(4, false)">4 PLAYERS</button>
+</div>
+
+<div id="celebration">
+    <h2 id="celeb-name" style="font-size: 40px; text-shadow: 2px 2px 10px black;"></h2>
+    <h1 style="font-size: 60px; color: var(--gold); text-shadow: 2px 2px 10px black;">GOAL! 🏆</h1>
+</div>
+
+<div id="final-screen" style="display:none">
+    <h1 style="color:var(--gold)">BATTLE RANKING</h1>
+    <div id="rank-list" style="font-size: 24px; margin-bottom: 25px; color: white; line-height: 1.6;"></div>
+    <button class="battle-btn" onclick="location.reload()">NEW BATTLE</button>
+</div>
+
+<div class="header">
+    <button class="exit-btn" onclick="location.reload()">EXIT</button>
+    <div style="color:var(--gold); font-size: 22px; font-weight: 900; letter-spacing: 3px;">BATTLE FOUR</div>
+    <div id="winner-count" style="color: #64748b; font-size: 14px;">WINNERS: 0</div>
+</div>
+
+<div class="board-container">
+    <canvas id="cvs" width="800" height="800"></canvas>
+</div>
+
+<div class="dice-area">
+    <div id="dice" onclick="roll()">?</div>
+    <p id="status">SELECT WARRIORS</p>
+</div>
+
+<script>
+    const canvas = document.getElementById('cvs');
+    const ctx = canvas.getContext('2d');
+    const img = new Image();
+    img.src = 'unnamed (3).jpg'; 
+
+    const audio = new (window.AudioContext || window.webkitAudioContext)();
+    function playSfx(freq, dur, type='sine') {
+        const o = audio.createOscillator();
+        const g = audio.createGain();
+        o.type = type; o.frequency.value = freq;
+        g.gain.setValueAtTime(0.1, audio.currentTime);
+        o.connect(g); g.connect(audio.destination);
+        o.start(); o.stop(audio.currentTime + dur);
+    }
+
+    let pCount, turn = 0, moving = false, winners = [], isAI = false;
+    
+    const path = [
+        [160, 430], [220, 430], [280, 430], [340, 430], [340, 490], [340, 550], [340, 610], [340, 670], [340, 730], [400, 730],
+        [460, 730], [460, 670], [460, 610], [460, 550], [460, 490], [520, 430], [580, 430], [640, 430], [700, 430], [760, 430],
+        [760, 370], [700, 370], [640, 370], [580, 370], [520, 370], [460, 310], [460, 250], [460, 190], [460, 130], [460, 70],
+        [400, 70], [340, 70], [340, 130], [340, 190], [340, 250], [340, 310], [280, 370], [220, 370], [160, 370], [100, 370], [40, 370], [40, 430]
+    ];
+
+    const players = [
+        { name: 'GOLD LION', color: '#facc15', spawn: [265, 235], start: 0, pos: -1, done: false, type: 'human' },
+        { name: 'GREEN DRAGON', color: '#22c55e', spawn: [535, 235], start: 22, pos: -1, done: false, type: 'human' },
+        { name: 'BLUE HAWK', color: '#3b82f6', spawn: [265, 565], start: 36, pos: -1, done: false, type: 'human' },
+        { name: 'RED PHOENIX', color: '#ef4444', spawn: [535, 565], start: 11, pos: -1, done: false, type: 'human' }
+    ];
+
+    function init(n, aiMode) {
+        pCount = n;
+        isAI = aiMode;
+        if(isAI) players[1].type = 'ai'; 
+        document.getElementById('lobby').style.display = 'none';
+        if(audio.state === 'suspended') audio.resume();
+        render(); updateUI();
+    }
+
+    function render() {
+        ctx.clearRect(0,0,800,800);
+        ctx.drawImage(img, 0, 0, 800, 800);
+        players.slice(0, pCount).forEach(p => {
+            if(p.done) return;
+            const pt = p.pos === -1 ? p.spawn : path[(p.start + p.pos) % path.length];
+            ctx.beginPath(); ctx.arc(pt[0], pt[1], 18, 0, 7);
+            ctx.fillStyle = p.color; ctx.shadowBlur = 15; ctx.shadowColor = p.color;
+            ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.stroke();
+            ctx.shadowBlur = 0;
+        });
+    }
+
+    function roll() {
+        if(moving || players[turn].done) return;
+        moving = true;
+        let c = 0;
+        const itv = setInterval(() => {
+            document.getElementById('dice').innerText = Math.floor(Math.random()*6)+1;
+            if(++c > 10) { clearInterval(itv); move(parseInt(document.getElementById('dice').innerText)); }
+        }, 60);
+    }
+
+    function move(v) {
+        let p = players[turn];
+        if(p.pos === -1) {
+            if(v === 6) { 
+                p.pos = 0; render(); playSfx(600, 0.1); setTimeout(next, 600); 
+            } else setTimeout(next, 600);
+        } else {
+            let s = 0;
+            const stepItv = setInterval(() => {
+                p.pos++; s++; render(); playSfx(400 + (s*50), 0.05, 'triangle'); 
+                if(p.pos >= 42) { clearInterval(stepItv); celebrate(p); }
+                else if(s >= v) { clearInterval(stepItv); next(); }
+            }, 300);
+        }
+    }
+
+    function celebrate(p) {
+        p.done = true; winners.push(p.name);
+        document.getElementById('winner-count').innerText = "WINNERS: " + winners.length;
+        const celeb = document.getElementById('celebration');
+        document.getElementById('celeb-name').innerText = p.name;
+        document.getElementById('celeb-name').style.color = p.color;
+        celeb.style.display = 'block';
+        [523, 659, 783, 1046].forEach((f, i) => setTimeout(() => playSfx(f, 0.2, 'square'), i * 150));
+        setTimeout(() => {
+            celeb.style.display = 'none'; render();
+            if(winners.length >= pCount - (pCount > 1 ? 1 : 0)) finalize();
+            else next();
+        }, 2000);
+    }
+
+    function next() {
+        moving = false;
+        do { turn = (turn + 1) % pCount; } while(players[turn].done && winners.length < pCount);
+        updateUI();
+        if(players[turn].type === 'ai' && !players[turn].done) setTimeout(roll, 1000);
+    }
+
+    function updateUI() {
+        const p = players[turn];
+        const status = document.getElementById('status');
+        status.innerText = p.type === 'ai' ? "COMPUTER IS ROLLING..." : p.name + "'S TURN";
+        status.style.color = p.color;
+    }
+
+    function finalize() {
+        players.slice(0, pCount).forEach(p => { if(!p.done) winners.push(p.name); });
+        document.getElementById('final-screen').style.display = 'flex';
+        document.getElementById('rank-list').innerHTML = winners.map((n, i) => `<p>${i+1}. ${n}</p>`).join('');
+    }
+
+    img.onload = render;
+</script>
+</body>
+</html>

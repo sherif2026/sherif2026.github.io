@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Color Drop Challenge</title>
+
+<style>
+body{
+  margin:0;
+  font-family:Arial, sans-serif;
+  background:linear-gradient(#020617,#0f172a);
+  color:white;
+  text-align:center;
+  overflow-x: hidden;
+}
+
+h1{
+  margin:10px;
+  color:#22c55e;
+  font-size: 1.5rem;
+}
+
+#score{
+  font-size:18px;
+  margin-bottom:10px;
+}
+
+#board {
+  width: 95%;
+  max-width: 420px;
+  margin: 10px auto;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  background: #1f2937;
+  padding: 10px;
+  border-radius: 18px;
+  box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+  box-sizing: border-box;
+}
+
+.cell {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: #0f172a;
+  border-radius: 50%;
+  cursor: pointer;
+  position: relative;
+}
+
+.piece{
+  width:100%;
+  height:100%;
+  border-radius:50%;
+  animation:drop 0.3s ease;
+}
+
+@keyframes drop{
+  from{transform:translateY(-300px);}
+  to{transform:translateY(0);}
+}
+
+.orange{
+  background:linear-gradient(#fb923c,#ea580c);
+}
+
+.purple{
+  background:linear-gradient(#a855f7,#6b21a8);
+}
+
+button{
+  margin:10px;
+  padding:10px 15px;
+  border:none;
+  border-radius:10px;
+  background:#22c55e;
+  color:white;
+  cursor:pointer;
+  font-weight: bold;
+}
+
+#gameOver{
+  position:fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  background:rgba(0,0,0,0.8);
+  display:none;
+  justify-content:center;
+  align-items:center;
+  flex-direction:column;
+  z-index: 100;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎮 Color Drop Challenge</h1>
+<div id="score">Score: 0</div>
+<button onclick="resetGame()">🔄 New Game</button>
+
+<div id="board"></div>
+
+<div id="gameOver">
+  <h2 id="result"></h2>
+  <button onclick="resetGame()">Play Again</button>
+</div>
+
+<script>
+const ROWS = 6;
+const COLS = 7;
+
+let board = [];
+let cells = [];
+let gameOver = false;
+let score = 0;
+
+// وظيفة لبدء اللعبة أو استعادة الحالة القديمة
+function init() {
+    const savedBoard = localStorage.getItem("cd_board");
+    const savedScore = localStorage.getItem("cd_score");
+
+    if (savedBoard) {
+        board = JSON.parse(savedBoard);
+        score = parseInt(savedScore) || 0;
+        renderSavedBoard();
+    } else {
+        resetGame();
+    }
+}
+
+function resetGame() {
+    board = [];
+    score = 0;
+    gameOver = false;
+    localStorage.removeItem("cd_board");
+    localStorage.removeItem("cd_score");
+    document.getElementById("score").innerText = "Score: 0";
+    document.getElementById("gameOver").style.display = "none";
+    
+    const b = document.getElementById("board");
+    b.innerHTML = "";
+    cells = [];
+
+    for (let r = 0; r < ROWS; r++) {
+        board[r] = [];
+        for (let c = 0; c < COLS; c++) {
+            board[r][c] = "";
+            createCell(b, r, c);
+        }
+    }
+}
+
+function createCell(container, r, c) {
+    let cell = document.createElement("div");
+    cell.className = "cell";
+    cell.onclick = () => playerMove(c);
+    container.appendChild(cell);
+    cells.push(cell);
+}
+
+function renderSavedBoard() {
+    const b = document.getElementById("board");
+    b.innerHTML = "";
+    cells = [];
+    document.getElementById("score").innerText = "Score: " + score;
+
+    for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+            createCell(b, r, c);
+            if (board[r][c] !== "") {
+                let index = (r * COLS) + c;
+                let piece = document.createElement("div");
+                piece.className = "piece " + board[r][c];
+                cells[index].appendChild(piece);
+            }
+        }
+    }
+}
+
+function playerMove(col) {
+    if (gameOver) return;
+    if (drop(col, "orange")) {
+        saveProgress();
+        if (check("orange")) {
+            endGame("🎉 You Win!");
+            return;
+        }
+        setTimeout(aiMove, 300);
+    }
+}
+
+function aiMove() {
+    if (gameOver) return;
+    let col = bestMove();
+    if (drop(col, "purple")) {
+        saveProgress();
+        if (check("purple")) {
+            endGame("🤖 AI Wins!");
+        }
+    }
+}
+
+function drop(col, color) {
+    for (let r = ROWS - 1; r >= 0; r--) {
+        if (board[r][col] === "") {
+            board[r][col] = color;
+            let index = (r * COLS) + col;
+            let cell = cells[index];
+            let piece = document.createElement("div");
+            piece.className = "piece " + color;
+            cell.appendChild(piece);
+            if (color === "orange") {
+                score++;
+                document.getElementById("score").innerText = "Score: " + score;
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
+function saveProgress() {
+    localStorage.setItem("cd_board", JSON.stringify(board));
+    localStorage.setItem("cd_score", score.toString());
+}
+
+function check(color) {
+    for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+            if (dir(r, c, 1, 0, color) || dir(r, c, 0, 1, color) || dir(r, c, 1, 1, color) || dir(r, c, 1, -1, color)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+function dir(r, c, dr, dc, color) {
+    for (let i = 0; i < 4; i++) {
+        let nr = r + dr * i;
+        let nc = c + dc * i;
+        if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) return false;
+        if (board[nr][nc] !== color) return false;
+    }
+    return true;
+}
+
+function bestMove() {
+    let moves = [];
+    for (let c = 0; c < COLS; c++) {
+        if (board[0][c] === "") moves.push(c);
+    }
+    return moves[Math.floor(Math.random() * moves.length)];
+}
+
+function endGame(text) {
+    gameOver = true;
+    localStorage.removeItem("cd_board"); // امسح الحفظ عند انتهاء اللعبة
+    document.getElementById("result").innerText = text;
+    document.getElementById("gameOver").style.display = "flex";
+}
+
+// تشغيل اللعبة
+init();
+
+</script>
+</body>
+</html>

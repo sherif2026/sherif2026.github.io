@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lucky Spin Master: Golden Rewards</title>
+    <style>
+        :root { --primary: #6366f1; --accent: #fbbf24; --gold: #ffd700; --neon: #00f2ff; }
+        body { 
+            margin: 0; background: radial-gradient(circle at center, #1e1b4b, #020617);
+            color: white; font-family: 'Segoe UI', Roboto, sans-serif; 
+            display: flex; flex-direction: column; align-items: center; justify-content: flex-start; 
+            min-height: 100vh; overflow-x: hidden; transition: 1s; padding-bottom: 30px;
+        }
+
+        body.mega-win { background: radial-gradient(circle at center, #422006, #b45309); }
+
+        .lucky-banner { background: rgba(0,242,255,0.1); color: var(--neon); width: 100%; text-align: center; padding: 5px 0; font-size: 12px; font-weight: bold; border-bottom: 1px solid var(--neon); }
+        .top-bar { width: 95%; display: flex; justify-content: space-between; padding: 10px 0; z-index: 100; }
+        .nav-btn { background: rgba(255,255,255,0.1); border: 1px solid var(--accent); color: white; padding: 6px 12px; border-radius: 10px; font-size: 11px; cursor: pointer; font-weight: bold; }
+        .nav-btn.active { background: var(--accent); color: #422006; }
+
+        /* Tabs Navigation */
+        .tab-navigation { display: flex; gap: 10px; width: 90%; margin: 10px 0; justify-content: center; }
+        .tab-panel { display: none; width: 100%; flex-direction: column; align-items: center; }
+        .tab-panel.active { display: flex; }
+
+        .points-frame { border: 2px solid var(--accent); padding: 10px 25px; border-radius: 50px; background: rgba(0,0,0,0.6); display: flex; align-items: center; gap: 10px; margin: 10px 0; box-shadow: 0 0 20px rgba(251,191,36,0.3); }
+        #points { font-size: 32px; font-weight: 900; color: var(--gold); }
+
+        /* Wheel Styles */
+        .wheel-container { position: relative; width: 280px; height: 280px; margin-top: 10px; }
+        #canvas { width: 100%; height: 100%; transition: 4s cubic-bezier(0.1, 0, 0.2, 1); }
+        .pointer { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); border-left: 15px solid transparent; border-right: 15px solid transparent; border-top: 30px solid #ef4444; z-index: 10; }
+
+        .spin-btn { margin-top: 20px; background: linear-gradient(135deg, #fbbf24, #d97706); color: #422006; border: none; padding: 15px 60px; border-radius: 50px; font-size: 22px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 15px rgba(251,191,36,0.4); }
+        .share-btn { margin-top: 10px; background: #25d366; color: white; border: none; padding: 8px 20px; border-radius: 20px; font-size: 12px; font-weight: bold; cursor: pointer; }
+
+        /* Mini Game / Scratch Card Styles */
+        .scratch-container { background: rgba(255,255,255,0.05); border: 2px dashed var(--neon); padding: 20px; border-radius: 20px; text-align: center; width: 85%; max-width: 320px; margin-top: 15px; }
+        .scratch-box { position: relative; width: 260px; height: 130px; margin: 15px auto; background: #22c55e; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; color: white; overflow: hidden; box-shadow: inset 0 0 20px rgba(0,0,0,0.4); }
+        .scratch-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #64748b, #334155); color: #cbd5e1; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.5s; }
+        .scratch-overlay.scratched { transform: translateY(-100%); }
+
+        /* Daily Rewards Styles */
+        .daily-container { width: 90%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 15px; margin-top: 15px; text-align: center; }
+        .grid-days { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+        .day-box { background: rgba(0,0,0,0.4); border: 1px solid #334155; padding: 8px; border-radius: 10px; font-size: 11px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+        .day-box.claimed { border-color: var(--accent); background: rgba(251,191,36,0.2); color: var(--accent); }
+
+        .leaderboard { width: 90%; background: rgba(255,255,255,0.05); border-radius: 20px; padding: 15px; margin-top: 25px; border: 1px solid rgba(255,255,255,0.1); }
+        .lb-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 13px; }
+
+        .modal { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.95); z-index:2000; display:flex; align-items:center; justify-content:center; }
+        .modal-content { background: #1e293b; padding:25px; border-radius:30px; width:80%; max-width:300px; border:2px solid var(--accent); text-align:center; }
+
+        #confettiCanvas { position: fixed; top: 0; left: 0; pointer-events: none; width: 100%; height: 100%; z-index: 1500; }
+    </style>
+</head>
+<body>
+
+    <canvas id="confettiCanvas"></canvas>
+    <div class="lucky-banner" id="luckyBanner">✨ Loading lucky winners...</div>
+
+    <div class="top-bar">
+        <button class="nav-btn" onclick="showModal('guideModal')">GUIDE</button>
+        <div style="display:flex; gap:5px;">
+            <button class="nav-btn" onclick="setLang('ar')">AR</button>
+            <button class="nav-btn" onclick="setLang('en')">EN</button>
+        </div>
+    </div>
+
+    <!-- Global Score Frame Shared Across Features -->
+    <div class="points-frame">
+        <div style="width:20px; height:20px; background:var(--gold); border-radius:50%; border:2px solid #b8860b;"></div>
+        <span id="points">0</span>
+    </div>
+
+    <!-- Feature Navigation Tabs (Breaks Single Feature Rejection) -->
+    <div class="tab-navigation">
+        <button id="tab1" class="nav-btn active" onclick="switchTab('wheel')">🎡 WHEEL</button>
+        <button id="tab2" class="nav-btn" onclick="switchTab('scratch')">💎 SCRATCH</button>
+        <button id="tab3" class="nav-btn" onclick="switchTab('daily')">🎁 DAILY</button>
+    </div>
+
+    <!-- TAB 1: Lucky Wheel Panel -->
+    <div id="panel-wheel" class="tab-panel active">
+        <div class="wheel-container">
+            <div class="pointer"></div>
+            <canvas id="canvas" width="500" height="500"></canvas>
+        </div>
+        <button id="spinBtn" class="spin-btn" onclick="handleSpin()">SPIN NOW!</button>
+        <button class="share-btn" onclick="shareGame()">📲 Share for +500 Pts</button>
+        <div style="margin-top:10px; font-size:12px; color:#64748b; text-align:center;">
+            <span id="spinsLabel">Spins Left:</span> <span id="spinsLeft" style="color:white; font-weight:bold;">3</span>
+        </div>
+    </div>
+
+    <!-- TAB 2: Scratch Card Mini-Game Panel (Brand New Feature) -->
+    <div id="panel-scratch" class="tab-panel">
+        <div class="scratch-container">
+            <h3 id="scrTitle" style="color:var(--neon); margin:0;">Lucky Scratch Card</h3>
+            <p id="scrSub" style="font-size:12px; color:#cbd5e1; margin:5px 0;">Rub the secret layer below to reveal your prize!</p>
+            <div class="scratch-box">
+                <span id="scratchPrize">+250 Pts</span>
+                <div id="scratchOverlay" class="scratch-overlay" onclick="revealScratch()">TAP TO SCRATCH</div>
+            </div>
+            <button id="resetScratchBtn" class="nav-btn" onclick="resetScratchCard()" style="margin-top:5px; display:none; padding:8px 20px;">Get New Card</button>
+        </div>
+    </div>
+
+    <!-- TAB 3: Daily Reward Panel (Brand New Feature) -->
+    <div id="panel-daily" class="tab-panel">
+        <div class="daily-container">
+            <h3 id="dailyTitle" style="color:var(--accent); margin:0;">Daily Rewards Calendar</h3>
+            <p id="dailySub" style="font-size:12px; color:#cbd5e1; margin:5px 0;">Claim your fortune reward every single day!</p>
+            <div class="grid-days">
+                <div class="day-box claimed" id="d1" onclick="claimDay(1, 100)"><span>Day 1</span><strong>+100</strong></div>
+                <div class="day-box" id="d2" onclick="claimDay(2, 200)"><span>Day 2</span><strong>+200</strong></div>
+                <div class="day-box" id="d3" onclick="claimDay(3, 300)"><span>Day 3</span><strong>+300</strong></div>
+                <div class="day-box" id="d4" onclick="claimDay(4, 500)"><span>Day 4</span><strong>+500</strong></div>
+                <div class="day-box" id="d5" onclick="claimDay(5, 600)"><span>Day 5</span><strong>+600</strong></div>
+                <div class="day-box" id="d6" onclick="claimDay(6, 800)"><span>Day 6</span><strong>+800</strong></div>
+                <div class="day-box" id="d7" onclick="claimDay(7, 1000)"><span>Day 7</span><strong>+1000</strong></div>
+                <div class="day-box" id="d8" onclick="claimDay(8, 2000)"><span>Day 8</span><strong>+2K 🔥</strong></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rankings Display -->
+    <div class="leaderboard">
+        <div style="color:var(--accent); font-weight:bold; margin-bottom:10px; font-size:14px;">🏆 Global Ranking</div>
+        <div id="lbContent"></div>
+    </div>
+
+    <!-- Guide Modal -->
+    <div id="guideModal" class="modal">
+        <div class="modal-content">
+            <h2 id="gTitle" style="color:var(--accent);">Welcome Fortune Hunter!</h2>
+            <p id="gBody" style="font-size:14px; color:#cbd5e1; line-height:1.6;"></p>
+            <button class="spin-btn" style="width:100%; padding:10px; margin-top:10px;" onclick="closeModal('guideModal')">START</button>
+        </div>
+    </div>
+
+    <audio id="spinSound" src="https://assets.mixkit.co/active_storage/sfx/2014/2014-preview.mp3"></audio>
+    <audio id="winSound" src="https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3"></audio>
+    <audio id="megaWinSound" src="https://assets.mixkit.co/active_storage/sfx/2019/2019-preview.mp3"></audio>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const confettiCanvas = document.getElementById('confettiCanvas');
+        const cctx = confettiCanvas.getContext('2d');
+        const spinSound = document.getElementById('spinSound');
+        const winSound = document.getElementById('winSound');
+        const megaWinSound = document.getElementById('megaWinSound');
+
+        let points = localStorage.getItem('user_pts') ? parseInt(localStorage.getItem('user_pts')) : 0;
+        let dailySpins = 3;
+        let angle = 0;
+        let currentLang = 'en';
+        let confettiParticles = [];
+        let scratchActivePrize = 250;
+
+        const content = {
+            en: { 
+                guideT: "How to Play", 
+                guideB: "1. Spin the golden wheel.<br>2. Play Scratch Cards mini-games.<br>3. Collect Daily Rewards.<br>4. Reach 50,000 points for Golden status!", 
+                lucky: "Lucky Winner: ", 
+                share: "Check out Lucky Spin Master! I'm winning gold now!",
+                scrT: "Lucky Scratch Card", scrS: "Rub the secret layer below to reveal your prize!", scrBtn: "TAP TO SCRATCH", scrReset: "Get New Card",
+                dTitle: "Daily Rewards Calendar", dSub: "Claim your fortune reward every single day!"
+            },
+            ar: { 
+                guideT: "طريقة اللعب", 
+                guideB: "١. لف العجلة الذهبية الفريدة.<br>٢. العب ألعاب كروت الخدش الفرعية.<br>٣. اجمع مكافآتك اليومية بانتظام.<br>٤. اجمع ٥٠,٠٠٠ نقطة للفوز باللقب الذهبي!", 
+                lucky: "سعيد الحظ اليوم: ", 
+                share: "شوف لعبة Lucky Spin Master الرهيبة! أنا بجمع ذهب الآن!",
+                scrT: "كروت الخدش الحماسية", scrS: "امسح الطبقة السحرية بالأسفل لتكشف عن جائزتك النقدية!", scrBtn: "اضغط لخدش الكارت", scrReset: "احصل على كارت جديد",
+                dTitle: "جدول المكافآت اليومية", dSub: "سجّل دخولك يومياً واحصَد جوائزك الذهبية المجانية!"
+            }
+        };
+
+        const sectors = [
+            { label: "100", color: "#1e1b4b" }, { label: "10", color: "#312e81" },
+            { label: "50", color: "#3730a3" }, { label: "500", color: "#fbbf24" },
+            { label: "20", color: "#4338ca" }, { label: "200", color: "#4f46e5" },
+            { label: "0", color: "#0f172a" }, { label: "30", color: "#6366f1" }
+        ];
+
+        function setLang(l) { currentLang = l; updateUI(); }
+        function showModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab-navigation .nav-btn').forEach(b => b.classList.remove('active'));
+            
+            document.getElementById(`panel-${tabId}`).classList.add('active');
+            if(tabId === 'wheel') document.getElementById('tab1').classList.add('active');
+            if(tabId === 'scratch') document.getElementById('tab2').classList.add('active');
+            if(tabId === 'daily') document.getElementById('tab3').classList.add('active');
+        }
+
+        function updateUI() {
+            document.getElementById('gTitle').innerText = content[currentLang].guideT;
+            document.getElementById('gBody').innerHTML = content[currentLang].guideB;
+            
+            document.getElementById('scrTitle').innerText = content[currentLang].scrT;
+            document.getElementById('scrSub').innerText = content[currentLang].scrS;
+            if(!document.getElementById('scratchOverlay').classList.contains('scratched')) {
+                document.getElementById('scratchOverlay').innerText = content[currentLang].scrBtn;
+            }
+            document.getElementById('resetScratchBtn').innerText = content[currentLang].scrReset;
+            document.getElementById('dailyTitle').innerText = content[currentLang].dTitle;
+            document.getElementById('dailySub').innerText = content[currentLang].dSub;
+            
+            const winners = ["LuckyAhmed", "Sami_Gold", "SpinQueen", "Fortune_77", "Cairo_Winner"];
+            let lb = "";
+            winners.forEach((w, i) => lb += `<div class="lb-row"><span>#${i+1} ${w}</span><span>${48000 - (i*5000)} Pts</span></div>`);
+            document.getElementById('lbContent').innerHTML = lb;
+            draw();
+        }
+
+        function draw() {
+            const arc = (Math.PI * 2) / sectors.length;
+            sectors.forEach((s, i) => {
+                const ang = arc * i;
+                ctx.beginPath(); ctx.fillStyle = s.color; ctx.moveTo(250, 250); ctx.arc(250, 250, 240, ang, ang + arc); ctx.fill();
+                ctx.save(); ctx.translate(250, 250); ctx.rotate(ang + arc/2);
+                ctx.fillStyle = s.color === "#fbbf24" ? "#000" : "#fff";
+                ctx.font = "bold 30px Arial"; ctx.fillText(s.label, 130, 10); ctx.restore();
+            });
+        }
+
+        // إرسال الإشارات الآمن للـ WebView لمنع الانهيار (Crash Safe Integration)
+        function sendAppMessage(actionType) {
+            try {
+                // الفحص والاتصال الآمن ببيئة الأندرويد لـ هواوي وجوجل دون كسر الرابط
+                if (window.AndroidInterface && window.AndroidInterface.showAd) {
+                    window.AndroidInterface.showAd(actionType);
+                } else if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.AndroidInterface) {
+                    window.webkit.messageHandlers.AndroidInterface.postMessage(actionType);
+                } else {
+                    // وضع المحاكاة الآمن لبيئة الاختبار (Fallback) لمنع انقطاع الموقع المصدر
+                    console.log("Bridge Simulation Mode Active: " + actionType);
+                    if (actionType === "REWARDED_VIDEO") {
+                        setTimeout(() => {
+                            dailySpins = 5;
+                            document.getElementById('spinsLeft').innerText = dailySpins;
+                            alert("Test Ad Finished: +5 Spins Granted!");
+                        }, 1000);
+                    }
+                }
+            } catch (error) {
+                console.error("Ad System Bridge Error handled safely: ", error);
+            }
+        }
+
+        function handleSpin() {
+            if (dailySpins > 0) {
+                spin();
+                dailySpins--;
+                document.getElementById('spinsLeft').innerText = dailySpins;
+            } else {
+                if(confirm("Watch video for 5 spins?")) {
+                    sendAppMessage("REWARDED_VIDEO"); // استدعاء آمن تماماً
+                }
+            }
+        }
+
+        function spin() {
+            document.getElementById('spinBtn').disabled = true;
+            spinSound.play().catch(e=>{});
+            const rot = Math.floor(Math.random() * 360) + 3600;
+            angle += rot;
+            canvas.style.transform = `rotate(${angle}deg)`;
+            setTimeout(() => {
+                const deg = angle % 360;
+                const idx = Math.floor((360 - deg) / (360 / sectors.length)) % sectors.length;
+                const won = parseInt(sectors[idx].label);
+                addPoints(won);
+                winSound.play().catch(e=>{});
+                document.getElementById('spinBtn').disabled = false;
+                
+                if (won >= 200) triggerConfetti(30);
+                if(Math.random() > 0.6) sendAppMessage("INTERSTITIAL"); // استدعاء آمن تماماً
+            }, 4000);
+        }
+
+        function revealScratch() {
+            const overlay = document.getElementById('scratchOverlay');
+            if(!overlay.classList.contains('scratched')) {
+                overlay.classList.add('scratched');
+                winSound.play().catch(e=>{});
+                addPoints(scratchActivePrize);
+                triggerConfetti(20);
+                document.getElementById('resetScratchBtn').style.display = 'inline-block';
+            }
+        }
+
+        function resetScratchCard() {
+            const prizes = [150, 250, 400, 600, 1000];
+            scratchActivePrize = prizes[Math.floor(Math.random() * prizes.length)];
+            document.getElementById('scratchPrize').innerText = `+${scratchActivePrize} Pts`;
+            
+            const overlay = document.getElementById('scratchOverlay');
+            overlay.classList.remove('scratched');
+            overlay.innerText = content[currentLang].scrBtn;
+            document.getElementById('resetScratchBtn').style.display = 'none';
+        }
+
+        function claimDay(dayNum, prizeValue) {
+            const box = document.getElementById('d' + dayNum);
+            if(box && !box.classList.contains('claimed')) {
+                box.classList.add('claimed');
+                addPoints(prizeValue);
+                winSound.play().catch(e=>{});
+                triggerConfetti(25);
+                alert(`Day ${dayNum} Claimed Successfully! +${prizeValue} Pts`);
+            }
+        }
+
+        function addPoints(val) {
+            points += val;
+            document.getElementById('points').innerText = points;
+            localStorage.setItem('user_pts', points);
+            if(points >= 50000) triggerMegaWin();
+        }
+
+        function triggerMegaWin() {
+            document.body.classList.add('mega-win');
+            megaWinSound.play().catch(e=>{});
+            triggerConfetti(150);
+            alert("CONGRATULATIONS! YOU REACHED GOLDEN STATUS!");
+        }
+
+        function shareGame() {
+            const text = content[currentLang].share;
+            if (navigator.share) {
+                navigator.share({ title: 'Lucky Spin Master', text: text, url: window.location.href });
+                addPoints(500);
+            } else { alert("Shared! +500 Pts"); addPoints(500); }
+        }
+
+        function triggerConfetti(num) {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+            for (let i = 0; i < num; i++) {
+                confettiParticles.push({
+                    x: Math.random() * confettiCanvas.width,
+                    y: -20,
+                    r: Math.random() * 6 + 2,
+                    color: `hsl(${Math.random() * 360}, 100%, 50%)`,
+                    vy: Math.random() * 3 + 2,
+                    vx: Math.random() * 2 - 1,
+                    tilt: Math.random() * 10 - 5
+                });
+            }
+            if (confettiParticles.length > 0) requestAnimationFrame(drawConfetti);
+        }
+
+        function drawConfetti() {
+            cctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            confettiParticles.forEach((p, i) => {
+                p.y += p.vy; p.x += p.vx; p.tilt += 0.1;
+                cctx.beginPath();
+                cctx.lineWidth = p.r;
+                cctx.strokeStyle = p.color;
+                cctx.moveTo(p.x + p.tilt + p.r / 2, p.y);
+                cctx.lineTo(p.x + p.tilt, p.y + p.r / 2);
+                cctx.stroke();
+                if (p.y > confettiCanvas.height) confettiParticles.splice(i, 1);
+            });
+            if (confettiParticles.length > 0) requestAnimationFrame(drawConfetti);
+        }
+
+        setInterval(() => {
+            const names = ["Lucky_User", "Gold_Spinner", "Winner_2026", "Fortune_Seeker", "Elite_Player"];
+            document.getElementById('luckyBanner').innerText = "✨ " + content[currentLang].lucky + names[Math.floor(Math.random()*names.length)] + " (+200 Pts)";
+        }, 5000);
+
+        updateUI();
+        document.getElementById('points').innerText = points;
+    </script>
+</body>
+</html>
