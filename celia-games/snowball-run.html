@@ -96,7 +96,7 @@
 <canvas id="c"></canvas>
 
 <div id="hud">
-  <div class="pill" id="mass">الحجم <span class="n" id="massN">24</span></div>
+  <div class="pill" id="mass">الحجم <span class="n" id="massN">30</span></div>
   <div id="spacer"></div>
   <button id="mute" type="button" aria-label="الصوت">🔊</button>
 </div>
@@ -185,7 +185,7 @@ var G = {
   finished: false
 };
 
-var START_MASS = 24;
+var START_MASS = 30;
 var ROCK_PCT = 0.12, TREE_PCT = 0.18, MIN_HIT = 8;
 
 function ballRadiusFor(m){
@@ -430,7 +430,7 @@ function pickCombo(){
 function spawnRow(){
   var at = G.nextSpawn;
   var r = Math.random();
-  var gateChance = 0.66 - Math.min(0.18, G.dist / 2600);
+  var gateChance = 0.70 - Math.min(0.20, G.dist / 2600);
   if (r < gateChance){
     var combo = pickCombo();
     var flip = Math.random() < 0.5;
