@@ -122,6 +122,7 @@ var CAM_H = 1.45;        /* ارتفاع الكاميرا */
 var LANE = 1.0;          /* عرض المسار */
 var ROAD_HALF = 1.85;    /* نصف عرض الطريق */
 var S0 = 200;            /* مقياس البكسل عند مستوى الكلب */
+var LANE_TOL = 0.60;     /* سماحية مطابقة المسار */
 
 function resize(){
   DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -138,6 +139,10 @@ function resize(){
   ROAD_HALF = (viewW * 0.56) / S0;
   if (ROAD_HALF < 1.6) ROAD_HALF = 1.6;
   LANE = ROAD_HALF / 1.85;
+  /* على الشاشات الضيقة: قرّب المسارات من الوسط حتى لا يخرج الكلب عن الحافة */
+  var maxLanePx = W * 0.285;
+  if (LANE * S0 > maxLanePx) LANE = maxLanePx / S0;
+  LANE_TOL = Math.min(0.60, LANE * 0.62);
   buildBackdrop();
 }
 
@@ -727,7 +732,7 @@ function update(dt){
       if (o.done) continue;
       var z = o.pos - G.dist;
       if (z > 0.55) continue;
-      var sameLane = Math.abs(G.x - o.laneX) < 0.60;
+      var sameLane = Math.abs(G.x - o.laneX) < LANE_TOL;
       if (o.kind === 'bone'){
         if (sameLane && z > -0.6){
           o.done = true;
