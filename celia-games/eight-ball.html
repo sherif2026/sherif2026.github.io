@@ -1478,8 +1478,8 @@ function aiChooseShot(){
       if (cl < 1.6) continue;
       var cut = (cdx/cl)*ux + (cdz/cl)*uz;
       if (cut < 0.24) continue;
-      if (!aiClearPath(cb.x, cb.z, gx, gz, b, null, 0.06)) continue;
-      if (!aiClearPath(b.x, b.z, p.x, p.z, b, null, 0.06)) continue;
+      if (!aiClearPath(cb.x, cb.z, gx, gz, b, null, 0.42)) continue;
+      if (!aiClearPath(b.x, b.z, p.x, p.z, b, null, 0.18)) continue;
       var score = -(cl*0.6 + dl*1.0) - (1-cut)*55;
       // لا تدخل الثمانية قبل وقتها: عقوبة إذا كانت على خط الهدف
       if (eight && b.n !== 8 && !onEight){
