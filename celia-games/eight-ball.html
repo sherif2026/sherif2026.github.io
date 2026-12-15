@@ -737,7 +737,7 @@ function simulate(dt){
   for (i=0;i<balls.length;i++){
     if (balls[i].alive) maxV = Math.max(maxV, speedOf(balls[i]));
   }
-  var steps = clamp(Math.ceil(maxV*dt/0.30), 1, 90);
+  var steps = clamp(Math.ceil(maxV*dt/0.10), 1, 220);
   var h = dt/steps;
   for (var s=0;s<steps;s++){
     stepOnce(h, function(a, c, impact){
@@ -858,6 +858,7 @@ function shoot(power){
 /* ---------- تقييم الضربة ---------- */
 function evaluateShot(){
   var s = G.shot || {firstContact:null, potted:[], cuePotted:false};
+  G.last = {first:s.firstContact, potted:s.potted.slice(), cue:s.cuePotted, aimBall:G.aiAimBall, aim:G.aiAim};
   var me = G.turn, opp = 1 - me;
   var potted = s.potted.slice();
   var potted8 = potted.indexOf(8) >= 0;
@@ -1405,9 +1406,9 @@ if (window.self !== window.top) el('closeBtn2').style.display = 'none';
    ============================================================ */
 var AI_LEVELS = {
   // skill = مضاعف تسامح الزاوية: أكبر = أخطاء أكثر
-  easy:   {name:'سهل',   err:0.070, skill:2.10, pwr:0.18, blunder:0.22, delay:[1.0,1.7]},
-  medium: {name:'متوسط', err:0.038, skill:0.85, pwr:0.09, blunder:0.08, delay:[0.9,1.5]},
-  hard:   {name:'صعب',   err:0.017, skill:0.42, pwr:0.05, blunder:0.03, delay:[0.8,1.3]}
+  easy:   {name:'سهل',   err:0.070, skill:1.50, pwr:0.16, blunder:0.20, delay:[1.0,1.7]},
+  medium: {name:'متوسط', err:0.038, skill:0.58, pwr:0.08, blunder:0.07, delay:[0.9,1.5]},
+  hard:   {name:'صعب',   err:0.017, skill:0.30, pwr:0.05, blunder:0.03, delay:[0.8,1.3]}
 };
 var aiQueue = [];
 var aiThinking = false;
@@ -1472,6 +1473,13 @@ function aiChooseShot(){
       var dl = Math.sqrt(dx*dx + dz*dz);
       if (dl < 1.2) continue;
       var ux = dx/dl, uz = dz/dl;
+      // زاوية الدخول: لا تقبل اقتراباً شديد الميل من الكوشن
+      if (p.corner){
+        var cxu = (p.x > 0 ? 1 : -1)/Math.sqrt(2), czu = (p.z > 0 ? 1 : -1)/Math.sqrt(2);
+        if (ux*cxu + uz*czu < 0.58) continue;
+      } else {
+        if (Math.abs(ux) > 0.62) continue;
+      }
       var gx = b.x - 2*R*ux, gz = b.z - 2*R*uz;
       var cdx = gx - cb.x, cdz = gz - cb.z;
       var cl = Math.sqrt(cdx*cdx + cdz*cdz);
@@ -1480,7 +1488,7 @@ function aiChooseShot(){
       if (cut < 0.24) continue;
       if (!aiClearPath(cb.x, cb.z, gx, gz, b, null, 0.42)) continue;
       if (!aiClearPath(b.x, b.z, p.x, p.z, b, null, 0.18)) continue;
-      var score = -(cl*0.6 + dl*1.0) - (1-cut)*55;
+      var score = -(cl*1.05 + dl*1.0) - (1-cut)*55;
       // لا تدخل الثمانية قبل وقتها: عقوبة إذا كانت على خط الهدف
       if (eight && b.n !== 8 && !onEight){
         var ex = eight.x - b.x, ez = eight.z - b.z;
@@ -1494,7 +1502,7 @@ function aiChooseShot(){
       if (best === null || score > best.score){
         best = {score:score, angle:Math.atan2(cdz, cdx), cl:cl, dl:dl, cut:cut,
                 ball:b.n, pocket:pi,
-                power:clamp(0.30 + (cl+dl)/85 + (1-cut)*0.22, 0.30, 0.95)};
+                power:clamp(0.28 + (cl+dl)/135 + (1-cut)*0.18, 0.28, 0.86)};
       }
     }
   }
@@ -1556,7 +1564,7 @@ function aiStartTurn(){
       G.phase = 'aim'; G.ballInHand = false;
     }
     var s = aiChooseShot() || aiSimpleShot();
-    if (s){ G.aim = s.angle; G.power = s.power; }
+    if (s){ G.aim = s.angle; G.power = s.power; G.aiAimBall = s.ball; G.aiAim = s.angle; }
     else { G.aim = Math.random()*Math.PI*2; G.power = 0.55; }
     updateAimVisuals();
     syncHUD();
@@ -1708,6 +1716,7 @@ window.__8ball = {
     return G.phase;
   },
   aiInfo: function(){ return {thinking:aiThinking, queue:aiQueue.length, diff:G.difficulty, turn:G.turn}; },
+  last: function(){ return G.last || null; },
   setDifficulty: setDifficulty,
   aiSpeed: function(v){ aiTimeScale = v || 1; },
   pockets: POCKETS,
