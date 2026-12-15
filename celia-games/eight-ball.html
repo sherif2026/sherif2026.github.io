@@ -1345,7 +1345,7 @@ function syncHUD(){
   }
   hud.p1.classList.toggle('thinking', aiThinking && G.turn === 1);
   var hint = '';
-  if (G.turn === 1 && aiThinking && G.phase !== 'over') hint = 'الكمبيوتر بيفكر…';
+  if (G.turn === 1 && G.phase !== 'over') hint = aiThinking ? 'دور الكمبيوتر' : '…';
   else if (G.phase === 'intro') hint = '';
   else if (G.phase === 'place') hint = 'ضع الكرة البيضاء في مكان مناسب ثم صوّب';
   else if (G.phase === 'aim'){
@@ -1356,6 +1356,7 @@ function syncHUD(){
   else if (G.phase === 'over') hint = 'انتهت الجولة';
   hud.hint.textContent = hint;
   hud.shoot.disabled = (G.phase !== 'aim' || G.turn === 1);
+  hud.bar.parentNode.style.opacity = (G.turn === 1) ? '0.45' : '1';
   hud.fill.style.width = (G.power*100).toFixed(1) + '%';
 }
 
