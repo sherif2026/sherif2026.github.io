@@ -129,7 +129,7 @@ function reset(){
   G.dist = 0; G.speed = 15; G.lane = 0; G.laneX = 0; G.targetLaneX = 0;
   G.jump = 0; G.jumpV = 0; G.slide = 0;
   G.coins = 0; G.score = 0; G.mult = 1; G.multTimer = 0;
-  G.objects = []; G.nextSpawn = 22; G.pops = []; G.trail = [];
+  G.objects = []; G.nextSpawn = 40; G.pops = []; G.trail = [];
   G.shake = 0; G.flash = 0;
   document.getElementById('s-start').classList.add('hide');
   document.getElementById('s-over').classList.add('hide');
@@ -456,7 +456,7 @@ function update(dt){
 
   /* القفز */
   if (G.jump > 0 || G.jumpV > 0){
-    G.jumpV -= dt * 4.6;
+    G.jumpV -= dt * 5.0;
     G.jump += G.jumpV * dt;
     if (G.jump <= 0){ G.jump = 0; G.jumpV = 0; }
   }
@@ -482,7 +482,7 @@ function update(dt){
     }
     if (fz < 0.45 && fz > -1.0 && o.lane === G.lane){
       var hit = false;
-      if (o.kind === 'jump') hit = (G.jump < 0.55);
+      if (o.kind === 'jump') hit = (G.jump < 0.35);
       else if (o.kind === 'slide') hit = (G.slide <= 0);
       else hit = true;
       if (hit){ o.hit = true; crash(); return; }
@@ -565,7 +565,7 @@ function moveLane(dir){
 }
 function jumpUp(){
   if (G.mode !== 'play') return;
-  if (G.jump <= 0.02 && G.jumpV <= 0){ G.jumpV = 1.5; G.slide = 0; sJump(); }
+  if (G.jump <= 0.02 && G.jumpV <= 0){ G.jumpV = 2.6; G.slide = 0; sJump(); }
 }
 function slideDown(){
   if (G.mode !== 'play') return;
