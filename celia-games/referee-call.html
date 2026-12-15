@@ -271,8 +271,8 @@ function buildRefArms(){
 }
 
 /* ===================== الإضاءة ===================== */
-scene.add(new THREE.HemisphereLight(0xbde3cd,0x16301f,0.50));
-var key=new THREE.DirectionalLight(0xfff6e6,1.15);
+scene.add(new THREE.HemisphereLight(0xbde3cd,0x16301f,0.44));
+var key=new THREE.DirectionalLight(0xfff6e6,0.95);
 key.position.set(-9,17,-13);
 key.castShadow=true;
 key.shadow.mapSize.width=512;
@@ -327,7 +327,7 @@ grassTex.repeat.set(24,24);
 /* ===================== الملعب ===================== */
 var pitch=new THREE.Mesh(
   new THREE.PlaneGeometry(90,80),
-  new THREE.MeshLambertMaterial({color:0x1a5c36,map:grassTex})
+  new THREE.MeshLambertMaterial({color:0x15512e,map:grassTex})
 );
 pitch.rotation.x=-Math.PI/2;
 pitch.position.set(0,0,-16);
@@ -337,7 +337,7 @@ scene.add(pitch);
 /* خطوط جز العشب */
 for(var i=0;i<14;i++){
   if(i%2) continue;
-  var st=new THREE.Mesh(new THREE.PlaneGeometry(6,44),new THREE.MeshLambertMaterial({color:0x247046}));
+  var st=new THREE.Mesh(new THREE.PlaneGeometry(6,44),new THREE.MeshLambertMaterial({color:0x1c5f3a}));
   st.rotation.x=-Math.PI/2;
   st.position.set(-39+i*6,0.004,-13);
   scene.add(st);
