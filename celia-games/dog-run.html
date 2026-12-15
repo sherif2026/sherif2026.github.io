@@ -129,7 +129,7 @@ function reset(){
   G.dist = 0; G.speed = 15; G.lane = 0; G.laneX = 0; G.targetLaneX = 0;
   G.jump = 0; G.jumpV = 0; G.slide = 0;
   G.coins = 0; G.score = 0; G.mult = 1; G.multTimer = 0;
-  G.objects = []; G.nextSpawn = 40; G.pops = []; G.trail = [];
+  G.objects = []; G.nextSpawn = 70; G.pops = []; G.trail = [];
   G.shake = 0; G.flash = 0;
   document.getElementById('s-start').classList.add('hide');
   document.getElementById('s-over').classList.add('hide');
@@ -353,7 +353,7 @@ function spawnRow(){
     var lane = lanes[(Math.random() * 3) | 0];
     for (var c = 0; c < 4; c++) G.objects.push({ kind:'coin', pos:at + c * 2.4, lane:lane });
   }
-  G.nextSpawn = at + Math.max(11, 18 - G.dist * 0.004) + Math.random() * 5;
+  G.nextSpawn = at + Math.max(12, 20 - G.dist * 0.004) + Math.random() * 5;
 }
 
 function drawObject(o){
