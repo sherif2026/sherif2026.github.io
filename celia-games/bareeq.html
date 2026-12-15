@@ -586,10 +586,10 @@ function cy(y){ return view.oy + (y + 0.5) * view.cell; }
 /* ------------------------------------------------------------------ الحالة */
 function resetRun(){
   G.snake = [];
-  var sy = Math.floor(ROWS / 2), sx = Math.floor(COLS / 2) + 1;
+  var sy = Math.floor(ROWS / 2), sx = 5;
   for (var i=0;i<BASE_LEN;i++) G.snake.push({ x: sx - i, y: sy });
   G.dir = { x: 1, y: 0 }; G.queue = []; G.p = 0;
-  G.wave = 1; G.need = 5; G.got = 0; G.speed = 5.6;
+  G.wave = 1; G.need = 5; G.got = 0; G.speed = 5.0;
   G.score = 0; G.combo = 1; G.comboT = 0; G.runCoins = 0;
   G.alive = true; G.reviveUsed = false; G.particles = []; G.shake = 0;
   G.obstacles = []; G.drifters = []; G.freeze = 1.0; G.t = 0; G.flash = 0;
@@ -606,7 +606,7 @@ function startWave(n){
   G.wave = n;
   G.need = 4 + n;
   G.got = 0;
-  G.speed = Math.min(5.6 + (n - 1) * 0.55, 14.5);
+  G.speed = Math.min(5.0 + (n - 1) * 0.5, 13.5);
   G.freeze = 1.05;
   /* الذيل يُفرغ طوله الزائد بين الموجات حتى تبقى الساحة قابلة للعب */
   while (G.snake.length > BASE_LEN) G.snake.pop();
