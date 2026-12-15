@@ -550,7 +550,7 @@ function drawBall(){
 /* ======================= الرسم: الأجسام ======================= */
 function drawGate(o){
   var fz = o.pos - G.dist;
-  if (fz < -1.2 || fz > 190) return;
+  if (fz < -0.15 || fz > 190) return;
   var st = GATE_STYLES[o.type] || GATE_STYLES['+20'];
   var a = proj(fz, o.x0), b = proj(fz, o.x1);
   var w = b.x - a.x;
@@ -586,7 +586,7 @@ function drawGate(o){
 
 function drawRock(o){
   var fz = o.pos - G.dist;
-  if (fz < -1 || fz > 190) return;
+  if (fz < -0.15 || fz > 190) return;
   var p = proj(fz, o.x);
   var r = o.r * p.s;
   if (r < 1) return;
@@ -622,7 +622,7 @@ function drawRock(o){
 
 function drawTree(o){
   var fz = o.pos - G.dist;
-  if (fz < -1 || fz > 190) return;
+  if (fz < -0.15 || fz > 190) return;
   var p = proj(fz, o.x);
   var r = o.r * p.s;
   if (r < 1) return;
@@ -872,7 +872,7 @@ function render(dt){
 
   var drawables = G.objects.filter(function(o){
     var fz = o.pos - G.dist;
-    return fz > -2 && fz < 195;
+    return fz > -0.15 && fz < 195;
   }).sort(function(a, b){ return b.pos - a.pos; });
 
   for (var i = 0; i < drawables.length; i++){
