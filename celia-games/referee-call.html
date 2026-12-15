@@ -153,6 +153,46 @@
 </div>
 
 
+<script>
+(function(){
+  window.__wantStart=false; window.__bootFn=null; window.__booted=false; window.__failed=false;
+  function hideScreens(){
+    var a=document.getElementById('s-start'), b=document.getElementById('s-result');
+    if(a) a.classList.add('hide');
+    if(b) b.classList.add('hide');
+  }
+  function want(){
+    if(window.__failed) return;
+    window.__wantStart=true;
+    hideScreens();
+    var btn=document.getElementById('btn-start');
+    if(!window.__booted&&btn) btn.textContent='جاري التحميل...';
+    if(window.__bootFn) window.__bootFn();
+  }
+  window.__want=want;
+  var bs=document.getElementById('btn-start'), ba=document.getElementById('btn-again');
+  if(bs) bs.addEventListener('click',function(e){ e.stopPropagation(); want(); });
+  if(ba) ba.addEventListener('click',function(e){ e.stopPropagation(); want(); });
+  window.__ready=function(fn){
+    window.__booted=true; window.__bootFn=fn;
+    var b=document.getElementById('btn-start'); if(b) b.textContent='ابدأ المباراة';
+    if(window.__wantStart) fn();
+  };
+  window.__fail=function(msg){
+    window.__failed=true;
+    var st=document.getElementById('s-start');
+    if(st){
+      st.classList.remove('hide');
+      var h=st.querySelector('h1'); if(h) h.textContent='تعذر التشغيل';
+      var p=st.querySelector('.sub'); if(p) p.textContent=msg;
+      var b=document.getElementById('btn-start'); if(b) b.style.display='none';
+    }
+  };
+  window.addEventListener('error',function(ev){
+    if(!window.__booted) window.__fail('تعذر تحميل اللعبة على هذا المتصفح');
+  });
+})();
+</script>
 <script src="three.min.js"></script>
 <script>
 (function(){
@@ -160,10 +200,16 @@
 
 /* ===================== المحرك ===================== */
 var cvs=document.getElementById('c');
-var renderer=new THREE.WebGLRenderer({canvas:cvs,antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));
+var renderer;
+try{
+  renderer=new THREE.WebGLRenderer({canvas:cvs,antialias:(window.devicePixelRatio||1)<2,powerPreference:'default'});
+}catch(e){
+  if(window.__fail) window.__fail('هذا المتصفح لا يشغّل WebGL. جرّب متصفحًا آخر.');
+  return;
+}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
 renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.type=THREE.PCFShadowMap;
 if(THREE.sRGBEncoding) renderer.outputEncoding=THREE.sRGBEncoding;
 
 var scene=new THREE.Scene();
@@ -179,16 +225,14 @@ scene.add(new THREE.HemisphereLight(0xc8ecd8,0x16301f,0.62));
 var key=new THREE.DirectionalLight(0xfff6e6,1.15);
 key.position.set(-9,17,-13);
 key.castShadow=true;
-key.shadow.mapSize.width=1024;
-key.shadow.mapSize.height=1024;
+key.shadow.mapSize.width=512;
+key.shadow.mapSize.height=512;
 var sc=key.shadow.camera;
 sc.left=-14; sc.right=14; sc.top=12; sc.bottom=-22; sc.near=1; sc.far=52;
 key.shadow.bias=-0.0008;
 key.target.position.set(0,0,-8);
 scene.add(key); scene.add(key.target);
-var fill=new THREE.DirectionalLight(0xbfd8ff,0.32);
-fill.position.set(9,7,6);
-scene.add(fill);
+
 
 /* ===================== خامات مساعدة ===================== */
 function tex(w,h,fn){
@@ -397,7 +441,9 @@ function makePlayer(team,num){
     new THREE.MeshBasicMaterial({map:numTex,transparent:true,depthWrite:false}));
   numPlane.position.set(0,0.235,0.135); torso.add(numPlane);
 
-  root.traverse(function(o){ if(o.isMesh) o.castShadow=true; });
+  [hips,chest,waist,head].forEach(function(m){ m.castShadow=true; });
+  lL.hp.children[0].castShadow=true; lR.hp.children[0].castShadow=true;
+  lL.kn.children[0].castShadow=true; lR.kn.children[0].castShadow=true;
   root.userData={torso:torso,head:headG,aL:aL,aR:aR,lL:lL,lR:lR};
   return root;
 }
@@ -785,8 +831,7 @@ function loop(){
 }
 
 /* ===================== التحكم ===================== */
-document.getElementById('btn-start').addEventListener('click',function(e){ e.stopPropagation(); audio(); startMatch(); });
-document.getElementById('btn-again').addEventListener('click',function(e){ e.stopPropagation(); startMatch(); });
+if(window.__ready) window.__ready(function(){ audio(); startMatch(); });
 window.addEventListener('keydown',function(e){
   if(G.mode==='decide'){
     var map={'1':'on','2':'fk','3':'pen','4':'yellow','5':'red'};
@@ -798,10 +843,15 @@ window.addEventListener('keydown',function(e){
   if((e.key===' '||e.key==='Enter')&&(G.mode==='ready'||G.mode==='result')){ startMatch(); e.preventDefault(); }
 });
 
-resize();
-G.incident=INCIDENTS[0];
-spawnActors();
-loop();
+try{
+  resize();
+  G.incident=INCIDENTS[0];
+  spawnActors();
+  loop();
+  if(window.__ready) window.__ready(function(){ audio(); startMatch(); });
+}catch(err){
+  if(window.__fail) window.__fail('تعذر تشغيل الرسوميات على هذا الجهاز');
+}
 })();
 </script>
 </body>
