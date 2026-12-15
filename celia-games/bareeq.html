@@ -221,7 +221,7 @@
   <div id="emblem"><canvas id="embCv" width="236" height="236"></canvas></div>
   <h1>بريق</h1>
   <p class="en">Bareeq · Trail of Light</p>
-  <p class="sub">خيط من الضوء يسير حيث تشير. اجمع الشرارات، كبّر ذيلك، ولا تصطدم به. كل موجة أسرع وأضيق من التي قبلها.</p>
+  <p class="sub">خيط من الضوء يسير حيث تشير، في ساحة تتحرك فيها خيوط أخرى تنافسك على الشرارات. اصطدم بجسمها تخرج، وكل خيط يسقط ضوءه على الأرض لمن يجمعه.</p>
   <div class="stats">
     <div class="stat"><div class="k">أفضل نتيجة</div><div class="v gold" id="bestTxt">0</div></div>
     <div class="stat"><div class="k">أعلى موجة</div><div class="v" id="bestWaveTxt">0</div></div>
@@ -247,6 +247,7 @@
     • أو شغّل لوحة الأسهم من الزر في الشريط العلوي إن كانت أسهل لك.<br>
     • كل شرارة تزيد طولك ونقاطك. الشرارة الذهبية تساوي ثلاثة أضعاف.<br>
     • التصادم بالحائط أو بذيلك أو بالبلورات أو بالدوّامات ينهي الجولة.<br>
+    • خيوط أخرى تنافسك في الساحة: تصطدم بجسمها فتخرج، وتصطدم هي بجسمك فتموت وتترك ضوءها على الأرض. اجمع الضوء المتناثر لتنمو.<br>
     • أكمل شرارات الموجة لتنتقل للموجة التالية: أسرع، وبعوائق أكثر، وذيلك يبدأ من جديد.<br>
     • الكوينز تُفتح بها الأشكال، وتزيد بمشاهدة إعلان قصير.
   </p>
@@ -555,7 +556,7 @@ var G = {
   wave: 1, need: 5, got: 0, speed: 5.6,
   score: 0, combo: 1, comboT: 0,
   runCoins: 0, alive: false, reviveUsed: false,
-  mote: null, obstacles: [], drifters: [],
+  mote: null, obstacles: [], drifters: [], bots: [], orbs: [],
   freeze: 0, particles: [], shake: 0, t: 0, deathT: 0, reason: '',
   flash: 0, hold: false, holdT: 0
 };
@@ -592,10 +593,13 @@ function resetRun(){
   G.wave = 1; G.need = 5; G.got = 0; G.speed = 5.0;
   G.score = 0; G.combo = 1; G.comboT = 0; G.runCoins = 0;
   G.alive = true; G.reviveUsed = false; G.particles = []; G.shake = 0;
-  G.obstacles = []; G.drifters = []; G.freeze = 1.0; G.t = 0; G.flash = 0;
+  G.obstacles = []; G.drifters = []; G.orbs = []; G.bots = [];
+  G.freeze = 1.0; G.t = 0; G.flash = 0;
   G.state = 'play'; G.reason = '';
   G.runId = (G.runId || 0) + 1;
   G.hold = true; G.holdT = 0;
+  syncBots(1);
+  for (var b=0;b<G.bots.length;b++) spawnBot(G.bots[b]);
   placeMote();
   updateHud();
   banner('الموجة 1', 'اسحب للتوجيه · اجمع 5 شرارات');
@@ -613,6 +617,8 @@ function startWave(n){
   G.obstacles = []; G.drifters = [];
   G.obstacles = buildObstacles(n);
   G.drifters = buildDrifters(n);
+  syncBots(n);
+  for (var i=0;i<G.bots.length;i++) if (!G.bots[i].alive) spawnBot(G.bots[i]);
   placeMote();
   G.alive = true;
   AU.setTempo(n);
@@ -628,6 +634,11 @@ function occupied(x, y, ignoreSnakeTail){
   for (i=0;i<G.obstacles.length;i++) if (G.obstacles[i].x === x && G.obstacles[i].y === y) return true;
   for (i=0;i<G.drifters.length;i++) if (G.drifters[i].x === x && G.drifters[i].y === y) return true;
   if (G.mote && G.mote.x === x && G.mote.y === y) return true;
+  for (var j=0;j<G.bots.length;j++){
+    var b = G.bots[j];
+    if (!b.alive) continue;
+    for (i=0;i<b.snake.length;i++) if (b.snake[i].x === x && b.snake[i].y === y) return true;
+  }
   return false;
 }
 
@@ -684,6 +695,182 @@ function placeMote(){
   G.mote = { x: c.x, y: c.y, golden: golden, born: G.t };
 }
 
+
+/* ------------------------------------------------- خيوط أخرى في الساحة (AI) */
+var BOT_PALETTE = [
+  { c1:'#fb7185', c2:'#fecdd3', eye:'#2a0713', nm:'جمرة'  },
+  { c1:'#a78bfa', c2:'#ddd6fe', eye:'#170a2b', nm:'ظل'    },
+  { c1:'#34d399', c2:'#bbf7d0', eye:'#04231a', nm:'نمير'  },
+  { c1:'#60a5fa', c2:'#bfdbfe', eye:'#06182e', nm:'مدّ'   },
+  { c1:'#f472b6', c2:'#fbcfe8', eye:'#2a0718', nm:'وميض'  },
+  { c1:'#fbbf24', c2:'#fde68a', eye:'#2a1a03', nm:'شرر'   }
+];
+var BOT_KINDS = ['hunter', 'scavenger', 'cautious', 'wanderer'];
+
+function newBot(idx, wave){
+  var pal = BOT_PALETTE[idx % BOT_PALETTE.length];
+  var kind = BOT_KINDS[idx % BOT_KINDS.length];
+  var b = {
+    id: idx, pal: pal, nm: pal.nm, kind: kind,
+    snake: [], dir: { x: 1, y: 0 }, p: 0,
+    alive: false, respawn: 0, grow: 0,
+    speed: (5.0 + (wave - 1) * 0.5) * (kind === 'hunter' ? 0.96 : kind === 'cautious' ? 0.82 : 0.9),
+    cells: 0
+  };
+  return b;
+}
+
+function spawnBot(b){
+  var tries = 0, spot = null;
+  while (tries < 200 && !spot){
+    tries++;
+    var x = ri(1, COLS - 2), y = ri(1, ROWS - 2);
+    if (cellTaken(x, y)) continue;
+    var h = G.snake[0];
+    if (h && Math.max(Math.abs(h.x - x), Math.abs(h.y - y)) < 6) continue;
+    spot = { x: x, y: y };
+  }
+  if (!spot) spot = { x: ri(1, COLS - 2), y: ri(1, ROWS - 2) };
+  var dirs = [{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}];
+  b.dir = dirs[ri(0, 3)];
+  b.snake = [];
+  for (var i = 0; i < BASE_LEN; i++) b.snake.push({ x: spot.x - b.dir.x * i, y: spot.y - b.dir.y * i });
+  b.p = 0; b.alive = true; b.grow = 0;
+  b.speed = Math.min((5.0 + (G.wave - 1) * 0.5) * (b.kind === 'hunter' ? 0.97 : b.kind === 'cautious' ? 0.84 : 0.91), 12.6);
+}
+
+function botCount(wave){
+  return Math.min(2 + Math.floor((wave + 1) / 2), 6);
+}
+
+function syncBots(wave){
+  var want = botCount(wave);
+  while (G.bots.length < want) G.bots.push(newBot(G.bots.length, wave));
+  while (G.bots.length > want) G.bots.pop();
+  for (var i = 0; i < G.bots.length; i++){
+    var b = G.bots[i];
+    if (!b.alive) { b.respawn = 0.6 + Math.random() * 1.2; }
+  }
+}
+
+/* خلية مشغولة بأي جسم (بما فيها الرأس) */
+function cellTaken(x, y, skip){
+  if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return true;
+  var i, j;
+  for (i = 0; i < G.obstacles.length; i++) if (G.obstacles[i].x === x && G.obstacles[i].y === y) return true;
+  for (i = 0; i < G.drifters.length; i++) if (G.drifters[i].x === x && G.drifters[i].y === y) return true;
+  if (G.snake.length && skip !== 'player'){
+    for (i = 0; i < G.snake.length; i++) if (G.snake[i].x === x && G.snake[i].y === y) return true;
+  }
+  for (j = 0; j < G.bots.length; j++){
+    var b = G.bots[j];
+    if (!b.alive || b === skip) continue;
+    for (i = 0; i < b.snake.length; i++) if (b.snake[i].x === x && b.snake[i].y === y) return true;
+  }
+  return false;
+}
+
+function botTarget(b){
+  var best = null, bestD = 1e9;
+  if (G.mote && b.kind !== 'scavenger'){
+    best = G.mote; bestD = Math.abs(G.mote.x - b.snake[0].x) + Math.abs(G.mote.y - b.snake[0].y);
+    if (b.kind === 'hunter') bestD *= 0.8;
+  }
+  for (var i = 0; i < G.orbs.length; i += 2){
+    var o = G.orbs[i];
+    var d = Math.abs(o.x - b.snake[0].x) + Math.abs(o.y - b.snake[0].y);
+    if (b.kind === 'scavenger') d *= 0.65;
+    if (b.kind === 'cautious') d *= 1.3;
+    if (d < bestD){ bestD = d; best = o; }
+  }
+  return best;
+}
+
+function freeAround(x, y){
+  var n = 0;
+  if (!cellTaken(x+1, y)) n++;
+  if (!cellTaken(x-1, y)) n++;
+  if (!cellTaken(x, y+1)) n++;
+  if (!cellTaken(x, y-1)) n++;
+  return n;
+}
+
+function botStep(b){
+  if (!b.alive) return;
+  var head = b.snake[0];
+  var opts = [{ x: b.dir.x, y: b.dir.y }, { x: -b.dir.y, y: b.dir.x }, { x: b.dir.y, y: -b.dir.x }];
+  var tgt = botTarget(b);
+  var best = null, bestScore = -1e9;
+  for (var i = 0; i < opts.length; i++){
+    var o = opts[i];
+    var nx = head.x + o.x, ny = head.y + o.y;
+    var sc = 0;
+    if (cellTaken(nx, ny, b)) sc -= 900;
+    if (tgt) sc += 70 - 7 * (Math.abs(tgt.x - nx) + Math.abs(tgt.y - ny));
+    sc += freeAround(nx, ny) * (b.kind === 'cautious' ? 9 : 5);
+    if (b.kind === 'wanderer') sc += Math.random() * 26;
+    if (o.x === b.dir.x && o.y === b.dir.y) sc += 3;
+    /* حافة الساحة تخصم أكثر للخائف */
+    var edge = Math.min(nx, ny, COLS - 1 - nx, ROWS - 1 - ny);
+    if (b.kind === 'cautious') sc += Math.min(edge, 3) * 4;
+    if (sc > bestScore){ bestScore = sc; best = o; }
+  }
+  if (best) b.dir = best;
+
+  var tx = head.x + b.dir.x, ty = head.y + b.dir.y;
+  if (cellTaken(tx, ty, b)){ killBot(b); return; }
+  b.snake.unshift({ x: tx, y: ty });
+  var ate = false;
+  for (var k = G.orbs.length - 1; k >= 0; k--){
+    if (G.orbs[k].x === tx && G.orbs[k].y === ty){ G.orbs.splice(k, 1); ate = true; }
+  }
+  if (G.mote && G.mote.x === tx && G.mote.y === ty){
+    /* الخيوط الأخرى تلتقط الشرارة أيضاً */
+    burst(cx(tx), cy(ty), 8, false);
+    placeMote();
+    ate = true;
+  }
+  if (ate) b.grow += 2;
+  if (b.grow > 0){ b.grow--; } else { b.snake.pop(); }
+}
+
+function killBot(b){
+  b.alive = false;
+  b.respawn = 2.4 + Math.random() * 2.2;
+  for (var i = 0; i < b.snake.length; i++){
+    if (i % 1 === 0) dropOrb(b.snake[i].x, b.snake[i].y, b.pal.c1);
+  }
+  if (b.snake.length) burst(cx(b.snake[0].x), cy(b.snake[0].y), 10, false);
+  b.snake = [];
+}
+
+function dropOrb(x, y, color){
+  if (G.orbs.length > 150) return;
+  G.orbs.push({ x: x, y: y, life: 15, born: G.t, c: color });
+}
+
+function updateBots(dt){
+  for (var i = 0; i < G.bots.length; i++){
+    var b = G.bots[i];
+    if (!b.alive){
+      b.respawn -= dt;
+      if (b.respawn <= 0) spawnBot(b);
+      continue;
+    }
+    b.p += dt * b.speed;
+    var guard = 0;
+    while (b.p >= 1 && b.alive && guard < 4){ b.p -= 1; botStep(b); guard++; }
+  }
+}
+
+function updateOrbs(dt){
+  for (var i = G.orbs.length - 1; i >= 0; i--){
+    var o = G.orbs[i];
+    o.life -= dt;
+    if (o.life <= 0) G.orbs.splice(i, 1);
+  }
+}
+
 /* -------------------------------------------------------------- خطوة الحركة */
 function advance(){
   if (G.queue.length){
@@ -697,6 +884,15 @@ function advance(){
   for (var i=0;i<G.obstacles.length;i++) if (G.obstacles[i].x===nx && G.obstacles[i].y===ny){ die('crystal'); return; }
   for (var j=0;j<G.drifters.length;j++) if (G.drifters[j].x===nx && G.drifters[j].y===ny){ die('drifter'); return; }
 
+  /* جسم خيط آخر يقتل */
+  for (var q=0;q<G.bots.length;q++){
+    var b = G.bots[q];
+    if (!b.alive) continue;
+    for (var r=0;r<b.snake.length;r++){
+      if (b.snake[r].x===nx && b.snake[r].y===ny){ die('trail'); return; }
+    }
+  }
+
   var eat = G.mote && G.mote.x === nx && G.mote.y === ny;
   var limit = eat ? G.snake.length : G.snake.length - 1;
   for (var k=0;k<limit;k++) if (G.snake[k].x===nx && G.snake[k].y===ny){ die('self'); return; }
@@ -704,6 +900,18 @@ function advance(){
   G.snake.unshift({ x: nx, y: ny });
   if (!eat) G.snake.pop();
   else onEat();
+
+  /* التقاط الضوء المتناثر */
+  for (var m=G.orbs.length-1;m>=0;m--){
+    if (G.orbs[m].x===nx && G.orbs[m].y===ny){
+      G.orbs.splice(m,1);
+      G.score += 5 * Math.max(1, G.combo);
+      G.snake.push({ x: G.snake[G.snake.length-1].x, y: G.snake[G.snake.length-1].y });
+      burst(cx(nx), cy(ny), 5, false);
+      AU.play('eat', 1);
+      updateHud();
+    }
+  }
 }
 
 function onEat(){
@@ -855,35 +1063,69 @@ function drawBackdrop(){
 
 function drawBoard(){
   var x = view.ox, y = view.oy, w = view.bw, h = view.bh, cell = view.cell;
+
+  /* الأرضية: بركة ضوء في الوسط ثم ظلام عند الحواف */
   c2d.save();
   roundRect(c2d, x, y, w, h, 16);
-  var g = c2d.createLinearGradient(x, y, x, y + h);
-  g.addColorStop(0, 'rgba(14,32,46,.86)');
-  g.addColorStop(1, 'rgba(7,17,26,.92)');
-  c2d.fillStyle = g;
-  c2d.fill();
   c2d.clip();
+  var fg = c2d.createRadialGradient(x + w*0.5, y + h*0.44, cell, x + w*0.5, y + h*0.44, Math.max(w, h) * 0.78);
+  fg.addColorStop(0, '#16323f');
+  fg.addColorStop(0.45, '#0d2130');
+  fg.addColorStop(1, '#050c13');
+  c2d.fillStyle = fg;
+  c2d.fillRect(x, y, w, h);
 
-  /* شبكة نقطية داخل الساحة */
-  c2d.fillStyle = 'rgba(148,197,224,.10)';
+  /* شبكة بمنظور: النقاط تكبر وتخفت مع العمق */
   for (var yy=0; yy<=ROWS; yy++){
+    var t = yy / ROWS;
+    var r = 0.7 + t * 1.5;
+    c2d.globalAlpha = 0.06 + t * 0.10;
+    c2d.fillStyle = '#bfe9ff';
     for (var xx=0; xx<=COLS; xx++){
       c2d.beginPath();
-      c2d.arc(x + xx*cell, y + yy*cell, 1.1, 0, 6.2832);
+      c2d.arc(x + xx*cell, y + yy*cell, r, 0, 6.2832);
       c2d.fill();
     }
   }
-  /* خطوط أفقية خفيفة */
-  c2d.strokeStyle = 'rgba(148,197,224,.045)';
-  c2d.lineWidth = 1;
-  for (var r=1; r<ROWS; r++){
-    c2d.beginPath(); c2d.moveTo(x, y + r*cell); c2d.lineTo(x + w, y + r*cell); c2d.stroke();
-  }
+  c2d.globalAlpha = 1;
+
+  /* ظل داخلي عند الحواف */
+  var vg = c2d.createRadialGradient(x + w*0.5, y + h*0.5, Math.min(w,h)*0.30, x + w*0.5, y + h*0.5, Math.max(w,h)*0.72);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, 'rgba(0,0,0,.55)');
+  c2d.fillStyle = vg;
+  c2d.fillRect(x, y, w, h);
   c2d.restore();
 
-  roundRect(c2d, x + 0.5, y + 0.5, w - 1, h - 1, 16);
+  /* الحافة: شفة مجسّمة بدل خط مرسوم */
+  c2d.save();
+  c2d.shadowColor = 'rgba(34,211,238,.30)';
+  c2d.shadowBlur = 22;
+  roundRect(c2d, x - 4, y - 4, w + 8, h + 8, 20);
   c2d.strokeStyle = 'rgba(34,211,238,.22)';
-  c2d.lineWidth = 1.5;
+  c2d.lineWidth = 4;
+  c2d.stroke();
+  c2d.restore();
+
+  var bevel = c2d.createLinearGradient(0, y - 8, 0, y + h + 8);
+  bevel.addColorStop(0, '#3d6b80');
+  bevel.addColorStop(0.35, '#1d3d4d');
+  bevel.addColorStop(1, '#0a1720');
+  roundRect(c2d, x - 6, y - 6, w + 12, h + 12, 21);
+  c2d.strokeStyle = bevel;
+  c2d.lineWidth = 9;
+  c2d.stroke();
+
+  roundRect(c2d, x - 1, y - 1, w + 2, h + 2, 16);
+  c2d.strokeStyle = 'rgba(0,0,0,.65)';
+  c2d.lineWidth = 2.5;
+  c2d.stroke();
+
+  c2d.beginPath();
+  c2d.moveTo(x + 14, y - 6.5);
+  c2d.lineTo(x + w - 14, y - 6.5);
+  c2d.strokeStyle = 'rgba(255,255,255,.30)';
+  c2d.lineWidth = 1.8;
   c2d.stroke();
 }
 
@@ -1038,80 +1280,164 @@ function strokePath(pts){
   }
 }
 
-function drawSnake(){
-  var sn = G.snake;
-  if (!sn.length) return;
-  var sk = skinById(S.skin);
-  var cell = view.cell;
-  var pts = ribbonPoints();
+function hex2rgb(h){ h=h.replace('#',''); return [parseInt(h.substr(0,2),16), parseInt(h.substr(2,2),16), parseInt(h.substr(4,2),16)]; }
+function shade(h, amt){
+  var c = hex2rgb(h);
+  for (var i=0;i<3;i++) c[i] = amt >= 0 ? Math.round(c[i] + (255 - c[i]) * amt) : Math.round(c[i] * (1 + amt));
+  return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
+}
 
-  /* هالة */
+/* نقاط الخيط بتحرك سلس بين الخلايا */
+function trailPts(sn, dir, p){
+  var cell = view.cell, pts = [];
+  if (!sn.length) return pts;
+  var head = sn[0];
+  pts.push({ x: cx(head.x) + dir.x * p * cell, y: cy(head.y) + dir.y * p * cell });
+  for (var i=0;i<sn.length;i++) pts.push({ x: cx(sn[i].x), y: cy(sn[i].y) });
+  if (sn.length > 1){
+    var last = sn[sn.length-1], prev = sn[sn.length-2];
+    var dx = prev.x - last.x, dy = prev.y - last.y;
+    var len = Math.hypot(dx, dy) || 1;
+    pts.push({ x: cx(last.x) + (dx/len) * p * cell, y: cy(last.y) + (dy/len) * p * cell });
+  }
+  return pts;
+}
+
+/* خيط مجسّم: ظل على الأرض، جسم أسطواني بثلاث تمريرات، حراشف، ثم رأس لامع */
+function drawTrail(sn, dir, p, pal, isPlayer){
+  var cell = view.cell;
+  var pts = trailPts(sn, dir, p);
+  if (pts.length < 2) return;
+
+  /* 1) ظل ناعم على الأرض */
+  c2d.save();
+  c2d.translate(0, cell * 0.30);
+  c2d.globalAlpha = 0.40;
+  c2d.strokeStyle = '#000000';
+  c2d.lineWidth = cell * 0.80;
+  c2d.lineJoin = 'round'; c2d.lineCap = 'round';
+  strokePath(pts); c2d.stroke();
+  c2d.restore();
+
+  /* 2) هالة الضوء */
   c2d.save();
   c2d.globalCompositeOperation = 'lighter';
   c2d.lineJoin = 'round'; c2d.lineCap = 'round';
-  var glow = [[1.95, 0.030, sk.c2], [1.62, 0.040, sk.c2], [1.32, 0.050, sk.c1],
-              [1.05, 0.055, sk.c1], [0.82, 0.070, sk.c1]];
-  for (var gi=0; gi<glow.length; gi++){
-    c2d.globalAlpha = glow[gi][1];
-    c2d.strokeStyle = glow[gi][2];
-    c2d.lineWidth = cell * glow[gi][0];
+  var glow = [[1.75, 0.045], [1.30, 0.060], [0.95, 0.075]];
+  for (var g=0; g<glow.length; g++){
+    c2d.globalAlpha = glow[g][1] * (isPlayer ? 1 : 0.8);
+    c2d.strokeStyle = pal.c2;
+    c2d.lineWidth = cell * glow[g][0];
     strokePath(pts); c2d.stroke();
   }
   c2d.restore();
 
-  /* الجسم */
-  var g = c2d.createLinearGradient(pts[0].x, pts[0].y, pts[pts.length-1].x, pts[pts.length-1].y);
-  g.addColorStop(0, sk.c1);
-  g.addColorStop(0.55, sk.c2);
-  g.addColorStop(1, 'rgba(34,211,238,.25)');
-  c2d.strokeStyle = g;
-  c2d.lineWidth = cell * 0.58;
-  c2d.lineJoin = 'round'; c2d.lineCap = 'round';
-  strokePath(pts); c2d.stroke();
-
-  /* خرزات ضوء على طول الخيط */
-  for (var i=1;i<pts.length-1;i++){
-    var p = pts[i];
-    var f = i / Math.max(1, pts.length - 1);
-    c2d.globalAlpha = 0.45 + 0.45 * (1 - f);
-    c2d.fillStyle = mix(sk.c1, sk.c2, f);
-    c2d.beginPath();
-    c2d.arc(p.x, p.y, cell * (0.21 - f * 0.09), 0, 6.2832);
-    c2d.fill();
+  /* 3) جسم أسطواني: قاعدة داكنة، وسط، ثم حافة علوية مضيئة */
+  var layers = [
+    { w: 0.82, dy:  0.00, col: shade(pal.c1, -0.55), a: 1 },
+    { w: 0.64, dy: -0.05, col: pal.c1,               a: 1 },
+    { w: 0.30, dy: -0.18, col: shade(pal.c1,  0.45), a: 0.75 },
+    { w: 0.09, dy: -0.25, col: '#ffffff',            a: 0.40 }
+  ];
+  for (var L=0; L<layers.length; L++){
+    c2d.save();
+    c2d.translate(0, cell * layers[L].dy);
+    c2d.globalAlpha = layers[L].a;
+    c2d.strokeStyle = layers[L].col;
+    c2d.lineWidth = cell * layers[L].w;
+    c2d.lineJoin = 'round'; c2d.lineCap = 'round';
+    strokePath(pts); c2d.stroke();
+    c2d.restore();
   }
-  c2d.globalAlpha = 1;
 
-  /* نواة مضيئة */
-  c2d.strokeStyle = 'rgba(255,255,255,.42)';
-  c2d.lineWidth = cell * 0.15;
-  strokePath(pts); c2d.stroke();
-
-  /* الرأس */
-  var hp = pts[0];
-  var hr = cell * 0.44;
+  /* 4) حراشف تتبع الانحناء */
   c2d.save();
-  c2d.globalCompositeOperation = 'lighter';
-  var hg = c2d.createRadialGradient(hp.x, hp.y, 0, hp.x, hp.y, hr * 2.8);
-  hg.addColorStop(0, 'rgba(255,255,255,.5)');
-  hg.addColorStop(0.4, sk.c1);
-  hg.addColorStop(1, 'rgba(0,0,0,0)');
-  c2d.globalAlpha = 0.75;
-  c2d.fillStyle = hg;
-  c2d.beginPath(); c2d.arc(hp.x, hp.y, hr * 2.8, 0, 6.2832); c2d.fill();
+  c2d.strokeStyle = 'rgba(0,0,0,.55)';
+  c2d.globalAlpha = 0.22;
+  c2d.lineWidth = Math.max(1, cell * 0.05);
+  for (var i=1; i<pts.length-1; i++){
+    c2d.beginPath();
+    c2d.arc(pts[i].x, pts[i].y + cell * 0.06, cell * 0.20, Math.PI * 0.15, Math.PI * 0.85);
+    c2d.stroke();
+  }
   c2d.restore();
 
-  c2d.fillStyle = '#ffffff';
-  c2d.beginPath(); c2d.arc(hp.x, hp.y, hr, 0, 6.2832); c2d.fill();
-  c2d.fillStyle = sk.c1;
-  c2d.beginPath(); c2d.arc(hp.x, hp.y, hr * 0.72, 0, 6.2832); c2d.fill();
+  /* 5) الرأس */
+  var hp = pts[0], hr = cell * 0.54;
+  c2d.save();
+  c2d.translate(hp.x, hp.y);
+  var sph = c2d.createRadialGradient(-hr*0.34, -hr*0.42, hr*0.10, 0, 0, hr);
+  sph.addColorStop(0, shade(pal.c1, 0.72));
+  sph.addColorStop(0.52, pal.c1);
+  sph.addColorStop(1, shade(pal.c1, -0.58));
+  c2d.fillStyle = sph;
+  c2d.beginPath(); c2d.arc(0, 0, hr, 0, 6.2832); c2d.fill();
+  c2d.strokeStyle = 'rgba(0,0,0,.35)';
+  c2d.lineWidth = Math.max(1, cell*0.05);
+  c2d.beginPath(); c2d.arc(0, 0, hr, 0, 6.2832); c2d.stroke();
 
-  /* عينان */
-  var dx = G.dir.x, dy = G.dir.y;
-  var ox = -dy, oy = dx;
-  var eo = hr * 0.42, ef = hr * 0.26, er = Math.max(1.5, hr * 0.20);
-  c2d.fillStyle = sk.eye;
-  c2d.beginPath(); c2d.arc(hp.x + dx*ef + ox*eo, hp.y + dy*ef + oy*eo, er, 0, 6.2832); c2d.fill();
-  c2d.beginPath(); c2d.arc(hp.x + dx*ef - ox*eo, hp.y + dy*ef - oy*eo, er, 0, 6.2832); c2d.fill();
+  /* عينان تنظران في اتجاه الحركة */
+  var ox = -dir.y, oy = dir.x;
+  var ex = dir.x * hr * 0.26, ey = dir.y * hr * 0.26;
+  for (var sgn=-1; sgn<=1; sgn+=2){
+    var px = ex + ox * hr * 0.40 * sgn, py = ey + oy * hr * 0.40 * sgn;
+    c2d.fillStyle = '#f8fbff';
+    c2d.beginPath(); c2d.ellipse(px, py, hr*0.30, hr*0.34, 0, 0, 6.2832); c2d.fill();
+    c2d.fillStyle = pal.eye;
+    c2d.beginPath();
+    c2d.ellipse(px + dir.x*hr*0.13, py + dir.y*hr*0.13, hr*0.155, hr*0.19, 0, 0, 6.2832);
+    c2d.fill();
+    c2d.fillStyle = 'rgba(255,255,255,.9)';
+    c2d.beginPath();
+    c2d.arc(px + dir.x*hr*0.13 - hr*0.06, py + dir.y*hr*0.13 - hr*0.07, hr*0.055, 0, 6.2832);
+    c2d.fill();
+  }
+  /* لمعة زجاجية */
+  c2d.fillStyle = 'rgba(255,255,255,.42)';
+  c2d.beginPath();
+  c2d.ellipse(-hr*0.30, -hr*0.44, hr*0.34, hr*0.20, -0.5, 0, 6.2832);
+  c2d.fill();
+  c2d.restore();
+}
+
+function drawAllTrails(){
+  for (var i=0;i<G.bots.length;i++){
+    var b = G.bots[i];
+    if (b.alive && b.snake.length) drawTrail(b.snake, b.dir, b.p, b.pal, false);
+  }
+  if (G.snake.length){
+    var sk = skinById(S.skin);
+    drawTrail(G.snake, G.dir, G.p, { c1: sk.c1, c2: sk.c2, eye: sk.eye }, true);
+  }
+}
+
+/* الضوء المتناثر من الخيوط الميتة */
+function drawOrbs(){
+  var cell = view.cell;
+  for (var i=0;i<G.orbs.length;i++){
+    var o = G.orbs[i];
+    var px = cx(o.x), py = cy(o.y);
+    var fade = o.life < 3 ? (0.35 + 0.65 * Math.abs(Math.sin(G.t * 6))) : 1;
+    var pulse = 0.5 + 0.5 * Math.sin(G.t * 3 + o.born);
+    var r = cell * (0.16 + pulse * 0.05);
+    c2d.save();
+    c2d.globalAlpha = fade;
+    c2d.globalCompositeOperation = 'lighter';
+    var g = c2d.createRadialGradient(px, py, 0, px, py, r * 3.2);
+    g.addColorStop(0, o.c);
+    g.addColorStop(0.35, o.c);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    c2d.globalAlpha = fade * 0.55;
+    c2d.fillStyle = g;
+    c2d.beginPath(); c2d.arc(px, py, r * 3.2, 0, 6.2832); c2d.fill();
+    c2d.globalAlpha = fade;
+    c2d.globalCompositeOperation = 'source-over';
+    c2d.fillStyle = '#ffffff';
+    c2d.beginPath(); c2d.arc(px, py, r * 0.75, 0, 6.2832); c2d.fill();
+    c2d.fillStyle = o.c;
+    c2d.beginPath(); c2d.arc(px, py, r * 0.5, 0, 6.2832); c2d.fill();
+    c2d.restore();
+  }
 }
 
 /* ------------------------------------------------------------- الجزيئات */
@@ -1232,7 +1558,8 @@ var REASONS = {
   wall:    'خرجت من حدود الساحة',
   self:    'اصطدمت بذيلك',
   crystal: 'اصطدمت ببلورة',
-  drifter: 'أدركتك دوّامة'
+  drifter: 'أدركتك دوّامة',
+  trail:   'اصطدمت بجسم خيط آخر'
 };
 
 function showOver(){
@@ -1551,6 +1878,10 @@ function update(dt){
   updateDrifters(dt);
   if (!G.alive) return;
 
+  updateBots(dt);
+  updateOrbs(dt);
+  if (!G.alive) return;
+
   G.p += dt * G.speed;
   var guard = 0;
   while (G.p >= 1 && G.alive && guard < 4){
@@ -1572,10 +1903,11 @@ function render(){
   c2d.save();
   roundRect(c2d, view.ox - 8, view.oy - 8, view.bw + 16, view.bh + 16, 22);
   c2d.clip();
+  drawOrbs();
   drawCrystals();
   drawMote();
   drawDrifters();
-  if (G.snake.length) drawSnake();
+  drawAllTrails();
   drawParticles();
   c2d.restore();
   c2d.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1723,7 +2055,8 @@ requestAnimationFrame(loop);
 if (location.search.indexOf('debug') >= 0){
   window.__bq = { G:G, S:S, view:view, startWave:startWave, clearWave:clearWave,
                   resetRun:resetRun, startGame:startGame, addCoins:addCoins,
-                  setDir:setDir, render:render, placeMote:placeMote };
+                  setDir:setDir, render:render, placeMote:placeMote,
+                  killBot:killBot, spawnBot:spawnBot, cellTaken:cellTaken };
 }
 
 })();
