@@ -131,7 +131,7 @@ function resize(){
   cvs.height = Math.max(1, Math.floor(H * DPR));
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   horizon = H * 0.335;
-  S0 = H * 0.205;
+  S0 = H * 0.196;
   focal = S0 * CAM_BACK;
   CAM_H = (H * 0.80 - horizon) / S0;
   cx = W / 2;
@@ -513,149 +513,250 @@ function drawDog(){
   ctx.translate(g0.x, g0.y - G.y * s);
   ctx.rotate(G.lean * 0.07);
 
-  var FUR = '#d98f3c', FUR_D = '#b06f27', CREAM = '#f8e2bb', EAR = '#8a4b17';
+  var FUR = '#d98f3c', FUR_D = '#b06f27', CREAM = '#f8e2bb', EAR = '#7d4315';
 
-  var bRx = (0.245 + sl * 0.09) * s;
-  var bRy = (0.175 - sl * 0.075) * s;
-  var bCy = -(0.46 - sl * 0.26) * s;
-  var hR  = (0.150 - sl * 0.02) * s;
-  var hCx = 0.015 * s;
-  var hCy = bCy - (0.255 - sl * 0.15) * s;
-  var bob = air ? 0 : Math.sin(G.runPhase * 2) * 0.015 * s;
-  bCy += bob; hCy += bob;
+  /* نطرقة الجسم وتمايل الوركين */
+  var bob  = air ? 0 : Math.sin(G.runPhase * 2) * 0.013 * s;
+  var sway = Math.sin(G.runPhase) * (air ? 0.008 : 0.028) * s;
 
-  /* ===== الأرجل ===== */
-  function leg(ox, phase, col, wdt){
-    var sw = Math.sin(G.runPhase + phase);
-    var hipX = ox * s * (1 + sl * 0.15), hipY = bCy + bRy * 0.72;
-    var footX, footY;
+  var hipY  = -(0.405 - sl * 0.115) * s + bob;
+  var hipRx = (0.212 + sl * 0.040) * s;
+  var hipRy = (0.190 - sl * 0.052) * s;
+  var shY   = hipY - (0.165 - sl * 0.045) * s;
+  var shRx  = hipRx * 0.90;
+  var shRy  = hipRy * 0.60;
+  var hdY   = hipY - (0.465 - sl * 0.115) * s;
+  var hdR   = (0.118 - sl * 0.008) * s;
+  var cx    = sway;
+  var cxT   = sway * 0.60;
+
+  /* ===== الأرجل الأمامية: تظهر أسفل الجانبين ===== */
+  function front(side){
+    var ph  = G.runPhase + (side < 0 ? Math.PI : 0);
+    var x0  = cxT + side * 0.148 * s;
+    var y0  = -0.280 * s;
+    var lift = air ? 0.048 * s : Math.max(0, Math.sin(ph)) * 0.048 * s;
+    var fx  = x0 + side * 0.018 * s;
+    var fy  = -lift;
+    ctx.strokeStyle = FUR_D;
+    ctx.lineWidth = 0.046 * s;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(fx, fy);
+    ctx.stroke();
+    ctx.fillStyle = CREAM;
+    ctx.beginPath();
+    ctx.ellipse(fx, fy - 0.008 * s, 0.031 * s, 0.020 * s, 0, 0, 6.2832);
+    ctx.fill();
+  }
+  front(-1); front(1);
+
+  /* ===== الجسم: ظهر واحد يتسع نحو الردف ===== */
+  ctx.fillStyle = FUR;
+  ctx.beginPath();
+  ctx.moveTo(cxT - shRx, shY);
+  ctx.bezierCurveTo(cxT - shRx * 1.10, shY + (hipY - shY) * 0.55,
+                    cx - hipRx * 1.02, hipY - hipRy * 0.55,
+                    cx - hipRx, hipY);
+  ctx.bezierCurveTo(cx - hipRx, hipY + hipRy * 0.64,
+                    cx + hipRx, hipY + hipRy * 0.64,
+                    cx + hipRx, hipY);
+  ctx.bezierCurveTo(cx + hipRx * 1.02, hipY - hipRy * 0.55,
+                    cxT + shRx * 1.10, shY + (hipY - shY) * 0.55,
+                    cxT + shRx, shY);
+  ctx.bezierCurveTo(cxT + shRx * 0.72, shY - shRy * 1.00,
+                    cxT - shRx * 0.72, shY - shRy * 1.00,
+                    cxT - shRx, shY);
+  ctx.closePath();
+  ctx.fill();
+  /* خط الظهر أغمق */
+  ctx.fillStyle = 'rgba(150,84,26,.15)';
+  ctx.beginPath();
+  ctx.ellipse(cxT, (hipY + shY) * 0.5 - 0.006 * s, shRx * 0.52, (hipRy + shRy) * 0.64, 0, 0, 6.2832);
+  ctx.fill();
+  /* خط العمود الفقري */
+  ctx.strokeStyle = 'rgba(140,76,22,.22)';
+  ctx.lineWidth = Math.max(1, 0.012 * s);
+  ctx.beginPath();
+  ctx.moveTo(cxT, shY - shRy * 0.55);
+  ctx.quadraticCurveTo(cxT + 0.010 * s, (hipY + shY) * 0.5, cx, hipY - hipRy * 0.30);
+  ctx.stroke();
+  /* لمعة خفيفة على الردف */
+  ctx.fillStyle = 'rgba(255,206,140,.16)';
+  ctx.beginPath();
+  ctx.ellipse(cx - hipRx * 0.32, hipY - hipRy * 0.40, hipRx * 0.30, hipRy * 0.22, -0.35, 0, 6.2832);
+  ctx.fill();
+
+  /* ===== الأرجل الخلفية: هي التي تدفع الجري ===== */
+  function hind(side){
+    var ph   = G.runPhase + (side < 0 ? 0 : Math.PI);
+    var hipX = cx + side * 0.106 * s;
+    var hipJ = hipY + hipRy * 0.34;
+    var lift, fx, fy;
     if (air){
-      footX = hipX + Math.sin(phase) * 0.10 * s;
-      footY = hipY + 0.17 * s;
+      lift = (side < 0 ? 0.055 : 0.125) * s;
+      fx = hipX + side * 0.055 * s;
+      fy = -lift;
     } else if (sl){
-      footX = hipX + 0.30 * s;
-      footY = -0.01 * s;
+      lift = 0;
+      fx = hipX + side * 0.082 * s;
+      fy = 0;
     } else {
-      footX = hipX + sw * 0.115 * s;
-      footY = 0;
+      lift = Math.max(0, Math.sin(ph)) * 0.155 * s;
+      fx = hipX + side * 0.040 * s + Math.sin(ph + 1.1) * 0.026 * s;
+      fy = -lift;
     }
-    var kneeX = (hipX + footX) * 0.5 + (footX > hipX ? 0.025 : -0.025) * s;
-    var kneeY = (hipY + footY) * 0.5 + 0.01 * s;
-    ctx.strokeStyle = col;
-    ctx.lineWidth = wdt * s;
+    var kx = (hipX + fx) * 0.5 + side * 0.050 * s;
+    var ky = (hipJ + fy) * 0.5 - 0.010 * s;
+    ctx.strokeStyle = FUR;
+    ctx.lineWidth = 0.078 * s;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.moveTo(hipX, hipY);
-    ctx.lineTo(kneeX, kneeY);
-    ctx.lineTo(footX, footY);
+    ctx.moveTo(hipX, hipJ);
+    ctx.lineTo(kx, ky);
     ctx.stroke();
-    /* الكف */
+    ctx.strokeStyle = FUR_D;
+    ctx.lineWidth = 0.046 * s;
+    ctx.beginPath();
+    ctx.moveTo(kx, ky);
+    ctx.lineTo(fx, fy);
+    ctx.stroke();
     ctx.fillStyle = CREAM;
     ctx.beginPath();
-    ctx.ellipse(footX, footY - 0.005 * s, wdt * s * 0.85, wdt * s * 0.60, 0, 0, 6.2832);
+    ctx.ellipse(fx, fy - 0.010 * s, 0.036 * s, 0.023 * s, 0, 0, 6.2832);
     ctx.fill();
+    if (lift > 0.030 * s){
+      ctx.fillStyle = '#e6b09a';
+      ctx.beginPath();
+      ctx.ellipse(fx, fy - 0.001 * s, 0.018 * s, 0.012 * s, 0, 0, 6.2832);
+      ctx.fill();
+    }
   }
-  leg(-0.155, 0.0, FUR_D, 0.052);
-  leg(0.155, Math.PI, FUR_D, 0.052);
-  leg(-0.105, 0.9, FUR, 0.050);
-  leg(0.105, Math.PI + 0.9, FUR, 0.050);
-
-  /* ===== الجسم ===== */
-  ctx.fillStyle = FUR;
-  ctx.beginPath();
-  ctx.ellipse(0, bCy, bRx, bRy, 0, 0, 6.2832);
-  ctx.fill();
-  /* ظهر داكن */
-  ctx.fillStyle = 'rgba(160,90,30,.30)';
-  ctx.beginPath();
-  ctx.ellipse(0, bCy - bRy * 0.30, bRx * 0.80, bRy * 0.52, 0, 0, 6.2832);
-  ctx.fill();
-  /* صدر فاتح */
-  ctx.fillStyle = CREAM;
-  ctx.beginPath();
-  ctx.ellipse(0, bCy + bRy * 0.42, bRx * 0.42, bRy * 0.46, 0, 0, 6.2832);
-  ctx.fill();
+  hind(-1); hind(1);
 
   /* ===== الرقبة ===== */
   ctx.fillStyle = FUR;
   ctx.beginPath();
-  ctx.ellipse(hCx, hCy + hR * 0.85, hR * 0.62, hR * 0.52, 0, 0, 6.2832);
+  ctx.moveTo(cxT - shRx * 0.52, shY - shRy * 0.30);
+  ctx.quadraticCurveTo(cxT - hdR * 0.80, shY - 0.13 * s, cxT - hdR * 0.70, hdY + hdR * 0.45);
+  ctx.lineTo(cxT + hdR * 0.70, hdY + hdR * 0.45);
+  ctx.quadraticCurveTo(cxT + hdR * 0.80, shY - 0.13 * s, cxT + shRx * 0.52, shY - shRy * 0.30);
+  ctx.closePath();
   ctx.fill();
 
-  /* ===== الطوق ===== */
-  ctx.strokeStyle = '#e11d48';
-  ctx.lineWidth = Math.max(2, 0.036 * s);
-  ctx.beginPath();
-  ctx.ellipse(hCx, hCy + hR * 0.92, hR * 0.60, hR * 0.24, 0, 0, 6.2832);
-  ctx.stroke();
-  ctx.fillStyle = '#fbbf24';
-  ctx.beginPath();
-  ctx.arc(hCx, hCy + hR * 1.14, Math.max(1.6, hR * 0.11), 0, 6.2832);
-  ctx.fill();
 
-  /* ===== الأذنان المتدليتان ===== */
-  ctx.fillStyle = EAR;
-  var earSwing = Math.sin(G.runPhase * 2) * 0.06 + (air ? -0.10 : 0);
-  ctx.save();
-  ctx.translate(hCx - hR * 0.86, hCy + hR * 0.18);
-  ctx.rotate(-0.30 + earSwing);
-  ctx.beginPath();
-  ctx.ellipse(0, 0, hR * 0.30, hR * 0.66, 0, 0, 6.2832);
-  ctx.fill();
-  ctx.restore();
-  ctx.save();
-  ctx.translate(hCx + hR * 0.86, hCy + hR * 0.18);
-  ctx.rotate(0.30 - earSwing);
-  ctx.beginPath();
-  ctx.ellipse(0, 0, hR * 0.30, hR * 0.66, 0, 0, 6.2832);
-  ctx.fill();
-  ctx.restore();
-
-  /* ===== الرأس ===== */
+  /* ===== الرأس من الخلف: لا وجه ولا عيون ===== */
   ctx.fillStyle = FUR;
   ctx.beginPath();
-  ctx.arc(hCx, hCy, hR, 0, 6.2832);
+  ctx.ellipse(cxT, hdY, hdR * 1.02, hdR * 0.96, 0, 0, 6.2832);
   ctx.fill();
-  /* بقعة على الجبهة */
-  ctx.fillStyle = CREAM;
+  /* مؤخرة الرأس أغمق قليلًا */
+  ctx.fillStyle = 'rgba(150,84,26,.22)';
   ctx.beginPath();
-  ctx.ellipse(hCx, hCy - hR * 0.34, hR * 0.24, hR * 0.40, 0, 0, 6.2832);
+  ctx.ellipse(cxT, hdY - hdR * 0.05, hdR * 0.58, hdR * 0.60, 0, 0, 6.2832);
+  ctx.fill();
+  /* لمعة خفيفة */
+  ctx.fillStyle = 'rgba(255,226,180,.12)';
+  ctx.beginPath();
+  ctx.ellipse(cxT - hdR * 0.34, hdY - hdR * 0.38, hdR * 0.22, hdR * 0.14, -0.5, 0, 6.2832);
   ctx.fill();
 
-  /* العينان */
-  var eyeY = hCy + hR * 0.02;
-  ctx.fillStyle = '#2b1a0c';
-  ctx.beginPath(); ctx.arc(hCx - hR * 0.36, eyeY, hR * 0.155, 0, 6.2832); ctx.fill();
-  ctx.beginPath(); ctx.arc(hCx + hR * 0.36, eyeY, hR * 0.155, 0, 6.2832); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,.9)';
-  ctx.beginPath(); ctx.arc(hCx - hR * 0.31, eyeY - hR * 0.06, hR * 0.055, 0, 6.2832); ctx.fill();
-  ctx.beginPath(); ctx.arc(hCx + hR * 0.41, eyeY - hR * 0.06, hR * 0.055, 0, 6.2832); ctx.fill();
-
-  /* الكمامة */
-  var mY = hCy + hR * 0.52;
-  ctx.fillStyle = '#f6d9ad';
+  /* ===== الطوق حول الرقبة من الخلف ===== */
+  var nw    = hdR * 0.80;
+  var yTop  = hdY + hdR * 1.02;
+  var bandH = 0.050 * s;
+  var bend  = 0.020 * s;
   ctx.beginPath();
-  ctx.ellipse(hCx, mY, hR * 0.50, hR * 0.34, 0, 0, 6.2832);
+  ctx.moveTo(cxT - nw, yTop);
+  ctx.quadraticCurveTo(cxT, yTop + bend, cxT + nw, yTop);
+  ctx.lineTo(cxT + nw, yTop + bandH);
+  ctx.quadraticCurveTo(cxT, yTop + bandH + bend, cxT - nw, yTop + bandH);
+  ctx.closePath();
+  ctx.fillStyle = '#e11d48';
   ctx.fill();
-  /* الأنف */
-  ctx.fillStyle = '#2b1a0c';
+  /* حافة سفلية أغمق */
   ctx.beginPath();
-  ctx.ellipse(hCx, mY - hR * 0.10, hR * 0.20, hR * 0.15, 0, 0, 6.2832);
-  ctx.fill();
-  /* الفم واللسان */
-  ctx.strokeStyle = '#8a4b17';
-  ctx.lineWidth = Math.max(1, 0.014 * s);
-  ctx.beginPath();
-  ctx.moveTo(hCx, mY + hR * 0.02);
-  ctx.lineTo(hCx, mY + hR * 0.14);
+  ctx.moveTo(cxT - nw, yTop + bandH);
+  ctx.quadraticCurveTo(cxT, yTop + bandH + bend, cxT + nw, yTop + bandH);
+  ctx.strokeStyle = '#a30f36';
+  ctx.lineWidth = Math.max(2, 0.015 * s);
   ctx.stroke();
-  if (!air && !sl){
-    ctx.fillStyle = '#f87171';
+  /* حلقة معدنية تلمع عند الجانب */
+  ctx.fillStyle = '#fbbf24';
+  ctx.beginPath();
+  ctx.arc(cxT + nw * 0.80, yTop + bandH * 0.80, Math.max(1.8, hdR * 0.10), 0, 6.2832);
+  ctx.fill();
+
+  /* ===== الأذنان من الخلف ===== */
+  var earSw = Math.sin(G.runPhase * 2) * 0.055 + (air ? -0.09 : 0);
+  function ear(side){
+    ctx.save();
+    ctx.translate(cxT + side * hdR * 0.92, hdY - hdR * 0.04);
+    ctx.rotate(side * (0.30 + earSw * 0.7));
+    ctx.fillStyle = EAR;
     ctx.beginPath();
-    ctx.ellipse(hCx, mY + hR * 0.26, hR * 0.11, hR * 0.10, 0, 0, 6.2832);
+    ctx.ellipse(0, hdR * 0.80, hdR * 0.31, hdR * 0.86, 0, 0, 6.2832);
+    ctx.fill();
+    /* حرف الأذن أفتح قليلًا */
+    ctx.fillStyle = 'rgba(214,146,78,.20)';
+    ctx.beginPath();
+    ctx.ellipse(-side * hdR * 0.06, hdR * 0.62, hdR * 0.11, hdR * 0.50, 0, 0, 6.2832);
+    ctx.fill();
+    ctx.restore();
+  }
+  ear(-1); ear(1);
+  /* ===== الذيل: يمتد من مؤخرة الردف إلى الجانب ويتمايل ===== */
+  var wagA = Math.sin(G.runPhase * 1.7);
+  ctx.save();
+  ctx.translate(cx + hipRx * 0.80, hipY - hipRy * 0.18);
+  ctx.rotate(-0.34 + wagA * 0.20 + (air ? -0.14 : 0));
+  var tN = 16, tp = [];
+  var tc1 = { x: 0.070 * s, y: -0.020 * s };
+  var tc2 = { x: 0.140 * s, y: -0.062 * s };
+  var tp3 = { x: 0.196 * s, y: -0.150 * s };
+  for (var ti = 0; ti <= tN; ti++){
+    var t = ti / tN, mt = 1 - t;
+    tp.push({
+      x: 3 * mt * mt * t * tc1.x + 3 * mt * t * t * tc2.x + t * t * t * tp3.x,
+      y: 3 * mt * mt * t * tc1.y + 3 * mt * t * t * tc2.y + t * t * t * tp3.y,
+      w: (0.058 - 0.036 * t) * s
+    });
+  }
+  function tn(i){
+    var a2 = tp[Math.max(0, i - 1)], b2 = tp[Math.min(tN, i + 1)];
+    var dx = b2.x - a2.x, dy = b2.y - a2.y, L = Math.sqrt(dx * dx + dy * dy) || 1;
+    return { nx: -dy / L, ny: dx / L };
+  }
+  ctx.beginPath();
+  for (var i1 = 0; i1 <= tN; i1++){
+    var n1 = tn(i1);
+    var px = tp[i1].x + n1.nx * tp[i1].w, py = tp[i1].y + n1.ny * tp[i1].w;
+    if (i1 === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  for (var i2 = tN; i2 >= 0; i2--){
+    var n2 = tn(i2);
+    ctx.lineTo(tp[i2].x - n2.nx * tp[i2].w, tp[i2].y - n2.ny * tp[i2].w);
+  }
+  ctx.closePath();
+  ctx.fillStyle = FUR_D;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(120,64,16,.40)';
+  ctx.lineWidth = Math.max(1, 0.010 * s);
+  ctx.stroke();
+  /* قاعدة مدوّرة تخفي حافة القطع على الردف */
+  ctx.beginPath();
+  ctx.arc(tp[0].x, tp[0].y, tp[0].w * 1.22, 0, 6.2832);
+  ctx.fill();
+  /* طرف الذيل فاتح */
+  ctx.fillStyle = CREAM;
+  for (var i3 = tN - 4; i3 <= tN; i3++){
+    ctx.beginPath();
+    ctx.arc(tp[i3].x, tp[i3].y, tp[i3].w * 1.06, 0, 6.2832);
     ctx.fill();
   }
+  ctx.restore();
 
   ctx.restore();
 }
