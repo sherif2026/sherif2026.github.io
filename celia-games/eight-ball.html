@@ -110,6 +110,14 @@
   #loading.hide{opacity:0;pointer-events:none}
   #loading div{font-size:13px;color:var(--muted);font-weight:700;letter-spacing:.5px}
   @media (max-height:520px){ #hint{display:none} .pcard{padding:5px 8px} }
+  .diffrow{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+  .diffrow > span{font-size:12px;color:var(--muted);font-weight:700}
+  .diffbtns{display:flex;gap:6px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:4px}
+  .diffbtns button{border:0;background:transparent;color:var(--muted);font-family:inherit;font-weight:800;
+    font-size:12.5px;padding:7px 14px;border-radius:999px;cursor:pointer;transition:background .15s,color .15s}
+  .diffbtns button.on{background:linear-gradient(180deg,#fbe08a,#e9b93c);color:#08130d;box-shadow:0 2px 0 rgba(0,0,0,.3)}
+  .pcard.thinking{border-color:rgba(56,189,248,.85);box-shadow:0 0 0 1px rgba(56,189,248,.4),0 8px 22px rgba(0,0,0,.45)}
+  .pcard.thinking .pgroup{color:#bfe9ff}
   #celia-mute{top:auto !important;bottom:calc(14px + env(safe-area-inset-bottom)) !important;
     left:auto !important;right:12px !important;width:36px !important;height:36px !important;font-size:15px !important;
     z-index:7 !important;opacity:.85}
@@ -123,14 +131,14 @@
     <div class="pcard" id="p0">
       <div class="dot none" id="d0"></div>
       <div class="pinfo">
-        <div class="pname" id="n0">لاعب ١</div>
+        <div class="pname" id="n0">أنت</div>
         <div class="pmeta"><span class="pgroup" id="g0">مفتوح</span><span class="pballs" id="b0">7</span></div>
       </div>
     </div>
     <div class="pcard" id="p1">
       <div class="dot none" id="d1"></div>
       <div class="pinfo">
-        <div class="pname" id="n1">لاعب ٢</div>
+        <div class="pname" id="n1">الكمبيوتر</div>
         <div class="pmeta"><span class="pgroup" id="g1">مفتوح</span><span class="pballs" id="b1">7</span></div>
       </div>
     </div>
@@ -150,8 +158,16 @@
 <div class="sheet show" id="intro">
   <div class="panel">
     <h1>٨ <span>بول</span></h1>
-    <p>لاعبان على نفس الجهاز. الطاولة مفتوحة في البداية: أول كرة تدخل تحدد مجموعتك — صلب أو مخطط. أنهِ مجموعتك أولاً، ثم الثمانية.</p>
-    <p style="margin-top:10px">اسحب على الطاولة للتصويب · اسحب شريط القوة وأفلت للضرب</p>
+    <p>أنت ضد الكمبيوتر. أنت تبدأ الضربة الأولى. الطاولة مفتوحة: أول كرة تدخل تحدد مجموعتك — صلب أو مخطط. أنهِ مجموعتك أولاً، ثم الثمانية.</p>
+    <p style="margin-top:8px">اسحب على الطاولة للتصويب · اسحب شريط القوة وأفلت للضرب</p>
+    <div class="diffrow">
+      <span>مستوى الخصم</span>
+      <div class="diffbtns" id="diffbtns">
+        <button type="button" data-diff="easy">سهل</button>
+        <button type="button" data-diff="medium" class="on">متوسط</button>
+        <button type="button" data-diff="hard">صعب</button>
+      </div>
+    </div>
     <button class="bigbtn" id="startBtn" type="button">ابدأ اللعب</button>
   </div>
 </div>
@@ -748,8 +764,23 @@ var G = {
   power: 0.55,
   aim: -Math.PI/2,
   onEight: [false, false],
-  timeScale: 1
+  timeScale: 1,
+  difficulty: 'medium'
 };
+
+function setDifficulty(d){
+  if (!AI_LEVELS[d]) return;
+  G.difficulty = d;
+  try { localStorage.setItem('celia-8ball-diff', d); } catch(e){}
+  var btns = document.querySelectorAll('#diffbtns button');
+  for (var i=0;i<btns.length;i++){
+    btns[i].className = btns[i].getAttribute('data-diff') === d ? 'on' : '';
+  }
+}
+try {
+  var savedDiff = localStorage.getItem('celia-8ball-diff');
+  if (savedDiff && AI_LEVELS[savedDiff]) G.difficulty = savedDiff;
+} catch(e){}
 
 function onTable(group){
   var c = 0;
@@ -787,6 +818,7 @@ function newRack(){
 }
 
 function startGame(){
+  aiClear();
   newRack();
   G.phase = 'aim';
   G.turn = 0;
@@ -855,10 +887,11 @@ function evaluateShot(){
     G.turn = opp;
     G.ballInHand = true;
     G.phase = 'place';
-    say('خطأ — ' + why + ' · الكرة في اليد للاعب ' + (opp === 0 ? '١' : '٢'), true);
+    say('خطأ — ' + why + ' · الكرة في اليد ' + (opp === 0 ? 'لك' : 'للكمبيوتر'), true);
     placeCueAt(-HL/2, 0);
     G.phase = 'place';
     syncHUD();
+    if (G.turn === 1) aiStartTurn();
     return;
   }
 
@@ -870,11 +903,11 @@ function evaluateShot(){
       G.groups[me] = g;
       G.groups[opp] = (g === 'solids' ? 'stripes' : 'solids');
       G.open = false;
-      say('لاعب ' + (me === 0 ? '١' : '٢') + ' = ' + (g === 'solids' ? 'الكرات الصلبة ١-٧' : 'الكرات المخططة ٩-١٥'), false);
+      say((me === 0 ? 'أنت' : 'الكمبيوتر') + ' = ' + (g === 'solids' ? 'الكرات الصلبة ١-٧' : 'الكرات المخططة ٩-١٥'), false);
       G.turn = me;
     } else {
       G.turn = opp;
-      say('دور لاعب ' + (opp === 0 ? '١' : '٢'), false);
+      say(opp === 0 ? 'دورك' : 'دور الكمبيوتر', false);
     }
   } else {
     var mine = 0, theirs = 0;
@@ -885,11 +918,11 @@ function evaluateShot(){
     }
     if (mine > 0){
       G.turn = me;
-      say('كرة جيدة — لاعب ' + (me === 0 ? '١' : '٢') + ' يكمل', false);
+      say(me === 0 ? 'كرة جيدة — تابع' : 'كرة جيدة للكمبيوتر', false);
     } else {
       G.turn = opp;
-      say(theirs > 0 ? 'كرة الخصم دخلت — الدور للاعب ' + (opp === 0 ? '١' : '٢')
-                     : 'دور لاعب ' + (opp === 0 ? '١' : '٢'), false);
+      say(theirs > 0 ? 'كرة الخصم دخلت — ' + (opp === 0 ? 'دورك' : 'دور الكمبيوتر')
+                     : (opp === 0 ? 'دورك' : 'دور الكمبيوتر'), false);
     }
   }
   G.onEight = [
@@ -897,9 +930,9 @@ function evaluateShot(){
     G.groups[1] ? (onTable(G.groups[1]) === 0) : false
   ];
   G.phase = 'aim';
-  if (onTable('eight') === 0 && !G.winner) { /* لا شيء */ }
   syncHUD();
   updateAimVisuals();
+  if (G.turn === 1 && !G.winner) aiStartTurn();
 }
 
 function endGame(winner, loser, reason){
@@ -1187,7 +1220,7 @@ function setPowerFromClientX(clientX){
 }
 
 hud.bar.addEventListener('pointerdown', function(e){
-  if (G.phase !== 'aim') return;
+  if (G.phase !== 'aim' || G.turn === 1) return;
   dragPower = true; hud.bar.setPointerCapture(e.pointerId);
   setPowerFromClientX(e.clientX);
   e.preventDefault(); e.stopPropagation();
@@ -1207,11 +1240,12 @@ hud.bar.addEventListener('pointerup', function(e){
 hud.bar.addEventListener('pointercancel', function(){ dragPower = false; });
 
 hud.shoot.addEventListener('click', function(){
-  if (G.phase === 'aim') shoot(G.power);
+  if (G.phase === 'aim' && G.turn === 0) shoot(G.power);
 });
 
 canvas.addEventListener('pointerdown', function(e){
   if (G.phase === 'intro' || G.phase === 'over') return;
+  if (G.turn === 1) return;
   var pt = pointerWorld(e.clientX, e.clientY);
   if (!pt) return;
   if (G.phase === 'place'){
@@ -1233,6 +1267,7 @@ canvas.addEventListener('pointerdown', function(e){
 });
 
 canvas.addEventListener('pointermove', function(e){
+  if (G.turn === 1) return;
   var pt = pointerWorld(e.clientX, e.clientY);
   if (!pt) return;
   if (G.phase === 'place'){
@@ -1251,7 +1286,7 @@ canvas.addEventListener('pointercancel', function(){ dragAim = false; });
 var keys = {};
 window.addEventListener('keydown', function(e){
   if (e.key === ' ' || e.key === 'Enter'){
-    if (G.phase === 'aim'){ shoot(G.power); e.preventDefault(); }
+    if (G.phase === 'aim' && G.turn === 0){ shoot(G.power); e.preventDefault(); }
     else if (G.phase === 'intro'){ startGame(); e.preventDefault(); }
   }
   if (e.key === 'r' || e.key === 'R'){ startGame(); }
@@ -1308,6 +1343,7 @@ function syncHUD(){
     if (G.phase === 'over' && G.winner !== null) card.classList.toggle('active', G.winner === i);
     else card.classList.toggle('active', G.turn === i && G.phase !== 'intro');
   }
+  hud.p1.classList.toggle('thinking', aiThinking && G.turn === 1);
   var hint = '';
   if (G.phase === 'intro') hint = '';
   else if (G.phase === 'place') hint = 'ضع الكرة البيضاء في مكان مناسب ثم صوّب';
@@ -1316,9 +1352,10 @@ function syncHUD(){
     var g = G.groups[me];
     hint = (g && onTable(g) === 0) ? 'الهدف: الثمانية' : 'اسحب للتصويب · اسحب شريط القوة وأفلت';
   } else if (G.phase === 'shoot') hint = '…';
+  else if (G.turn === 1 && aiThinking) hint = 'الكمبيوتر بيفكر…';
   else if (G.phase === 'over') hint = 'انتهت الجولة';
   hud.hint.textContent = hint;
-  hud.shoot.disabled = (G.phase !== 'aim');
+  hud.shoot.disabled = (G.phase !== 'aim' || G.turn === 1);
   hud.fill.style.width = (G.power*100).toFixed(1) + '%';
 }
 
@@ -1326,7 +1363,7 @@ function showSheet(id){ el(id).classList.add('show'); }
 function hideSheet(id){ el(id).classList.remove('show'); }
 
 function showResult(winner, reason){
-  el('resultTitle').textContent = 'فوز ' + (winner === 0 ? 'اللاعب ١' : 'اللاعب ٢');
+  el('resultTitle').textContent = winner === 0 ? 'كسبت!' : 'خسرت';
   el('resultSub').textContent = reason;
   var wrap = el('resultBalls');
   wrap.innerHTML = '';
@@ -1351,10 +1388,176 @@ function showResult(winner, reason){
   showSheet('result');
 }
 
+el('diffbtns').addEventListener('click', function(e){
+  var t = e.target;
+  if (!t || !t.getAttribute || !t.getAttribute('data-diff')) return;
+  setDifficulty(t.getAttribute('data-diff'));
+});
 el('startBtn').addEventListener('click', function(){ startGame(); });
 el('rematchBtn').addEventListener('click', function(){ startGame(); });
 el('closeBtn2').addEventListener('click', function(){ location.href = '/'; });
 if (window.self !== window.top) el('closeBtn2').style.display = 'none';
+
+
+/* ============================================================
+   الخصم الآلي
+   ============================================================ */
+var AI_LEVELS = {
+  easy:   {name:'سهل',   err:0.072, pwr:0.17, blunder:0.22, delay:[1.0,1.7]},
+  medium: {name:'متوسط', err:0.038, pwr:0.10, blunder:0.10, delay:[0.9,1.5]},
+  hard:   {name:'صعب',   err:0.017, pwr:0.05, blunder:0.03, delay:[0.8,1.3]}
+};
+var aiQueue = [];
+var aiThinking = false;
+var aiTimeScale = 1;
+
+function gauss(){
+  var u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return Math.sqrt(-2*Math.log(u)) * Math.cos(2*Math.PI*v);
+}
+function aiLevel(){ return AI_LEVELS[G.difficulty] || AI_LEVELS.medium; }
+
+/* الكرات المسموح للكمبيوتر ضربها أولاً */
+function aiTargets(){
+  var group = G.groups[1];
+  var onEight = group ? (onTable(group) === 0) : false;
+  var out = [];
+  for (var i=0;i<balls.length;i++){
+    var b = balls[i];
+    if (!b.alive || b.n === 0) continue;
+    if (b.n === 8){ if (group && onEight) out.push(b); continue; }
+    if (!group || G.open) out.push(b);
+    else if (groupOf(b.n) === group) out.push(b);
+  }
+  return out;
+}
+
+function aiClearPath(x1, z1, x2, z2, skipA, skipB, pad){
+  var dx = x2-x1, dz = z2-z1;
+  var len2 = dx*dx + dz*dz;
+  if (len2 < 1e-6) return true;
+  for (var i=0;i<balls.length;i++){
+    var o = balls[i];
+    if (!o.alive || o.n === 0 || o === skipA || o === skipB) continue;
+    var t = ((o.x-x1)*dx + (o.z-z1)*dz) / len2;
+    if (t < -0.02 || t > 1.02) continue;
+    t = clamp(t, 0, 1);
+    var px = x1 + dx*t, pz = z1 + dz*t;
+    var d = Math.sqrt((o.x-px)*(o.x-px) + (o.z-pz)*(o.z-pz));
+    if (d < 2*R - (pad||0)) return false;
+  }
+  return true;
+}
+
+/* يختار أفضل تسديدة متاحة: هدف قانوني + جيب + نقطة الشبح */
+function aiChooseShot(){
+  var cb = cueBall();
+  if (!cb || !cb.alive) return null;
+  var targets = aiTargets();
+  if (!targets.length) return null;
+  var group = G.groups[1];
+  var onEight = group ? (onTable(group) === 0) : false;
+  var eight = null;
+  for (var e=0;e<balls.length;e++) if (balls[e].n === 8 && balls[e].alive) eight = balls[e];
+  var best = null;
+  for (var ti=0;ti<targets.length;ti++){
+    var b = targets[ti];
+    for (var pi=0;pi<POCKETS.length;pi++){
+      var p = POCKETS[pi];
+      var dx = p.x - b.x, dz = p.z - b.z;
+      var dl = Math.sqrt(dx*dx + dz*dz);
+      if (dl < 1.2) continue;
+      var ux = dx/dl, uz = dz/dl;
+      var gx = b.x - 2*R*ux, gz = b.z - 2*R*uz;
+      var cdx = gx - cb.x, cdz = gz - cb.z;
+      var cl = Math.sqrt(cdx*cdx + cdz*cdz);
+      if (cl < 1.6) continue;
+      var cut = (cdx/cl)*ux + (cdz/cl)*uz;
+      if (cut < 0.24) continue;
+      if (!aiClearPath(cb.x, cb.z, gx, gz, b, null, 0.06)) continue;
+      if (!aiClearPath(b.x, b.z, p.x, p.z, b, null, 0.06)) continue;
+      var score = -(cl*0.6 + dl*1.0) - (1-cut)*55;
+      // لا تدخل الثمانية قبل وقتها: عقوبة إذا كانت على خط الهدف
+      if (eight && b.n !== 8 && !onEight){
+        var ex = eight.x - b.x, ez = eight.z - b.z;
+        var tt = (ex*dx + ez*dz)/(dl*dl);
+        if (tt > -0.05 && tt < 1.05){
+          tt = clamp(tt, 0, 1);
+          var ddx = eight.x - (b.x + dx*tt), ddz = eight.z - (b.z + dz*tt);
+          if (Math.sqrt(ddx*ddx + ddz*ddz) < 2.6) score -= 120;
+        }
+      }
+      if (best === null || score > best.score){
+        best = {score:score, angle:Math.atan2(cdz, cdx), cl:cl, dl:dl, cut:cut,
+                ball:b.n, pocket:pi,
+                power:clamp(0.30 + (cl+dl)/85 + (1-cut)*0.22, 0.30, 0.95)};
+      }
+    }
+  }
+  if (!best) return null;
+  var lv = aiLevel();
+  var tight = 1 - best.cut;
+  var sigma = lv.err * (0.55 + best.cl/45 + best.dl/60) * (0.8 + tight*1.9);
+  var angle = best.angle + gauss()*sigma;
+  var power = best.power * (1 + gauss()*lv.pwr);
+  if (Math.random() < lv.blunder) angle += (Math.random() < 0.5 ? -1 : 1) * (0.05 + Math.random()*0.07);
+  return {angle:angle, power:clamp(power, 0.26, 0.98), ball:best.ball, pocket:best.pocket, score:best.score, sigma:sigma};
+}
+
+/* مكان جيد للكرة البيضاء بعد خطأ الخصم */
+function aiFindCueSpot(){
+  var cb = cueBall();
+  if (!cb) return null;
+  var ox = cb.x, oz = cb.z, best = null, bestScore = -1e9;
+  for (var x=-HL+3; x<=HL-3; x+=3){
+    for (var z=-HW+3; z<=HW-3; z+=2){
+      if (!validCueSpot(x, z)) continue;
+      cb.x = x; cb.z = z;
+      var s = aiChooseShot();
+      cb.x = ox; cb.z = oz;
+      if (s && s.score > bestScore){ bestScore = s.score; best = {x:x, z:z}; }
+    }
+  }
+  return best;
+}
+
+function aiStartTurn(){
+  aiQueue.length = 0;
+  aiThinking = true;
+  say('الكمبيوتر بيفكر…', false);
+  syncHUD();
+  var lv = aiLevel();
+  var d = lv.delay[0] + Math.random()*(lv.delay[1]-lv.delay[0]);
+  aiQueue.push({t:d, fn:function(){
+    if (G.phase === 'place'){
+      var spot = aiFindCueSpot();
+      if (spot) placeCueAt(spot.x, spot.z);
+      G.phase = 'aim'; G.ballInHand = false;
+    }
+    var s = aiChooseShot();
+    if (s){ G.aim = s.angle; G.power = s.power; }
+    else { G.aim = Math.random()*Math.PI*2; G.power = 0.55; }
+    updateAimVisuals();
+    syncHUD();
+  }});
+  aiQueue.push({t:0.7, fn:function(){
+    aiThinking = false;
+    shoot(G.power);
+    syncHUD();
+  }});
+}
+
+function aiUpdate(dt){
+  if (!aiQueue.length) return;
+  aiQueue[0].t -= dt * aiTimeScale;
+  if (aiQueue[0].t <= 0){
+    var a = aiQueue.shift();
+    try { a.fn(); } catch(e){}
+  }
+}
+function aiClear(){ aiQueue.length = 0; aiThinking = false; }
 
 /* ============================================================
    الحلقة الرئيسية
@@ -1391,7 +1594,8 @@ function frame(now){
   lastT = now;
   var sdt = dt * (G.timeScale || 1);
 
-  if (G.phase === 'aim' || G.phase === 'place') updateKeys(dt);
+  aiUpdate(dt);
+  if (G.phase === 'aim' && G.turn === 0) updateKeys(dt);
 
   if (G.phase === 'shoot'){
     simulate(sdt);
@@ -1478,6 +1682,15 @@ window.__8ball = {
     return +t.toFixed(2);
   },
   cam: function(){ return {fit:+camFitDist.toFixed(2), dist:+camDistCur.toFixed(2), el:+camEl.toFixed(3), az:+camAz.toFixed(3), portrait:portrait, aspect:+camera.aspect.toFixed(3), fov:camera.fov, w:window.innerWidth, h:window.innerHeight, pos:camera.position.toArray().map(function(v){return +v.toFixed(1);})}; },
+  aiNow: function(){
+    var guard = 0;
+    while (aiQueue.length && guard++ < 5){ var a = aiQueue.shift(); try { a.fn(); } catch(e){} }
+    aiThinking = false; syncHUD();
+    return G.phase;
+  },
+  aiInfo: function(){ return {thinking:aiThinking, queue:aiQueue.length, diff:G.difficulty, turn:G.turn}; },
+  setDifficulty: setDifficulty,
+  aiSpeed: function(v){ aiTimeScale = v || 1; },
   pockets: POCKETS,
   table: {HL:HL, HW:HW, R:R},
   timeScale: function(v){ G.timeScale = v || 1; }
