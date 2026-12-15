@@ -557,7 +557,7 @@ var G = {
   runCoins: 0, alive: false, reviveUsed: false,
   mote: null, obstacles: [], drifters: [],
   freeze: 0, particles: [], shake: 0, t: 0, deathT: 0, reason: '',
-  flash: 0
+  flash: 0, hold: false, holdT: 0
 };
 
 /* ------------------------------------------------------------------ الساحة */
@@ -595,9 +595,10 @@ function resetRun(){
   G.obstacles = []; G.drifters = []; G.freeze = 1.0; G.t = 0; G.flash = 0;
   G.state = 'play'; G.reason = '';
   G.runId = (G.runId || 0) + 1;
+  G.hold = true; G.holdT = 0;
   placeMote();
   updateHud();
-  banner('الموجة 1', 'اجمع 5 شرارات');
+  banner('الموجة 1', 'اسحب للتوجيه · اجمع 5 شرارات');
   AU.setTempo(1);
 }
 
@@ -1423,6 +1424,7 @@ function addCoins(n){
 /* ------------------------------------------------------------ المدخلات */
 function setDir(dx, dy){
   if (G.state !== 'play' || !G.alive) return;
+  G.hold = false;
   var last = G.queue.length ? G.queue[G.queue.length-1] : G.dir;
   if (last.x === dx && last.y === dy) return;
   if (last.x === -dx && last.y === -dy) return;
@@ -1527,6 +1529,12 @@ function update(dt){
   if (G.flash > 0) G.flash = Math.max(0, G.flash - dt * 1.7);
 
   if (G.state !== 'play') return;
+
+  if (G.hold){
+    G.holdT += dt;
+    if (!G.queue.length && G.holdT < 6) return;
+    G.hold = false;
+  }
 
   if (G.freeze > 0){
     G.freeze -= dt;
