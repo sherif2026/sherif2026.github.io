@@ -49,7 +49,7 @@
   <table>
     <tr><th>نوع البيانات</th><th>الحالة</th><th>الغرض</th></tr>
     <tr><td>الموقع التقريبي (مستنتج من عنوان IP)</td><td>يُجمع ويُشارك</td><td>الإعلانات، القياس، الأمان ومنع الغش</td></tr>
-    <tr><td>معرّف الإعلانات (Advertising ID) ومعرّفات الجهاز</td><td>يُجمع ويُشارك</td><td>الإعلانات، القياس، عمل التطبيق</td></tr>
+    <tr><td>معرّفات الجهاز (بدون معرّف الإعلانات، لأن التطبيق لا يطلب إذنه)</td><td>قد تُجمع وتُشارك</td><td>الإعلانات، القياس، منع الغش</td></tr>
     <tr><td>تفاعلك مع الإعلان نفسه (مشاهدة، نقر)</td><td>يُجمع ويُشارك</td><td>الإعلانات، القياس، منع الغش</td></tr>
     <tr><td>أوقات استخدام التطبيق (لقياس الاستبقاء)</td><td>يُجمع ويُشارك</td><td>الإعلانات، القياس</td></tr>
     <tr><td>الموقع الدقيق، الاسم، البريد، جهات الاتصال، قائمة التطبيقات المثبّتة</td><td>لا تُجمع</td><td>—</td></tr>
@@ -66,11 +66,9 @@
 
   <h2>الأذونات التي يطلبها التطبيق</h2>
   <ul>
-    <li><code>INTERNET</code> و<code>ACCESS_NETWORK_STATE</code>: لجلب الإعلانات ومعرفة وجود اتصال.</li>
-    <li><code>com.google.android.gms.permission.AD_ID</code>: للوصول إلى معرّف الإعلانات.</li>
-    <li><code>ACCESS_ADSERVICES_TOPICS</code> و<code>ACCESS_ADSERVICES_ATTRIBUTION</code>: من حزمة الإعلانات في أندرويد 13 وما بعده.</li>
-    <li><code>WAKE_LOCK</code> و<code>FOREGROUND_SERVICE</code> و<code>RECEIVE_BOOT_COMPLETED</code>: تأتي من مكتبة جدولة المهام التي تستخدمها حزمة الإعلانات، وليست من الألعاب.</li>
-    <li><code dir="ltr"><bdi>com.celiagames.goldenwheel.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</bdi></code>: إذن خاص بالتطبيق نفسه (signature level) تضيفه مكتبة androidx، ولا يمنح أي تطبيق آخر أي وصول.</li>
+    <li><code>INTERNET</code>: لجلب الإعلانات. اللعبة نفسها تعمل بدونه.</li>
+    <li><code>WAKE_LOCK</code>: تمنعه حزمة الإعلانات من إطفاء الشاشة أثناء عرض الإعلان.</li>
+    <li>التطبيق لا يطلب إذن معرّف الإعلانات (<code>AD_ID</code>) ولا أذونات الموقع أو الكاميرا أو الميكروفون أو جهات الاتصال أو التخزين.</li>
   </ul>
 
   <h2>ما يُحفظ على جهازك</h2>
@@ -116,7 +114,7 @@
     <table>
       <tr><th>Data type</th><th>Status</th><th>Purpose</th></tr>
       <tr><td>Approximate location (inferred from IP address)</td><td>Collected and shared</td><td>Advertising, analytics, security and fraud prevention</td></tr>
-      <tr><td>Advertising ID and device identifiers</td><td>Collected and shared</td><td>Advertising, analytics, app functionality</td></tr>
+      <tr><td>Device identifiers (not the advertising ID, which the app does not request permission for)</td><td>May be collected and shared</td><td>Advertising, analytics, fraud prevention</td></tr>
       <tr><td>Interaction with the ad itself (view, click)</td><td>Collected and shared</td><td>Advertising, analytics, fraud prevention</td></tr>
       <tr><td>App usage times (retention measurement)</td><td>Collected and shared</td><td>Advertising, analytics</td></tr>
       <tr><td>Precise location, name, email, contacts, installed app list</td><td>Not collected</td><td>—</td></tr>
@@ -131,11 +129,9 @@
     </ul>
     <h2>Permissions the app requests</h2>
     <ul>
-      <li><code>INTERNET</code> and <code>ACCESS_NETWORK_STATE</code>: to fetch ads and detect a connection.</li>
-      <li><code>com.google.android.gms.permission.AD_ID</code>: access to the advertising ID.</li>
-      <li><code>ACCESS_ADSERVICES_TOPICS</code> and <code>ACCESS_ADSERVICES_ATTRIBUTION</code>: declared by the ad SDK for Android 13 and later.</li>
-      <li><code>WAKE_LOCK</code>, <code>FOREGROUND_SERVICE</code>, <code>RECEIVE_BOOT_COMPLETED</code>: contributed by the job-scheduling library the ad SDK uses, not by the games.</li>
-      <li><code dir="ltr"><bdi>com.celiagames.goldenwheel.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</bdi></code>: a signature-level permission the app declares for itself (added by androidx.core). It grants no access to any other app.</li>
+      <li><code>INTERNET</code>: to fetch ads. The game itself works without it.</li>
+      <li><code>WAKE_LOCK</code>: declared by the ad SDK so the screen is not turned off while an ad is showing.</li>
+      <li>The app does not request the advertising ID permission (<code>AD_ID</code>), nor location, camera, microphone, contacts or storage.</li>
     </ul>
     <h2>What is stored on your device</h2>
     <ul>
