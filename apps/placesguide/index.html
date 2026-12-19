@@ -19,6 +19,8 @@
 #plz.err .sp{display:none}
 #plz .rt{margin-inline-start:6px;padding:6px 12px;border-radius:999px;background:#7FD1FF;color:#0b1020;
  font:700 13px/1 inherit;border:0;cursor:pointer}
+
+.scard-sub{font-size:11px;line-height:1.3;margin-top:1px;opacity:.62;font-weight:500}
 </style>
 <script>/**
  * MapLibre GL JS
@@ -566,7 +568,7 @@ const typeColor = {hotel:'#c084fc', tour:'#f472b6', cruise:'#5eead4', beach:'#fc
 const typeLabel = {hotel:'Hotel', tour:'Tour', cruise:'Cruise', beach:'Beach Resort', flight:'Flight', train:'Train/Metro', limo:'Limousine', restaurant:'Restaurant', fishing:'Fishing Trip', marine:'Marine Trip', villa:'Villa', chalet:'Chalet', apartment:'Apartment'};
 const typeTagClass = {hotel:'tag-hotel', tour:'tag-tour', cruise:'tag-cruise', beach:'tag-beach', flight:'tag-flight', train:'tag-train', limo:'tag-limo', restaurant:'tag-restaurant', fishing:'tag-fishing', marine:'tag-marine', villa:'tag-villa', chalet:'tag-chalet', apartment:'tag-apartment'};
 
-var PDATA=null;
+var PDATA={v:1,cats:[],countries:[],places:[]};
 var CATMAP={"pharm": ["pharm", "💊", "Pharmacies"], "hosp": ["hosp", "🏥", "Hospitals"], "clinic": ["clinic", "🩺", "Clinics"], "atm": ["atm", "💳", "ATMs"], "bank": ["bank", "🏦", "Banks"], "fuel": ["fuel", "⛽", "Fuel"], "police": ["police", "🚓", "Police"], "super": ["super", "🛒", "Supermarkets"], "bus": ["bus", "🚌", "Bus stations"], "train": ["train", "🚉", "Trains & Metro"], "airport": ["airport", "✈️", "Airports"], "hotel": ["hotel", "🏨", "Hotels"], "rest": ["rest", "🥘", "Restaurants"], "cafe": ["cafe", "☕", "Cafés"], "attr": ["attr", "🛕", "Tours & Landmarks"], "hist": ["hist", "🏛", "Monuments & Ruins"], "fun": ["fun", "🎡", "Entertainment"], "beach": ["beach", "🏖️", "Beaches"], "mall": ["mall", "🛍️", "Malls"], "market": ["market", "🧺", "Markets"], "mosque": ["mosque", "🕌", "Mosques"], "park": ["park", "🌳", "Parks"], "marina": ["marina", "⛵", "Marina"], "car": ["car", "🚗", "Car rental"], "workshop": ["workshop", "🔧", "Car service"], "delivery": ["delivery", "🛵", "Delivery"]};
 var CNAMES={"EG": "Egypt", "SA": "Saudi Arabia", "AE": "UAE", "KW": "Kuwait", "QA": "Qatar", "BH": "Bahrain", "OM": "Oman", "JO": "Jordan", "TR": "Turkey"};
 var MO_LINK='https://sherif2026.github.io/make-order-page/';
@@ -580,10 +582,11 @@ function buildServices(){
     if(la<b.getSouth()||la>b.getNorth()||lo<b.getWest()||lo>b.getEast())continue;
     const m=CATMAP[p[1]]; if(!m)continue;
     if(activeFilter!=='all'&&m[0]!==activeFilter)continue;
+    if(activeFilter==='all'&&(m[0]==='bus'||m[0]==='train'))continue;
     const dlat=(la-c.lat)*111.32, dlon=(lo-c.lng)*111.32*Math.cos(c.lat*Math.PI/180);
     all.push({name:p[0],country:CNAMES[p[2]]||p[2],city:(p[8]||''),type:m[0],lng:lo,lat:la,emoji:m[1],
-      phone:p[5]||'',addr:p[6]||'',hours:p[9]||'',cityAr:p[10]||'',dist:Math.sqrt(dlat*dlat+dlon*dlon),i:i});}
-  all.sort((a,b2)=>a.dist-b2.dist);
+      phone:p[5]||'',addr:p[6]||'',hours:p[9]||'',cityAr:p[10]||'',noname:(p[11]===1),dist:Math.sqrt(dlat*dlat+dlon*dlon),i:i});}
+  all.sort((a,b2)=>{const ba=Math.floor(a.dist/0.5),bb=Math.floor(b2.dist/0.5); if(ba!==bb)return ba-bb; if(!!a.noname!==!!b2.noname)return a.noname?1:-1; return a.dist-b2.dist;});
   const step=Math.max(1,Math.ceil(all.length/cap));
   for(let k=0;k<all.length;k+=step)out.push(all[k]);
   if(activeFilter==='all'||activeFilter==='delivery'){
@@ -767,14 +770,17 @@ function startApp(){
   rtlReady().then(function(){ setTimeout(function(){ initMap(); }, 0); });
   setTimeout(refreshLabels, 1400);
   setTimeout(refreshLabels, 3500);
+  setTimeout(refreshLabels, 1400);
+  setTimeout(refreshLabels, 3500);
   plzState('loading');
-  loadPlaces().then(function(){
+  loadIndex().then(function(){ return ensureCountry(HOME_CC); }).then(function(){
     plzState('off');
     try{ fixCats(); }catch(e){}
     try{ buildFilters(); }catch(e){}
     setTimeout(initSearch, 120);
     try{ refreshSource(); }catch(e){}
-  }).catch(function(err){ console.error('places load failed',err); plzState('error'); });
+    try{ map.on('moveend', function(){ maybeLoadForView(); }); }catch(e){}
+  }).catch(function(err){ console.error('pack load failed',err); plzState('error'); });
 }
 var __rtlp=null;
 function rtlReady(){
@@ -783,6 +789,66 @@ function rtlReady(){
   try{ pr=maplibregl.setRTLTextPlugin(RTLURL,false); }catch(e){}
   __rtlp=(pr&&pr.then)?pr.catch(function(){}):Promise.resolve();
   return __rtlp;
+}
+var HOME_CC='EG', __index=null, __loaded={}, __transit={}, __single=false;
+function loadIndex(){
+  if(__index) return Promise.resolve(__index);
+  return fetch('places-index.json',{cache:'force-cache'}).then(function(r){ if(!r.ok) throw new Error('no index'); return r.json(); })
+    .then(function(ix){ __index=ix; return ix; })
+    .catch(function(){ __single=true; return null; });
+}
+function partsOf(cc){
+  if(__single) return [{file:'places.json'}];
+  var c=((__index&&__index.countries)||[]).filter(function(x){return x.cc===cc;})[0];
+  if(!c) return [];
+  if(c.parts&&c.parts.length) return c.parts;
+  return c.main?[{file:c.main}]:[];
+}
+function fetchPart(f){
+  return fetch(f,{cache:'force-cache'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+    .then(function(d){ return d.places||[]; });
+}
+function ensureCountry(cc){
+  if(!cc) return Promise.resolve([]);
+  if(__loaded[cc]) return __loaded[cc];
+  var parts=partsOf(cc);
+  if(!parts.length) return Promise.resolve([]);
+  plzState('loading');
+  __loaded[cc]=Promise.all(parts.map(function(p){return fetchPart(p.file);})).then(function(arr){
+    var add=[]; arr.forEach(function(a){ add=add.concat(a); });
+    PDATA.places=PDATA.places.concat(add);
+    plzState('off');
+    try{ refreshSource(); }catch(e){}
+    return add;
+  }).catch(function(e){ delete __loaded[cc]; plzState('error'); throw e; });
+  return __loaded[cc];
+}
+function ensureTransit(cc){
+  if(__transit[cc]) return __transit[cc];
+  if(__single||!__index||!cc) return Promise.resolve();
+  var c=(__index.countries||[]).filter(function(x){return x.cc===cc;})[0];
+  if(!c||!c.transit) return Promise.resolve();
+  __transit[cc]=fetchPart(c.transit).then(function(rows){ PDATA.places=PDATA.places.concat(rows); try{ refreshSource(); }catch(e){} });
+  return __transit[cc];
+}
+function countryAt(lat,lon){
+  if(lat>=22&&lat<=32.5&&lon>=24.5&&lon<=37) return 'EG';
+  if(lat>=29&&lat<=33.5&&lon>=34.5&&lon<=39.5) return 'JO';
+  if(lat>=29&&lat<=37.5&&lon>=38.5&&lon<=49) return 'IQ';
+  if(lat>=35.5&&lat<=42.5&&lon>=25.5&&lon<=45) return 'TR';
+  if(lat>=28.4&&lat<=30.2&&lon>=46.4&&lon<=48.6) return 'KW';
+  if(lat>=24.3&&lat<=26.3&&lon>=50.6&&lon<=51.8) return 'QA';
+  if(lat>=25.6&&lat<=26.4&&lon>=50.2&&lon<=50.8) return 'BH';
+  if(lat>=22.5&&lat<=26.3&&lon>=51.4&&lon<=56.6) return 'AE';
+  if(lat>=16.5&&lat<=26.5&&lon>=51.9&&lon<=60.0) return 'OM';
+  if(lat>=16&&lat<=32.5&&lon>=34&&lon<=56) return 'SA';
+  return null;
+}
+function maybeLoadForView(){
+  try{
+    var c=map.getCenter(); var cc=countryAt(c.lat,c.lng);
+    if(cc&&!__loaded[cc]) ensureCountry(cc).then(function(){ try{ fixCats(); }catch(e){} try{ refreshSource(); }catch(e){} });
+  }catch(e){}
 }
 var __pdp=null;
 function plzState(kind){
@@ -812,9 +878,8 @@ function retryPlaces(){
   }).catch(function(){ plzState('error'); });
 }
 function loadPlaces(){
-  if(PDATA) return Promise.resolve(PDATA);
   if(__pdp) return __pdp;
-  __pdp=fetch('places.json',{cache:'force-cache'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(d){ PDATA=d; return d; });
+  __pdp=loadIndex().then(function(){ return ensureCountry(HOME_CC); }).then(function(){ return {places:PDATA.places}; });
   return __pdp;
 }
 function backToHero(){
@@ -1015,7 +1080,7 @@ function openPanel(title, list){
     return `
       <div class="scard">
         <div class="scard-top">
-          <div class="scard-name">${s.name}</div>
+          <div class="scard-name">${s.name}</div>${s.noname?'<div class="scard-sub">بلا اسم مسجّل</div>':''}
           <div class="scard-emoji">${emImg(s.type,18)||s.emoji}</div>
         </div>
         <div class="scard-loc">📍 ${s.addr ? s.addr + ', ' : ''}${(LANG==='ar' ? (s.cityAr||s.city) : (s.city||s.cityAr)) ? (LANG==='ar' ? (s.cityAr||s.city) : (s.city||s.cityAr)) + '، ' : ''}${countryLabel(s.country)}</div>
