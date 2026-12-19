@@ -1019,8 +1019,9 @@ window.CELIA_EN = {
       var p = pickups[i];
       p.t += dt;
       var pd = Math.sqrt((player.x - p.x) * (player.x - p.x) + (player.y - p.y) * (player.y - p.y));
-      if (pd < 30) {
-        G[p.kind] += 1;
+      if (pd < 42) {
+        var gkey = (p.kind === 'apple') ? 'apples' : (p.kind === 'flower') ? 'flowers' : p.kind;
+        G[gkey] += 1;
         G.score += 5;
         CeliaSound.play(p.kind === 'water' ? 'pick' : 'coin');
         burst(p.x, p.y, 5, p.kind === 'apple' ? '#ff6b5e' : (p.kind === 'water' ? '#63c6ff' : (p.kind === 'flower' ? '#ff9ad5' : '#c98a4b')));
