@@ -1046,6 +1046,13 @@ function artVillager(ctx, x, y, o) {
     var col = C(near ? P.skinM : P.skinD);
     var trousers = outfit === 'vest' || outfit === 'shirt';
     if (trousers) col = C(near ? P.trouM : P.trouD);
+    if (!sil) {
+      /* the limb's dark edge, so a leg reads as a leg at 46px */
+      ctx.strokeStyle = OL; ctx.lineWidth = 3.1 * k * limb; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(kneeX, ky); ctx.stroke();
+      ctx.lineWidth = 2.8 * k * limb;
+      ctx.beginPath(); ctx.moveTo(kneeX, ky); ctx.lineTo(ankleX, ay - 0.2 * k); ctx.stroke();
+    }
     ctx.strokeStyle = col; ctx.lineWidth = 2.3 * k * limb; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(kneeX, ky); ctx.stroke();
     ctx.lineWidth = 2.05 * k * limb;
@@ -1098,8 +1105,17 @@ function artVillager(ctx, x, y, o) {
     var g1 = C(near ? sleeveL : sleeveM), g2 = C(near ? sleeveM : sleeveD);
     var sg = ctx.createLinearGradient(shX - sign * 1.2 * k, shoulderY, elX + sign * 1.4 * k, elY);
     sg.addColorStop(0, g1); sg.addColorStop(1, g2);
-    ctx.strokeStyle = sil ? '#000' : sg;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (!sil) {
+      ctx.strokeStyle = OL; ctx.lineWidth = 3.25 * k * limb;
+      ctx.beginPath();
+      ctx.moveTo(shX, shoulderY + 0.95 * k);
+      ctx.lineTo(elX, elY);
+      ctx.lineTo(seX, seY);
+      ctx.lineTo(wrX, wrY);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = sil ? '#000' : sg;
     ctx.lineWidth = 2.45 * k * limb;
     ctx.beginPath();
     ctx.moveTo(shX, shoulderY + 0.95 * k);
@@ -1189,6 +1205,13 @@ function artVillager(ctx, x, y, o) {
     g.addColorStop(0.55, P.robeM);
     g.addColorStop(1, P.robeD);
     artVpath(ctx, body, g);
+    contour(body, 0.5);
+    /* rim down the lit side of the robe */
+    ctx.strokeStyle = RIM; ctx.lineWidth = 0.44 * k; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-shW * 0.96, shoulderY + 0.8 * k);
+    ctx.quadraticCurveTo(-waW - 0.7 * k, waistY, -heW + hemSway + 0.5 * k, hemY - 0.6 * k);
+    ctx.stroke();
     /* hem shadow */
     ctx.fillStyle = 'rgba(90,110,140,.22)';
     ctx.beginPath();
@@ -1313,6 +1336,18 @@ function artVillager(ctx, x, y, o) {
   /* ---------- head: dome cranium, tapered jaw ---------- */
   ctx.save();
   if (stoop) ctx.translate(dir * stoop, stoop * 0.55);
+  /* the light comes from the window, on the left: one contour, one rim */
+  var OL = 'rgba(52,32,16,.62)', RIM = 'rgba(255,238,198,.40)';
+  function contour(pts, wmul, col) {
+    if (sil) return;
+    ctx.strokeStyle = col; ctx.lineWidth = (wmul || 0.5) * k;
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (var ci = 0; ci < pts.length; ci++) {
+      if (ci === 0) ctx.moveTo(pts[ci][0], pts[ci][1]); else ctx.lineTo(pts[ci][0], pts[ci][1]);
+    }
+    ctx.closePath(); ctx.stroke();
+  }
   var jawK = B.jawK || 1;
   var headPts = [
     [0, chinY],
@@ -1329,6 +1364,13 @@ function artVillager(ctx, x, y, o) {
     var hg = ctx.createRadialGradient(-1.6 * k, headCY - 1.6 * k, 0.5 * k, 0, headCY, headR * 1.5);
     hg.addColorStop(0, P.skinL); hg.addColorStop(0.62, P.skinM); hg.addColorStop(1, P.skinD);
     artVpath(ctx, headPts, hg);
+    contour(headPts, 0.46);
+    /* rim down the lit cheek */
+    ctx.strokeStyle = RIM; ctx.lineWidth = 0.42 * k; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-headR * 0.93, headCY + 1.1 * k);
+    ctx.quadraticCurveTo(-headR * 1.02, headCY - headR * 0.5, -headR * 0.72, headCY - headR * 1.02);
+    ctx.stroke();
     if (hair !== 'scarf' && hair !== 'turban') {
       ctx.fillStyle = P.skinM;
       ctx.beginPath(); ctx.ellipse(-headR * 1.04, headCY + 0.55 * k, 0.78 * k, 1.12 * k, 0, 0, 6.3); ctx.fill();
@@ -2455,10 +2497,21 @@ function artHouse(ctx, x, y, w, h, o) {
     ctx.moveTo(nA.x, nA.y); ctx.lineTo(nB.x, nB.y);
     ctx.lineTo(fB.x - 6, fB.y - 8); ctx.lineTo(fA.x + 6, fA.y - 8);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(255,232,168,.085)';
+    ctx.fillStyle = 'rgba(255,232,168,.075)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,236,178,.16)'; ctx.lineWidth = 1.1;
-    ctx.stroke();
+    /* the boundary comes from a denser band just inside each edge, not a line */
+    ctx.clip();
+    ctx.fillStyle = 'rgba(255,236,178,.055)';
+    ctx.fillRect(nA.x - 10, nA.y, (nB.x - nA.x) + 20, 9);
+    ctx.fillStyle = 'rgba(255,236,178,.045)';
+    ctx.beginPath();
+    ctx.moveTo(nA.x, nA.y); ctx.lineTo(nA.x + 7, nA.y);
+    ctx.lineTo(fA.x + 13, fA.y); ctx.lineTo(fA.x + 6, fA.y);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(nB.x - 7, nB.y); ctx.lineTo(nB.x, nB.y);
+    ctx.lineTo(fB.x, fB.y); ctx.lineTo(fB.x - 7, fB.y);
+    ctx.closePath(); ctx.fill();
     ctx.restore();
     /* the warm core nearest the wall */
     var core = ctx.createLinearGradient(0, r.y0, 0, r.y0 + 42);
@@ -4345,11 +4398,48 @@ function artHouse(ctx, x, y, w, h, o) {
     /* task marker */
     if (!n.done) {
       var by = y - 58 + Math.sin(G.time * 4) * 2.5;
-      ctx.fillStyle = '#ffd34d';
-      ctx.beginPath(); ctx.arc(x, by, 9, 0, 6.3); ctx.fill();
-      ctx.fillStyle = '#5a3d00';
-      ctx.fillRect(x - 1.6, by - 5.5, 3.2, 7);
-      ctx.fillRect(x - 1.6, by + 3, 3.2, 3.2);
+      /* a marker that says what the villager wants, not the same placeholder */
+      ctx.fillStyle = 'rgba(24,18,10,.30)';
+      ctx.beginPath(); ctx.ellipse(x, by + 11, 8, 2.6, 0, 0, 6.3); ctx.fill();
+      ctx.fillStyle = '#fdf3dc';
+      ctx.beginPath(); ctx.arc(x, by, 10, 0, 6.3); ctx.fill();
+      ctx.strokeStyle = 'rgba(74,50,20,.85)'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(x, by, 10, 0, 6.3); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x - 3.4, by + 9.4); ctx.lineTo(x, by + 13.4); ctx.lineTo(x + 3.4, by + 9.4);
+      ctx.closePath(); ctx.fillStyle = '#fdf3dc'; ctx.fill();
+      ctx.strokeStyle = 'rgba(74,50,20,.85)'; ctx.lineWidth = 1.2; ctx.stroke();
+      if (n.need === 'apples') {
+        ctx.fillStyle = '#e8453c';
+        ctx.beginPath(); ctx.arc(x, by + 1.2, 4.4, 0, 6.3); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.55)';
+        ctx.beginPath(); ctx.arc(x - 1.5, by - 0.4, 1.3, 0, 6.3); ctx.fill();
+        ctx.strokeStyle = '#4a7a34'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(x, by - 3.2); ctx.lineTo(x + 1.6, by - 5.4); ctx.stroke();
+      } else if (n.need === 'wood') {
+        ctx.fillStyle = '#a9713f';
+        ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 5.4, by - 2.6, 10.8, 5.4, 2.4) : ctx.rect(x - 5.4, by - 2.6, 10.8, 5.4);
+        ctx.fill();
+        ctx.fillStyle = '#e8c79a';
+        ctx.beginPath(); ctx.arc(x - 4.2, by, 2.1, 0, 6.3); ctx.fill();
+      } else if (n.need === 'water') {
+        ctx.fillStyle = '#63c6ff';
+        ctx.beginPath();
+        ctx.moveTo(x, by - 5.4);
+        ctx.bezierCurveTo(x + 4.6, by + 0.4, x + 4.0, by + 4.6, x, by + 4.6);
+        ctx.bezierCurveTo(x - 4.0, by + 4.6, x - 4.6, by + 0.4, x, by - 5.4);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.55)';
+        ctx.beginPath(); ctx.arc(x - 1.4, by + 1.4, 1.2, 0, 6.3); ctx.fill();
+      } else {
+        ctx.fillStyle = '#ff9ad5';
+        for (var pf = 0; pf < 5; pf++) {
+          var pa = pf * 1.2566;
+          ctx.beginPath(); ctx.arc(x + Math.cos(pa) * 3.1, by + Math.sin(pa) * 3.1, 2.2, 0, 6.3); ctx.fill();
+        }
+        ctx.fillStyle = '#fff3b0';
+        ctx.beginPath(); ctx.arc(x, by, 1.9, 0, 6.3); ctx.fill();
+      }
     } else {
       ctx.fillStyle = '#7ee29a';
       ctx.beginPath(); ctx.arc(x, y - 56, 8, 0, 6.3); ctx.fill();
@@ -4546,6 +4636,9 @@ function artHouse(ctx, x, y, w, h, o) {
           var ang = Math.atan2(ty - V.h / 2, tx - V.w / 2);
           var cx = V.w / 2 + Math.cos(ang) * (Math.min(V.w, V.h) * 0.36);
           var cy = V.h / 2 + Math.sin(ang) * (Math.min(V.w, V.h) * 0.36);
+          /* HUD belongs in screen space: never let it clip at an edge */
+          cx = Math.max(22, Math.min(V.w - 22, cx));
+          cy = Math.max(112, Math.min(V.h - 22, cy));
           ctx.save();
           ctx.translate(cx, cy);
           /* a disc with a ring and a chevron inside, not a bare triangle */
