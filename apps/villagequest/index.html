@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>قرية المرح — سيليا جيمز</title>
-<meta name="description" content="قرية المرح: لعبة مغامرات عربية مجانية. امشي في القرية، اجمع التفاح والحطب، ساعد أهل القرية، وافتح البوابات لحد الفانوس الذهبي.">
+<title>حياة القرية — سيليا جيمز</title>
+<meta name="description" content="حياة القرية: لعبة مغامرات عربية مجانية. امشي في القرية، اجمع التفاح والحطب، ساعد أهل القرية، وافتح البوابات لحد الفانوس الذهبي.">
 <meta name="theme-color" content="#6fc163">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236fc163'/%3E%3Cpath d='M6 22V14l10-7 10 7v8z' fill='%23f6e3c5'/%3E%3Cpath d='M4 15L16 6l12 9' stroke='%23d2643f' stroke-width='3' fill='none'/%3E%3Ccircle cx='16' cy='20' r='3' fill='%23ffd34d'/%3E%3C/svg%3E">
 <style>
@@ -155,6 +155,33 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
 </style>
 </head>
 <body>
+<style>
+  /* store-art pass: the counters sit on their own bar so they never land on the artwork */
+  #hud{
+    background:rgba(9,14,30,.60);
+    border-bottom:1px solid rgba(199,210,254,.18);
+    border-radius:0 0 18px 18px;
+    padding-bottom:11px;
+    box-shadow:0 8px 20px rgba(0,0,0,.20);
+  }
+  /* the end card is kept short on purpose: a whole house, roof and both
+     windows, has to sit clear below it in the store frame */
+  #s-end .card{padding:9px 16px 9px;border-radius:18px;transform:translateY(-34px)}
+  #s-end .card h2{margin:0 0 1px;font-size:21px;line-height:1.2}
+  #s-end .card p{margin:0 0 3px;font-size:12px}
+  #s-end .card .stats{margin:1px 0 1px}
+  #s-end .card .stat{padding:4px 10px;margin:3px 4px}
+  #s-end .card .stat .v{font-size:16px}
+  #s-end .card .stat .l{font-size:9px;margin-top:1px}
+  #s-end .card .btn{margin:6px auto 0;padding:10px 16px;font-size:15px}
+  /* narrow phones: the counter row and the two round buttons have to fit a 320px screen */
+  @media (max-width: 380px){
+    #hud{padding-inline:6px}
+    .pill{padding:2px 6px;font-size:11px;min-height:26px;margin-inline-end:3px}
+    .pill .ic{width:10px;height:10px;margin-inline-end:3px}
+    .iconbtn{width:30px;height:30px;min-width:30px;margin-inline-start:4px}
+  }
+</style>
 <div id="app">
   <canvas id="game"></canvas>
 
@@ -170,7 +197,7 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
 
   <div class="screen open" id="s-start">
     <div class="card">
-      <h1>قرية المرح</h1>
+      <h1>حياة القرية</h1>
       <p>امشي في القرية، اجمع التفاح والحطب والميه، وساعد أهل القرية في مهامهم الصغيرة. كل مهمة بتفتح لك نجمه، والنجوم بتفتح البوابات لحد ما توصل للفانوس الذهبي.</p>
       <div class="how">
         <div class="row"><span class="k"><svg viewBox="0 0 24 24" fill="none" stroke="#ffe08a" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="#ffe08a"/></svg></span><span class="t">اسحب في أي مكان على الشاشة عشان تمشي</span></div>
@@ -210,8 +237,8 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
    ES5 only: these pages run in Chromium 52 WebViews.
    ============================================================ */
 window.CELIA_EN = {
- "قرية المرح — سيليا جيمز": "Village Quest — Celia Games",
- "قرية المرح": "Village Quest",
+ "حياة القرية — سيليا جيمز": "Village Life — Celia Games",
+ "حياة القرية": "Village Life",
  "امشي في القرية، اجمع التفاح والحطب والميه، وساعد أهل القرية في مهامهم الصغيرة. كل مهمة بتفتح لك نجمه، والنجوم بتفتح البوابات لحد ما توصل للفانوس الذهبي.": "Walk around the village, gather apples, wood and water, and help the villagers with their small tasks. Each finished task earns a star, and the stars open the gates until you reach the golden lantern.",
  "اسحب في أي مكان على الشاشة عشان تمشي": "Drag anywhere on the screen to walk",
  "المشي على الشيء بيجمعه، ودوس على الشخص عشان تكلمه": "Walk over an item to pick it up. Tap a villager to talk",
@@ -717,7 +744,7 @@ window.CELIA_EN = {
 </script>
 <script>
 /* ============================================================
-   قرية المرح — Village Quest
+   حياة القرية — Village Life
    A bright top-down village: walk, collect, finish small tasks,
    open the two gates, reach the sun lantern.
    Everything is drawn with shapes and gradients on a 2D canvas.
@@ -787,7 +814,7 @@ window.CELIA_EN = {
   var well = { x: 300, y: 960, r: 44 };
   var stall = { x: 560, y: 560 };
   var woodpile = { x: 820, y: 1080 };
-  var lantern = { x: 2200, y: 820, got: false };
+  var lantern = { x: 2160, y: 858, got: false };
 
   var npcs = [
     { id: 'umm', x: 250, y: 720, name: 'أم سعيد', color: '#e2855f', need: 'apples', want: 3, stars: 1, done: false, line: 'عندك تفاح؟ عايزة أعمل حلويات لأطفال القرية.' },
@@ -1067,11 +1094,63 @@ window.CELIA_EN = {
       }
     }
 
-    /* paths */
-    ctx.fillStyle = 'rgba(226,208,166,.85)';
-    rr(ctx, 40 - cam.x, 760 - cam.y, WORLD_W - 80, 110, 55); ctx.fill();
-    rr(ctx, 960 - cam.x, 120 - cam.y, 90, WORLD_H - 240, 45); ctx.fill();
-    rr(ctx, 1870 - cam.x, 120 - cam.y, 90, WORLD_H - 240, 45); ctx.fill();
+    /* paths: a worn road, not a flat band - darker rim, stones and grass
+       tufts breaking the edge so the eye reads ground the characters walk on */
+    var paths = [
+      [40, 760, WORLD_W - 80, 110, 55],
+      [960, 120, 90, WORLD_H - 240, 45],
+      [1870, 120, 90, WORLD_H - 240, 45]
+    ];
+    var pi, P, k;
+    for (pi = 0; pi < paths.length; pi++) {
+      P = paths[pi];
+      ctx.fillStyle = 'rgba(226,208,166,.85)';
+      rr(ctx, P[0] - cam.x, P[1] - cam.y, P[2], P[3], P[4]); ctx.fill();
+      /* a soft worn rim inside the edge, then a crisper darker line on it */
+      ctx.strokeStyle = 'rgba(176,150,108,.26)';
+      ctx.lineWidth = 11;
+      rr(ctx, P[0] - cam.x + 5.5, P[1] - cam.y + 5.5, P[2] - 11, P[3] - 11, Math.max(6, P[4] - 6)); ctx.stroke();
+      ctx.strokeStyle = 'rgba(160,134,94,.55)';
+      ctx.lineWidth = 3;
+      rr(ctx, P[0] - cam.x + 1.5, P[1] - cam.y + 1.5, P[2] - 3, P[3] - 3, Math.max(6, P[4] - 2)); ctx.stroke();
+    }
+    for (pi = 0; pi < paths.length; pi++) {
+      P = paths[pi];
+      var px0 = P[0], py0 = P[1], px1 = P[0] + P[2], py1 = P[1] + P[3];
+      for (k = 0; k < P[2]; k += 15) {
+        var rx = px0 + k;
+        var t1 = grassAt(rx, py0), b1 = grassAt(rx, py1);
+        if (t1 % 3 === 0) wornStone(rx, py0 + 2 + (t1 % 6));
+        if (t1 % 4 === 0) wornTuft(rx, py0 - 4);
+        if (b1 % 3 === 0) wornStone(rx, py1 - 3 - (b1 % 6));
+        if (b1 % 4 === 0) wornTuft(rx, py1 + 4);
+      }
+      for (k = 0; k < P[3]; k += 15) {
+        var ry = py0 + k;
+        var l1 = grassAt(px0, ry), r1 = grassAt(px1, ry);
+        if (l1 % 3 === 0) wornStone(px0 + 3 + (l1 % 6), ry);
+        if (l1 % 4 === 0) wornTuft(px0 - 4, ry);
+        if (r1 % 3 === 0) wornStone(px1 - 3 - (r1 % 6), ry);
+        if (r1 % 4 === 0) wornTuft(px1 + 4, ry);
+      }
+    }
+  }
+
+  function wornStone(wx, wy) {
+    var x = wx - cam.x, y = wy - cam.y;
+    if (x < -8 || y < -8 || x > V.w + 8 || y > V.h + 8) return;
+    ctx.fillStyle = 'rgba(168,148,112,.55)';
+    ctx.beginPath();
+    ctx.ellipse(x, y, 2.6, 1.7, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function wornTuft(wx, wy) {
+    var x = wx - cam.x, y = wy - cam.y;
+    if (x < -8 || y < -8 || x > V.w + 8 || y > V.h + 8) return;
+    ctx.fillStyle = 'rgba(58,132,70,.55)';
+    ctx.fillRect(x, y - 3, 1.6, 4);
+    ctx.fillRect(x + 2.4, y - 5, 1.6, 6);
   }
 
   function drawHouse(h) {
@@ -1438,9 +1517,15 @@ window.CELIA_EN = {
     }
     for (i = 0; i < rocks.length; i++) {
       var r = rocks[i];
-      if (r.x - 30 - cam.x < V.w && r.x + 30 - cam.x > 0 && r.y - 30 - cam.y < V.h && r.y + 30 - cam.y > 0) {
+      var rx = r.x - cam.x, ry = r.y - cam.y;
+      /* a rock cut by the top edge reads as a hole in the grass, so skip it */
+      if (rx - 30 < V.w && rx + 30 > 0 && ry - 30 < V.h && ry + 30 > 0 && ry > 12) {
+        ctx.fillStyle = 'rgba(90,86,76,.18)';
+        ctx.beginPath(); ctx.ellipse(rx, ry + 4 * r.s, 18 * r.s, 9 * r.s, 0, 0, 6.3); ctx.fill();
         ctx.fillStyle = '#b9b4a8';
-        ctx.beginPath(); ctx.ellipse(r.x - cam.x, r.y - cam.y, 18 * r.s, 12 * r.s, 0, 0, 6.3); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(rx, ry, 18 * r.s, 12 * r.s, 0, 0, 6.3); ctx.fill();
+        ctx.fillStyle = '#d7d2c6';
+        ctx.beginPath(); ctx.ellipse(rx - 4 * r.s, ry - 4 * r.s, 9 * r.s, 5 * r.s, 0, 0, 6.3); ctx.fill();
       }
     }
     for (i = 0; i < bushes.length; i++) {
