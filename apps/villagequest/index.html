@@ -1714,6 +1714,7 @@ function artHouse(ctx, x, y, w, h, o) {
   var roof = o.roof || '#c9623c', roofD = o.roofD || '#a44a2c';
   var doorC = o.door || '#8a5a3b', doorD = o.doorD || '#6b432a';
   var top = y - h;
+  var pit = o.pitch || 0;
   /* ground shadow */
   ctx.fillStyle = 'rgba(40,80,40,.22)';
   ctx.beginPath(); ctx.ellipse(x + w / 2 + 8, y + 3, w * 0.56, 7, 0, 0, 6.3); ctx.fill();
@@ -1764,15 +1765,15 @@ function artHouse(ctx, x, y, w, h, o) {
   if (o.roofStyle !== 'flat') {
   ctx.fillStyle = roofD;
   ctx.beginPath();
-  ctx.moveTo(x - 14, eaveY + 6); ctx.lineTo(x + w / 2, top - 10); ctx.lineTo(x + w + 14, eaveY + 6);
-  ctx.lineTo(x + w + 10, eaveY + 12); ctx.lineTo(x + w / 2, top - 3); ctx.lineTo(x - 10, eaveY + 12);
+  ctx.moveTo(x - 14, eaveY + 6); ctx.lineTo(x + w / 2, top - 10 - pit); ctx.lineTo(x + w + 14, eaveY + 6);
+  ctx.lineTo(x + w + 10, eaveY + 12); ctx.lineTo(x + w / 2, top - 3 - pit); ctx.lineTo(x - 10, eaveY + 12);
   ctx.closePath(); ctx.fill();
   ctx.fillStyle = roof;
   ctx.beginPath();
-  ctx.moveTo(x - 14, eaveY + 4); ctx.lineTo(x + w / 2, top - 12); ctx.lineTo(x + w + 14, eaveY + 4);
+  ctx.moveTo(x - 14, eaveY + 4); ctx.lineTo(x + w / 2, top - 12 - pit); ctx.lineTo(x + w + 14, eaveY + 4);
   ctx.closePath(); ctx.fill();
   /* tile courses: interpolated between the eave line and the ridge */
-  var eaveL = x - 14, eaveR = x + w + 14, eaveYY = eaveY + 4, ridgeY = top - 12, ridgeX = x + w / 2;
+  var eaveL = x - 14, eaveR = x + w + 14, eaveYY = eaveY + 4, ridgeY = top - 12 - pit, ridgeX = x + w / 2;
   for (var i = 1; i <= 4; i++) {
     var f = i / 5;
     var ly = eaveYY + (ridgeY - eaveYY) * f;
@@ -1877,6 +1878,44 @@ function artHouse(ctx, x, y, w, h, o) {
   ctx.beginPath(); ctx.moveTo(dx2 - 20, dy2 - 6); ctx.lineTo(dx2 - 12, dy2 - 6); ctx.lineTo(dx2 - 14, dy2 - 14); ctx.lineTo(dx2 - 18, dy2 - 14); ctx.closePath(); ctx.fill();
   ctx.fillStyle = 'rgba(255,214,120,.9)';
   ctx.beginPath(); ctx.ellipse(dx2 - 16, dy2 - 10, 2.2, 2.6, 0, 0, 6.3); ctx.fill();
+
+  /* ---- laundry on a line, from the wall to a pole ---- */
+  if (o.laundry) {
+    var lpx = x + w + 34, lpy = top + h * 0.24, lwx = x + w * 0.74, lwy = top + h * 0.30;
+    /* the pole */
+    ctx.strokeStyle = '#8a5a3b'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(lpx, y + 2); ctx.lineTo(lpx, lpy - 4); ctx.stroke();
+    ctx.strokeStyle = 'rgba(70,50,30,.25)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(lpx + 2, y + 2); ctx.lineTo(lpx + 2, lpy - 4); ctx.stroke();
+    /* the line, with a little sag */
+    ctx.strokeStyle = 'rgba(60,50,40,.55)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(lwx, lwy);
+    ctx.quadraticCurveTo((lwx + lpx) / 2, (lwy + lpy) / 2 + 7, lpx, lpy);
+    ctx.stroke();
+    /* three cloths, each hanging from its own point on the line */
+    var CL = [['#e8e2d2', '#c9c2b0'], ['#3f6b8a', '#325670'], ['#c06a4a', '#9c5138']];
+    for (var li = 0; li < 3; li++) {
+      var t2 = 0.22 + li * 0.28;
+      var cx6 = lwx + (lpx - lwx) * t2;
+      var cy6 = lwy + (lpy - lwy) * t2 + 7 * 4 * t2 * (1 - t2);
+      var cw6 = 15 + (li % 2) * 5, ch6 = 20 + (li % 2) * 6;
+      var c1 = CL[li][0], c2 = CL[li][1];
+      ctx.fillStyle = 'rgba(90,60,40,.16)';
+      ctx.fillRect(cx6 - cw6 / 2 + 1.5, cy6 + 1.5, cw6, ch6);
+      ctx.fillStyle = c1;
+      ctx.beginPath();
+      ctx.moveTo(cx6 - cw6 / 2, cy6);
+      ctx.lineTo(cx6 + cw6 / 2, cy6);
+      ctx.lineTo(cx6 + cw6 / 2 - 1.5, cy6 + ch6);
+      ctx.quadraticCurveTo(cx6, cy6 + ch6 + 3, cx6 - cw6 / 2 + 1.5, cy6 + ch6);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = c2;
+      ctx.fillRect(cx6 - cw6 / 2, cy6 + ch6 - 4, cw6, 2.5);
+      ctx.strokeStyle = 'rgba(60,50,40,.45)'; ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.moveTo(cx6 - 2, cy6); ctx.lineTo(cx6 - 2, cy6 - 3);
+      ctx.moveTo(cx6 + 2, cy6); ctx.lineTo(cx6 + 2, cy6 - 3); ctx.stroke();
+    }
+  }
 
   /* ---- a kilim hung over the wall to air, on some houses ---- */
   if (o.rug >= 0) {
@@ -2019,6 +2058,10 @@ function artHouse(ctx, x, y, w, h, o) {
         x: xsA[i], y: ROW_A - 165, w: 176, h: 165, roof: roofs[i], wall: walls[i],
         door: DOORS[i % DOORS.length][0], doorD: DOORS[i % DOORS.length][1],
         rug: (i % 3 === 1) ? i % 6 : -1,
+        laundry: (i % 4 === 0 && i > 0),
+        roofStyle: (i % 3 === 2) ? 'flat' : null,
+        pitch: (i % 3 === 0) ? 12 : 0,
+        roofRoom: (i % 6 === 2),
         kit: kits[i], win: wins[i], row: 'A'
       });
     }
@@ -2027,8 +2070,11 @@ function artHouse(ctx, x, y, w, h, o) {
         x: xsB[i], y: ROW_B, w: 176, h: 165, roof: roofs[(i + 3) % 10], wall: walls[(i + 5) % 10],
         door: DOORS[(i + 3) % DOORS.length][0], doorD: DOORS[(i + 3) % DOORS.length][1],
         rug: (i % 4 === 2) ? (i + 2) % 6 : -1,
+        laundry: (i % 5 === 1),
         kit: kits[(i + 2) % 10], win: wins[(i + 4) % 10], row: 'B',
-        roofStyle: i % 4 === 1 ? 'flat' : null
+        roofStyle: i % 4 === 1 ? 'flat' : null,
+        pitch: (i % 4 === 2) ? 14 : 0,
+        roofRoom: (i % 4 === 1)
       });
     }
   })();
@@ -2386,20 +2432,30 @@ function artHouse(ctx, x, y, w, h, o) {
     ctx.stroke();
     ctx.fillStyle = '#7d5a35';
     ctx.fillRect(wx - 13, wy - 2, 9, wh + 2); ctx.fillRect(wx + ww + 4, wy - 2, 9, wh + 2);
-    /* light falloff on the floor under the window: soft edge, gone before the bench */
-    for (k = 0; k < 7; k++) {
-      var spread = 22 + k * 4, depth = 84 + k * 6;
-      var ag5 = 0.052 * (1 - k / 9);
-      var lg2 = ctx.createLinearGradient(0, r.y0, 0, r.y0 + depth);
-      lg2.addColorStop(0, 'rgba(255,226,150,' + ag5.toFixed(3) + ')');
-      lg2.addColorStop(0.55, 'rgba(255,226,150,' + (ag5 * 0.45).toFixed(3) + ')');
-      lg2.addColorStop(1, 'rgba(255,226,150,0)');
+    /* light through the window: a parallelogram on the floor, soft edged,
+       warmer at the near edge and falling off before it reaches the bench */
+    var nA = { x: wx - 4, y: r.y0 }, nB = { x: wx + ww + 4, y: r.y0 };
+    var fB = { x: wx + ww + 44, y: r.y0 + 112 }, fA = { x: wx + 14, y: r.y0 + 112 };
+    for (k = 0; k < 6; k++) {
+      var e = k * 2.4, ag5 = 0.055 * (1 - k / 8);
+      var lg2 = ctx.createLinearGradient(0, r.y0, 0, r.y0 + 112);
+      lg2.addColorStop(0, 'rgba(255,228,156,' + ag5.toFixed(3) + ')');
+      lg2.addColorStop(0.5, 'rgba(255,222,140,' + (ag5 * 0.62).toFixed(3) + ')');
+      lg2.addColorStop(1, 'rgba(255,216,128,0)');
       ctx.fillStyle = lg2;
       ctx.beginPath();
-      ctx.moveTo(wx - k * 1.6, r.y0); ctx.lineTo(wx + ww + k * 1.6, r.y0);
-      ctx.lineTo(wx + ww + spread, r.y0 + depth); ctx.lineTo(wx - spread + 12, r.y0 + depth);
+      ctx.moveTo(nA.x - e, nA.y); ctx.lineTo(nB.x + e, nB.y);
+      ctx.lineTo(fB.x + e * 1.4, fB.y); ctx.lineTo(fA.x - e * 1.4, fA.y);
       ctx.closePath(); ctx.fill();
     }
+    /* the warm core nearest the wall, and the bars of the window frame crossing it */
+    var core = ctx.createLinearGradient(0, r.y0, 0, r.y0 + 42);
+    core.addColorStop(0, 'rgba(255,238,190,.22)'); core.addColorStop(1, 'rgba(255,238,190,0)');
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.moveTo(nA.x, nA.y); ctx.lineTo(nB.x, nB.y);
+    ctx.lineTo(nB.x + 12, r.y0 + 42); ctx.lineTo(nA.x + 4, r.y0 + 42);
+    ctx.closePath(); ctx.fill();
 
     /* ---- hanging shelf with pots ---- */
     var sx2 = r.x0 + fw * 0.44, sy2 = wallTop + 18;
@@ -2537,19 +2593,56 @@ function artHouse(ctx, x, y, w, h, o) {
       ctx.beginPath(); ctx.ellipse(bx2, by2 - 8, 18, 12, 0, 0, 6.3); ctx.stroke();
     }
 
-    /* ---- the water jar you came in for ---- */
+    /* ---- the water jar you came in for: terracotta, full, with a rim of light ---- */
     if (!inside.jar) {
-      ctx.fillStyle = 'rgba(70,44,24,.24)';
-      ctx.beginPath(); ctx.ellipse(jx, jy + 12, 16, 5, 0, 0, 6.3); ctx.fill();
+      var jglow = 0.10 + Math.sin(G.time * 2.2) * 0.04;
+      var jg2 = ctx.createRadialGradient(jx, jy - 4, 2, jx, jy - 4, 30);
+      jg2.addColorStop(0, 'rgba(255,236,196,' + jglow.toFixed(3) + ')');
+      jg2.addColorStop(1, 'rgba(255,236,196,0)');
+      ctx.fillStyle = jg2;
+      ctx.beginPath(); ctx.arc(jx, jy - 4, 30, 0, 6.3); ctx.fill();
+      /* the shadow it sits in */
+      ctx.fillStyle = 'rgba(70,44,24,.30)';
+      ctx.beginPath(); ctx.ellipse(jx + 2, jy + 13, 15, 5, 0, 0, 6.3); ctx.fill();
+      /* body: belly wide, neck narrow, thrown on a wheel */
+      ctx.fillStyle = '#b5793f';
+      ctx.beginPath();
+      ctx.moveTo(jx - 7, jy - 16);
+      ctx.bezierCurveTo(jx - 17, jy - 8, jx - 15, jy + 8, jx - 6, jy + 12);
+      ctx.lineTo(jx + 6, jy + 12);
+      ctx.bezierCurveTo(jx + 15, jy + 8, jx + 17, jy - 8, jx + 7, jy - 16);
+      ctx.closePath(); ctx.fill();
+      /* water seen in the mouth of it */
       ctx.fillStyle = '#63c6ff';
-      ctx.beginPath(); ctx.ellipse(jx, jy, 14, 16, 0, 0, 6.3); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,.45)';
-      ctx.beginPath(); ctx.ellipse(jx - 5, jy - 5, 4.5, 5.5, 0, 0, 6.3); ctx.fill();
-      ctx.fillStyle = '#8a5a3b';
-      ctx.fillRect(jx - 6, jy - 18, 12, 5);
-      var glow = 0.45 + Math.sin(G.time * 3) * 0.18;
-      ctx.strokeStyle = 'rgba(99,198,255,' + glow.toFixed(2) + ')'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.ellipse(jx, jy, 20, 22, 0, 0, 6.3); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(jx, jy - 16, 7, 2.8, 0, 0, 6.3); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.55)';
+      ctx.beginPath(); ctx.ellipse(jx - 2.4, jy - 16.4, 2.6, 1.1, 0, 0, 6.3); ctx.fill();
+      /* the neck and rim */
+      ctx.fillStyle = '#9c6330';
+      ctx.fillRect(jx - 7.4, jy - 19, 14.8, 3.6);
+      ctx.fillStyle = '#c98a4b';
+      ctx.fillRect(jx - 7.4, jy - 19, 14.8, 1.4);
+      /* rim light on the left, thrown side on the right */
+      ctx.fillStyle = 'rgba(255,236,200,.42)';
+      ctx.beginPath();
+      ctx.moveTo(jx - 11, jy - 6);
+      ctx.bezierCurveTo(jx - 14, jy + 2, jx - 12, jy + 8, jx - 7, jy + 11);
+      ctx.lineTo(jx - 9, jy + 11);
+      ctx.bezierCurveTo(jx - 14, jy + 6, jx - 15, jy - 2, jx - 12, jy - 8);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(80,46,20,.22)';
+      ctx.beginPath();
+      ctx.moveTo(jx + 6, jy - 15);
+      ctx.bezierCurveTo(jx + 15, jy - 8, jx + 17, jy + 6, jx + 7, jy + 12);
+      ctx.lineTo(jx + 3, jy + 12);
+      ctx.bezierCurveTo(jx + 12, jy + 6, jx + 11, jy - 8, jx + 3, jy - 15);
+      ctx.closePath(); ctx.fill();
+      /* two thrown rings, and a drop of water on the floor */
+      ctx.strokeStyle = 'rgba(120,74,36,.35)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(jx - 13, jy - 2); ctx.lineTo(jx + 13, jy - 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(jx - 11, jy + 5); ctx.lineTo(jx + 11, jy + 5); ctx.stroke();
+      ctx.fillStyle = 'rgba(99,198,255,.35)';
+      ctx.beginPath(); ctx.ellipse(jx + 9, jy + 14, 3.4, 1.3, 0, 0, 6.3); ctx.fill();
     }
 
     /* ---- a low table with a bowl, and two grain sacks ---- */
@@ -2587,6 +2680,40 @@ function artHouse(ctx, x, y, w, h, o) {
       ctx.strokeStyle = 'rgba(140,116,80,.45)'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(gx4 - 9, gy4 - 8); ctx.lineTo(gx4 + 8, gy4 - 6); ctx.stroke();
     }
+
+    /* ---- the middle of the floor: a three legged stool and a lidded basket ---- */
+    var stx = V.w * 0.33, sty = r.y0 + 214;
+    ctx.fillStyle = 'rgba(70,44,24,.24)';
+    ctx.beginPath(); ctx.ellipse(stx + 2, sty + 22, 19, 5.6, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#a2714a';
+    ctx.beginPath(); ctx.ellipse(stx, sty + 2, 15, 5.4, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#c9a173';
+    ctx.beginPath(); ctx.ellipse(stx, sty, 15, 5.4, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#8a5a3b';
+    ctx.fillRect(stx - 12, sty + 3, 3.4, 18); ctx.fillRect(stx + 8.6, sty + 3, 3.4, 18);
+    ctx.fillRect(stx - 1.8, sty + 6, 3.4, 16);
+    ctx.strokeStyle = 'rgba(120,74,36,.40)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(stx - 13, sty); ctx.lineTo(stx + 13, sty); ctx.stroke();
+    /* a lidded basket, so the eye has something to walk around */
+    var kbx = V.w * 0.60, kby = r.y0 + 196;
+    ctx.fillStyle = 'rgba(70,44,24,.22)';
+    ctx.beginPath(); ctx.ellipse(kbx, kby + 2, 17, 5, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#c9a86a';
+    ctx.beginPath();
+    ctx.moveTo(kbx - 15, kby);
+    ctx.quadraticCurveTo(kbx - 16, kby - 22, kbx, kby - 24);
+    ctx.quadraticCurveTo(kbx + 16, kby - 22, kbx + 15, kby);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(150,110,50,.55)'; ctx.lineWidth = 1.1;
+    for (i = 1; i < 5; i++) {
+      ctx.beginPath(); ctx.moveTo(kbx - 15 + i * 0.6, kby - i * 5); ctx.lineTo(kbx + 15 - i * 0.6, kby - i * 5); ctx.stroke();
+    }
+    ctx.fillStyle = '#a8834a';
+    ctx.beginPath(); ctx.ellipse(kbx, kby - 24, 15, 4.4, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#c9a86a';
+    ctx.beginPath(); ctx.ellipse(kbx, kby - 25.4, 12, 3.4, 0, 0, 6.3); ctx.fill();
+    ctx.strokeStyle = '#8a6a45'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(kbx - 5, kby - 28); ctx.lineTo(kbx + 5, kby - 28); ctx.stroke();
 
     /* ---- the doorway out: a framed opening with a step ---- */
     var dw2 = 78, dx2 = V.w / 2 - dw2 / 2;
@@ -3010,8 +3137,30 @@ function artHouse(ctx, x, y, w, h, o) {
     var x = h.x - cam.x, y = h.y + h.h - cam.y;
     artHouse(ctx, x, y, h.w, h.h + 20, {
       wall: h.wall, roof: h.roof, door: h.door,
-      win: h.win || 'two', kit: h.kit, roofStyle: h.roofStyle
+      win: h.win || 'two', kit: h.kit, roofStyle: h.roofStyle,
+      pitch: h.pitch || 0
     });
+    /* a small room up on the roof, so one house in three has a second level */
+    if (h.roofRoom) {
+      var rrx = x + h.w * 0.56, rry = y - h.h - 20 - 4;
+      ctx.fillStyle = 'rgba(90,60,40,.22)';
+      ctx.fillRect(rrx - 2, rry - 24, 44, 24);
+      ctx.fillStyle = h.wall || '#f6e3c5';
+      ctx.fillRect(rrx, rry - 22, 40, 22);
+      ctx.fillStyle = 'rgba(120,92,60,.18)';
+      ctx.fillRect(rrx + 26, rry - 22, 14, 22);
+      ctx.fillStyle = 'rgba(255,255,255,.30)';
+      ctx.fillRect(rrx, rry - 22, 40, 2);
+      /* a tiny window and a door onto the roof */
+      ctx.fillStyle = '#4a3120';
+      ctx.fillRect(rrx + 7, rry - 16, 11, 9);
+      ctx.fillStyle = '#9fc7d8';
+      ctx.fillRect(rrx + 8, rry - 15, 9, 7);
+      ctx.fillStyle = '#7d5a35';
+      ctx.fillRect(rrx + 27, rry - 15, 9, 15);
+      ctx.fillStyle = 'rgba(90,60,40,.28)';
+      ctx.fillRect(rrx - 2, rry, 44, 3);
+    }
     /* a door you can go into: a soft warm light on the threshold */
     var dx = h.x + h.w / 2 - cam.x, dy = h.y + h.h - cam.y;
     var pd = Math.sqrt((player.x - (h.x + h.w / 2)) * (player.x - (h.x + h.w / 2)) + (player.y - (h.y + h.h)) * (player.y - (h.y + h.h)));
@@ -3267,30 +3416,86 @@ function artHouse(ctx, x, y, w, h, o) {
   }
 
   function drawPalm(p) {
-    var x = p.x - cam.x, base = p.y - cam.y, h = p.h, i, a2, ex, ey, c1x, c1y, c2x, c2y, len;
-    if (x < -90 || base < -60 || x > V.w + 90 || base - h > V.h + 60) return;
-    ctx.fillStyle = 'rgba(30,70,35,.20)';
-    ctx.beginPath(); ctx.ellipse(x + 6, base + 3, 17, 5, 0, 0, 6.3); ctx.fill();
-    var topX = x - 5, topY = base - h;
-    ctx.strokeStyle = '#8a6a45'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(x, base); ctx.quadraticCurveTo(x - 2, base - h * 0.55, topX, topY); ctx.stroke();
-    ctx.strokeStyle = '#a9865a'; ctx.lineWidth = 2.6;
-    ctx.beginPath(); ctx.moveTo(x - 2.2, base); ctx.quadraticCurveTo(x - 4.2, base - h * 0.55, topX - 2.2, topY); ctx.stroke();
-    for (i = 0; i < 9; i++) {
-      a2 = -Math.PI + (i + 0.5) * (Math.PI / 9);
-      len = h * 0.46 * (0.8 + 0.3 * Math.sin(i * 1.7));
-      ex = topX + Math.cos(a2) * len; ey = topY + Math.sin(a2) * len * 0.5 + len * 0.42;
-      c1x = topX + Math.cos(a2) * len * 0.55; c1y = topY + Math.sin(a2) * len * 0.62 - 4;
-      c2x = topX + Math.cos(a2) * len * 0.85; c2y = ey - len * 0.30;
-      ctx.fillStyle = i % 3 === 0 ? '#3f8a44' : (i % 3 === 1 ? '#2f6f38' : '#4d9a4c');
+    var x = p.x - cam.x, base = p.y - cam.y, h = p.h, i, a2, len, ex, ey;
+    if (x < -110 || base < -70 || x > V.w + 110 || base - h > V.h + 70) return;
+    /* the shadow the tree throws, long and to the left, not a blob under the trunk */
+    ctx.save();
+    ctx.fillStyle = 'rgba(34,70,38,.16)';
+    ctx.beginPath();
+    ctx.ellipse(x - 30, base + 4, 40, 9, -0.18, 0, 6.3); ctx.fill();
+    ctx.fillStyle = 'rgba(34,70,38,.13)';
+    ctx.beginPath();
+    ctx.ellipse(x - 52, base + 7, 26, 6, -0.12, 0, 6.3); ctx.fill();
+    ctx.restore();
+    var topX = x - 6, topY = base - h;
+    /* trunk: a tapered band, with growth rings where the fronds have fallen */
+    ctx.lineCap = 'round';
+    for (i = 0; i < 14; i++) {
+      var t0 = i / 14, t1 = (i + 1) / 14;
+      var ax0 = x + (topX - x) * t0 - Math.sin(t0 * 3) * 1.5;
+      var ay0 = base + (topY - base) * t0;
+      var ax1 = x + (topX - x) * t1 - Math.sin(t1 * 3) * 1.5;
+      var ay1 = base + (topY - base) * t1;
+      ctx.strokeStyle = i % 2 ? '#8f6b46' : '#7d5c3c';
+      ctx.lineWidth = 7.2 - t0 * 3.4;
+      ctx.beginPath(); ctx.moveTo(ax0, ay0); ctx.lineTo(ax1, ay1); ctx.stroke();
+      if (i % 2 === 0 && i > 0) {
+        ctx.strokeStyle = 'rgba(60,42,24,.42)'; ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(ax0 - (7 - t0 * 3) / 2, ay0);
+        ctx.quadraticCurveTo(ax0, ay0 - 1.6, ax0 + (7 - t0 * 3) / 2, ay0 - 0.6);
+        ctx.stroke();
+      }
+    }
+    /* the lit side of the trunk */
+    ctx.strokeStyle = 'rgba(226,196,150,.35)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(x - 2.4, base); ctx.quadraticCurveTo(x - 4, base - h * 0.55, topX - 2, topY + 4); ctx.stroke();
+
+    /* fronds in three passes: the ones behind, the middle ring, the ones in front */
+    function frond(ang, len, tone, w0) {
+      var ex2 = topX + Math.cos(ang) * len;
+      var ey2 = topY + Math.sin(ang) * len * 0.42 + len * 0.30;
+      var mx2 = topX + Math.cos(ang) * len * 0.58;
+      var my2 = topY + Math.sin(ang) * len * 0.5 - len * 0.16;
+      ctx.fillStyle = tone;
       ctx.beginPath();
       ctx.moveTo(topX, topY);
-      ctx.quadraticCurveTo(c1x, c1y, ex, ey);
-      ctx.quadraticCurveTo(c2x, c2y, topX, topY + 3);
+      ctx.quadraticCurveTo(mx2, my2 - w0, ex2, ey2);
+      ctx.quadraticCurveTo(mx2, my2 + w0 * 0.7, topX, topY + 2.6);
       ctx.closePath(); ctx.fill();
+      /* the spine of the frond, and the notches cut into its lower edge */
+      ctx.strokeStyle = 'rgba(28,66,30,.30)'; ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.moveTo(topX, topY + 1); ctx.quadraticCurveTo(mx2, my2, ex2, ey2); ctx.stroke();
+      ctx.strokeStyle = tone; ctx.lineWidth = 1.2;
+      for (var q3 = 1; q3 < 6; q3++) {
+        var tt = q3 / 6;
+        var sx3 = topX + (ex2 - topX) * tt;
+        var sy3 = topY + (ey2 - topY) * tt - w0 * 0.4 * Math.sin(tt * 3.14);
+        ctx.beginPath(); ctx.moveTo(sx3, sy3); ctx.lineTo(sx3 - 1.5, sy3 + 4.2); ctx.stroke();
+      }
     }
+    for (i = 0; i < 5; i++) {
+      a2 = -Math.PI * 0.86 + i * (Math.PI * 0.18);
+      frond(a2, h * 0.40 * (0.85 + 0.22 * Math.sin(i * 2.1)), '#265c2c', 7);
+    }
+    for (i = 0; i < 7; i++) {
+      a2 = -Math.PI + (i + 0.5) * (Math.PI / 7);
+      frond(a2, h * 0.46 * (0.82 + 0.3 * Math.sin(i * 1.7)), i % 2 ? '#33753a' : '#3f8a44', 8);
+    }
+    for (i = 0; i < 4; i++) {
+      a2 = -Math.PI * 0.72 + i * (Math.PI * 0.15);
+      frond(a2, h * 0.34, '#4f9e50', 6);
+    }
+    /* the crown, and dates hanging under it */
     ctx.fillStyle = '#8a5628';
-    ctx.beginPath(); ctx.arc(topX, topY + 2, 3.2, 0, 6.3); ctx.fill();
+    ctx.beginPath(); ctx.arc(topX, topY + 1.5, 3.6, 0, 6.3); ctx.fill();
+    ctx.fillStyle = 'rgba(255,244,214,.30)';
+    ctx.beginPath(); ctx.arc(topX - 1, topY, 1.6, 0, 6.3); ctx.fill();
+    for (i = 0; i < 4; i++) {
+      var dx4 = topX + 5 + i * 3.2, dy4 = topY + 6 + (i % 2) * 3;
+      ctx.fillStyle = '#c96a2c';
+      ctx.beginPath(); ctx.ellipse(dx4, dy4, 2.1, 2.8, 0.2, 0, 6.3); ctx.fill();
+    }
   }
 
   function drawWoodpile() {
@@ -3579,6 +3784,12 @@ function artHouse(ctx, x, y, w, h, o) {
       ctx.beginPath(); ctx.arc(q.x - cam.x, q.y - cam.y, q.r, 0, 6.3); ctx.fill();
     }
     ctx.globalAlpha = 1;
+    /* depth cue: cooler and softer up the street, warmer close to the viewer */
+    var dg = ctx.createLinearGradient(0, 90, 0, V.h);
+    dg.addColorStop(0, 'rgba(96,132,178,.11)');
+    dg.addColorStop(0.5, 'rgba(120,140,170,.03)');
+    dg.addColorStop(1, 'rgba(255,176,92,.07)');
+    ctx.fillStyle = dg; ctx.fillRect(0, 90, V.w, V.h - 90);
     drawBubble();
     drawJoystick();
 
