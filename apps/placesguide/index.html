@@ -617,6 +617,7 @@ function applyLang(){
   if(typeof buildFilters==='function') buildFilters();
   if(__netShown){ const nt=document.getElementById('netnotetext'); if(nt) nt.textContent=t('netnote'); }
   const ph=document.querySelector('#panel .panel-head h3'); if(ph) ph.textContent=t('services');
+  try{ applyMapLabels(); }catch(e){}
   try{localStorage.setItem('lang',LANG);}catch(e){}
 }
 try{ if(document.readyState!=='loading'){ applyLang(); } else { document.addEventListener('DOMContentLoaded',function(){ try{ applyLang(); }catch(e){} }); } }catch(e){}
@@ -662,13 +663,32 @@ function applyTheme(){
   try{localStorage.setItem('theme',THEME);}catch(e){}
   if(map){
     map.setStyle(THEME==='light'?LIGHT_STYLE:OPENFREE_STYLE,{diff:false});
-    map.once('styledata',()=>{ mountLayers(); });
+    map.once('styledata',()=>{ mountLayers(); try{ applyMapLabels(); }catch(e){} });
   }
 }
 function toggleTheme(){
   THEME = THEME==='light'?'dark':'light';
   applyTheme();
   const b=document.getElementById('btnTheme'); if(b) b.textContent = THEME==='light'?'🌙':'☀️';
+}
+var LBL_AR=["coalesce",["get","name:ar"],["get","name:latin"],["get","name"]];
+var LBL_EN=["coalesce",["get","name:latin"],["get","name:en"],["get","name"]];
+function applyMapLabels(){
+  try{
+    if(!map||!map.getStyle) return;
+    var st=map.getStyle(); if(!st||!st.layers) return;
+    var target=(typeof LANG!=='undefined'&&LANG==='ar')?LBL_AR:LBL_EN;
+    var want=JSON.stringify(target);
+    for(var i=0;i<st.layers.length;i++){
+      var l=st.layers[i];
+      if(l.type!=='symbol'||!l.layout) continue;
+      var tf=l.layout['text-field']; if(!tf) continue;
+      var cur=JSON.stringify(tf);
+      if(cur.indexOf('name:latin')===-1 && cur.indexOf('name:ar')===-1) continue;
+      if(cur===want) continue;
+      try{ map.setLayoutProperty(l.id,'text-field',target); }catch(e){}
+    }
+  }catch(e){}
 }
 var RTLURL="./rtl.js";
 var __forcePins=false;
@@ -677,7 +697,7 @@ function initMap(){
   try{ const __r=maplibregl.setRTLTextPlugin(RTLURL,false); if(__r&&__r.catch) __r.catch(()=>{}); }catch(e){}
   map = new maplibregl.Map({container:'map',style:OPENFREE_STYLE,center:[30,25],zoom:1.9,pitch:50,bearing:-18,maxPitch:65});
   map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
-  const bootLayers=()=>{ try{ mountLayers(); }catch(e){} };
+  const bootLayers=()=>{ try{ mountLayers(); }catch(e){} try{ applyMapLabels(); }catch(e){} };
   map.on('load',bootLayers);
   map.on('styledata',()=>{ try{ if(map.isStyleLoaded()) bootLayers(); }catch(e){} });
   setTimeout(bootLayers,1200);
