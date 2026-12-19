@@ -210,7 +210,7 @@
             width: 94%;
             max-width: 400px;
             background: #ffffff;
-            margin: 8px 0;
+            margin: 0;
             border-radius: 15px;
             padding: 15px;
             box-shadow: 0 10px 25px rgba(0,0,0,0.05);
@@ -290,9 +290,11 @@
            and centres the board inside it, so a tall phone has no empty third and
            the board is never stretched off its design width */
         #actual-game { padding-bottom: 14px; box-sizing: border-box; }
-        #boardArea { flex: 1 1 auto; min-height: 0; width: 100%; display: flex;
-            align-items: flex-start; justify-content: center; }
-        #wordArea { flex: 0 0 auto; width: 100%; display: flex; flex-direction: column; align-items: center; }
+        /* the board, the banner slot and the chips are one block: the chips answer
+           the board, so they stay next to it, and the whole block is centred in the
+           space the header leaves. The leftover splits evenly above and below. */
+        #playBlock { flex: 1 1 auto; min-height: 0; width: 100%; display: flex;
+            flex-direction: column; align-items: center; justify-content: center; }
         /* one line from 320 up: the chips shrink and the gaps tighten instead of
            wrapping, so a screenshot never shows an orphan chip on its own row */
         #wordRow { display: flex; flex-wrap: nowrap; gap: 6px; justify-content: center; width: 100%;
@@ -391,8 +393,8 @@ function LC(lvl, k){
             </div>
         </div>
 
-        <div id="boardArea"><div class="grid-container" id="gridContainer"></div></div>
-        <div id="wordArea">
+        <div id="playBlock">
+            <div class="grid-container" id="gridContainer"></div>
             <div id="bannerSlot"><div class="game-banner" id="gameBanner"></div></div>
             <div id="wordRow"></div>
         </div>
