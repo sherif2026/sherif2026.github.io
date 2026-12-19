@@ -788,13 +788,9 @@ function drawStands(ctx, t, cheer, st, light) {
     fl2.addColorStop(0.5, 'rgba(255,246,214,0.08)');
     fl2.addColorStop(1, 'rgba(255,246,214,0)');
     ctx.fillStyle = fl2; ctx.fillRect(0, 0, W, B);
-    for (var li = 0; li < 2; li++) {
-      var lx = li === 0 ? W * 0.16 : W * 0.86;
-      ctx.fillStyle = 'rgba(235,250,255,0.95)';
-      ctx.fillRect(lx - 16, 6, 32, 4);
-      ctx.fillStyle = 'rgba(235,250,255,0.35)';
-      ctx.fillRect(lx - 20, 4, 40, 2);
-    }
+    /* the two floodlights used to be drawn as pale bars flush with the top
+       edge; clipped by the screen they read as a glitch, so the glow above
+       does the lighting on its own */
   } else {
     var sun = ctx.createRadialGradient(W * 0.78, -30, 6, W * 0.78, -30, B * 2.1);
     sun.addColorStop(0, 'rgba(255,250,220,0.55)');
