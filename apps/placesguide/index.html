@@ -315,7 +315,7 @@ return maplibregl$1;
 @media (max-width:520px){
   .topbar{flex-direction:column;align-items:stretch;gap:6px;padding:8px 10px 6px;}
   .topbar .logo{font-size:14px;line-height:1.1;}
-  .topbar-btns{flex-wrap:nowrap !important;overflow-x:auto;max-width:100%;padding-bottom:2px;}
+  .topbar-btns{flex-wrap:nowrap !important;overflow:visible !important;max-width:100%;padding-bottom:2px;}
   .topbar .tbtn{padding:5px 8px;font-size:11px;}
   .filterbar{top:84px !important;}
   #panel{width:calc(100vw - 24px) !important;left:12px !important;right:12px !important;}
@@ -324,10 +324,13 @@ return maplibregl$1;
 
 <style>
 .logo-row{display:flex;align-items:center;gap:8px;flex:0 0 auto;}
-.topbar-btns{flex-wrap:nowrap !important;overflow-x:auto;overflow-y:hidden;max-width:100%;-webkit-overflow-scrolling:touch;}
+.topbar-btns{flex-wrap:nowrap !important;overflow:visible !important;max-width:100%;}
 .logo-row .logo{font-size:14px;}
 #btnLang{flex:0 0 auto;padding:5px 8px;font-size:11px;}
-@media (max-width:520px){.topbar-btns{max-width:100%;}}
+@media (max-width:520px){.topbar-btns{max-width:100%;gap:4px !important;}
+  .topbar-btns .tbtn{padding:4px 6px !important;font-size:10.5px !important;}}
+@media (max-width:360px){.topbar-btns{gap:3px !important;}
+  .topbar-btns .tbtn{padding:4px 5px !important;font-size:10px !important;}}
 </style>
 
 <style>
@@ -494,10 +497,10 @@ body:not(.light) .act:hover{background:#262a3d;}
     <div class="logo-row"><div class="logo">🌍 Places <span>and Services Guide</span></div><button class="tbtn" id="btnLang" onclick="toggleLang()">العربية</button><button class="tbtn" id="btnTheme" onclick="toggleTheme()">☀️</button></div>
     <div class="topbar-btns">
       <button class="tbtn" onclick="backToHero()">← Back</button>
-      <button class="tbtn" onclick="resetView()">⟳ Reset</button>
-      <button class="tbtn active" id="btn3d" onclick="toggle3D()">3D On</button>
+      <button class="tbtn" id="btnReset" onclick="resetView()" aria-label="Reset view" title="Reset view">⟳</button>
+      <button class="tbtn active" id="btn3d" onclick="toggle3D()" aria-label="3D" title="3D">3D</button>
       <button class="tbtn" id="btnRot" onclick="toggleRotation()">🔄 Rotate</button>
-      <button class="tbtn dash" onclick="openDash()">📊 Dashboard</button>
+      <button class="tbtn dash" id="btnDash" onclick="openDash()" aria-label="Dashboard" title="Dashboard">📊</button>
     </div>
   </div>
 
@@ -913,8 +916,8 @@ function backToHero(){
   if (rotating) toggleRotation();
 }
 var LANG='ar'; try{ if(localStorage.getItem('lang')==='en') LANG='en'; }catch(e){}
-var STR={en:{explore:'Places',world:'and Services Guide',hero:'Places and Services Guide',sub:'455,382 places in 10 countries. Search, call and directions work offline; maps need a connection.',exploreNow:'Explore Now',back:'← Back',reset:'⟳ Reset',on3d:'3D On',off3d:'3D Off',rotate:'🔄 Rotate',dash:'📊 Dashboard',services:'Available Services',results:'result',directions:'Directions',call:'Call',share:'Share',dist:'from map centre',all:'All',cov:'Turkey 255,630 · Iraq 67,812 · Saudi Arabia 42,559 · UAE 31,176 · Egypt 25,891 · Oman 9,729 · Jordan 7,754 · Kuwait 6,179 · Qatar 6,209 · Bahrain 3,251',netnote:'Map tiles need a connection - places, call and directions still work offline'},
-ar:{explore:'دليل',world:'الأماكن والخدمات',hero:'دليل الأماكن والخدمات',sub:'455,382 مكان في 10 دول. البحث والاتصال والاتجاهات بتشتغل بدون نت، الخرايط محتاجة نت.',exploreNow:'اكتشف الآن',back:'← رجوع',reset:'⟳ إعادة',on3d:'ثلاثي الأبعاد',off3d:'مسطح',rotate:'🔄 دوران',dash:'📊 لوحة',services:'الخدمات المتاحة',results:'نتيجة',directions:'الاتجاهات',call:'اتصال',share:'مشاركة',dist:'من مركز الخريطة',all:'الكل',cov:'تركيا 255,630 · العراق 67,812 · السعودية 42,559 · الإمارات 31,176 · مصر 25,891 · عُمان 9,729 · الأردن 7,754 · الكويت 6,179 · قطر 6,209 · البحرين 3,251',netnote:'الخريطة تحتاج اتصالاً - الأماكن والاتصال والاتجاهات تعمل بدون إنترنت'}};
+var STR={en:{explore:'Places',world:'and Services Guide',hero:'Places and Services Guide',sub:'455,382 places in 10 countries. Search, call and directions work offline; maps need a connection.',exploreNow:'Explore Now',back:'← Back',reset:'⟳',on3d:'3D',off3d:'2D',rotate:'🔄 Rotate',dash:'📊',ariaReset:'Reset view',ariaDash:'Dashboard',services:'Available Services',results:'result',directions:'Directions',call:'Call',share:'Share',dist:'from map centre',all:'All',cov:'Turkey 255,630 · Iraq 67,812 · Saudi Arabia 42,559 · UAE 31,176 · Egypt 25,891 · Oman 9,729 · Jordan 7,754 · Kuwait 6,179 · Qatar 6,209 · Bahrain 3,251',netnote:'Map tiles need a connection - places, call and directions still work offline'},
+ar:{explore:'دليل',world:'الأماكن والخدمات',hero:'دليل الأماكن والخدمات',sub:'455,382 مكان في 10 دول. البحث والاتصال والاتجاهات بتشتغل بدون نت، الخرايط محتاجة نت.',exploreNow:'اكتشف الآن',back:'← رجوع',reset:'⟳',on3d:'3D',off3d:'2D',rotate:'🔄 دوران',dash:'📊',ariaReset:'إعادة الضبط',ariaDash:'لوحة المعلومات',services:'الخدمات المتاحة',results:'نتيجة',directions:'الاتجاهات',call:'اتصال',share:'مشاركة',dist:'من مركز الخريطة',all:'الكل',cov:'تركيا 255,630 · العراق 67,812 · السعودية 42,559 · الإمارات 31,176 · مصر 25,891 · عُمان 9,729 · الأردن 7,754 · الكويت 6,179 · قطر 6,209 · البحرين 3,251',netnote:'الخريطة تحتاج اتصالاً - الأماكن والاتصال والاتجاهات تعمل بدون إنترنت'}};
 var CATAR={"pharm":"صيدليات","hosp":"مستشفيات","clinic":"عيادات","atm":"ماكينات صرف","bank":"بنوك","fuel":"بنزين","police":"شرطة","super":"سوبرماركت","bus":"مواقف باصات","train":"قطارات ومترو","airport":"مطارات","hotel":"فنادق","rest":"مطاعم","cafe":"مقاهي","attr":"معالم وسياحة","hist":"آثار ومبانٍ تاريخية","fun":"ترفيه","beach":"شواطئ","mall":"مولات","market":"أسواق","mosque":"مساجد","park":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 4.2c2.2 0 4 1.6 4 3.6 0 .5-.1.9-.3 1.3 1.6.4 2.8 1.7 2.8 3.2 0 1.8-1.6 3.2-3.7 3.2H9.2c-2.1 0-3.7-1.4-3.7-3.2 0-1.5 1.2-2.8 2.8-3.2-.2-.4-.3-.8-.3-1.3 0-2 1.8-3.6 4-3.6z\"/><path d=\"M12 15.5v5.2\"/></svg>","marina":"مارينا","car":"تأجير سيارات","workshop":"خدمة سيارات","delivery":"توصيل"};
 var CNAR={"Iraq":"العراق","Egypt":"مصر","Saudi Arabia":"السعودية","UAE":"الإمارات","Kuwait":"الكويت","Qatar":"قطر","Bahrain":"البحرين","Oman":"عمان","Jordan":"الأردن","Turkey":"تركيا"};
 function catLabel(k){ return LANG==='ar' ? (CATAR[k]||(CATMAP[k]?CATMAP[k][2]:k)) : (CATMAP[k]?CATMAP[k][2]:k); }
@@ -963,7 +966,7 @@ function applyLang(){
   const btns=document.querySelectorAll('.topbar-btns .tbtn');
   if(btns.length>=5){
     btns[0].textContent=t('back'); btns[1].textContent=t('reset');
-    btns[2].textContent=is3D?t('on3d'):t('off3d'); btns[3].textContent=t('rotate'); btns[4].textContent=t('dash');
+    btns[2].textContent=is3D?t('on3d'):t('off3d'); btns[3].textContent=t('rotate'); btns[4].textContent=t('dash'); try{btns[2].setAttribute('aria-label',is3D?t('on3d'):t('off3d'));btns[2].title=btns[2].getAttribute('aria-label'); var _r=document.getElementById('btnReset'),_d=document.getElementById('btnDash'); if(_r){_r.setAttribute('aria-label',t('ariaReset'));_r.title=t('ariaReset');} if(_d){_d.setAttribute('aria-label',t('ariaDash'));_d.title=t('ariaDash');}}catch(e){}
   }
   const lb=document.getElementById('btnLang'); if(lb) lb.textContent=(LANG==='ar'?'EN':'العربية');
   const h1=document.querySelector('.hero-title'); if(h1) h1.textContent=t('hero');
@@ -1167,6 +1170,7 @@ function toggle3D(){
   is3D = !is3D;
   const btn = document.getElementById('btn3d');
   btn.textContent = is3D ? t('on3d') : t('off3d');
+  btn.setAttribute('aria-label', btn.textContent); btn.title = btn.textContent;
   btn.classList.toggle('active', is3D);
   if (map) map.easeTo({ pitch: is3D?45:0 });
 }
