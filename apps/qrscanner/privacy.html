@@ -30,7 +30,7 @@
   <p class="sub">آخر تحديث: 19 ديسمبر 2026 · اسم الحزمة: <code dir="ltr"><bdi>com.celiagames.qrscanner</bdi></code> · الإصدار 1.0.0 (versionCode 3)</p>
 
   <div class="card">
-    <p>التطبيق بيقرا الباركود و رموز QR بكاميرا الجهاز، وبيعرض النتيجة على طول. القراءة نفسها بتتم على الجهاز، ومفيش صور ولا نتائج بتتبعت لنا. التطبيق مجاني ومدعوم بإعلانات من شبكتين، <strong>Unity Ads</strong> و<strong>Petal Ads (HUAWEI Ads)</strong>.</p>
+    <p>التطبيق بيقرا الباركود و رموز QR بكاميرا الجهاز، وبيعرض النتيجة على طول. القراءة بتتم على الجهاز، ومفيش صور ولا نتائج بتتبعت لنا. التطبيق مجاني ومدعوم بإعلانات من شبكتين، <strong>Unity Ads</strong> و<strong>Petal Ads (HUAWEI Ads)</strong>.</p>
   </div>
 
   <h2>ما لا يجمعه التطبيق</h2>
@@ -44,8 +44,7 @@
   <h2>اللي بيتحفظ على جهازك</h2>
   <ul>
     <li>سجل القراءات والمفضلة بيتحفظوا في ذاكرة التطبيق على جهازك بس.</li>
-    <li>مفيش حساب، ولا تسجيل دخول، ولا مزامنة سحابية، ولا خادم لنا.</li>
-    <li>مسح بيانات التطبيق من إعدادات أندرويد بيمسح السجل كله نهائياً.</li>
+    <li>مفيش حساب ولا خادم لنا؛ مسح بيانات التطبيق بيمسح السجل كله.</li>
   </ul>
 
   <h2>الإعلانات: الشبكتان وما تجمعه كل منهما</h2>
@@ -67,31 +66,30 @@
     <li>لتغيير إجابتك: امسح بيانات التطبيق من إعدادات أندرويد ليظهر السؤال مرة أخرى، أو راسلنا على البريد أدناه.</li>
   </ul>
   <h2>الكاميرا</h2>
-  <p>الكاميرا مطلوبة لسبب واحد: قراءة الكود. الصورة بتتعالج على الجهاز وبتتمسح، ومش بتتحفظ ولا بتتبعت لأي جهة.</p>
+  <p>الكاميرا مطلوبة لسبب واحد: تصوير الورق أو قراءة الكود. الصورة بتتعالج على الجهاز، وبتتحفظ في التطبيق بس لو انت اخترت، ومش بتتبعت لأي جهة.</p>
 
   <h2>الأذونات التي يطلبها التطبيق</h2>
-  <p>دي الأذونات اللي بيدّعيها ملف التطبيق فعلاً، كما هي في النسخة اللي بتروح للمتجر:</p>
+  <p>دي كل الأذونات اللي بيدّعيها ملف التطبيق فعلاً، كما هي في النسخة اللي بتروح للمتجر، إذن بإذن:</p>
   <table>
     <tr><th>الإذن</th><th>السبب</th></tr>
-    <tr><td dir="ltr"><code>CAMERA</code></td><td>قراءة الباركود و QR. الصورة بتتعالج على الجهاز وبتتمسح.</td></tr>
-    <tr><td dir="ltr"><code>INTERNET</code></td><td>جلب الإعلانات. اللعبة نفسها شغالة من غير إنترنت.</td></tr>
-    <tr><td dir="ltr"><code>ACCESS_NETWORK_STATE</code></td><td>معرفة وجود اتصال قبل طلب إعلان.</td></tr>
-    <tr><td dir="ltr"><code>AD_ID</code></td><td>السماح لشبكتي الإعلانات بقراءة معرّف الإعلانات.</td></tr>
-    <tr><td dir="ltr"><code>ACCESS_ADSERVICES_TOPICS</code></td><td>إشارات الخصوصية في أندرويد 14، من حزم الإعلانات.</td></tr>
-    <tr><td dir="ltr"><code>ACCESS_ADSERVICES_ATTRIBUTION</code></td><td>إشارات الخصوصية في أندرويد 14، من حزم الإعلانات.</td></tr>
-    <tr><td dir="ltr"><code>WAKE_LOCK</code></td><td>منع إطفاء الشاشة أثناء عرض الإعلان.</td></tr>
-    <tr><td dir="ltr"><code>RECEIVE_BOOT_COMPLETED</code></td><td>تعلنها حزم الإعلانات. التطبيق مش بيبدأ من نفسه عند تشغيل الجهاز، وهي متشالة في النسخة الجاية.</td></tr>
-    <tr><td dir="ltr"><code>FOREGROUND_SERVICE</code></td><td>تعلنها حزم الإعلانات. التطبيق نفسه مش بيشغّل خدمة في الخلفية.</td></tr>
-    <tr><td dir="ltr"><code>com.celiagames.qrscanner.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code></td><td>إذن داخلي بيمنع أي تطبيق تاني على الجهاز من الوصول لمستقبلات التطبيق. من أندرويد نفسه.</td></tr>
-    <tr><td dir="ltr"><code>ACCESS_WIFI_STATE</code></td><td>حالة الشبكة، من حزم الإعلانات؛ متشالة في النسخة الجاية.</td></tr>
+    <tr><td dir="ltr"><code>android.permission.CAMERA</code></td><td>الكاميرا مطلوبة لسبب واحد: تصوير الورق أو قراءة الكود. الصورة بتتعالج على الجهاز، وبتتحفظ في التطبيق بس لو انت اخترت، ومش بتتبعت لأي جهة.</td></tr>
+    <tr><td dir="ltr"><code>android.permission.INTERNET</code></td><td>جلب الإعلانات، ولجلب سعر العملات أو ملف الأسعار في التطبيقات اللي بتعمل كده. اللعبة أو الدفتر شغالين من غير إنترنت.</td></tr>
+    <tr><td dir="ltr"><code>android.permission.ACCESS_NETWORK_STATE</code></td><td>معرفة وجود اتصال قبل طلب إعلان.</td></tr>
+    <tr><td dir="ltr"><code>com.google.android.gms.permission.AD_ID</code></td><td>السماح لشبكتي الإعلانات بقراءة معرّف الإعلانات.</td></tr>
+    <tr><td dir="ltr"><code>android.permission.ACCESS_ADSERVICES_TOPICS</code></td><td>إشارات الخصوصية في أندرويد 14، من حزم الإعلانات.</td></tr>
+    <tr><td dir="ltr"><code>android.permission.ACCESS_ADSERVICES_ATTRIBUTION</code></td><td>إشارات الخصوصية في أندرويد 14، من حزم الإعلانات.</td></tr>
+    <tr><td dir="ltr"><code>android.permission.WAKE_LOCK</code></td><td>منع إطفاء الشاشة أثناء عرض الإعلان.</td></tr>
+    <tr><td dir="ltr"><code>android.permission.RECEIVE_BOOT_COMPLETED</code></td><td>تعلنها حزم الإعلانات. التطبيق مش بيبدأ من نفسه عند تشغيل الجهاز، وهي متشالة في النسخة الجاية.</td></tr>
+    <tr><td dir="ltr"><code>android.permission.FOREGROUND_SERVICE</code></td><td>تعلنها حزم الإعلانات. التطبيق نفسه مش بيشغّل خدمة في الخلفية.</td></tr>
+    <tr><td dir="ltr"><code>com.celiagames.qrscanner.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code></td><td>إذن داخلي من أندرويد بيمنع أي تطبيق تاني على الجهاز من الوصول لمستقبلات التطبيق.</td></tr>
+    <tr><td dir="ltr"><code>android.permission.ACCESS_WIFI_STATE</code></td><td>حالة الشبكة، من حزم الإعلانات؛ متشالة في النسخة الجاية.</td></tr>
     <tr><td dir="ltr"><code>com.huawei.permission.sec.ACCESS_UDID</code></td><td>معرّف الجهاز اللي بيقراه SDK شبكة Petal Ads على أجهزة هواوي.</td></tr>
     <tr><td dir="ltr"><code>com.hihonor.permission.sec.ACCESS_UDID</code></td><td>نفس المعرّف على أجهزة هونر.</td></tr>
     <tr><td dir="ltr"><code>com.celiagames.qrscanner.com.huawei.openaliance.ad.app.ins</code></td><td>إذن خاص بحزمة Petal Ads، مش بيوصل لأي بيانات.</td></tr>
-    <tr><td dir="ltr"><code>VIBRATE</code></td><td>اهتزاز، من حزم الإعلانات؛ متشالة في النسخة الجاية.</td></tr>
+    <tr><td dir="ltr"><code>android.permission.VIBRATE</code></td><td>اهتزاز، من حزم الإعلانات؛ متشالة في النسخة الجاية.</td></tr>
   </table>
-  <p>أذونات إدارة الجهاز (MDM) وتثبيت الحزم اللي بتعلنها حزم الإعلانات مش موجودة في التطبيق أصلاً، ومش موجودة في الملف اللي بيتبعت للمتجر.</p>
-  <p>النسخة الجديدة اللي جاية بتشيل ثلاثة أذونات ملهاش لازمة في التطبيق: حالة الواي فاي، والاهتزاز، والبدء مع تشغيل الجهاز. الأذونات دي بتعلنها حزم الإعلانات، والتطبيق نفسه مش بيستخدمها، وهي متشالة من الشيفرة المصدرية وهتنزل في التحديث الجاي.</p>
-
+  <p>أذونات إدارة الجهاز (MDM) وتثبيت الحزم اللي بتعلنها حزم الإعلانات مش موجودة في التطبيق.</p>
+<p>النسخة الجديدة اللي جاية بتشيل ثلاثة أذونات ملهاش لازمة في التطبيق: حالة الواي فاي، والاهتزاز، والبدء مع تشغيل الجهاز. الأذونات دي بتعلنها حزم الإعلانات، والتطبيق نفسه مش بيستخدمها.</p>
   <h2>الأطفال</h2>
   <p>التطبيق غير موجَّه للأطفال دون 13 عاماً، ولا يجمع عنهم بيانات عن قصد.</p>
 
@@ -114,9 +112,9 @@
     <h2>What is stored on your device</h2>
     <ul>
       <li>Your scan history and favourites are stored in the app&#39;s own storage on your device only.</li>
-      <li>There is no account, no sign-in, no cloud sync and no server of ours.</li>
-      <li>Clearing the app&#39;s data in Android settings erases the whole history permanently.</li>
+      <li>There is no account and no server of ours; clearing the app&#39;s data erases the whole history.</li>
     </ul>
+
     <h2>Ads: what each network collects</h2>
     <p>The app includes the Unity Ads SDK (Unity Technologies) and the Petal Ads SDK (HUAWEI Ads). Either may collect and share the following, to serve and measure ads and to prevent fraud:</p>
     <table>
@@ -135,14 +133,14 @@
       <li>To change your answer: clear the app&#39;s data in Android settings so the question appears again, or email us below.</li>
     </ul>
     <h2>The camera</h2>
-    <p>The camera is requested for one reason: to read the code. The frame is processed on the device and discarded; it is never stored and never sent anywhere.</p>
+    <p>The camera is requested for one reason: to photograph the paper or read the code. The frame is processed on the device, saved inside the app only if you choose to, and never sent anywhere.</p>
 
     <h2>Permissions the app requests</h2>
-    <p>This is the permission set the app&#39;s manifest actually declares, as it is in the file that goes to the store:</p>
+    <p>This is every permission the app&#39;s manifest declares, one by one, as it is in the file that goes to the store:</p>
     <table>
       <tr><th>Permission</th><th>Why</th></tr>
-      <tr><td><code>android.permission.CAMERA</code></td><td>To read barcodes and QR codes. The frame is processed on the device and discarded.</td></tr>
-      <tr><td><code>android.permission.INTERNET</code></td><td>To fetch ads. The game itself works without a connection.</td></tr>
+      <tr><td><code>android.permission.CAMERA</code></td><td>The camera is requested for one reason: to photograph the paper or read the code. The frame is processed on the device, saved inside the app only if you choose to, and never sent anywhere.</td></tr>
+      <tr><td><code>android.permission.INTERNET</code></td><td>To fetch ads, and to fetch currency rates or the price feed where the app does that. The game or the book works without a connection.</td></tr>
       <tr><td><code>android.permission.ACCESS_NETWORK_STATE</code></td><td>To check for a connection before requesting an ad.</td></tr>
       <tr><td><code>com.google.android.gms.permission.AD_ID</code></td><td>Lets the ad networks read the advertising identifier.</td></tr>
       <tr><td><code>android.permission.ACCESS_ADSERVICES_TOPICS</code></td><td>Android 14 advertising privacy signals, from the ad SDKs.</td></tr>
@@ -150,15 +148,15 @@
       <tr><td><code>android.permission.WAKE_LOCK</code></td><td>Keeps the screen on while an ad is showing.</td></tr>
       <tr><td><code>android.permission.RECEIVE_BOOT_COMPLETED</code></td><td>Declared by the ad SDKs. The app does not start on its own at boot; removed in the next version.</td></tr>
       <tr><td><code>android.permission.FOREGROUND_SERVICE</code></td><td>Declared by the ad SDKs. The app itself starts no background service.</td></tr>
-      <tr><td><code>com.celiagames.qrscanner.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code></td><td>An internal permission that stops any other app on the device from reaching the app&#39;s receivers. From Android itself.</td></tr>
+      <tr><td><code>com.celiagames.qrscanner.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code></td><td>An internal Android permission that stops any other app on the device reaching the app&#39;s receivers.</td></tr>
       <tr><td><code>android.permission.ACCESS_WIFI_STATE</code></td><td>Network state, from the ad SDKs; removed in the next version.</td></tr>
       <tr><td><code>com.huawei.permission.sec.ACCESS_UDID</code></td><td>Device identifier read by the Petal Ads SDK on Huawei devices.</td></tr>
       <tr><td><code>com.hihonor.permission.sec.ACCESS_UDID</code></td><td>The same identifier on Honor devices.</td></tr>
       <tr><td><code>com.celiagames.qrscanner.com.huawei.openaliance.ad.app.ins</code></td><td>A permission internal to the Petal Ads SDK; it reaches no data.</td></tr>
       <tr><td><code>android.permission.VIBRATE</code></td><td>Vibration, from the ad SDKs; removed in the next version.</td></tr>
     </table>
-    <p>The device-management (MDM) and package-install permissions declared by the ad SDKs are not in the app at all, and are not in the file sent to the store.</p>
-    <p>The next version removes three permissions this app does not need: Wi-Fi state, vibration, and start-on-boot. The ad SDKs declare them, the app itself uses none of them, and they are already removed in the source for the next update.</p>
+    <p>The device-management (MDM) and package-install permissions declared by the ad SDKs are not in the app.</p>
+<p>The next version removes three permissions this app does not need: Wi-Fi state, vibration and start-on-boot. The ad SDKs declare them and the app itself uses none of them.</p>
     <h2>Children</h2>
     <p>This app is not directed at children under 13 and does not knowingly collect data about them.</p>
     <h2>Changes and contact</h2>
