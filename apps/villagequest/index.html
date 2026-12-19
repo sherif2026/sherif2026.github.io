@@ -1556,10 +1556,24 @@ function artHouse(ctx, x, y, w, h, o) {
   ctx.lineTo(x + w - 3, y); ctx.lineTo(x + 3, y);
   ctx.closePath(); ctx.fill();
   /* plaster patches */
-  ctx.fillStyle = 'rgba(255,255,255,.16)';
-  ctx.beginPath(); ctx.ellipse(x + w * 0.22, top + h * 0.3, w * 0.12, h * 0.09, 0.2, 0, 6.3); ctx.fill();
-  ctx.fillStyle = 'rgba(160,135,100,.18)';
-  ctx.beginPath(); ctx.ellipse(x + w * 0.76, top + h * 0.5, w * 0.13, h * 0.1, -0.15, 0, 6.3); ctx.fill();
+
+
+  /* a course line or two in the plaster, and a patch where it has come away */
+  ctx.strokeStyle = 'rgba(150,120,84,.20)'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x + 4, top + h * 0.44); ctx.lineTo(x + w - 4, top + h * 0.42);
+  ctx.moveTo(x + 4, top + h * 0.58); ctx.lineTo(x + w - 4, top + h * 0.57);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(150,120,84,.30)';
+  ctx.beginPath();
+  ctx.moveTo(x + w * 0.60, y - h * 0.30);
+  ctx.lineTo(x + w * 0.74, y - h * 0.33);
+  ctx.lineTo(x + w * 0.76, y - h * 0.20);
+  ctx.lineTo(x + w * 0.64, y - h * 0.17);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x + w * 0.60, y - h * 0.30); ctx.lineTo(x + w * 0.74, y - h * 0.33); ctx.stroke();
 
   /* roof: an eave that overshoots, tile courses, a shadow on the wall */
   var eaveY = top + h * 0.16;
@@ -2227,6 +2241,7 @@ function artHouse(ctx, x, y, w, h, o) {
       G: G, player: player, cam: cam, npcs: npcs,
       pickups: function () { return pickups; },
       houses: houses, lantern: lantern,
+      go: function (x, y) { player.x = x; player.y = y; player.vx = 0; player.vy = 0; walkTarget = null; },
       tap: function (x, y) { tapWorld(x - cam.x, y - cam.y); },
       talk: function (id) { for (var i = 0; i < npcs.length; i++) if (npcs[i].id === id) talkTo(npcs[i]); },
       state: function () {
@@ -2392,52 +2407,55 @@ function artHouse(ctx, x, y, w, h, o) {
   }
 
   function drawGround() {
-    ctx.fillStyle = '#79c268';
+    /* packed earth is the base; grass is the exception */
+    ctx.fillStyle = '#bda97f';
     ctx.fillRect(0, 0, V.w, V.h);
 
-    /* three grass tones in soft patches, world space so they stay put */
-    var tones = ['#82ca6f', '#6fb75f', '#8dd07a'];
-    var ps = 230;
-    var px0 = Math.floor(cam.x / ps) * ps, py0 = Math.floor(cam.y / ps) * ps;
-    for (var gx = px0; gx < cam.x + V.w + ps; gx += ps) {
-      for (var gy = py0; gy < cam.y + V.h + ps; gy += ps) {
+    /* earth variation: hard-edged patches, not soft blobs */
+    var earth = ['#c4ae83', '#b6a077', '#cdb88d', '#b09a72'];
+    var es = 130;
+    var ex0 = Math.floor(cam.x / es) * es, ey0 = Math.floor(cam.y / es) * es;
+    for (var gx = ex0; gx < cam.x + V.w + es; gx += es) {
+      for (var gy = ey0; gy < cam.y + V.h + es; gy += es) {
         var ph = artHash2(gx, gy), ph2 = artHash2(gy + 11, gx + 7);
-        ctx.fillStyle = tones[Math.floor(ph * 3) % 3];
-        ctx.globalAlpha = 0.30;
+        if (ph < 0.30) continue;
+        ctx.fillStyle = earth[Math.floor(ph * 4) % 4];
         ctx.beginPath();
-        ctx.ellipse(gx - cam.x + ph * 90, gy - cam.y + ph2 * 90, 55 + ph * 70, 34 + ph2 * 44, ph * 1.2, 0, 6.3);
+        ctx.ellipse(gx - cam.x + ph * 90, gy - cam.y + ph2 * 90, 30 + ph * 52, 18 + ph2 * 30, ph * 1.4, 0, 6.3);
         ctx.fill();
-        ctx.globalAlpha = 1;
       }
     }
 
-    /* grass tufts in clumps, mixed size, with bare stretches between */
-    var cs = 240, k, a2, b2, c2, sc, px2, py2, nn;
-    var cx0 = Math.floor(cam.x / cs) * cs, cy0 = Math.floor(cam.y / cs) * cs;
-    for (var qx = cx0; qx < cam.x + V.w + cs; qx += cs) {
-      for (var qy = cy0; qy < cam.y + V.h + cs; qy += cs) {
-        if (artHash2(qx, qy) < 0.44) continue;
-        nn = 4 + Math.floor(artHash2(qx + 7, qy + 3) * 7);
-        for (k = 0; k < nn; k++) {
-          a2 = artHash2(qx + k * 13, qy + 1);
-          b2 = artHash2(qx + 2, qy + k * 17);
-          c2 = artHash2(qx + k, qy + k);
-          px2 = qx + a2 * cs - cam.x;
-          py2 = qy + b2 * cs - cam.y;
-          if (px2 < -20 || px2 > V.w + 20 || py2 < -20 || py2 > V.h + 20) continue;
-          sc = 0.8 + c2 * 0.8;
-          ctx.strokeStyle = c2 > 0.55 ? 'rgba(48,110,52,.85)' : 'rgba(74,146,70,.80)';
-          ctx.lineWidth = 1.0 + c2 * 0.5; ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(px2, py2);
-          ctx.quadraticCurveTo(px2 - 1.2 * sc, py2 - 3.4 * sc, px2 - 2.6 * sc, py2 - 5.6 * sc);
-          ctx.moveTo(px2, py2);
-          ctx.quadraticCurveTo(px2 + 0.5 * sc, py2 - 3.8 * sc, px2 + 1.5 * sc, py2 - 6.2 * sc);
-          ctx.moveTo(px2, py2);
-          ctx.quadraticCurveTo(px2 + 2.2 * sc, py2 - 2.2 * sc, px2 + 3.4 * sc, py2 - 3.8 * sc);
-          ctx.stroke();
-        }
-      }
+    /* grass survives in patches against walls and at the edges, not in the open */
+    for (var qi = 0; qi < 16; qi++) {
+      var qh = artHash2(qi, 71), qh2 = artHash2(qi, 73);
+      var qx = qh * WORLD_W, qy = qh2 * WORLD_H;
+      if (Math.abs(qy - ROW_A) > 46 && Math.abs(qy - ROW_B) > 46 && qy > 240 && qy < 1200) continue;
+      var sx = qx - cam.x, sy = qy - cam.y;
+      if (sx < -70 || sy < -50 || sx > V.w + 70 || sy > V.h + 50) continue;
+      ctx.fillStyle = qi % 2 ? 'rgba(120,190,104,.92)' : 'rgba(104,178,92,.92)';
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, 40 + qh * 54, 18 + qh2 * 22, qh, 0, 6.3);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(148,206,120,.55)';
+      ctx.beginPath();
+      ctx.ellipse(sx - 6, sy - 3, 14 + qh * 16, 6 + qh2 * 6, qh, 0, 6.3);
+      ctx.fill();
+    }
+
+    /* weeds along the house walls */
+    for (var wi = 0; wi < 40; wi++) {
+      var wh = artHash2(wi, 91), wh2 = artHash2(wi, 93);
+      var wx = wh * WORLD_W;
+      var wy = (wi % 2 ? ROW_A : ROW_B) + (wh2 - 0.5) * 12;
+      var wx2 = wx - cam.x, wy2 = wy - cam.y;
+      if (wx2 < -14 || wy2 < -14 || wx2 > V.w + 14 || wy2 > V.h + 14) continue;
+      ctx.strokeStyle = 'rgba(58,124,62,.8)'; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(wx2, wy2); ctx.quadraticCurveTo(wx2 - 1.4, wy2 - 3.6, wx2 - 3, wy2 - 6);
+      ctx.moveTo(wx2, wy2); ctx.quadraticCurveTo(wx2 + 0.6, wy2 - 4, wx2 + 1.8, wy2 - 6.6);
+      ctx.moveTo(wx2, wy2); ctx.quadraticCurveTo(wx2 + 2.6, wy2 - 2.4, wx2 + 3.8, wy2 - 4);
+      ctx.stroke();
     }
 
     /* paths: a worn road, not a flat band - darker rim, stones and grass
@@ -2451,9 +2469,9 @@ function artHouse(ctx, x, y, w, h, o) {
     for (pi = 0; pi < paths.length; pi++) {
       P = paths[pi];
       /* opaque worn earth, with a lighter crown down the middle */
-      ctx.fillStyle = '#d3bd8b';
+      ctx.fillStyle = '#dcc9a0';
       rr(ctx, P[0] - cam.x, P[1] - cam.y, P[2], P[3], P[4]); ctx.fill();
-      ctx.fillStyle = '#dbc796';
+      ctx.fillStyle = '#e6d5ad';
       rr(ctx, P[0] - cam.x + 13, P[1] - cam.y + 13, P[2] - 26, P[3] - 26, Math.max(6, P[4] - 12)); ctx.fill();
       ctx.fillStyle = 'rgba(196,174,127,.55)';
       rr(ctx, P[0] - cam.x + 6, P[1] - cam.y + 6, P[2] - 12, P[3] - 12, Math.max(6, P[4] - 6)); ctx.fill();
@@ -2642,10 +2660,15 @@ function artHouse(ctx, x, y, w, h, o) {
     ctx.fillStyle = '#a9865a';
     ctx.fillRect(x - 26, y - 84, 2.5, 62);
     ctx.fillRect(x + 19, y - 84, 2.5, 62);
-    ctx.fillStyle = '#7d5f3f';
-    ctx.fillRect(x - 30, y - 90, 60, 8);
+    ctx.fillStyle = '#6b4f33';
+    ctx.fillRect(x - 32, y - 92, 64, 11);
     ctx.fillStyle = '#a9865a';
-    ctx.fillRect(x - 30, y - 90, 60, 2.5);
+    ctx.fillRect(x - 32, y - 92, 64, 3.4);
+    ctx.fillStyle = 'rgba(40,26,14,.45)';
+    ctx.fillRect(x - 32, y - 82, 64, 1.6);
+    ctx.fillStyle = '#8a6a45';
+    ctx.fillRect(x - 35, y - 93, 4, 13);
+    ctx.fillRect(x + 31, y - 93, 4, 13);
     /* windlass and crank */
     ctx.fillStyle = '#8a5a3b';
     ctx.fillRect(x - 20, y - 76, 40, 7);
@@ -3061,7 +3084,6 @@ function artHouse(ctx, x, y, w, h, o) {
   function draw() {
     if (inside) { drawRoom(); return; }
     drawGround();
-    drawYards();
     var i;
     for (i = 0; i < houses.length; i++) {
       var h = houses[i];
