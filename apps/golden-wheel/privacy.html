@@ -27,7 +27,7 @@
 <body>
 <div class="wrap">
   <h1>العجلة الذهبية — سياسة الخصوصية</h1>
-  <p class="sub">آخر تحديث: 19 ديسمبر 2026 · اسم الحزمة: <code dir="ltr"><bdi>com.celiagames.goldenwheel</bdi></code> · الإصدار 1.0.6 (versionCode 16)</p>
+  <p class="sub">آخر تحديث: 19 ديسمبر 2026 · اسم الحزمة: <code dir="ltr"><bdi>com.celiagames.goldenwheel</bdi></code> · الإصدار 1.0.6 (versionCode 14)</p>
 
   <div class="card">
     <p>«العجلة الذهبية» عجلة حظ ونقاط: بتلف العجلة، بتخدش كروت، وبتاخد مكافأة يومية، والنقاط بتفتح حاجات جوه التطبيق. التطبيق مجاني ومدعوم بإعلانات من شبكتين، <strong>Unity Ads</strong> و<strong>Petal Ads (HUAWEI Ads)</strong>.</p>
@@ -77,14 +77,23 @@
     <tr><td dir="ltr"><code>android.permission.ACCESS_ADSERVICES_TOPICS</code></td><td>إشارات الخصوصية في أندرويد 14، من حزم الإعلانات.</td></tr>
     <tr><td dir="ltr"><code>android.permission.ACCESS_ADSERVICES_ATTRIBUTION</code></td><td>إشارات الخصوصية في أندرويد 14، من حزم الإعلانات.</td></tr>
     <tr><td dir="ltr"><code>android.permission.WAKE_LOCK</code></td><td>منع إطفاء الشاشة أثناء عرض الإعلان.</td></tr>
+    <tr><td dir="ltr"><code>android.permission.RECEIVE_BOOT_COMPLETED</code></td><td>تعلنها حزم الإعلانات. التطبيق مش بيبدأ من نفسه عند تشغيل الجهاز، وهي متشالة في النسخة الجاية.</td></tr>
     <tr><td dir="ltr"><code>android.permission.FOREGROUND_SERVICE</code></td><td>تعلنها حزم الإعلانات. التطبيق نفسه مش بيشغّل خدمة في الخلفية.</td></tr>
     <tr><td dir="ltr"><code>com.celiagames.goldenwheel.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code></td><td>إذن داخلي من أندرويد بيمنع أي تطبيق تاني على الجهاز من الوصول لمستقبلات التطبيق.</td></tr>
+    <tr><td dir="ltr"><code>android.permission.ACCESS_WIFI_STATE</code></td><td>حالة الشبكة، من حزم الإعلانات؛ متشالة في النسخة الجاية.</td></tr>
+    <tr><td dir="ltr"><code>com.huawei.permission.sec.MDM.v2</code></td><td>من حزم الإعلانات.</td></tr>
+    <tr><td dir="ltr"><code>com.hihonor.permission.sec.MDM.v2</code></td><td>من حزم الإعلانات.</td></tr>
     <tr><td dir="ltr"><code>com.huawei.permission.sec.ACCESS_UDID</code></td><td>معرّف الجهاز اللي بيقراه SDK شبكة Petal Ads على أجهزة هواوي.</td></tr>
     <tr><td dir="ltr"><code>com.hihonor.permission.sec.ACCESS_UDID</code></td><td>نفس المعرّف على أجهزة هونر.</td></tr>
+    <tr><td dir="ltr"><code>com.huawei.permission.app.DOWNLOAD</code></td><td>من حزم الإعلانات.</td></tr>
+    <tr><td dir="ltr"><code>com.hihonor.permission.MANAGE_FOLD_SCREEN</code></td><td>من حزم الإعلانات.</td></tr>
+    <tr><td dir="ltr"><code>com.hihonor.permission.MANAGE_FOLD_SCREEN_PRIVILEGED</code></td><td>من حزم الإعلانات.</td></tr>
+    <tr><td dir="ltr"><code>android.permission.BROADCAST_STICKY</code></td><td>من حزم الإعلانات.</td></tr>
     <tr><td dir="ltr"><code>com.celiagames.goldenwheel.com.huawei.openaliance.ad.app.ins</code></td><td>إذن خاص بحزمة Petal Ads، مش بيوصل لأي بيانات.</td></tr>
+    <tr><td dir="ltr"><code>android.permission.VIBRATE</code></td><td>اهتزاز، من حزم الإعلانات؛ متشالة في النسخة الجاية.</td></tr>
   </table>
-  <p>أذونات إدارة الجهاز (MDM) وتثبيت الحزم اللي بتعلنها حزم الإعلانات مش موجودة في التطبيق.</p>
-
+  <p>التطبيق بيعلن أذونات إدارة الجهاز (MDM) وتثبيت الحزم، وهي بتيجي من حزم الإعلانات والتطبيق نفسه مش بيستخدمها ولا بيدير جهازك. متشالة في النسخة الجاية.</p>
+<p>النسخة الجديدة اللي جاية بتشيل ثلاثة أذونات ملهاش لازمة في التطبيق: حالة الواي فاي، والاهتزاز، والبدء مع تشغيل الجهاز. الأذونات دي بتعلنها حزم الإعلانات، والتطبيق نفسه مش بيستخدمها.</p>
   <h2>الأطفال</h2>
   <p>التطبيق غير موجَّه للأطفال دون 13 عاماً، ولا يجمع عنهم بيانات عن قصد.</p>
 
@@ -93,7 +102,7 @@
 
   <div class="en">
     <h1>Golden Wheel — Privacy Policy</h1>
-    <p class="sub">Last updated: 19 December 2026 · Package: <code>com.celiagames.goldenwheel</code> · Version 1.0.6 (versionCode 16)</p>
+    <p class="sub">Last updated: 19 December 2026 · Package: <code>com.celiagames.goldenwheel</code> · Version 1.0.6 (versionCode 14)</p>
     <div class="card">
       <p>Golden Wheel is a wheel of fortune with points: spin the wheel, scratch cards, take a daily bonus, and spend points on things inside the app. The app is free and supported by ads from two networks, <strong>Unity Ads</strong> and <strong>Petal Ads (HUAWEI Ads)</strong>.</p>
     </div>
@@ -139,14 +148,23 @@
       <tr><td><code>android.permission.ACCESS_ADSERVICES_TOPICS</code></td><td>Android 14 advertising privacy signals, from the ad SDKs.</td></tr>
       <tr><td><code>android.permission.ACCESS_ADSERVICES_ATTRIBUTION</code></td><td>Android 14 advertising privacy signals, from the ad SDKs.</td></tr>
       <tr><td><code>android.permission.WAKE_LOCK</code></td><td>Keeps the screen on while an ad is showing.</td></tr>
+      <tr><td><code>android.permission.RECEIVE_BOOT_COMPLETED</code></td><td>Declared by the ad SDKs. The app does not start on its own at boot; removed in the next version.</td></tr>
       <tr><td><code>android.permission.FOREGROUND_SERVICE</code></td><td>Declared by the ad SDKs. The app itself starts no background service.</td></tr>
       <tr><td><code>com.celiagames.goldenwheel.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code></td><td>An internal Android permission that stops any other app on the device reaching the app&#39;s receivers.</td></tr>
+      <tr><td><code>android.permission.ACCESS_WIFI_STATE</code></td><td>Network state, from the ad SDKs; removed in the next version.</td></tr>
+      <tr><td><code>com.huawei.permission.sec.MDM.v2</code></td><td>From the ad SDKs.</td></tr>
+      <tr><td><code>com.hihonor.permission.sec.MDM.v2</code></td><td>From the ad SDKs.</td></tr>
       <tr><td><code>com.huawei.permission.sec.ACCESS_UDID</code></td><td>Device identifier read by the Petal Ads SDK on Huawei devices.</td></tr>
       <tr><td><code>com.hihonor.permission.sec.ACCESS_UDID</code></td><td>The same identifier on Honor devices.</td></tr>
+      <tr><td><code>com.huawei.permission.app.DOWNLOAD</code></td><td>From the ad SDKs.</td></tr>
+      <tr><td><code>com.hihonor.permission.MANAGE_FOLD_SCREEN</code></td><td>From the ad SDKs.</td></tr>
+      <tr><td><code>com.hihonor.permission.MANAGE_FOLD_SCREEN_PRIVILEGED</code></td><td>From the ad SDKs.</td></tr>
+      <tr><td><code>android.permission.BROADCAST_STICKY</code></td><td>From the ad SDKs.</td></tr>
       <tr><td><code>com.celiagames.goldenwheel.com.huawei.openaliance.ad.app.ins</code></td><td>A permission internal to the Petal Ads SDK; it reaches no data.</td></tr>
+      <tr><td><code>android.permission.VIBRATE</code></td><td>Vibration, from the ad SDKs; removed in the next version.</td></tr>
     </table>
-    <p>The device-management (MDM) and package-install permissions declared by the ad SDKs are not in the app.</p>
-
+    <p>The app declares device-management (MDM) and package-install permissions. They come from the ad SDKs; the app itself uses none of them and does not manage your device. They are removed in the next version.</p>
+<p>The next version removes three permissions this app does not need: Wi-Fi state, vibration and start-on-boot. The ad SDKs declare them and the app itself uses none of them.</p>
     <h2>Children</h2>
     <p>This app is not directed at children under 13 and does not knowingly collect data about them.</p>
     <h2>Changes and contact</h2>
