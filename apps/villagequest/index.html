@@ -1714,6 +1714,7 @@ function artHouse(ctx, x, y, w, h, o) {
   var roof = o.roof || '#c9623c', roofD = o.roofD || '#a44a2c';
   var doorC = o.door || '#8a5a3b', doorD = o.doorD || '#6b432a';
   var top = y - h;
+  var pit = o.pitch || 0;
   /* ground shadow */
   ctx.fillStyle = 'rgba(40,80,40,.22)';
   ctx.beginPath(); ctx.ellipse(x + w / 2 + 8, y + 3, w * 0.56, 7, 0, 0, 6.3); ctx.fill();
@@ -1764,15 +1765,15 @@ function artHouse(ctx, x, y, w, h, o) {
   if (o.roofStyle !== 'flat') {
   ctx.fillStyle = roofD;
   ctx.beginPath();
-  ctx.moveTo(x - 14, eaveY + 6); ctx.lineTo(x + w / 2, top - 10); ctx.lineTo(x + w + 14, eaveY + 6);
-  ctx.lineTo(x + w + 10, eaveY + 12); ctx.lineTo(x + w / 2, top - 3); ctx.lineTo(x - 10, eaveY + 12);
+  ctx.moveTo(x - 14, eaveY + 6); ctx.lineTo(x + w / 2, top - 10 - pit); ctx.lineTo(x + w + 14, eaveY + 6);
+  ctx.lineTo(x + w + 10, eaveY + 12); ctx.lineTo(x + w / 2, top - 3 - pit); ctx.lineTo(x - 10, eaveY + 12);
   ctx.closePath(); ctx.fill();
   ctx.fillStyle = roof;
   ctx.beginPath();
-  ctx.moveTo(x - 14, eaveY + 4); ctx.lineTo(x + w / 2, top - 12); ctx.lineTo(x + w + 14, eaveY + 4);
+  ctx.moveTo(x - 14, eaveY + 4); ctx.lineTo(x + w / 2, top - 12 - pit); ctx.lineTo(x + w + 14, eaveY + 4);
   ctx.closePath(); ctx.fill();
   /* tile courses: interpolated between the eave line and the ridge */
-  var eaveL = x - 14, eaveR = x + w + 14, eaveYY = eaveY + 4, ridgeY = top - 12, ridgeX = x + w / 2;
+  var eaveL = x - 14, eaveR = x + w + 14, eaveYY = eaveY + 4, ridgeY = top - 12 - pit, ridgeX = x + w / 2;
   for (var i = 1; i <= 4; i++) {
     var f = i / 5;
     var ly = eaveYY + (ridgeY - eaveYY) * f;
@@ -2058,6 +2059,9 @@ function artHouse(ctx, x, y, w, h, o) {
         door: DOORS[i % DOORS.length][0], doorD: DOORS[i % DOORS.length][1],
         rug: (i % 3 === 1) ? i % 6 : -1,
         laundry: (i % 4 === 0 && i > 0),
+        roofStyle: (i % 3 === 2) ? 'flat' : null,
+        pitch: (i % 3 === 0) ? 12 : 0,
+        roofRoom: (i % 6 === 2),
         kit: kits[i], win: wins[i], row: 'A'
       });
     }
@@ -2068,7 +2072,9 @@ function artHouse(ctx, x, y, w, h, o) {
         rug: (i % 4 === 2) ? (i + 2) % 6 : -1,
         laundry: (i % 5 === 1),
         kit: kits[(i + 2) % 10], win: wins[(i + 4) % 10], row: 'B',
-        roofStyle: i % 4 === 1 ? 'flat' : null
+        roofStyle: i % 4 === 1 ? 'flat' : null,
+        pitch: (i % 4 === 2) ? 14 : 0,
+        roofRoom: (i % 4 === 1)
       });
     }
   })();
@@ -3136,8 +3142,30 @@ function artHouse(ctx, x, y, w, h, o) {
     var x = h.x - cam.x, y = h.y + h.h - cam.y;
     artHouse(ctx, x, y, h.w, h.h + 20, {
       wall: h.wall, roof: h.roof, door: h.door,
-      win: h.win || 'two', kit: h.kit, roofStyle: h.roofStyle
+      win: h.win || 'two', kit: h.kit, roofStyle: h.roofStyle,
+      pitch: h.pitch || 0
     });
+    /* a small room up on the roof, so one house in three has a second level */
+    if (h.roofRoom) {
+      var rrx = x + h.w * 0.56, rry = y - h.h - 20 - 4;
+      ctx.fillStyle = 'rgba(90,60,40,.22)';
+      ctx.fillRect(rrx - 2, rry - 24, 44, 24);
+      ctx.fillStyle = h.wall || '#f6e3c5';
+      ctx.fillRect(rrx, rry - 22, 40, 22);
+      ctx.fillStyle = 'rgba(120,92,60,.18)';
+      ctx.fillRect(rrx + 26, rry - 22, 14, 22);
+      ctx.fillStyle = 'rgba(255,255,255,.30)';
+      ctx.fillRect(rrx, rry - 22, 40, 2);
+      /* a tiny window and a door onto the roof */
+      ctx.fillStyle = '#4a3120';
+      ctx.fillRect(rrx + 7, rry - 16, 11, 9);
+      ctx.fillStyle = '#9fc7d8';
+      ctx.fillRect(rrx + 8, rry - 15, 9, 7);
+      ctx.fillStyle = '#7d5a35';
+      ctx.fillRect(rrx + 27, rry - 15, 9, 15);
+      ctx.fillStyle = 'rgba(90,60,40,.28)';
+      ctx.fillRect(rrx - 2, rry, 44, 3);
+    }
     /* a door you can go into: a soft warm light on the threshold */
     var dx = h.x + h.w / 2 - cam.x, dy = h.y + h.h - cam.y;
     var pd = Math.sqrt((player.x - (h.x + h.w / 2)) * (player.x - (h.x + h.w / 2)) + (player.y - (h.y + h.h)) * (player.y - (h.y + h.h)));
