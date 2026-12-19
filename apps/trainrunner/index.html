@@ -144,6 +144,14 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
 }
 #toast.on{opacity:1}
 
+/* language switch: always visible, Arabic is the default */
+.langbtn{
+  font-family:inherit;font-size:12px;font-weight:900;letter-spacing:.3px;
+  color:#0b1020;background:linear-gradient(180deg,#ffe9a8,#f5b73c);
+  border:1px solid rgba(255,255,255,.5);
+}
+.langbtn:active{transform:translateY(1px)}
+
 </style>
 </head>
 <body>
@@ -220,15 +228,22 @@ window.CELIA_EN = {
 
 (function () {
   var table = window.CELIA_EN || {};
-  var isAr = /^ar/i.test(navigator.language || navigator.userLanguage || '');
-  /* a page can force a language for store captures: ?lang=ar / ?lang=en */
+
+  /* Arabic is the default on every device in every locale. English is only
+     ever reached through the visible switch, and the choice is remembered.
+     ?lang=ar / ?lang=en still forces a language for store captures, and a
+     forced language is never written to storage. */
+  var LANG_KEY = 'celia-lang';
   var forced = null;
   try {
     var m = /[?&]lang=([a-zA-Z-]+)/.exec(location.search || '');
     if (m) forced = m[1].toLowerCase();
   } catch (e) { forced = null; }
-  if (forced === 'ar') isAr = true;
-  else if (forced) isAr = false;
+  var stored = null;
+  try { stored = localStorage.getItem(LANG_KEY); } catch (e) { stored = null; }
+  var lang = (forced === 'ar' || forced === 'en') ? forced : (stored === 'en' ? 'en' : 'ar');
+  var isAr = lang !== 'en';
+  window.CELIA_LANG = lang;
   window.CELIA_AR = isAr;
 
   /* raw keys carry the spaces the concatenation code needs; the DOM
@@ -337,6 +352,39 @@ window.CELIA_EN = {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
     else start();
   }
+
+  /* ---- the visible language switch ---- */
+  function langButton() {
+    var hud = document.getElementById('hud');
+    if (!hud || document.getElementById('langbtn')) return;
+    var b = document.createElement('button');
+    b.id = 'langbtn';
+    b.type = 'button';
+    b.className = 'iconbtn langbtn';
+    b.textContent = isAr ? 'EN' : 'عربي';
+    b.setAttribute('aria-label', isAr ? 'Switch to English' : 'التبديل إلى العربية');
+    b.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.celiaSetLang(isAr ? 'en' : 'ar');
+    }, false);
+    var mute = document.getElementById('mute');
+    if (mute && mute.parentNode === hud) hud.insertBefore(b, mute);
+    else hud.appendChild(b);
+  }
+
+  window.celiaSetLang = function (next) {
+    var v = next === 'en' ? 'en' : 'ar';
+    try { localStorage.setItem(LANG_KEY, v); } catch (e) {}
+    /* reload so the page comes up fully in the chosen language, never half */
+    var q = location.search || '';
+    if (/[?&]lang=/.test(q)) q = q.replace(/([?&])lang=[a-zA-Z-]+/, '$1lang=' + v);
+    else q = (q ? q + '&' : '?') + 'lang=' + v;
+    location.replace(location.pathname + q + (location.hash || ''));
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', langButton);
+  else langButton();
 })();
 
 </script>
@@ -1252,8 +1300,14 @@ window.CELIA_EN = {
         }
       }
       var lang = document.documentElement.getAttribute('lang');
+      /* the language switch is labelled in the language it leads to, so it is
+         excluded from the one-language check */
+      var lb = document.getElementById('langbtn');
+      var lbv = lb ? lb.style.display : '';
+      if (lb) lb.style.display = 'none';
       var ar = /[\u0600-\u06FF]/.test(document.body.innerText || '');
       var en = /[A-Za-z]{4,}/.test(document.body.innerText || '');
+      if (lb) lb.style.display = lbv;
       if (lang === 'ar' && en) out.push('mixed: latin text in arabic page');
       if (lang === 'en' && ar) out.push('mixed: arabic text in english page');
       document.title = 'GATE ' + de.clientWidth + 'x' + de.clientHeight + ' lang=' + lang +
