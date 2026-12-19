@@ -40,17 +40,6 @@
   .tag{margin:2px 0 0;color:var(--muted);font-size:.9rem}
   .latin{direction:ltr;unicode-bidi:isolate;letter-spacing:.5px;color:#c7d2fe;font-weight:600}
 
-  /* ===== مساحة إعلانية =====
-     ضع كود الإعلان داخل #ad-slot. أمثلة جاهزة في أسفل الملف (معلّقة). */
-  .ad-slot{
-    margin:0 0 20px;min-height:96px;
-    border:1px dashed rgba(154,165,189,.45);
-    border-radius:14px;
-    display:grid;place-items:center;
-    color:var(--muted);font-size:.85rem;
-    background:rgba(255,255,255,.02);
-  }
-  .ad-slot:empty::after{content:"مساحة إعلانية"}
 
   .grid{display:grid;grid-template-columns:1fr;gap:14px}
   @media (min-width:560px){.grid{grid-template-columns:1fr 1fr}}
@@ -120,48 +109,7 @@
     box-shadow:0 2px 10px rgba(0,0,0,.45);
   }
   #closeBtn:hover{background:rgba(10,14,24,.95)}
-  /* ===== شريط الموافقة على ملفات تعريف الارتباط ===== */
-  #cookie-bar{
-    position:fixed;inset-inline:0;bottom:0;z-index:40;
-    background:rgba(13,18,31,.97);border-top:1px solid rgba(154,165,189,.25);
-    color:var(--text);padding:10px 14px calc(10px + env(safe-area-inset-bottom));
-    display:flex;flex-wrap:wrap;gap:10px;align-items:center;
-    font-size:.85rem;backdrop-filter:blur(8px);
-  }
-  #cookie-bar[hidden]{display:none}
-  #cookie-bar p{margin:0;flex:1 1 200px;min-width:0;line-height:1.5}
-  #cookie-bar a{color:var(--gold);text-decoration:underline}
-  #cookie-bar .btns{display:flex;gap:8px;flex:0 0 auto}
-  #cookie-bar button{
-    border:0;border-radius:10px;padding:9px 18px;font-size:.85rem;font-weight:700;
-    cursor:pointer;font-family:inherit;line-height:1;
-  }
-  #cookie-accept{background:var(--accent);color:#fff}
-  #cookie-decline{background:transparent;color:var(--muted);border:1px solid rgba(154,165,189,.45)}
-  body.has-cookie-bar{padding-bottom:88px}
 
-  /* ===== وحدات Adsterra ===== */
-  #ad-slot{margin:0 0 20px;padding:0;border:0;background:transparent;display:block;overflow:hidden}
-  #ad-slot .ad-unit{max-width:100%;margin:0 auto}
-  .house-ad{
-    display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:64px;
-    border-radius:14px;background:var(--card);border:1px solid rgba(255,255,255,.07);
-    text-decoration:none;color:var(--text);
-  }
-  .house-ad[hidden]{display:none}
-  .house-ad img{border-radius:10px;flex:0 0 auto;display:block}
-  .house-txt{display:flex;flex-direction:column;gap:2px;flex:1 1 auto;min-width:0;line-height:1.35}
-  .house-txt strong{font-size:.95rem;font-weight:700}
-  .house-txt em{font-style:normal;color:var(--muted);font-size:.78rem}
-  .house-cta{background:var(--accent);color:#fff;border-radius:10px;padding:8px 14px;font-size:.8rem;font-weight:700;flex:0 0 auto;white-space:nowrap}
-  .ad-inline{
-    grid-column:1/-1;display:flex;align-items:center;justify-content:center;
-    margin:4px 0;min-height:250px;
-  }
-  .ad-inline[hidden]{display:none}
-  .ad-native{margin:18px 0 8px;min-height:0;overflow:hidden}
-  .ad-native[hidden]{display:none}
-  .ad-unit{display:block;border:0;width:100%;height:100%;background:transparent}
 </style>
 </head>
 <body>
@@ -175,11 +123,6 @@
     </div>
   </header>
 
-  <!-- ====== AD SLOT ====== -->
-  <div id="ad-slot" data-ad="top">
-    <!-- no house ad: the slot stays empty until a real ad arrives -->
-  </div>
-  <!-- ====================== -->
 
   <main class="grid" id="games">
 
@@ -259,8 +202,6 @@
       </div>
     </article>
 
-    <!-- إعلان داخل الشبكة 300x250 -->
-    <div id="ad-inline" class="ad-inline" aria-hidden="true" data-ad="inline" hidden></div>
 
     <article class="card" data-src="/celia-games/crowd-runner3d.html">
       <img src="/celia-games/crowd-runner3d.png" alt="أيقونة كراود رانر" width="76" height="76" loading="lazy">
@@ -442,8 +383,6 @@
 
   </main>
 
-  <!-- إعلان Native أسفل الصفحة -->
-  <div id="ad-native" class="ad-native" aria-hidden="true" data-ad="native" hidden></div>
 
   <footer>
     <p><span id="count">10</span> ألعاب مجانية — تعمل على الجوال والكمبيوتر.</p>
@@ -505,124 +444,6 @@
 </script>
 
 
-<!-- ===== شريط الموافقة على ملفات تعريف الارتباط ===== -->
-<div id="cookie-bar" role="region" aria-label="موافقة ملفات تعريف الارتباط" hidden>
-  <p>نستخدم ملفات تعريف الارتباط لعرض الإعلانات. <a href="/privacy.html">سياسة الخصوصية</a></p>
-  <div class="btns">
-    <button id="cookie-accept" type="button">موافق</button>
-    <button id="cookie-decline" type="button">رفض</button>
-  </div>
-</div>
 
-<script>
-/* الموافقة على الكوكيز: الاختيار يُحفظ مرة واحدة، وكود الإعلانات لا يعمل إلا بعد الموافقة. */
-(function(){
-  var KEY = 'celia-consent';
-  var bar = document.getElementById('cookie-bar');
-  var choice = null;
-  try { choice = localStorage.getItem(KEY); } catch (e) {}
-
-  function apply(v){
-    document.documentElement.setAttribute('data-consent', v);
-    if (v === 'granted') { loadAds(); }
-  }
-  function decide(v){
-    try { localStorage.setItem(KEY, v); } catch (e) {}
-    bar.hidden = true;
-    document.body.classList.remove('has-cookie-bar');
-    apply(v);
-  }
-
-
-  /* ===== Adsterra: لا يُحمَّل أي شيء قبل الموافقة ===== */
-  var ADS_LOADED = false;
-  var ADS = {
-    topMobile:  {key:'47f3527f14a1fba9a3b4d2ff3b58924c', w:320, h:50},
-    topDesktop: {key:'17f3d09fa85e6fb809cd39844eb6dc1c', w:728, h:90},
-    inline:     {key:'3aa07a1682d47758fbff68819f73429c', w:300, h:250},
-    native:     {hash:'abfd0076b6233d9b61e5ec3609282b07'}
-  };
-
-  // صندوق ثابت الارتفاع ثم إطار معزول: كود الإعلان يكتب داخل الإطار فلا يمسّ الصفحة.
-  function adBox(container, w, h){
-    container.hidden = false;
-    container.style.height = h + 'px';
-    var f = document.createElement('iframe');
-    f.className = 'ad-unit';
-    f.setAttribute('scrolling','no');
-    f.setAttribute('title','إعلان');
-    f.style.height = h + 'px';
-    f.style.maxWidth = w + 'px';
-    if (!container.querySelector('.house-ad')) container.innerHTML = '';
-    container.appendChild(f);
-    return f;
-  }
-
-  function banner(container, unit){
-    var house = container.querySelector('.house-ad');
-    if (house) house.hidden = true;
-    var f = adBox(container, unit.w, unit.h);
-    var d = f.contentDocument;
-    d.open();
-    d.write('<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;overflow:hidden;background:transparent}</style></head><body>' +
-      '<script type="text/javascript">atOptions=' + JSON.stringify({key:unit.key, format:'iframe', height:unit.h, width:unit.w, params:{}}) + ';<\/script>' +
-      '<script type="text/javascript" src="https://bauval.org/22/' + unit.key + '"><\/script>' +
-      '</body></html>');
-    d.close();
-    // حالة فراغ: إذا لم يرسم الإعلان شيئاً خلال 4 ثوانٍ يُطوى الصندوق
-    setTimeout(function(){
-      try {
-        var doc = f.contentDocument;
-        var drawn = doc && doc.body && (doc.body.querySelector('iframe, img, ins, a') || doc.body.children.length > 2);
-        if (!drawn) {
-          // لا يوجد إعلان: نعود إلى البطاقة الداخلية في الأعلى، ونطوي الباقي
-          if (f && f.parentNode) f.parentNode.removeChild(f);
-          container.style.height = '';
-          if (house && house.isConnected) { house.hidden = false; }
-          else { container.hidden = true; container.style.height = '0px'; container.innerHTML = ''; }
-        }
-      } catch (e) {}
-    }, 12000);
-  }
-
-  function nativeAd(container){
-    container.hidden = false;
-    container.style.height = 'auto';
-    var id = 'container-' + ADS.native.hash;
-    container.innerHTML = '<div id="' + id + '"></div>';
-    var s = document.createElement('script');
-    s.async = true;
-    s.setAttribute('data-cfasync','false');
-    s.src = 'https://bauval.org/21/' + ADS.native.hash;
-    container.appendChild(s);
-    setTimeout(function(){
-      var box = document.getElementById(id);
-      if (!box || box.children.length === 0) { container.hidden = true; container.innerHTML = ''; }
-    }, 12000);
-  }
-
-  function loadAds(){
-    if (ADS_LOADED) return;
-    ADS_LOADED = true;
-    var mobile = window.matchMedia('(max-width: 760px)').matches;
-    var top = document.getElementById('ad-slot');
-    var inline = document.getElementById('ad-inline');
-    var nat = document.getElementById('ad-native');
-    if (top) banner(top, mobile ? ADS.topMobile : ADS.topDesktop);
-    // البانرات المتتالية تُحمَّل بالتتابع حتى لا تختلط قيمة atOptions بينها
-    setTimeout(function(){ if (inline) banner(inline, ADS.inline); }, 900);
-    setTimeout(function(){ if (nat) nativeAd(nat); }, 1800);
-  }
-
-  if (choice === 'granted' || choice === 'denied') {
-    apply(choice);
-  } else {
-    bar.hidden = false;
-    document.body.classList.add('has-cookie-bar');
-  }
-  document.getElementById('cookie-accept').addEventListener('click', function(){ decide('granted'); });
-  document.getElementById('cookie-decline').addEventListener('click', function(){ decide('denied'); });
-})();
-</script>
 </body>
 </html>

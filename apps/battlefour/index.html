@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366f1'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23fbbf24'/%3E%3C/svg%3E">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>باتل فور - النسخة الاحترافية</title>
+    <title>معركة الأربعة - النسخة الاحترافية</title>
     <style>
         :root { --gold: #facc15; --bg: #020617; }
-        body { margin: 0; background: var(--bg); color: white; font-family: 'Arial Black', sans-serif; display: flex; flex-direction: column; align-items: center; overflow: hidden; height: 100vh; }
+        body { margin: 0; background: var(--bg); color: white; font-family: 'Arial Black', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; height: 100vh; }
         
         #lobby, #final-screen { position: fixed; inset: 0; background: var(--bg); z-index: 2000; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
         .battle-btn { width: 250px; padding: 15px; margin: 8px; background: var(--gold); border: none; border-radius: 10px; font-weight: 900; cursor: pointer; font-size: 18px; text-transform: uppercase; transition: 0.3s; color: #000; }
@@ -17,10 +17,10 @@
         #celebration { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1500; display: none; text-align: center; pointer-events: none; animation: winBounce 0.5s ease-in-out infinite alternate; }
         @keyframes winBounce { from { transform: scale(1); } to { transform: scale(1.1); } }
 
-        .header { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 10px 25px; box-sizing: border-box; }
+        .header { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 10px 62px 10px 62px; box-sizing: border-box; }
         .exit-btn { background: #ef4444; color: white; border: none; padding: 8px 18px; border-radius: 5px; cursor: pointer; font-weight: bold; }
 
-        .board-container { position: relative; width: 75vmin; height: 75vmin; border: 3px solid #1e293b; background: #000; }
+        .board-container { position: relative; width: min(88vw, 56vh); height: min(88vw, 56vh); border: 3px solid #1e293b; background: #000; }
         canvas { width: 100%; height: 100%; display: block; }
         
         .dice-area { margin-top: 15px; text-align: center; }
@@ -28,14 +28,14 @@
         #status { color: var(--gold); margin-top: 8px; letter-spacing: 2px; font-size: 14px; text-transform: uppercase; }
         /* Arabic is a joined script: letter-spacing pulls the letters apart. */
         html[dir="rtl"] #status, html[dir="rtl"] .battle-btn, html[dir="rtl"] #brandLbl, html[dir="rtl"] #lobbySub, html[dir="rtl"] .header { letter-spacing: normal; }
-        html[dir="rtl"] .header { padding: 10px 15px; }
+        html[dir="rtl"] .header { padding: 10px 15px 10px 50px; }
         #langBtn { background: #1e293b; border: 1px solid var(--gold); color: var(--gold); }
         .header > span, .header > div { flex: 0 1 auto; min-width: 0; }
         @media (max-width: 380px) {
             #brandLbl { font-size: 16px !important; letter-spacing: 1px !important; }
             #winner-count { font-size: 12px !important; }
             .exit-btn { padding: 6px 10px; font-size: 12px; }
-            .header { padding: 10px 12px; }
+            .header { padding: 10px 12px 10px 50px; }
         }
     </style>
 <script src="sound.js"></script>
@@ -52,7 +52,7 @@ var CELIA_AR = (function(){
 })();
 var CELIA_STR = {
   ar: {
-    title: 'باتل فور', sub: 'ابدأ المعركة!',
+    title: 'معركة الأربعة', sub: 'ابدأ المعركة!',
     vsAi: 'ضد الكمبيوتر (ذكي)', p2: 'لاعبان', p3: '3 لاعبين', p4: '4 لاعبين',
     exit: 'خروج', winners: 'الفائزون: ', goal: 'هدف! 🏆',
     ranking: 'ترتيب المعركة', newBattle: 'معركة جديدة',
@@ -116,7 +116,7 @@ window.celiaSetLang = celiaSetLang;
 <body>
 
 <div id="lobby">
-    <h1 id="lobbyTitle" style="color:var(--gold); font-size: 55px; margin-bottom: 0;">باتل فور</h1>
+    <h1 id="lobbyTitle" style="color:var(--gold); font-size: 55px; margin-bottom: 0;">معركة الأربعة</h1>
     <h2 id="lobbySub" style="letter-spacing: 5px; margin-bottom: 30px;">ابدأ المعركة!</h2>
 
     <button class="battle-btn ai-btn" id="btnAi" onclick="init(2, true)">ضد الكمبيوتر (ذكي)</button>
@@ -144,7 +144,7 @@ window.celiaSetLang = celiaSetLang;
         <button class="exit-btn" id="btnExit" onclick="location.reload()">خروج</button>
         <button class="exit-btn" id="langBtn" onclick="celiaSetLang(!CELIA_AR)">EN</button>
     </span>
-    <div id="brandLbl" style="color:var(--gold); font-size: 22px; font-weight: 900; letter-spacing: 3px;">باتل فور</div>
+    <div id="brandLbl" style="color:var(--gold); font-size: 22px; font-weight: 900; letter-spacing: 3px;">معركة الأربعة</div>
     <div id="winner-count" style="color: #64748b; font-size: 14px;">الفائزون: 0</div>
 </div>
 
