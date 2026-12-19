@@ -43,7 +43,7 @@ html[dir="ltr"] .pill > * + *{margin-left:6px;margin-right:0}
   .tagline{margin:0;color:var(--dim);font-size:13.5px;text-align:center;max-width:19em;line-height:1.5}
 
   .statRow{display:flex;gap:10px;width:100%;max-width:340px}
-  .stat{flex:1 1 0;background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;align-items:center}
+  .stat{flex:1 1 0;min-width:0;background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;align-items:center}
   .stat .k{font-size:11.5px;color:var(--dim);font-weight:700}
   .stat .v{font-size:21px;font-weight:900;font-variant-numeric:tabular-nums}
   #stBest .v{color:var(--gold)} #stCoins .v{color:var(--mint)}
@@ -78,11 +78,9 @@ html[dir="ltr"] .pill > * + *{margin-left:6px;margin-right:0}
   /* ===== النتيجة ===== */
   #sOver{gap:13px}
   #overTitle{font-size:22px;font-weight:900;margin:0;color:var(--red)}
-  .grid{width:100%;max-width:340px;display:flex;gap:9px}
-.grid > *{width:calc((100% - 9px)/2);box-sizing:border-box;flex:0 0 auto}
-.grid > *:nth-child(even){margin-right:9px}
-html[dir="ltr"] .grid > *:nth-child(even){margin-right:0;margin-left:9px}
-  .cell{background:var(--panel);border:1px solid var(--edge);border-radius:15px;padding:11px 13px;display:flex;flex-direction:column;gap:2px}
+  .grid{width:100%;max-width:340px;display:flex;flex-wrap:wrap;gap:9px}
+.grid > *{box-sizing:border-box;flex:1 1 calc(50% - 5px);min-width:0;width:auto}
+html[dir="ltr"]   .cell{background:var(--panel);border:1px solid var(--edge);border-radius:15px;padding:11px 13px;display:flex;flex-direction:column;gap:2px}
   .cell .k{font-size:11.5px;color:var(--dim);font-weight:700}
   .cell .v{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}
   #cvScore{color:var(--gold)} #cvKills{color:var(--red)} #cvRank{color:var(--sky)} #cvCoins{color:var(--mint)}
@@ -134,10 +132,6 @@ html[dir="ltr"] .stageCell .lk{inset-right:5px;inset-left:0}
 .screen > :first-child{margin-top:0}
 .brand > *{margin-top:6px}
 .brand > :first-child{margin-top:0}
-.statRow > *{margin-right:10px}
-.statRow > :first-child{margin-right:0}
-html[dir="ltr"] .statRow > *{margin-right:0;margin-left:10px}
-html[dir="ltr"] .statRow > :first-child{margin-left:0}
 .stat > *{margin-top:3px}
 .stat > :first-child{margin-top:0}
 .btn > *{margin-right:9px}
