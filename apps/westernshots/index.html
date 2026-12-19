@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>تصويب الغرب — سيليا جيمز</title>
+<meta name="description" content="تصويب الغرب: لعبة تصويب كرتونية عربية مجانية. علب وبالونات ونجوم، موجات بتزيد سرعتها، وضربات متتالية بتضاعف النقاط.">
+<meta name="theme-color" content="#ffc48a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffc48a'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%235e3b24' stroke-width='2'/%3E%3Cpath d='M16 4v5M16 23v5M4 16h5M23 16h5' stroke='%235e3b24' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23e2574c'/%3E%3C/svg%3E">
+<style>
+/* ============================================================
+   Celia Games - shared shell CSS
+   Rules that keep this readable in an old Android WebView:
+   - plain declaration first, modern one second (env(), clamp())
+   - no flex `gap`; spacing comes from margins on the next item
+   - no `inset:` shorthand; top/right/bottom/left always written out
+   - body background and text colour are literals, never var()
+   ============================================================ */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+  width:100%;height:100%;margin:0;padding:0;
+  background:#0b1020;color:#eef2ff;
+  overflow:hidden;
+  font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic","Cairo",Arial,sans-serif;
+  -webkit-text-size-adjust:100%;
+  -webkit-user-select:none;user-select:none;
+  touch-action:none;
+}
+#app{position:fixed;top:0;right:0;bottom:0;left:0;overflow:hidden;background:#0b1020}
+canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;display:block;background:#0b1020}
+
+/* ---------- top bar ---------- */
+#hud{
+  position:absolute;top:0;right:0;left:0;z-index:5;
+  display:flex;flex-direction:row;align-items:center;
+  padding:8px 10px 8px 10px;
+  padding:calc(8px + 0px) 10px 8px 10px;
+  padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left));
+  pointer-events:none;
+}
+#hud > *{pointer-events:auto}
+.pill{
+  display:flex;flex-direction:row;align-items:center;
+  background:rgba(9,14,30,.62);
+  border:1px solid rgba(199,210,254,.28);
+  border-radius:999px;
+  padding:3px 8px;margin-inline-end:4px;
+  font-size:12px;font-weight:800;line-height:1.35;color:#f3f6ff;
+  min-height:28px;
+}
+.pill .n{margin-inline-start:4px;font-variant-numeric:tabular-nums;color:#ffe08a}
+.pill .ic{width:12px;height:12px;display:block;margin-inline-end:4px;flex:0 0 auto}
+#spacer{flex:1 1 auto;min-width:0}
+.iconbtn{
+  width:34px;height:34px;min-width:34px;border-radius:50%;
+  border:1px solid rgba(199,210,254,.28);
+  background:rgba(9,14,30,.62);
+  display:grid;place-items:center;padding:0;margin-inline-start:7px;
+  color:#eef2ff;cursor:pointer;
+}
+.iconbtn svg{width:17px;height:17px;display:block}
+
+/* ---------- screens ---------- */
+.screen{
+  position:absolute;top:0;right:0;bottom:0;left:0;z-index:20;
+  display:none;flex-direction:column;align-items:center;
+  overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  padding:58px 20px 26px 20px;
+  padding:calc(58px + 0px) 20px 26px 20px;
+  padding:calc(58px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(26px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
+  text-align:center;
+}
+.screen.open{display:flex}
+.screen .card{
+  width:100%;max-width:420px;margin:auto;
+  background:rgba(12,18,38,.9);
+  border:1px solid rgba(199,210,254,.16);
+  border-radius:20px;
+  padding:20px 18px 18px;
+  box-shadow:0 18px 50px rgba(0,0,0,.45);
+}
+.screen h1{
+  margin:0 0 6px;font-size:27px;line-height:1.25;font-weight:900;
+  color:#fff;
+  text-shadow:0 3px 14px rgba(0,0,0,.5);
+}
+.screen h2{margin:0 0 10px;font-size:20px;line-height:1.3;color:#fff}
+.screen p{margin:0 0 12px;font-size:14px;line-height:1.75;color:#c7d2fe}
+.screen .how{
+  margin:14px 0 6px;padding:12px 14px;border-radius:14px;
+  background:rgba(255,255,255,.045);
+  border:1px solid rgba(199,210,254,.12);
+  text-align:start;
+}
+.screen .how .row{display:flex;flex-direction:row;align-items:flex-start;margin:0 0 8px;font-size:13px;line-height:1.6;color:#dbe3ff}
+.screen .how .row:last-child{margin-bottom:0}
+.screen .how .row .k{
+  flex:0 0 auto;width:26px;height:26px;border-radius:8px;margin-inline-end:9px;
+  background:rgba(255,255,255,.1);display:grid;place-items:center;
+}
+.screen .how .row .k svg{width:15px;height:15px;display:block}
+.screen .how .row .t{flex:1 1 auto;min-width:0}
+
+.btn{
+  display:block;width:100%;max-width:340px;
+  margin:12px auto 0;padding:15px 18px;
+  border:none;border-radius:16px;
+  font-family:inherit;font-size:17px;font-weight:900;line-height:1.3;
+  color:#12210f;
+  background:linear-gradient(180deg,#ffe9a8,#f5b73c);
+  box-shadow:0 10px 24px rgba(245,183,60,.28),inset 0 -3px 0 rgba(0,0,0,.12);
+  cursor:pointer;
+}
+.btn:active{transform:translateY(1px)}
+.btn.alt{
+  color:#eef2ff;background:linear-gradient(180deg,#3a4a86,#26325e);
+  box-shadow:0 10px 24px rgba(20,30,70,.4),inset 0 -3px 0 rgba(0,0,0,.2);
+}
+.btn.reward{
+  color:#0d1b12;background:linear-gradient(180deg,#b9f6c4,#4fd97a);
+  box-shadow:0 10px 24px rgba(79,217,122,.26),inset 0 -3px 0 rgba(0,0,0,.12);
+}
+.btn[disabled]{opacity:.55;pointer-events:none}
+.stats{
+  display:flex;flex-direction:row;justify-content:center;flex-wrap:wrap;
+  margin:6px 0 4px;
+}
+.stat{
+  flex:0 0 auto;min-width:84px;margin:4px 5px;padding:8px 12px;
+  border-radius:12px;background:rgba(255,255,255,.05);
+  border:1px solid rgba(199,210,254,.12);
+}
+.stat .v{display:block;font-size:19px;font-weight:900;color:#ffe08a;line-height:1.2}
+.stat .l{display:block;font-size:11px;color:#9aa5bd;margin-top:2px}
+.tiny{font-size:11px;color:#8b96b0;margin:10px 0 0}
+#toast{
+  position:absolute;left:50%;top:64px;transform:translateX(-50%);
+  z-index:30;padding:9px 16px;border-radius:999px;
+  background:rgba(9,14,30,.92);border:1px solid rgba(199,210,254,.25);
+  color:#fff;font-size:13px;font-weight:700;opacity:0;transition:opacity .25s ease;
+  pointer-events:none;white-space:nowrap;max-width:88%;
+  overflow:hidden;text-overflow:ellipsis;
+}
+#toast.on{opacity:1}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div class="pill"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M12 2l3 6.5 7 .9-5 4.9 1.3 7L12 18l-6.3 3.3L7 14.3l-5-4.9 7-.9L12 2z" fill="#ffd34d"/></svg><span class="n" id="h-score">0</span></div>
+    <div class="pill"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M4 18h16M6 18V9l6-5 6 5v9" stroke="#c7d2fe" stroke-width="1.8" fill="none"/></svg><span class="n" id="h-wave">1</span></div>
+    <div class="pill"><svg class="ic" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="13" r="7.5" stroke="#c7d2fe" stroke-width="1.8" fill="none"/><path d="M12 9v4l3 2" stroke="#c7d2fe" stroke-width="1.8" fill="none"/></svg><span class="n" id="h-time">22</span></div>
+    <div id="spacer"></div>
+    <button id="mute" class="iconbtn" type="button" aria-label="كتم الصوت"></button>
+  </div>
+
+  <div class="screen open" id="s-start">
+    <div class="card">
+      <h1>تصويب الغرب</h1>
+      <p>ساحة تصويب كرتونية: علب وصناديق وزجاجات وبالونات ونجوم ذهبية. دوس على الهدف قبل ما يختفي، واخلّص الموجة قبل ما الوقت يخلص.</p>
+      <div class="how">
+        <div class="row"><span class="k"><svg viewBox="0 0 24 24" fill="none" stroke="#ffe08a" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/></svg></span><span class="t">دوس على الهدف عشان تضرب</span></div>
+        <div class="row"><span class="k"><svg viewBox="0 0 24 24" fill="none" stroke="#ffe08a" stroke-width="2"><rect x="5" y="9" width="14" height="8" rx="2"/><path d="M9 9V6M15 9V6"/></svg></span><span class="t">ست رصاصات وبعدها بيتملى لوحده</span></div>
+        <div class="row"><span class="k"><svg viewBox="0 0 24 24" fill="none" stroke="#ffe08a" stroke-width="2"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-2.7L7 19l1-6-4-4 5.5-.5z"/></svg></span><span class="t">ضربات متتالية بتضاعف النقاط لحد خمسة</span></div>
+      </div>
+      <p class="tiny" id="start-best">أفضل نتيجة: 0</p>
+      <button class="btn" id="btn-play" type="button">العب</button>
+      <p class="tiny">بدون إنترنت · بدون تسجيل</p>
+    </div>
+  </div>
+
+  <div class="screen" id="s-end">
+    <div class="card">
+      <h2>خلص الوقت</h2>
+      <div class="stats">
+        <div class="stat"><span class="v" id="end-score">0</span><span class="l">نقاط</span></div>
+        <div class="stat"><span class="v" id="end-wave">1</span><span class="l">موجة</span></div>
+        <div class="stat"><span class="v" id="end-combo">0</span><span class="l">أطول متتالية</span></div>
+        <div class="stat"><span class="v" id="end-best">0</span><span class="l">أفضل نتيجة</span></div>
+      </div>
+      <button class="btn reward" id="btn-bonus" type="button" style="display:none">شاهد إعلانًا وزوّد الوقت</button>
+      <button class="btn alt" id="btn-again" type="button">من جديد</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+/* ============================================================
+   Celia Games - language layer
+   The Arabic page is the source. Every other device gets the
+   table below, keyed by the Arabic string that is already in the
+   markup or passed to T(). A missing key falls back to the Arabic,
+   so nothing can ever come out blank.
+   ES5 only: these pages run in Chromium 52 WebViews.
+   ============================================================ */
+window.CELIA_EN = {
+ "تصويب الغرب — سيليا جيمز": "Western Shots — Celia Games",
+ "تصويب الغرب": "Western Shots",
+ "ساحة تصويب كرتونية: علب وصناديق وزجاجات وبالونات ونجوم ذهبية. دوس على الهدف قبل ما يختفي، واخلّص الموجة قبل ما الوقت يخلص.": "A cartoon shooting gallery: cans, bottles, plates, balloons and gold stars. Tap a target before it disappears and clear the wave before the clock runs out.",
+ "دوس على الهدف عشان تضرب": "Tap a target to shoot it",
+ "ست رصاصات وبعدها بيتملى لوحده": "Six shots, then it reloads itself",
+ "ضربات متتالية بتضاعف النقاط لحد خمسة": "Consecutive hits multiply the score up to five times",
+ "العب": "Play",
+ "بدون إنترنت · بدون تسجيل": "No internet · no sign-up",
+ "خلص الوقت": "Time up",
+ "نقاط": "Score",
+ "موجة": "Wave",
+ "أطول متتالية": "Best streak",
+ "أفضل نتيجة": "Best",
+ "شاهد إعلانًا وزوّد الوقت": "Watch an ad for more time",
+ "من جديد": "Again",
+ "كتم الصوت": "Mute sound",
+ "تشغيل الصوت": "Unmute sound",
+ "جاري تحميل الإعلان…": "Loading the ad…",
+ "الموجة الأولى": "Wave 1",
+ "الموجة": "Wave",
+ "وقت إضافي": "Extra time",
+ "متتالية": "streak",
+ "بيتملى…": "reloading…",
+ "أعلى موجة": "best wave"
+};
+
+(function () {
+  var table = window.CELIA_EN || {};
+  var isAr = /^ar/i.test(navigator.language || navigator.userLanguage || '');
+  /* a page can force a language for store captures: ?lang=ar / ?lang=en */
+  var forced = null;
+  try {
+    var m = /[?&]lang=([a-zA-Z-]+)/.exec(location.search || '');
+    if (m) forced = m[1].toLowerCase();
+  } catch (e) { forced = null; }
+  if (forced === 'ar') isAr = true;
+  else if (forced) isAr = false;
+  window.CELIA_AR = isAr;
+
+  /* raw keys carry the spaces the concatenation code needs; the DOM
+     needs the trimmed form, so build a normalised map as well */
+  var norm = {};
+  for (var nk in table) {
+    if (table.hasOwnProperty(nk)) {
+      var tk = nk.replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+      if (!norm.hasOwnProperty(tk)) norm[tk] = String(table[nk]).replace(/^\s+|\s+$/g, '');
+    }
+  }
+
+  function look(s) {
+    if (!s) return null;
+    if (table.hasOwnProperty(s)) return table[s];
+    var k = s.replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+    return norm.hasOwnProperty(k) ? norm[k] : null;
+  }
+
+  /* for strings that never touch the DOM: canvas text, titles */
+  window.celiaT = function (s, fallback) {
+    if (isAr || !s) return s;
+    var h = look(s);
+    if (h !== null) return h;
+    return fallback === undefined ? s : fallback;
+  };
+
+  var root = document.documentElement;
+  if (!isAr) {
+    root.setAttribute('lang', 'en');
+    root.setAttribute('dir', 'ltr');
+    root.className = (root.className ? root.className + ' ' : '') + 'lang-en';
+  }
+
+  /* An empty table leaves the app exactly as it is. */
+  var empty = true;
+  for (var ek in table) { if (table.hasOwnProperty(ek)) { empty = false; break; } }
+  if (empty || isAr) return;
+
+  var ATTRS = ['placeholder', 'title', 'aria-label', 'alt', 'value'];
+  var AR = /[\u0600-\u06FF]/;
+
+  function walk(node) {
+    if (!node) return;
+    if (node.nodeType === 3) {
+      var v = node.nodeValue;
+      if (v && AR.test(v)) {
+        var hit = look(v);
+        if (hit !== null) {
+          var lead = /^\s*/.exec(v)[0];
+          var trail = /\s*$/.exec(v)[0];
+          node.nodeValue = lead + hit + trail;
+        }
+      }
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    if (node.tagName === 'SCRIPT' || node.tagName === 'STYLE') return;
+    for (var i = 0; i < ATTRS.length; i++) {
+      var a = node.getAttribute(ATTRS[i]);
+      if (a && AR.test(a)) {
+        var h = look(a);
+        if (h !== null) node.setAttribute(ATTRS[i], h);
+      }
+    }
+    for (var c = node.firstChild; c; c = c.nextSibling) walk(c);
+  }
+
+  function run() {
+    walk(document.body);
+    var t = look(document.title || '');
+    if (t !== null) document.title = t;
+    var md = document.querySelector('meta[name="description"]');
+    if (md) {
+      var mc = md.getAttribute('content') || '';
+      var mh = look(mc);
+      if (mh !== null) md.setAttribute('content', mh);
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+  else run();
+
+  /* <title> is not a body text node, so it needs its own pass */
+  function titlePass() {
+    var t = look(document.title || '');
+    if (t !== null) document.title = t;
+  }
+  window.addEventListener('load', titlePass);
+  setTimeout(titlePass, 600);
+
+  if (window.MutationObserver) {
+    var mo = new MutationObserver(function (muts) {
+      for (var i = 0; i < muts.length; i++) {
+        var m = muts[i];
+        if (m.type === 'childList') {
+          for (var j = 0; j < m.addedNodes.length; j++) walk(m.addedNodes[j]);
+        } else if (m.type === 'characterData') {
+          walk(m.target);
+        }
+      }
+    });
+    var start = function () {
+      mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
+  }
+})();
+
+</script>
+<script>
+/* سيليا جيمز — وحدة الصوت المشتركة
+   أصوات مُولّدة داخل الصفحة بالكامل (Web Audio API).
+   لا ملفات صوت، لا طلبات خارجية، تعمل بدون إنترنت. */
+(function () {
+  'use strict';
+  var KEY = 'celia-sound';
+  var ctx = null, master = null, muted = false;
+  try { muted = localStorage.getItem(KEY) === 'off'; } catch (e) { muted = false; }
+
+  function ensure() {
+    if (!ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try { ctx = new AC(); } catch (e) { return null; }
+      master = ctx.createGain();
+      master.gain.value = 0.16;
+      master.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended' && ctx.resume) { try { ctx.resume(); } catch (e) {} }
+    return ctx;
+  }
+
+  function tone(freq, dur, type, vol, delay, glideTo) {
+    if (muted) return;
+    var c = ensure(); if (!c) return;
+    var t0 = c.currentTime + (delay || 0);
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, t0 + dur);
+    var v = (vol == null ? 1 : vol);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(v, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(master);
+    o.start(t0); o.stop(t0 + dur + 0.03);
+  }
+
+  function noise(dur, vol, delay, filterHz) {
+    if (muted) return;
+    var c = ensure(); if (!c) return;
+    var t0 = c.currentTime + (delay || 0);
+    var len = Math.max(1, Math.floor(c.sampleRate * dur));
+    var buf = c.createBuffer(1, len, c.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    var src = c.createBufferSource(); src.buffer = buf;
+    var f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filterHz || 1400;
+    var g = c.createGain(); g.gain.value = (vol == null ? 0.5 : vol);
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(t0);
+  }
+
+  var FX = {
+    tap:      function(){ tone(620, 0.07, 'triangle', 0.5); },
+    pick:     function(){ tone(700, 0.07, 'sine', 0.5, 0, 980); },
+    coin:     function(){ tone(880, 0.06, 'square', 0.24); tone(1320, 0.09, 'square', 0.2, 0.055); },
+    star:     function(){ [784,988,1175].forEach(function(f,i){ tone(f,0.11,'sine',0.4,i*0.06); }); },
+    jump:     function(){ tone(330, 0.10, 'sine', 0.4, 0, 620); },
+    duck:     function(){ tone(300, 0.09, 'sine', 0.35, 0, 190); },
+    land:     function(){ noise(0.05, 0.22, 0, 700); },
+    hit:      function(){ tone(210, 0.09, 'square', 0.32); noise(0.08, 0.3, 0, 900); },
+    shot:     function(){ noise(0.05, 0.34, 0, 2600); tone(420, 0.05, 'square', 0.2, 0, 180); },
+    reload:   function(){ tone(240, 0.05, 'square', 0.22); tone(320, 0.05, 'square', 0.22, 0.07); },
+    empty:    function(){ tone(150, 0.06, 'square', 0.22); },
+    pop:      function(){ tone(520, 0.05, 'sine', 0.3, 0, 900); noise(0.04, 0.2, 0, 2000); },
+    splat:    function(){ noise(0.10, 0.28, 0, 900); tone(300, 0.08, 'triangle', 0.25, 0, 160); },
+    hurt:     function(){ tone(190, 0.14, 'triangle', 0.4, 0, 110); },
+    wave:     function(){ [523,659,784].forEach(function(f,i){ tone(f,0.14,'sine',0.42,i*0.09); }); },
+    win:      function(){ [523,659,784,1047].forEach(function(f,i){ tone(f, 0.16, 'sine', 0.5, i*0.10); }); },
+    lose:     function(){ [440,349,262].forEach(function(f,i){ tone(f, 0.18, 'sine', 0.42, i*0.11); }); },
+    tick:     function(){ tone(1250, 0.025, 'square', 0.16); }
+  };
+
+  function play(name) { var f = FX[name]; if (f) { try { f(); } catch (e) {} } }
+
+  var SVG_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 8.5a5 5 0 0 1 0 7"/></svg>';
+  var SVG_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>';
+
+  function paint(b) {
+    if (!b) return;
+    b.innerHTML = muted ? SVG_OFF : SVG_ON;
+    b.setAttribute('aria-label', muted ? celiaT('تشغيل الصوت', 'Unmute sound') : celiaT('كتم الصوت', 'Mute sound'));
+    b.setAttribute('aria-pressed', muted ? 'true' : 'false');
+  }
+
+  function setMuted(v) {
+    muted = !!v;
+    try { localStorage.setItem(KEY, muted ? 'off' : 'on'); } catch (e) {}
+    paint(document.getElementById('mute'));
+    if (master) { try { master.gain.value = muted ? 0 : 0.16; } catch (e) {} }
+  }
+
+  function mount() {
+    var b = document.getElementById('mute');
+    if (!b) return;
+    paint(b);
+    b.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      setMuted(!muted);
+      if (!muted) play('tap');
+    }, false);
+  }
+
+  function unlock() { ensure(); }
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
+    document.addEventListener(ev, unlock, { once: true, passive: true });
+  });
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  else mount();
+
+  window.CeliaSound = {
+    play: play,
+    setMuted: setMuted,
+    isMuted: function () { return muted; },
+    unlock: unlock
+  };
+})();
+
+</script>
+<script>
+/* ============================================================
+   Celia Games - shared boot helpers
+   Canvas sizing, the frame loop, the ad bridge and small maths.
+   ES5 only (Chromium 52 WebViews).
+   ============================================================ */
+(function () {
+  'use strict';
+
+  window.T = window.celiaT;
+
+  window.$ = function (id) { return document.getElementById(id); };
+
+  window.clamp = function (v, a, b) { return v < a ? a : (v > b ? b : v); };
+  window.lerp = function (a, b, t) { return a + (b - a) * t; };
+  window.rand = function (a, b) { return a + Math.random() * (b - a); };
+  window.randi = function (a, b) { return Math.floor(a + Math.random() * (b - a + 1)); };
+  window.pick = function (arr) { return arr[Math.floor(Math.random() * arr.length)]; };
+
+  /* rounded rect path without ctx.roundRect (Chromium 99) */
+  window.rr = function (ctx, x, y, w, h, r) {
+    if (w < 0) { x += w; w = -w; }
+    if (h < 0) { y += h; h = -h; }
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  };
+
+  /* Shrink a font until the string fits, so Arabic never clips. */
+  window.fitText = function (ctx, text, maxW, px, weight, family) {
+    var size = px;
+    var fam = family || '"Segoe UI",Tahoma,"Noto Kufi Arabic",Arial,sans-serif';
+    for (var i = 0; i < 40; i++) {
+      ctx.font = (weight || '700') + ' ' + size.toFixed(1) + 'px ' + fam;
+      if (ctx.measureText(text).width <= maxW || size <= 8) break;
+      size *= 0.94;
+    }
+    return size;
+  };
+
+  window.drawTextFit = function (ctx, text, x, y, maxW, px, weight, color, align) {
+    fitText(ctx, text, maxW, px, weight);
+    ctx.textAlign = align || 'center';
+    ctx.textBaseline = 'middle';
+    if (color) ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
+  };
+
+  /* ---------- best score ---------- */
+  window.bestGet = function (key) {
+    try { return parseInt(localStorage.getItem('celia-' + key) || '0', 10) || 0; } catch (e) { return 0; }
+  };
+  window.bestSet = function (key, v) {
+    try {
+      if (v > bestGet(key)) localStorage.setItem('celia-' + key, String(v));
+    } catch (e) {}
+  };
+
+  /* ---------- ad bridge (same contract as the shipped apps) ---------- */
+  var rewardedPending = null;
+  window.celiaBridge = function () {
+    return window.AndroidInterface || window.Android || window.CeliaShell || null;
+  };
+  window.canOfferReward = function () {
+    var b = window.celiaBridge();
+    return !!(b && typeof b.showRewardedAd === 'function');
+  };
+  window.requestReward = function (onDone, onFail) {
+    var b = window.celiaBridge();
+    if (!b || typeof b.showRewardedAd !== 'function') { if (onFail) onFail(); return; }
+    rewardedPending = { done: onDone, fail: onFail };
+    try { b.showRewardedAd(); } catch (e) {
+      rewardedPending = null;
+      if (onFail) onFail();
+    }
+  };
+  window.onRewardedAdCompleted = function () {
+    var p = rewardedPending; rewardedPending = null;
+    if (p && p.done) p.done();
+  };
+  window.onRewardedAdFailed = function () {
+    var p = rewardedPending; rewardedPending = null;
+    if (p && p.fail) p.fail();
+  };
+  window.shellOpen = function () {
+    var b = window.celiaBridge();
+    if (b && typeof b.onGameOpen === 'function') { try { b.onGameOpen(); } catch (e) {} }
+  };
+  window.shellClose = function () {
+    var b = window.celiaBridge();
+    if (b && typeof b.onGameClose === 'function') { try { b.onGameClose(); } catch (e) {} }
+  };
+
+  /* ---------- toast ---------- */
+  var toastTimer = null;
+  window.toast = function (msg) {
+    var el = $('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'on';
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.className = ''; }, 1600);
+  };
+
+  /* ---------- canvas ---------- */
+  window.setupCanvas = function (canvas) {
+    var ctx = canvas.getContext('2d');
+    var view = { ctx: ctx, canvas: canvas, w: 360, h: 640, dpr: 1 };
+
+    function dprFor() {
+      var m = /[?&]dpr=([0-9.]+)/.exec(location.search || '');
+      if (m) return Math.min(3, Math.max(1, parseFloat(m[1])));
+      return Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+    }
+
+    view.resize = function () {
+      var w = canvas.clientWidth || window.innerWidth || 360;
+      var h = canvas.clientHeight || window.innerHeight || 640;
+      var d = dprFor();
+      view.w = w; view.h = h; view.dpr = d;
+      canvas.width = Math.round(w * d);
+      canvas.height = Math.round(h * d);
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      if (view.onResize) view.onResize(w, h);
+    };
+
+    window.addEventListener('resize', function () { view.resize(); });
+    window.addEventListener('orientationchange', function () { setTimeout(view.resize, 120); });
+    setTimeout(view.resize, 0);
+    view.resize();
+    return view;
+  };
+
+  /* ---------- frame loop ---------- */
+  window.startLoop = function (fn) {
+    var last = 0, raf = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
+    function step(t) {
+      if (!last) last = t;
+      var dt = (t - last) / 1000;
+      last = t;
+      if (dt > 0.05) dt = 0.05;          /* a stall must not teleport the world */
+      if (dt < 0) dt = 0;
+      fn(dt, t / 1000);
+      raf(step);
+    }
+    raf(step);
+  };
+
+  /* ---------- screens ---------- */
+  window.showScreen = function (id) {
+    var el = $(id);
+    if (el) el.className = 'screen open';
+  };
+  window.hideScreen = function (id) {
+    var el = $(id);
+    if (el) el.className = 'screen';
+  };
+
+
+  /* ?bridge=1 stubs the Android bridge so a capture shows the rewarded
+     button exactly as it renders when an ad is available. The app never
+     sets this; it exists for store screenshots and QA. */
+  if (/[?&]bridge=1/.test(location.search || '')) {
+    window.CELIA_STUB_BRIDGE = true;
+    window.AndroidInterface = {
+      showRewardedAd: function () {
+        setTimeout(function () { if (window.onRewardedAdCompleted) window.onRewardedAdCompleted(); }, 60);
+      },
+      onGameOpen: function () {},
+      onGameClose: function () {}
+    };
+  }
+
+  /* A page opened for a store capture must never show a live ad button. */
+  window.CAPTURE = /[?&]capture=1/.test(location.search || '');
+})();
+
+</script>
+<script>
+/* ============================================================
+   تصويب الغرب — Western Shots
+   A fixed-view shooting gallery: cans, bottles, plates, balloons
+   and the odd gold star. Tap what you see, clear the wave before
+   the clock runs out, and the next wave comes in faster.
+   Cartoon only: nothing living is ever a target.
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var canvas = $('game');
+  var V = setupCanvas(canvas);
+  var ctx = V.ctx;
+
+  var G = {
+    mode: 'ready',
+    t: 0,
+    wave: 1,
+    score: 0,
+    combo: 0,
+    bestCombo: 0,
+    hits: 0,
+    quota: 6,
+    left: 20,
+    ammo: 6,
+    maxAmmo: 6,
+    reloading: 0,
+    shake: 0,
+    banner: '',
+    bannerT: 0
+  };
+
+  var targets = [];
+  var sparks = [];
+  var spawnT = 0;
+  var fenceY = 0;
+
+  var TYPES = {
+    can:    { pts: 10, r: 22, life: 3.4, speed: 0,   color: '#9aa7b8' },
+    bottle: { pts: 15, r: 19, life: 3.0, speed: 0,   color: '#4fa86a' },
+    plate:  { pts: 20, r: 24, life: 3.2, speed: 110, color: '#f2f4f8' },
+    balloon:{ pts: 25, r: 21, life: 3.0, speed: 70,  color: '#e2574c' },
+    star:   { pts: 40, r: 18, life: 2.2, speed: 150, color: '#ffd34d' }
+  };
+
+  function layout() {
+    fenceY = Math.round(V.h * 0.74);
+  }
+
+  function slotY(kind) {
+    /* targets sit on the fence, hover above it, or fly */
+    if (kind === 'balloon') return fenceY - rand(120, 230);
+    if (kind === 'plate') return fenceY - rand(150, 210);
+    if (kind === 'star') return fenceY - rand(90, 240);
+    return fenceY - 30;
+  }
+
+  function spawn() {
+    var wave = G.wave;
+    var r = Math.random();
+    var kind = 'can';
+    if (r > 0.86 && wave >= 3) kind = 'star';
+    else if (r > 0.62) kind = 'plate';
+    else if (r > 0.40) kind = 'balloon';
+    else if (r > 0.22) kind = 'bottle';
+    var spec = TYPES[kind];
+    var fromLeft = Math.random() < 0.5;
+    var x = fromLeft ? -40 : V.w + 40;
+    if (spec.speed === 0) x = rand(86, V.w - 86);
+    var y = slotY(kind);
+    var life = Math.max(1.4, spec.life - (wave - 1) * 0.16);
+    targets.push({
+      kind: kind, x: x, y: y, r: spec.r, life: life, t: 0,
+      vx: (spec.speed + (wave - 1) * 12) * (fromLeft ? 1 : -1),
+      vy: kind === 'balloon' ? -26 : 0,
+      pop: 0
+    });
+  }
+
+  /* ---------------- input ---------------- */
+  function point(e) {
+    var r = canvas.getBoundingClientRect();
+    var t = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0] : (e.touches && e.touches[0] ? e.touches[0] : e);
+    return { x: t.clientX - r.left, y: t.clientY - r.top };
+  }
+
+  function onShoot(e) {
+    if (G.mode !== 'play') return;
+    e.preventDefault();
+    var p = point(e);
+    if (G.reloading > 0) { CeliaSound.play('empty'); return; }
+    if (G.ammo <= 0) { startReload(); return; }
+    G.ammo--;
+    CeliaSound.play('shot');
+    G.shake = 0.14;
+    if (G.ammo === 0) startReload();
+
+    var hitIdx = -1, bestD = 1e9;
+    for (var i = 0; i < targets.length; i++) {
+      var t = targets[i];
+      if (t.pop) continue;
+      var d = Math.sqrt((t.x - p.x) * (t.x - p.x) + (t.y - p.y) * (t.y - p.y));
+      if (d < t.r + 16 && d < bestD) { bestD = d; hitIdx = i; }
+    }
+
+    if (hitIdx >= 0) {
+      var tg = targets[hitIdx];
+      tg.pop = 0.001;
+      G.combo++;
+      if (G.combo > G.bestCombo) G.bestCombo = G.combo;
+      var mult = Math.min(5, 1 + Math.floor(G.combo / 3));
+      G.score += TYPES[tg.kind].pts * mult;
+      G.hits++;
+      burst(tg.x, tg.y, TYPES[tg.kind].color, 10);
+      CeliaSound.play(tg.kind === 'star' ? 'star' : 'pop');
+      if (G.hits >= G.quota) nextWave();
+    } else {
+      G.combo = 0;
+      burst(p.x, p.y, '#e6edf7', 4);
+      CeliaSound.play('empty');
+    }
+    updateHud();
+  }
+
+  canvas.addEventListener('touchstart', onShoot, false);
+  canvas.addEventListener('mousedown', onShoot, false);
+
+  function startReload() {
+    if (G.reloading > 0) return;
+    G.reloading = 0.85;
+    CeliaSound.play('reload');
+  }
+
+  function burst(x, y, color, n) {
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2, s = rand(50, 220);
+      sparks.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, life: rand(0.25, 0.6), c: color, r: rand(1.5, 3.6) });
+    }
+  }
+
+  /* ---------------- flow ---------------- */
+  function startRun() {
+    hideScreen('s-start'); hideScreen('s-end');
+    G.mode = 'play'; G.t = 0; G.wave = 1; G.score = 0; G.combo = 0; G.bestCombo = 0;
+    G.hits = 0; G.quota = 6; G.left = 22; G.ammo = G.maxAmmo; G.reloading = 0;
+    targets = []; sparks = []; spawnT = 0;
+    G.banner = T('الموجة الأولى'); G.bannerT = 1.6;
+    spawn(); spawn(); spawn();
+    updateHud();
+    shellOpen();
+  }
+
+  function nextWave() {
+    G.wave++;
+    G.hits = 0;
+    G.quota = 5 + G.wave * 2;
+    G.left = Math.max(12, 24 - G.wave);
+    G.ammo = G.maxAmmo; G.reloading = 0;
+    G.banner = T('الموجة') + ' ' + G.wave;
+    G.bannerT = 1.6;
+    CeliaSound.play('wave');
+    /* a fresh wave starts clean so the screen is never full of old targets */
+    targets = [];
+    updateHud();
+  }
+
+  function endRun() {
+    G.mode = 'over';
+    if (G.score > bestGet('west')) bestSet('west', G.score);
+    if (G.wave > bestGet('westwave')) bestSet('westwave', G.wave);
+    $('end-score').textContent = String(G.score);
+    $('end-wave').textContent = String(G.wave);
+    $('end-combo').textContent = String(G.bestCombo);
+    $('end-best').textContent = String(bestGet('west'));
+    showScreen('s-end');
+    refreshReward();
+    CeliaSound.play('lose');
+    shellClose();
+  }
+
+  function refreshReward() {
+    var b = $('btn-bonus');
+    if (!b) return;
+    b.style.display = (canOfferReward() && !CAPTURE) ? 'block' : 'none';
+    b.disabled = false;
+    b.textContent = T('شاهد إعلانًا وزوّد الوقت');
+  }
+
+  function updateHud() {
+    $('h-score').textContent = String(G.score);
+    $('h-wave').textContent = String(G.wave);
+    $('h-time').textContent = String(Math.max(0, Math.ceil(G.left)));
+  }
+
+  /* ---------------- update ---------------- */
+  function update(dt) {
+    G.t += dt;
+    if (G.bannerT > 0) G.bannerT -= dt;
+    if (G.shake > 0) G.shake -= dt;
+    for (var i = sparks.length - 1; i >= 0; i--) {
+      var s = sparks[i];
+      s.t += dt;
+      if (s.t > s.life) { sparks.splice(i, 1); continue; }
+      s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 420 * dt;
+    }
+    if (G.mode !== 'play') return;
+
+    G.left -= dt;
+    if (G.reloading > 0) {
+      G.reloading -= dt;
+      if (G.reloading <= 0) { G.reloading = 0; G.ammo = G.maxAmmo; }
+    }
+
+    spawnT -= dt;
+    var live = 0;
+    for (i = 0; i < targets.length; i++) if (!targets[i].pop) live++;
+    if (spawnT <= 0 && live < 4) {
+      spawn();
+      spawnT = Math.max(0.30, 1.15 - G.wave * 0.09);
+    }
+
+    for (i = targets.length - 1; i >= 0; i--) {
+      var t = targets[i];
+      t.t += dt;
+      if (t.pop) { t.pop += dt; if (t.pop > 0.4) targets.splice(i, 1); continue; }
+      t.x += t.vx * dt;
+      t.y += t.vy * dt;
+      if (t.t > t.life) targets.splice(i, 1);
+      else if (t.x < -70 || t.x > V.w + 70 || t.y < 60) targets.splice(i, 1);
+    }
+
+    if (G.left <= 0) { G.left = 0; endRun(); }
+    updateHud();
+  }
+
+  /* ---------------- drawing ---------------- */
+  function drawSky() {
+    var g = ctx.createLinearGradient(0, 0, 0, fenceY);
+    g.addColorStop(0, '#ffd9a0');
+    g.addColorStop(0.55, '#ffc48a');
+    g.addColorStop(1, '#ffe6c2');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, V.w, fenceY + 2);
+    /* sun */
+    ctx.fillStyle = '#fff0b8';
+    ctx.beginPath(); ctx.arc(V.w * 0.2, V.h * 0.13, 34, 0, 6.3); ctx.fill();
+    ctx.fillStyle = 'rgba(255,240,184,.35)';
+    ctx.beginPath(); ctx.arc(V.w * 0.2, V.h * 0.13, 56, 0, 6.3); ctx.fill();
+    /* mesa */
+    ctx.fillStyle = '#c98f5e';
+    ctx.beginPath();
+    ctx.moveTo(-20, fenceY);
+    ctx.lineTo(-20, fenceY - 90);
+    ctx.lineTo(V.w * 0.18, fenceY - 90);
+    ctx.lineTo(V.w * 0.26, fenceY - 40);
+    ctx.lineTo(V.w * 0.52, fenceY - 40);
+    ctx.lineTo(V.w * 0.58, fenceY);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#b57c4d';
+    ctx.beginPath();
+    ctx.moveTo(V.w * 0.62, fenceY);
+    ctx.lineTo(V.w * 0.70, fenceY - 66);
+    ctx.lineTo(V.w + 20, fenceY - 66);
+    ctx.lineTo(V.w + 20, fenceY);
+    ctx.closePath(); ctx.fill();
+    /* cacti */
+    cactus(V.w * 0.84, fenceY - 6, 1);
+    cactus(V.w * 0.1, fenceY - 4, 0.8);
+  }
+
+  function cactus(x, y, s) {
+    ctx.fillStyle = '#4f9b58';
+    rr(ctx, x - 9 * s, y - 78 * s, 18 * s, 78 * s, 9 * s); ctx.fill();
+    rr(ctx, x - 30 * s, y - 58 * s, 14 * s, 30 * s, 7 * s); ctx.fill();
+    rr(ctx, x - 30 * s, y - 34 * s, 26 * s, 12 * s, 6 * s); ctx.fill();
+    rr(ctx, x + 18 * s, y - 66 * s, 14 * s, 34 * s, 7 * s); ctx.fill();
+    rr(ctx, x + 6 * s, y - 40 * s, 26 * s, 12 * s, 6 * s); ctx.fill();
+  }
+
+  function drawGround() {
+    var g = ctx.createLinearGradient(0, fenceY, 0, V.h);
+    g.addColorStop(0, '#e8c79a');
+    g.addColorStop(1, '#c99a68');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, fenceY, V.w, V.h - fenceY);
+
+    /* fence */
+    ctx.fillStyle = '#a9752f';
+    for (var x = -10; x < V.w + 20; x += 46) {
+      rr(ctx, x, fenceY - 54, 16, 60, 4); ctx.fill();
+    }
+    ctx.fillStyle = '#c08a3e';
+    ctx.fillRect(0, fenceY - 46, V.w, 12);
+    ctx.fillRect(0, fenceY - 18, V.w, 12);
+
+    /* saloon front, left */
+    ctx.fillStyle = '#8a5a3b';
+    rr(ctx, -20, fenceY - 200, V.w * 0.24, 140, 8); ctx.fill();
+    ctx.fillStyle = '#b9752f';
+    rr(ctx, -20, fenceY - 208, V.w * 0.24, 20, 6); ctx.fill();
+    ctx.fillStyle = 'rgba(255,224,138,.85)';
+    rr(ctx, 4, fenceY - 178, 40, 36, 6); ctx.fill();
+    rr(ctx, 54, fenceY - 178, 30, 36, 6); ctx.fill();
+    /* swinging doors */
+    ctx.fillStyle = '#5e3b24';
+    rr(ctx, 8, fenceY - 116, 62, 74, 6); ctx.fill();
+    ctx.fillStyle = '#7a4f31';
+    rr(ctx, 15, fenceY - 106, 20, 58, 4); ctx.fill();
+    rr(ctx, 41, fenceY - 106, 20, 58, 4); ctx.fill();
+    /* water tower, right */
+    ctx.fillStyle = '#8a5a3b';
+    ctx.fillRect(V.w - 52, fenceY - 150, 8, 150);
+    ctx.fillRect(V.w - 104, fenceY - 150, 8, 150);
+    ctx.fillStyle = '#a9752f';
+    rr(ctx, V.w - 116, fenceY - 214, 84, 70, 10); ctx.fill();
+    ctx.fillStyle = '#7a4f31';
+    ctx.beginPath();
+    ctx.moveTo(V.w - 122, fenceY - 214); ctx.lineTo(V.w - 74, fenceY - 248); ctx.lineTo(V.w - 26, fenceY - 214);
+    ctx.closePath(); ctx.fill();
+    /* barrels */
+    ctx.fillStyle = '#9a6a3c';
+    rr(ctx, V.w - 66, fenceY - 52, 52, 56, 12); ctx.fill();
+    ctx.strokeStyle = 'rgba(60,40,20,.5)'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(V.w - 62, fenceY - 34); ctx.lineTo(V.w - 18, fenceY - 34);
+    ctx.moveTo(V.w - 62, fenceY - 12); ctx.lineTo(V.w - 18, fenceY - 12);
+    ctx.stroke();
+  }
+
+  function drawTarget(t) {
+    ctx.save();
+    ctx.translate(t.x, t.y);
+    if (t.pop) {
+      var k = 1 - Math.min(1, t.pop / 0.4);
+      ctx.globalAlpha = k;
+      ctx.scale(1 + (1 - k) * 0.8, 1 + (1 - k) * 0.8);
+    }
+    if (t.kind === 'can') {
+      var cg = ctx.createLinearGradient(-t.r, 0, t.r, 0);
+      cg.addColorStop(0, '#c8d2de');
+      cg.addColorStop(0.5, '#eef3f9');
+      cg.addColorStop(1, '#98a5b6');
+      ctx.fillStyle = cg;
+      rr(ctx, -t.r, -t.r * 1.2, t.r * 2, t.r * 2.2, 6); ctx.fill();
+      ctx.fillStyle = '#e2574c';
+      ctx.fillRect(-t.r, -t.r * 0.35, t.r * 2, t.r * 0.4);
+    } else if (t.kind === 'bottle') {
+      ctx.fillStyle = '#4fa86a';
+      rr(ctx, -t.r * 0.6, -t.r * 0.6, t.r * 1.2, t.r * 2, 6); ctx.fill();
+      rr(ctx, -t.r * 0.26, -t.r * 1.6, t.r * 0.52, t.r * 1.2, 3); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.35)';
+      rr(ctx, -t.r * 0.4, -t.r * 0.3, t.r * 0.25, t.r * 1.4, 3); ctx.fill();
+    } else if (t.kind === 'plate') {
+      ctx.fillStyle = '#f2f4f8';
+      ctx.beginPath(); ctx.arc(0, 0, t.r, 0, 6.3); ctx.fill();
+      ctx.fillStyle = '#e2574c';
+      ctx.beginPath(); ctx.arc(0, 0, t.r * 0.62, 0, 6.3); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(0, 0, t.r * 0.26, 0, 6.3); ctx.fill();
+    } else if (t.kind === 'balloon') {
+      var bg = ctx.createRadialGradient(-4, -6, 2, 0, 0, t.r);
+      bg.addColorStop(0, '#ff9a8f');
+      bg.addColorStop(1, '#d8443a');
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.ellipse(0, 0, t.r * 0.9, t.r * 1.1, 0, 0, 6.3); ctx.fill();
+      ctx.strokeStyle = 'rgba(90,60,40,.5)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, t.r * 1.1); ctx.quadraticCurveTo(6, t.r * 1.6, 0, t.r * 2); ctx.stroke();
+    } else {
+      ctx.fillStyle = '#ffd34d';
+      ctx.beginPath();
+      for (var i = 0; i < 10; i++) {
+        var a = -Math.PI / 2 + i * Math.PI / 5;
+        var rr2 = i % 2 ? t.r * 0.45 : t.r;
+        if (i === 0) ctx.moveTo(Math.cos(a) * rr2, Math.sin(a) * rr2);
+        else ctx.lineTo(Math.cos(a) * rr2, Math.sin(a) * rr2);
+      }
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#e8a92c'; ctx.lineWidth = 2; ctx.stroke();
+    }
+    /* hit-zone hint fades with the remaining life */
+    if (!t.pop) {
+      ctx.globalAlpha = 0.25 + 0.25 * Math.sin(G.t * 8);
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(0, 0, t.r + 5, 0, 6.3); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
+
+  function drawGun() {
+    /* a cork gun at the bottom of the screen, aimed at the last shot */
+    var cx = V.w / 2, cy = V.h + 18;
+    var aimX = V.w / 2, aimY = fenceY - 40;
+    var ang = Math.atan2(aimY - cy, aimX - cx);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(ang + Math.PI / 2);
+    ctx.fillStyle = '#8a5a3b';
+    rr(ctx, -13, -92, 26, 104, 10); ctx.fill();
+    ctx.fillStyle = '#b9752f';
+    rr(ctx, -17, -100, 34, 26, 10); ctx.fill();
+    ctx.fillStyle = '#4a5568';
+    rr(ctx, -6, -124, 12, 30, 5); ctx.fill();
+    ctx.restore();
+    if (G.shake > 0) {
+      ctx.fillStyle = 'rgba(255,240,180,' + (G.shake * 3) + ')';
+      ctx.beginPath(); ctx.arc(cx, cy - 150, 26, 0, 6.3); ctx.fill();
+    }
+  }
+
+  function drawAmmo() {
+    var n = G.maxAmmo, w = 9, gap = 6;
+    var total = n * w + (n - 1) * gap;
+    var x0 = (V.w - total) / 2, y = V.h - 26;
+    for (var i = 0; i < n; i++) {
+      ctx.fillStyle = i < G.ammo ? '#ffd34d' : 'rgba(255,255,255,.22)';
+      rr(ctx, x0 + i * (w + gap), y, w, 14, 3); ctx.fill();
+    }
+    if (G.reloading > 0) {
+      ctx.fillStyle = 'rgba(9,14,30,.55)';
+      rr(ctx, V.w / 2 - 52, V.h - 64, 104, 26, 13); ctx.fill();
+      drawTextFit(ctx, T('بيتملى…'), V.w / 2, V.h - 51, 92, 14, '800', '#ffe08a');
+    }
+  }
+
+  function draw() {
+    ctx.save();
+    if (G.shake > 0) ctx.translate(rand(-3, 3) * G.shake * 6, rand(-3, 3) * G.shake * 6);
+    drawSky();
+    drawGround();
+    for (var i = 0; i < targets.length; i++) drawTarget(targets[i]);
+    for (i = 0; i < sparks.length; i++) {
+      var s = sparks[i];
+      ctx.globalAlpha = Math.max(0, 1 - s.t / s.life);
+      ctx.fillStyle = s.c;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.3); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    drawGun();
+    ctx.restore();
+    drawAmmo();
+
+    /* combo */
+    if (G.combo >= 3) {
+      var mult = Math.min(5, 1 + Math.floor(G.combo / 3));
+      drawTextFit(ctx, 'x' + mult + '  ' + T('متتالية'), V.w - 16, 74, V.w * 0.5, 18, '900', '#ffe08a', 'right');
+    }
+    if (G.bannerT > 0) {
+      ctx.globalAlpha = Math.min(1, G.bannerT / 0.4);
+      drawTextFit(ctx, G.banner, V.w / 2, V.h * 0.3, V.w - 60, 26, '900', '#3b2a16');
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /* ---------------- boot ---------------- */
+  function paintStartBest() {
+    var el = $('start-best');
+    if (el) el.textContent = T('أفضل نتيجة') + ': ' + bestGet('west') + ' · ' + T('أعلى موجة') + ': ' + bestGet('westwave');
+  }
+  paintStartBest();
+  $('btn-play').addEventListener('click', function () { CeliaSound.play('tap'); startRun(); });
+  $('btn-again').addEventListener('click', function () { CeliaSound.play('tap'); startRun(); });
+  $('btn-bonus').addEventListener('click', function () {
+    var b = $('btn-bonus');
+    if (!canOfferReward()) return;
+    b.disabled = true;
+    b.textContent = T('جاري تحميل الإعلان…');
+    requestReward(function () {
+      hideScreen('s-end');
+      G.mode = 'play';
+      G.hits = 0;
+      G.left = 25;
+      G.ammo = G.maxAmmo;
+      G.reloading = 0;
+      targets = [];
+      G.banner = T('وقت إضافي'); G.bannerT = 1.6;
+      CeliaSound.play('wave');
+    }, function () {
+      b.disabled = false;
+      b.textContent = T('شاهد إعلانًا وزوّد الوقت');
+    });
+  });
+
+  layout();
+  V.onResize = function () { layout(); };
+  updateHud();
+  startLoop(function (dt) {
+    update(dt);
+    draw();
+  });
+
+  var sim = /[?&]sim=([0-9]+)/.exec(location.search || '');
+  if (sim) {
+    startRun();
+    var steps = parseInt(sim[1], 10) || 0;
+    for (var s = 0; s < steps; s++) {
+      update(1 / 30);
+      /* autopilot for captures: shoot the nearest live target now and then */
+      if (s % 90 === 20 && targets.length) {
+        var best = null, bd = 1e9;
+        for (var i = 0; i < targets.length; i++) {
+          var t = targets[i];
+          if (t.pop) continue;
+          var d = Math.abs(t.x - V.w / 2) + Math.abs(t.y - fenceY);
+          if (d < bd) { bd = d; best = t; }
+        }
+        if (best && G.ammo > 0 && G.reloading <= 0) {
+          G.ammo--;
+          best.pop = 0.001;
+          G.combo++;
+          G.hits++;
+          G.score += TYPES[best.kind].pts * Math.min(5, 1 + Math.floor(G.combo / 3));
+          burst(best.x, best.y, TYPES[best.kind].color, 8);
+          if (G.hits >= G.quota) nextWave();
+        }
+      }
+    }
+    updateHud();
+  }
+  window.CELIA_STATE = function () { return 'west mode=' + G.mode + ' wave=' + G.wave + ' score=' + G.score + ' ammo=' + G.ammo + ' hits=' + G.hits; };
+
+  if (/[?&]over=1/.test(location.search || '')) {
+    if (G.mode !== 'play') startRun();
+    G.wave = 6; G.score = 1450; G.bestCombo = 14;
+    endRun();
+  }
+
+})();
+
+</script>
+<script>
+/* ============================================================
+   Celia Games - input self test
+   ?tap=x,y&taps=n dispatches real touch events at the given point
+   through the page's own handlers, then writes the game state into
+   the document title. Used to prove a page is playable, not a mock.
+   ============================================================ */
+(function () {
+  'use strict';
+
+  function fire(type, x, y) {
+    var canvas = document.getElementById('game');
+    if (!canvas) return;
+    var rect = canvas.getBoundingClientRect();
+    var px = rect.left + x, py = rect.top + y;
+    try {
+      var t = new Touch({ identifier: 1, target: canvas, clientX: px, clientY: py });
+      var ev = new TouchEvent(type, {
+        bubbles: true, cancelable: true,
+        touches: type === 'touchend' ? [] : [t],
+        targetTouches: type === 'touchend' ? [] : [t],
+        changedTouches: [t]
+      });
+      canvas.dispatchEvent(ev);
+    } catch (e) {
+      var m = document.createEvent('MouseEvents');
+      m.initMouseEvent(type === 'touchstart' ? 'mousedown' : (type === 'touchend' ? 'mouseup' : 'mousemove'),
+        true, true, window, 0, 0, 0, px, py, false, false, false, false, 0, null);
+      canvas.dispatchEvent(m);
+    }
+  }
+
+
+  /* ?gate=1 — the three-size browser gate. Reports overflow and any element
+     that leaves the viewport, through the document title, at whatever size
+     the window is. A blank screen is a failure too. */
+  if (/[?&]gate=1/.test(location.search || '')) {
+    setTimeout(function () {
+      var out = [];
+      var de = document.documentElement;
+      if (de.scrollWidth > de.clientWidth + 1) out.push('hscroll ' + de.scrollWidth + '>' + de.clientWidth);
+      if (de.scrollHeight > de.clientHeight + 1) out.push('vscroll ' + de.scrollHeight + '>' + de.clientHeight);
+      var nodes = document.querySelectorAll('#hud, .screen.open, .screen.open .card, .screen.open .btn, .pill');
+      for (var i = 0; i < nodes.length; i++) {
+        var r = nodes[i].getBoundingClientRect();
+        if (r.width === 0 && r.height === 0) continue;
+        if (r.left < -1 || r.right > de.clientWidth + 1) {
+          out.push((nodes[i].id || nodes[i].className) + ' x ' + Math.round(r.left) + '..' + Math.round(r.right));
+        }
+      }
+      var cv = document.getElementById('game');
+      if (cv) {
+        var cr = cv.getBoundingClientRect();
+        if (cr.width < de.clientWidth - 2 || cr.height < de.clientHeight - 2) {
+          out.push('canvas ' + Math.round(cr.width) + 'x' + Math.round(cr.height));
+        }
+      }
+      var lang = document.documentElement.getAttribute('lang');
+      var ar = /[\u0600-\u06FF]/.test(document.body.innerText || '');
+      var en = /[A-Za-z]{4,}/.test(document.body.innerText || '');
+      if (lang === 'ar' && en) out.push('mixed: latin text in arabic page');
+      if (lang === 'en' && ar) out.push('mixed: arabic text in english page');
+      document.title = 'GATE ' + de.clientWidth + 'x' + de.clientHeight + ' lang=' + lang +
+        ' ' + (out.length ? out.join(' | ') : 'ok');
+    }, 900);
+  }
+
+  var m = /[?&]tap=([0-9.]+),([0-9.]+)/.exec(location.search || '');
+  if (!m) return;
+  var x = parseFloat(m[1]), y = parseFloat(m[2]);
+  var n = parseInt((/[?&]taps=([0-9]+)/.exec(location.search || '') || [0, '1'])[1], 10) || 1;
+  var down = /[?&]hold=1/.test(location.search || '');
+
+  setTimeout(function () {
+    var i = 0;
+    function step() {
+      fire('touchstart', x, y);
+      if (down) {
+        /* drag: move the touch a little, the way a finger would */
+        setTimeout(function () {
+          fire('touchmove', x, y - 40);
+          setTimeout(function () {
+            fire('touchend', x, y - 40);
+            if (++i < n) setTimeout(step, 260);
+            else report();
+          }, 300);
+        }, 420);
+      } else {
+        setTimeout(function () {
+          fire('touchend', x, y);
+          if (++i < n) setTimeout(step, 260);
+          else report();
+        }, 90);
+      }
+    }
+    step();
+  }, 700);
+
+  function report() {
+    var s = '';
+    try { s = window.CELIA_STATE ? window.CELIA_STATE() : ''; } catch (e) { s = 'state-error'; }
+    document.title = 'TEST ' + s;
+  }
+})();
+
+</script>
+</body>
+</html>
