@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>أمواج الزومبي — سيليا جيمز</title>
+<meta name="description" content="أمواج الزومبي: لعبة نجاة كرتونية عربية مجانية. اسحب بإيد واحدة، الإطلاق تلقائي، وواجه موجات زومبي بتزيد كل موجة.">
+<meta name="theme-color" content="#3a3350">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233a3350'/%3E%3Ccircle cx='16' cy='17' r='8' fill='%2369b56a'/%3E%3Ccircle cx='13' cy='15' r='2.4' fill='%23fff'/%3E%3Ccircle cx='19' cy='15' r='2.4' fill='%23fff'/%3E%3Ccircle cx='13' cy='15' r='1.1' fill='%231b2430'/%3E%3Ccircle cx='19' cy='15' r='1.1' fill='%231b2430'/%3E%3C/svg%3E">
+<style>
+/* ============================================================
+   Celia Games - shared shell CSS
+   Rules that keep this readable in an old Android WebView:
+   - plain declaration first, modern one second (env(), clamp())
+   - no flex `gap`; spacing comes from margins on the next item
+   - no `inset:` shorthand; top/right/bottom/left always written out
+   - body background and text colour are literals, never var()
+   ============================================================ */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+  width:100%;height:100%;margin:0;padding:0;
+  background:#0b1020;color:#eef2ff;
+  overflow:hidden;
+  font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic","Cairo",Arial,sans-serif;
+  -webkit-text-size-adjust:100%;
+  -webkit-user-select:none;user-select:none;
+  touch-action:none;
+}
+#app{position:fixed;top:0;right:0;bottom:0;left:0;overflow:hidden;background:#0b1020}
+canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;display:block;background:#0b1020}
+
+/* ---------- top bar ---------- */
+#hud{
+  position:absolute;top:0;right:0;left:0;z-index:5;
+  display:flex;flex-direction:row;align-items:center;
+  padding:8px 10px 8px 10px;
+  padding:calc(8px + 0px) 10px 8px 10px;
+  padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left));
+  pointer-events:none;
+}
+#hud > *{pointer-events:auto}
+.pill{
+  display:flex;flex-direction:row;align-items:center;
+  background:rgba(9,14,30,.62);
+  border:1px solid rgba(199,210,254,.28);
+  border-radius:999px;
+  padding:3px 8px;margin-inline-end:4px;
+  font-size:12px;font-weight:800;line-height:1.35;color:#f3f6ff;
+  min-height:28px;
+}
+.pill .n{margin-inline-start:4px;font-variant-numeric:tabular-nums;color:#ffe08a}
+.pill .ic{width:12px;height:12px;display:block;margin-inline-end:4px;flex:0 0 auto}
+#spacer{flex:1 1 auto;min-width:0}
+.iconbtn{
+  width:34px;height:34px;min-width:34px;border-radius:50%;
+  border:1px solid rgba(199,210,254,.28);
+  background:rgba(9,14,30,.62);
+  display:grid;place-items:center;padding:0;margin-inline-start:7px;
+  color:#eef2ff;cursor:pointer;
+}
+.iconbtn svg{width:17px;height:17px;display:block}
+
+/* ---------- screens ---------- */
+.screen{
+  position:absolute;top:0;right:0;bottom:0;left:0;z-index:20;
+  display:none;flex-direction:column;align-items:center;
+  overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  padding:58px 20px 26px 20px;
+  padding:calc(58px + 0px) 20px 26px 20px;
+  padding:calc(58px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(26px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
+  text-align:center;
+}
+.screen.open{display:flex}
+.screen .card{
+  width:100%;max-width:420px;margin:auto;
+  background:rgba(12,18,38,.9);
+  border:1px solid rgba(199,210,254,.16);
+  border-radius:20px;
+  padding:20px 18px 18px;
+  box-shadow:0 18px 50px rgba(0,0,0,.45);
+}
+.screen h1{
+  margin:0 0 6px;font-size:27px;line-height:1.25;font-weight:900;
+  color:#fff;
+  text-shadow:0 3px 14px rgba(0,0,0,.5);
+}
+.screen h2{margin:0 0 10px;font-size:20px;line-height:1.3;color:#fff}
+.screen p{margin:0 0 12px;font-size:14px;line-height:1.75;color:#c7d2fe}
+.screen .how{
+  margin:14px 0 6px;padding:12px 14px;border-radius:14px;
+  background:rgba(255,255,255,.045);
+  border:1px solid rgba(199,210,254,.12);
+  text-align:start;
+}
+.screen .how .row{display:flex;flex-direction:row;align-items:flex-start;margin:0 0 8px;font-size:13px;line-height:1.6;color:#dbe3ff}
+.screen .how .row:last-child{margin-bottom:0}
+.screen .how .row .k{
+  flex:0 0 auto;width:26px;height:26px;border-radius:8px;margin-inline-end:9px;
+  background:rgba(255,255,255,.1);display:grid;place-items:center;
+}
+.screen .how .row .k svg{width:15px;height:15px;display:block}
+.screen .how .row .t{flex:1 1 auto;min-width:0}
+
+.btn{
+  display:block;width:100%;max-width:340px;
+  margin:12px auto 0;padding:15px 18px;
+  border:none;border-radius:16px;
+  font-family:inherit;font-size:17px;font-weight:900;line-height:1.3;
+  color:#12210f;
+  background:linear-gradient(180deg,#ffe9a8,#f5b73c);
+  box-shadow:0 10px 24px rgba(245,183,60,.28),inset 0 -3px 0 rgba(0,0,0,.12);
+  cursor:pointer;
+}
+.btn:active{transform:translateY(1px)}
+.btn.alt{
+  color:#eef2ff;background:linear-gradient(180deg,#3a4a86,#26325e);
+  box-shadow:0 10px 24px rgba(20,30,70,.4),inset 0 -3px 0 rgba(0,0,0,.2);
+}
+.btn.reward{
+  color:#0d1b12;background:linear-gradient(180deg,#b9f6c4,#4fd97a);
+  box-shadow:0 10px 24px rgba(79,217,122,.26),inset 0 -3px 0 rgba(0,0,0,.12);
+}
+.btn[disabled]{opacity:.55;pointer-events:none}
+.stats{
+  display:flex;flex-direction:row;justify-content:center;flex-wrap:wrap;
+  margin:6px 0 4px;
+}
+.stat{
+  flex:0 0 auto;min-width:84px;margin:4px 5px;padding:8px 12px;
+  border-radius:12px;background:rgba(255,255,255,.05);
+  border:1px solid rgba(199,210,254,.12);
+}
+.stat .v{display:block;font-size:19px;font-weight:900;color:#ffe08a;line-height:1.2}
+.stat .l{display:block;font-size:11px;color:#9aa5bd;margin-top:2px}
+.tiny{font-size:11px;color:#8b96b0;margin:10px 0 0}
+#toast{
+  position:absolute;left:50%;top:64px;transform:translateX(-50%);
+  z-index:30;padding:9px 16px;border-radius:999px;
+  background:rgba(9,14,30,.92);border:1px solid rgba(199,210,254,.25);
+  color:#fff;font-size:13px;font-weight:700;opacity:0;transition:opacity .25s ease;
+  pointer-events:none;white-space:nowrap;max-width:88%;
+  overflow:hidden;text-overflow:ellipsis;
+}
+#toast.on{opacity:1}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div class="pill"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M12 18h.01M4 18V9l6-5 6 5v9" stroke="#c7d2fe" stroke-width="1.8" fill="none"/></svg><span class="n" id="h-wave">1</span></div>
+    <div class="pill"><svg class="ic" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7" stroke="#8ef0b0" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="2.5" fill="#8ef0b0"/></svg><span class="n" id="h-kills">0</span></div>
+    <div class="pill" id="hearts"></div>
+    <div id="spacer"></div>
+    <button id="mute" class="iconbtn" type="button" aria-label="كتم الصوت"></button>
+  </div>
+
+  <div class="screen open" id="s-start">
+    <div class="card">
+      <h1>أمواج الزومبي</h1>
+      <p>موجات ورا موجات، وإنت في النص. اسحب في أي مكان عشان تتحرك، والمسدس بيصوّب ويضرب لوحده على أقرب زومبي. الزومبي بيتحوّل لنجوم لما ينضرب، مفيش أي حاجة مقززة.</p>
+      <div class="how">
+        <div class="row"><span class="k"><svg viewBox="0 0 24 24" fill="none" stroke="#ffe08a" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="#ffe08a"/></svg></span><span class="t">اسحب بإيد واحدة عشان تتحرك، والإطلاق تلقائي</span></div>
+        <div class="row"><span class="k"><svg viewBox="0 0 24 24" fill="none" stroke="#ffe08a" stroke-width="2"><path d="M12 7c-3-3-8-1-8 3 0 3 4 6 8 9 4-3 8-6 8-9 0-4-5-6-8-3z"/></svg></span><span class="t">خمس قلوب، وكل لمسة زومبي بتنقص قلب</span></div>
+        <div class="row"><span class="k"><svg viewBox="0 0 24 24" fill="none" stroke="#ffe08a" stroke-width="2"><rect x="5" y="9" width="14" height="8" rx="2"/><path d="M9 9V6M15 9V6"/></svg></span><span class="t">علب الرصاص والقلوب بتنزل من الزومبي — خدها بسرعة</span></div>
+      </div>
+      <p class="tiny" id="start-best">أفضل موجة: 1</p>
+      <button class="btn" id="btn-play" type="button">العب</button>
+      <p class="tiny">بدون إنترنت · بدون تسجيل</p>
+    </div>
+  </div>
+
+  <div class="screen" id="s-end">
+    <div class="card">
+      <h2>خلصت القلوب</h2>
+      <div class="stats">
+        <div class="stat"><span class="v" id="end-wave">1</span><span class="l">آخر موجة</span></div>
+        <div class="stat"><span class="v" id="end-kills">0</span><span class="l">زومبي</span></div>
+        <div class="stat"><span class="v" id="end-best">1</span><span class="l">أفضل موجة</span></div>
+      </div>
+      <button class="btn reward" id="btn-revive" type="button" style="display:none">شاهد إعلانًا وارجع بقلبين</button>
+      <button class="btn alt" id="btn-again" type="button">من جديد</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+/* ============================================================
+   Celia Games - language layer
+   The Arabic page is the source. Every other device gets the
+   table below, keyed by the Arabic string that is already in the
+   markup or passed to T(). A missing key falls back to the Arabic,
+   so nothing can ever come out blank.
+   ES5 only: these pages run in Chromium 52 WebViews.
+   ============================================================ */
+window.CELIA_EN = {
+ "أمواج الزومبي — سيليا جيمز": "Zombie Waves — Celia Games",
+ "أمواج الزومبي": "Zombie Waves",
+ "موجات ورا موجات، وإنت في النص. اسحب في أي مكان عشان تتحرك، والمسدس بيصوّب ويضرب لوحده على أقرب زومبي. الزومبي بيتحوّل لنجوم لما ينضرب، مفيش أي حاجة مقززة.": "Wave after wave, and you are in the middle. Drag anywhere to move; the blaster aims and fires at the nearest zombie by itself. A zombie pops into a puff of stars, nothing gross.",
+ "اسحب بإيد واحدة عشان تتحرك، والإطلاق تلقائي": "Drag with one hand to move; firing is automatic",
+ "خمس قلوب، وكل لمسة زومبي بتنقص قلب": "Five hearts, and every zombie touch costs one",
+ "علب الرصاص والقلوب بتنزل من الزومبي — خدها بسرعة": "Ammo boxes and hearts drop from zombies. Grab them fast",
+ "العب": "Play",
+ "بدون إنترنت · بدون تسجيل": "No internet · no sign-up",
+ "خلصت القلوب": "Out of hearts",
+ "آخر موجة": "Wave reached",
+ "زومبي": "Zombies",
+ "أفضل موجة": "Best wave",
+ "شاهد إعلانًا وارجع بقلبين": "Watch an ad and come back with two hearts",
+ "من جديد": "Again",
+ "كتم الصوت": "Mute sound",
+ "تشغيل الصوت": "Unmute sound",
+ "جاري تحميل الإعلان…": "Loading the ad…",
+ "الموجة": "Wave",
+ "خلصت الموجة": "Wave cleared",
+ "كمّل!": "Back in!",
+ "اسحب عشان تتحرك · الإطلاق تلقائي": "Drag to move · firing is automatic"
+};
+
+(function () {
+  var table = window.CELIA_EN || {};
+  var isAr = /^ar/i.test(navigator.language || navigator.userLanguage || '');
+  /* a page can force a language for store captures: ?lang=ar / ?lang=en */
+  var forced = null;
+  try {
+    var m = /[?&]lang=([a-zA-Z-]+)/.exec(location.search || '');
+    if (m) forced = m[1].toLowerCase();
+  } catch (e) { forced = null; }
+  if (forced === 'ar') isAr = true;
+  else if (forced) isAr = false;
+  window.CELIA_AR = isAr;
+
+  /* raw keys carry the spaces the concatenation code needs; the DOM
+     needs the trimmed form, so build a normalised map as well */
+  var norm = {};
+  for (var nk in table) {
+    if (table.hasOwnProperty(nk)) {
+      var tk = nk.replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+      if (!norm.hasOwnProperty(tk)) norm[tk] = String(table[nk]).replace(/^\s+|\s+$/g, '');
+    }
+  }
+
+  function look(s) {
+    if (!s) return null;
+    if (table.hasOwnProperty(s)) return table[s];
+    var k = s.replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+    return norm.hasOwnProperty(k) ? norm[k] : null;
+  }
+
+  /* for strings that never touch the DOM: canvas text, titles */
+  window.celiaT = function (s, fallback) {
+    if (isAr || !s) return s;
+    var h = look(s);
+    if (h !== null) return h;
+    return fallback === undefined ? s : fallback;
+  };
+
+  var root = document.documentElement;
+  if (!isAr) {
+    root.setAttribute('lang', 'en');
+    root.setAttribute('dir', 'ltr');
+    root.className = (root.className ? root.className + ' ' : '') + 'lang-en';
+  }
+
+  /* An empty table leaves the app exactly as it is. */
+  var empty = true;
+  for (var ek in table) { if (table.hasOwnProperty(ek)) { empty = false; break; } }
+  if (empty || isAr) return;
+
+  var ATTRS = ['placeholder', 'title', 'aria-label', 'alt', 'value'];
+  var AR = /[\u0600-\u06FF]/;
+
+  function walk(node) {
+    if (!node) return;
+    if (node.nodeType === 3) {
+      var v = node.nodeValue;
+      if (v && AR.test(v)) {
+        var hit = look(v);
+        if (hit !== null) {
+          var lead = /^\s*/.exec(v)[0];
+          var trail = /\s*$/.exec(v)[0];
+          node.nodeValue = lead + hit + trail;
+        }
+      }
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    if (node.tagName === 'SCRIPT' || node.tagName === 'STYLE') return;
+    for (var i = 0; i < ATTRS.length; i++) {
+      var a = node.getAttribute(ATTRS[i]);
+      if (a && AR.test(a)) {
+        var h = look(a);
+        if (h !== null) node.setAttribute(ATTRS[i], h);
+      }
+    }
+    for (var c = node.firstChild; c; c = c.nextSibling) walk(c);
+  }
+
+  function run() {
+    walk(document.body);
+    var t = look(document.title || '');
+    if (t !== null) document.title = t;
+    var md = document.querySelector('meta[name="description"]');
+    if (md) {
+      var mc = md.getAttribute('content') || '';
+      var mh = look(mc);
+      if (mh !== null) md.setAttribute('content', mh);
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+  else run();
+
+  /* <title> is not a body text node, so it needs its own pass */
+  function titlePass() {
+    var t = look(document.title || '');
+    if (t !== null) document.title = t;
+  }
+  window.addEventListener('load', titlePass);
+  setTimeout(titlePass, 600);
+
+  if (window.MutationObserver) {
+    var mo = new MutationObserver(function (muts) {
+      for (var i = 0; i < muts.length; i++) {
+        var m = muts[i];
+        if (m.type === 'childList') {
+          for (var j = 0; j < m.addedNodes.length; j++) walk(m.addedNodes[j]);
+        } else if (m.type === 'characterData') {
+          walk(m.target);
+        }
+      }
+    });
+    var start = function () {
+      mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
+  }
+})();
+
+</script>
+<script>
+/* سيليا جيمز — وحدة الصوت المشتركة
+   أصوات مُولّدة داخل الصفحة بالكامل (Web Audio API).
+   لا ملفات صوت، لا طلبات خارجية، تعمل بدون إنترنت. */
+(function () {
+  'use strict';
+  var KEY = 'celia-sound';
+  var ctx = null, master = null, muted = false;
+  try { muted = localStorage.getItem(KEY) === 'off'; } catch (e) { muted = false; }
+
+  function ensure() {
+    if (!ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try { ctx = new AC(); } catch (e) { return null; }
+      master = ctx.createGain();
+      master.gain.value = 0.16;
+      master.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended' && ctx.resume) { try { ctx.resume(); } catch (e) {} }
+    return ctx;
+  }
+
+  function tone(freq, dur, type, vol, delay, glideTo) {
+    if (muted) return;
+    var c = ensure(); if (!c) return;
+    var t0 = c.currentTime + (delay || 0);
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, t0 + dur);
+    var v = (vol == null ? 1 : vol);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(v, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(master);
+    o.start(t0); o.stop(t0 + dur + 0.03);
+  }
+
+  function noise(dur, vol, delay, filterHz) {
+    if (muted) return;
+    var c = ensure(); if (!c) return;
+    var t0 = c.currentTime + (delay || 0);
+    var len = Math.max(1, Math.floor(c.sampleRate * dur));
+    var buf = c.createBuffer(1, len, c.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    var src = c.createBufferSource(); src.buffer = buf;
+    var f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filterHz || 1400;
+    var g = c.createGain(); g.gain.value = (vol == null ? 0.5 : vol);
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(t0);
+  }
+
+  var FX = {
+    tap:      function(){ tone(620, 0.07, 'triangle', 0.5); },
+    pick:     function(){ tone(700, 0.07, 'sine', 0.5, 0, 980); },
+    coin:     function(){ tone(880, 0.06, 'square', 0.24); tone(1320, 0.09, 'square', 0.2, 0.055); },
+    star:     function(){ [784,988,1175].forEach(function(f,i){ tone(f,0.11,'sine',0.4,i*0.06); }); },
+    jump:     function(){ tone(330, 0.10, 'sine', 0.4, 0, 620); },
+    duck:     function(){ tone(300, 0.09, 'sine', 0.35, 0, 190); },
+    land:     function(){ noise(0.05, 0.22, 0, 700); },
+    hit:      function(){ tone(210, 0.09, 'square', 0.32); noise(0.08, 0.3, 0, 900); },
+    shot:     function(){ noise(0.05, 0.34, 0, 2600); tone(420, 0.05, 'square', 0.2, 0, 180); },
+    reload:   function(){ tone(240, 0.05, 'square', 0.22); tone(320, 0.05, 'square', 0.22, 0.07); },
+    empty:    function(){ tone(150, 0.06, 'square', 0.22); },
+    pop:      function(){ tone(520, 0.05, 'sine', 0.3, 0, 900); noise(0.04, 0.2, 0, 2000); },
+    splat:    function(){ noise(0.10, 0.28, 0, 900); tone(300, 0.08, 'triangle', 0.25, 0, 160); },
+    hurt:     function(){ tone(190, 0.14, 'triangle', 0.4, 0, 110); },
+    wave:     function(){ [523,659,784].forEach(function(f,i){ tone(f,0.14,'sine',0.42,i*0.09); }); },
+    win:      function(){ [523,659,784,1047].forEach(function(f,i){ tone(f, 0.16, 'sine', 0.5, i*0.10); }); },
+    lose:     function(){ [440,349,262].forEach(function(f,i){ tone(f, 0.18, 'sine', 0.42, i*0.11); }); },
+    tick:     function(){ tone(1250, 0.025, 'square', 0.16); }
+  };
+
+  function play(name) { var f = FX[name]; if (f) { try { f(); } catch (e) {} } }
+
+  var SVG_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 8.5a5 5 0 0 1 0 7"/></svg>';
+  var SVG_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>';
+
+  function paint(b) {
+    if (!b) return;
+    b.innerHTML = muted ? SVG_OFF : SVG_ON;
+    b.setAttribute('aria-label', muted ? celiaT('تشغيل الصوت', 'Unmute sound') : celiaT('كتم الصوت', 'Mute sound'));
+    b.setAttribute('aria-pressed', muted ? 'true' : 'false');
+  }
+
+  function setMuted(v) {
+    muted = !!v;
+    try { localStorage.setItem(KEY, muted ? 'off' : 'on'); } catch (e) {}
+    paint(document.getElementById('mute'));
+    if (master) { try { master.gain.value = muted ? 0 : 0.16; } catch (e) {} }
+  }
+
+  function mount() {
+    var b = document.getElementById('mute');
+    if (!b) return;
+    paint(b);
+    b.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      setMuted(!muted);
+      if (!muted) play('tap');
+    }, false);
+  }
+
+  function unlock() { ensure(); }
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
+    document.addEventListener(ev, unlock, { once: true, passive: true });
+  });
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  else mount();
+
+  window.CeliaSound = {
+    play: play,
+    setMuted: setMuted,
+    isMuted: function () { return muted; },
+    unlock: unlock
+  };
+})();
+
+</script>
+<script>
+/* ============================================================
+   Celia Games - shared boot helpers
+   Canvas sizing, the frame loop, the ad bridge and small maths.
+   ES5 only (Chromium 52 WebViews).
+   ============================================================ */
+(function () {
+  'use strict';
+
+  window.T = window.celiaT;
+
+  window.$ = function (id) { return document.getElementById(id); };
+
+  window.clamp = function (v, a, b) { return v < a ? a : (v > b ? b : v); };
+  window.lerp = function (a, b, t) { return a + (b - a) * t; };
+  window.rand = function (a, b) { return a + Math.random() * (b - a); };
+  window.randi = function (a, b) { return Math.floor(a + Math.random() * (b - a + 1)); };
+  window.pick = function (arr) { return arr[Math.floor(Math.random() * arr.length)]; };
+
+  /* rounded rect path without ctx.roundRect (Chromium 99) */
+  window.rr = function (ctx, x, y, w, h, r) {
+    if (w < 0) { x += w; w = -w; }
+    if (h < 0) { y += h; h = -h; }
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  };
+
+  /* Shrink a font until the string fits, so Arabic never clips. */
+  window.fitText = function (ctx, text, maxW, px, weight, family) {
+    var size = px;
+    var fam = family || '"Segoe UI",Tahoma,"Noto Kufi Arabic",Arial,sans-serif';
+    for (var i = 0; i < 40; i++) {
+      ctx.font = (weight || '700') + ' ' + size.toFixed(1) + 'px ' + fam;
+      if (ctx.measureText(text).width <= maxW || size <= 8) break;
+      size *= 0.94;
+    }
+    return size;
+  };
+
+  window.drawTextFit = function (ctx, text, x, y, maxW, px, weight, color, align) {
+    fitText(ctx, text, maxW, px, weight);
+    ctx.textAlign = align || 'center';
+    ctx.textBaseline = 'middle';
+    if (color) ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
+  };
+
+  /* ---------- best score ---------- */
+  window.bestGet = function (key) {
+    try { return parseInt(localStorage.getItem('celia-' + key) || '0', 10) || 0; } catch (e) { return 0; }
+  };
+  window.bestSet = function (key, v) {
+    try {
+      if (v > bestGet(key)) localStorage.setItem('celia-' + key, String(v));
+    } catch (e) {}
+  };
+
+  /* ---------- ad bridge (same contract as the shipped apps) ---------- */
+  var rewardedPending = null;
+  window.celiaBridge = function () {
+    return window.AndroidInterface || window.Android || window.CeliaShell || null;
+  };
+  window.canOfferReward = function () {
+    var b = window.celiaBridge();
+    return !!(b && typeof b.showRewardedAd === 'function');
+  };
+  window.requestReward = function (onDone, onFail) {
+    var b = window.celiaBridge();
+    if (!b || typeof b.showRewardedAd !== 'function') { if (onFail) onFail(); return; }
+    rewardedPending = { done: onDone, fail: onFail };
+    try { b.showRewardedAd(); } catch (e) {
+      rewardedPending = null;
+      if (onFail) onFail();
+    }
+  };
+  window.onRewardedAdCompleted = function () {
+    var p = rewardedPending; rewardedPending = null;
+    if (p && p.done) p.done();
+  };
+  window.onRewardedAdFailed = function () {
+    var p = rewardedPending; rewardedPending = null;
+    if (p && p.fail) p.fail();
+  };
+  window.shellOpen = function () {
+    var b = window.celiaBridge();
+    if (b && typeof b.onGameOpen === 'function') { try { b.onGameOpen(); } catch (e) {} }
+  };
+  window.shellClose = function () {
+    var b = window.celiaBridge();
+    if (b && typeof b.onGameClose === 'function') { try { b.onGameClose(); } catch (e) {} }
+  };
+
+  /* ---------- toast ---------- */
+  var toastTimer = null;
+  window.toast = function (msg) {
+    var el = $('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'on';
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.className = ''; }, 1600);
+  };
+
+  /* ---------- canvas ---------- */
+  window.setupCanvas = function (canvas) {
+    var ctx = canvas.getContext('2d');
+    var view = { ctx: ctx, canvas: canvas, w: 360, h: 640, dpr: 1 };
+
+    function dprFor() {
+      var m = /[?&]dpr=([0-9.]+)/.exec(location.search || '');
+      if (m) return Math.min(3, Math.max(1, parseFloat(m[1])));
+      return Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+    }
+
+    view.resize = function () {
+      var w = canvas.clientWidth || window.innerWidth || 360;
+      var h = canvas.clientHeight || window.innerHeight || 640;
+      var d = dprFor();
+      view.w = w; view.h = h; view.dpr = d;
+      canvas.width = Math.round(w * d);
+      canvas.height = Math.round(h * d);
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      if (view.onResize) view.onResize(w, h);
+    };
+
+    window.addEventListener('resize', function () { view.resize(); });
+    window.addEventListener('orientationchange', function () { setTimeout(view.resize, 120); });
+    setTimeout(view.resize, 0);
+    view.resize();
+    return view;
+  };
+
+  /* ---------- frame loop ---------- */
+  window.startLoop = function (fn) {
+    var last = 0, raf = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
+    function step(t) {
+      if (!last) last = t;
+      var dt = (t - last) / 1000;
+      last = t;
+      if (dt > 0.05) dt = 0.05;          /* a stall must not teleport the world */
+      if (dt < 0) dt = 0;
+      fn(dt, t / 1000);
+      raf(step);
+    }
+    raf(step);
+  };
+
+  /* ---------- screens ---------- */
+  window.showScreen = function (id) {
+    var el = $(id);
+    if (el) el.className = 'screen open';
+  };
+  window.hideScreen = function (id) {
+    var el = $(id);
+    if (el) el.className = 'screen';
+  };
+
+
+  /* ?bridge=1 stubs the Android bridge so a capture shows the rewarded
+     button exactly as it renders when an ad is available. The app never
+     sets this; it exists for store screenshots and QA. */
+  if (/[?&]bridge=1/.test(location.search || '')) {
+    window.CELIA_STUB_BRIDGE = true;
+    window.AndroidInterface = {
+      showRewardedAd: function () {
+        setTimeout(function () { if (window.onRewardedAdCompleted) window.onRewardedAdCompleted(); }, 60);
+      },
+      onGameOpen: function () {},
+      onGameClose: function () {}
+    };
+  }
+
+  /* A page opened for a store capture must never show a live ad button. */
+  window.CAPTURE = /[?&]capture=1/.test(location.search || '');
+})();
+
+</script>
+<script>
+/* ============================================================
+   أمواج الزومبي — Zombie Waves
+   Top-down survival: drag anywhere to move, the blaster aims and
+   fires at the nearest zombie by itself, and the waves keep coming.
+   Cartoon only: green zombies pop into a puff of stars, no blood.
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var canvas = $('game');
+  var V = setupCanvas(canvas);
+  var ctx = V.ctx;
+
+  var G = {
+    mode: 'ready',
+    t: 0,
+    wave: 1,
+    kills: 0,
+    hearts: 5,
+    maxHearts: 5,
+    ammo: 12,
+    maxAmmo: 12,
+    reload: 0,
+    fireCd: 0,
+    spawnLeft: 0,
+    spawnT: 0,
+    breakT: 0,
+    banner: '',
+    bannerT: 0,
+    invuln: 0,
+    reviveUsed: false,
+    shake: 0,
+    best: bestGet('zombie')
+  };
+
+  var player = { x: 0, y: 0, r: 15, face: 0, walk: 0 };
+  var zombies = [];
+  var shots = [];
+  var drops = [];
+  var parts = [];
+  var crates = [];
+
+  var stick = { active: false, ox: 0, oy: 0, x: 0, y: 0 };
+
+  function resetArena() {
+    player.x = V.w / 2; player.y = V.h * 0.58;
+    zombies = []; shots = []; drops = []; parts = [];
+    crates = [
+      { x: V.w * 0.18, y: V.h * 0.3, w: 40, h: 40 },
+      { x: V.w * 0.78, y: V.h * 0.36, w: 44, h: 44 },
+      { x: V.w * 0.24, y: V.h * 0.78, w: 46, h: 38 },
+      { x: V.w * 0.74, y: V.h * 0.8, w: 40, h: 40 },
+      { x: V.w * 0.5, y: V.h * 0.16, w: 52, h: 34 }
+    ];
+  }
+
+  /* ---------------- input ---------------- */
+  function point(e) {
+    var r = canvas.getBoundingClientRect();
+    var t = e.touches && e.touches[0] ? e.touches[0] : (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0] : e);
+    return { x: t.clientX - r.left, y: t.clientY - r.top };
+  }
+  function down(e) {
+    if (G.mode !== 'play') return;
+    var p = point(e);
+    stick.active = true; stick.ox = p.x; stick.oy = p.y; stick.x = p.x; stick.y = p.y;
+    e.preventDefault();
+  }
+  function move(e) {
+    if (!stick.active) return;
+    var p = point(e);
+    stick.x = p.x; stick.y = p.y;
+    e.preventDefault();
+  }
+  function up(e) { stick.active = false; if (e) e.preventDefault(); }
+  canvas.addEventListener('touchstart', down, false);
+  canvas.addEventListener('touchmove', move, false);
+  canvas.addEventListener('touchend', up, false);
+  canvas.addEventListener('touchcancel', function () { stick.active = false; }, false);
+  canvas.addEventListener('mousedown', down, false);
+  canvas.addEventListener('mousemove', move, false);
+  canvas.addEventListener('mouseup', up, false);
+
+  /* ---------------- flow ---------------- */
+  function startRun() {
+    hideScreen('s-start'); hideScreen('s-end');
+    G.mode = 'play'; G.t = 0; G.wave = 1; G.kills = 0;
+    G.hearts = G.maxHearts; G.ammo = G.maxAmmo; G.reload = 0; G.fireCd = 0;
+    G.invuln = 0; G.shake = 0; G.reviveUsed = false;
+    resetArena();
+    beginWave(1);
+    updateHud();
+    shellOpen();
+  }
+
+  function beginWave(n) {
+    G.wave = n;
+    G.spawnLeft = 4 + n * 2;
+    G.spawnT = 0.6;
+    G.breakT = 0;
+    G.banner = T('الموجة') + ' ' + n;
+    G.bannerT = 1.8;
+    CeliaSound.play('wave');
+    updateHud();
+  }
+
+  function endRun() {
+    G.mode = 'over';
+    if (G.wave > G.best) { G.best = G.wave; bestSet('zombie', G.wave); }
+    $('end-wave').textContent = String(G.wave);
+    $('end-kills').textContent = String(G.kills);
+    $('end-best').textContent = String(bestGet('zombie'));
+    showScreen('s-end');
+    refreshReward();
+    CeliaSound.play('lose');
+    shellClose();
+  }
+
+  function refreshReward() {
+    var b = $('btn-revive');
+    if (!b) return;
+    b.style.display = (canOfferReward() && !G.reviveUsed && !CAPTURE) ? 'block' : 'none';
+    b.disabled = false;
+    b.textContent = T('شاهد إعلانًا وارجع بقلبين');
+  }
+
+  /* ---------------- zombies ---------------- */
+  function spawnZombie() {
+    var side = randi(0, 3);
+    var x, y, m = 30;
+    if (side === 0) { x = rand(m, V.w - m); y = -30; }
+    else if (side === 1) { x = V.w + 30; y = rand(m, V.h - m); }
+    else if (side === 2) { x = rand(m, V.w - m); y = V.h + 30; }
+    else { x = -30; y = rand(m, V.h - m); }
+    var big = G.wave >= 4 && Math.random() < 0.18;
+    zombies.push({
+      x: x, y: y,
+      r: big ? 19 : 14,
+      hp: big ? 3 : 1,
+      speed: (big ? 26 : 34) + G.wave * 3.2 + rand(-4, 6),
+      phase: Math.random() * 6.3,
+      hit: 0,
+      big: big
+    });
+  }
+
+  function burst(x, y, n, color, spread) {
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2, s = rand(40, spread || 200);
+      parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, life: rand(0.3, 0.8), c: color, r: rand(2, 4.5), star: true });
+    }
+  }
+
+  /* ---------------- update ---------------- */
+  function update(dt) {
+    G.t += dt;
+    if (G.bannerT > 0) G.bannerT -= dt;
+    if (G.shake > 0) G.shake -= dt;
+    for (var i = parts.length - 1; i >= 0; i--) {
+      var q = parts[i];
+      q.t += dt;
+      if (q.t > q.life) { parts.splice(i, 1); continue; }
+      q.x += q.vx * dt; q.y += q.vy * dt;
+      q.vx *= 0.94; q.vy *= 0.94;
+    }
+    if (G.mode !== 'play') return;
+
+    /* movement */
+    var mx = 0, my = 0;
+    if (stick.active) {
+      var dx = stick.x - stick.ox, dy = stick.y - stick.oy;
+      var len = Math.sqrt(dx * dx + dy * dy);
+      if (len > 6) { var k = Math.min(1, len / 46); mx = dx / len * k; my = dy / len * k; }
+    }
+    var sp = 172;
+    var nx = player.x + mx * sp * dt, ny = player.y + my * sp * dt;
+    nx = clamp(nx, 20, V.w - 20);
+    ny = clamp(ny, 70, V.h - 24);
+    for (i = 0; i < crates.length; i++) {
+      var c = crates[i];
+      if (nx > c.x - player.r && nx < c.x + c.w + player.r && ny > c.y - player.r && ny < c.y + c.h + player.r) {
+        if (player.x <= c.x - player.r || player.x >= c.x + c.w + player.r) nx = player.x;
+        if (player.y <= c.y - player.r || player.y >= c.y + c.h + player.r) ny = player.y;
+      }
+    }
+    player.x = nx; player.y = ny;
+    if (mx || my) { player.walk += dt * 10; player.face = Math.atan2(my, mx); }
+    if (G.invuln > 0) G.invuln -= dt;
+
+    /* shooting: nearest zombie in range */
+    if (G.reload > 0) {
+      G.reload -= dt;
+      if (G.reload <= 0) { G.reload = 0; G.ammo = G.maxAmmo; }
+    }
+    G.fireCd -= dt;
+    var target = null, bd = 1e9;
+    for (i = 0; i < zombies.length; i++) {
+      var z = zombies[i];
+      var d = (z.x - player.x) * (z.x - player.x) + (z.y - player.y) * (z.y - player.y);
+      if (d < bd) { bd = d; target = z; }
+    }
+    /* the blaster only reaches so far: zombies have to come to you */
+    if (target && bd > 168 * 168) target = null;
+    if (target && G.fireCd <= 0 && G.ammo > 0 && G.reload <= 0) {
+      G.ammo--;
+      G.fireCd = 0.26;
+      var ang = Math.atan2(target.y - player.y, target.x - player.x);
+      shots.push({ x: player.x, y: player.y, a: ang, t: 0, life: 0.16 });
+      CeliaSound.play('shot');
+      target.hp--;
+      target.hit = 0.12;
+      if (target.hp <= 0) {
+        burst(target.x, target.y, target.big ? 14 : 9, '#8ef0b0');
+        zombies.splice(zombies.indexOf(target), 1);
+        G.kills++;
+        CeliaSound.play('pop');
+        if (Math.random() < 0.14) drops.push({ x: target.x, y: target.y, kind: 'heart', t: 0 });
+        else if (Math.random() < 0.22) drops.push({ x: target.x, y: target.y, kind: 'ammo', t: 0 });
+        if (zombies.length === 0 && G.spawnLeft <= 0) {
+          G.breakT = 2.6;
+          G.banner = T('خلصت الموجة');
+          G.bannerT = 1.6;
+        }
+      }
+      if (G.ammo === 0) G.reload = 1.15;
+    }
+
+    /* shots */
+    for (i = shots.length - 1; i >= 0; i--) {
+      shots[i].t += dt;
+      if (shots[i].t > shots[i].life) shots.splice(i, 1);
+    }
+
+    /* zombies */
+    for (i = zombies.length - 1; i >= 0; i--) {
+      var zz = zombies[i];
+      if (zz.hit > 0) zz.hit -= dt;
+      var ax = player.x - zz.x, ay = player.y - zz.y;
+      var al = Math.sqrt(ax * ax + ay * ay) || 1;
+      zz.x += ax / al * zz.speed * dt;
+      zz.y += ay / al * zz.speed * dt;
+      zz.phase += dt * 6;
+      if (al < zz.r + player.r && G.invuln <= 0) {
+        G.hearts--;
+        G.invuln = 1.1;
+        G.shake = 0.3;
+        CeliaSound.play('hurt');
+        burst(player.x, player.y, 6, '#ff8f5e', 120);
+        if (G.hearts <= 0) { G.hearts = 0; updateHud(); endRun(); return; }
+        updateHud();
+      }
+    }
+
+    /* drops */
+    for (i = drops.length - 1; i >= 0; i--) {
+      var d2 = drops[i];
+      d2.t += dt;
+      var dd = Math.sqrt((d2.x - player.x) * (d2.x - player.x) + (d2.y - player.y) * (d2.y - player.y));
+      if (dd < 30) {
+        if (d2.kind === 'heart') { G.hearts = Math.min(G.maxHearts, G.hearts + 1); }
+        else { G.ammo = G.maxAmmo; G.reload = 0; }
+        CeliaSound.play('pick');
+        drops.splice(i, 1);
+        updateHud();
+      } else if (d2.t > 14) drops.splice(i, 1);
+    }
+
+    /* waves */
+    if (G.breakT > 0) {
+      G.breakT -= dt;
+      if (G.breakT <= 0) beginWave(G.wave + 1);
+    } else if (G.spawnLeft > 0) {
+      G.spawnT -= dt;
+      if (G.spawnT <= 0) {
+        spawnZombie();
+        G.spawnLeft--;
+        G.spawnT = Math.max(0.28, 1.05 - G.wave * 0.06);
+      }
+    }
+    updateHud();
+  }
+
+  function updateHud() {
+    $('h-wave').textContent = String(G.wave);
+    $('h-kills').textContent = String(G.kills);
+    var h = '';
+    for (var i = 0; i < G.maxHearts; i++) h += (i < G.hearts ? '1' : '0');
+    $('hearts').setAttribute('data-h', h);
+    var el = $('hearts');
+    el.innerHTML = '';
+    for (i = 0; i < G.maxHearts; i++) {
+      var svg = '<svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M12 7c-3-3-8-1-8 3 0 3 4 6 8 9 4-3 8-6 8-9 0-4-5-6-8-3z" fill="' + (i < G.hearts ? '#ff6b5e' : 'rgba(255,255,255,.18)') + '"/></svg>';
+      el.insertAdjacentHTML('beforeend', svg);
+    }
+  }
+
+  /* ---------------- drawing ---------------- */
+  function drawGround() {
+    var g = ctx.createRadialGradient(V.w / 2, V.h * 0.5, 40, V.w / 2, V.h * 0.5, V.h * 0.8);
+    g.addColorStop(0, '#3a3350');
+    g.addColorStop(1, '#1b1830');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, V.w, V.h);
+
+    /* paving */
+    ctx.strokeStyle = 'rgba(255,255,255,.045)'; ctx.lineWidth = 1;
+    var step = 54;
+    for (var x = 0; x < V.w; x += step) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, V.h); ctx.stroke();
+    }
+    for (var y = 0; y < V.h; y += step) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(V.w, y); ctx.stroke();
+    }
+    /* moonlit patches */
+    ctx.fillStyle = 'rgba(140,200,255,.05)';
+    ctx.beginPath(); ctx.arc(V.w * 0.7, V.h * 0.2, 120, 0, 6.3); ctx.fill();
+  }
+
+  function drawCrate(c) {
+    ctx.fillStyle = 'rgba(0,0,0,.28)';
+    rr(ctx, c.x + 4, c.y + 6, c.w, c.h, 8); ctx.fill();
+    var g = ctx.createLinearGradient(c.x, c.y, c.x, c.y + c.h);
+    g.addColorStop(0, '#6b5a3e');
+    g.addColorStop(1, '#4a3d29');
+    ctx.fillStyle = g;
+    rr(ctx, c.x, c.y, c.w, c.h, 8); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(c.x + 6, c.y + 6); ctx.lineTo(c.x + c.w - 6, c.y + c.h - 6);
+    ctx.moveTo(c.x + c.w - 6, c.y + 6); ctx.lineTo(c.x + 6, c.y + c.h - 6);
+    ctx.stroke();
+  }
+
+  function drawZombie(z) {
+    ctx.save();
+    ctx.translate(z.x, z.y);
+    /* shadow */
+    ctx.fillStyle = 'rgba(0,0,0,.3)';
+    ctx.beginPath(); ctx.ellipse(0, z.r * 0.9, z.r * 0.9, z.r * 0.35, 0, 0, 6.3); ctx.fill();
+    var bob = Math.sin(z.phase) * 1.6;
+    var body = z.hit > 0 ? '#ffffff' : (z.big ? '#4f9b58' : '#69b56a');
+    /* arms out front */
+    ctx.strokeStyle = body; ctx.lineWidth = z.big ? 7 : 5; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-z.r * 0.5, -2 + bob); ctx.lineTo(-z.r * 1.2, -z.r * 0.7 + bob);
+    ctx.moveTo(z.r * 0.5, -2 + bob); ctx.lineTo(z.r * 1.2, -z.r * 0.7 + bob);
+    ctx.stroke();
+    /* body */
+    ctx.fillStyle = body;
+    ctx.beginPath(); ctx.arc(0, bob, z.r, 0, 6.3); ctx.fill();
+    /* head */
+    ctx.fillStyle = z.hit > 0 ? '#ffffff' : '#86c98a';
+    ctx.beginPath(); ctx.arc(0, -z.r * 0.5 + bob, z.r * 0.72, 0, 6.3); ctx.fill();
+    /* eyes: big and cartoon */
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(-z.r * 0.28, -z.r * 0.58 + bob, z.r * 0.26, 0, 6.3); ctx.fill();
+    ctx.beginPath(); ctx.arc(z.r * 0.28, -z.r * 0.58 + bob, z.r * 0.26, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#1b2430';
+    ctx.beginPath(); ctx.arc(-z.r * 0.26, -z.r * 0.56 + bob, z.r * 0.12, 0, 6.3); ctx.fill();
+    ctx.beginPath(); ctx.arc(z.r * 0.30, -z.r * 0.56 + bob, z.r * 0.12, 0, 6.3); ctx.fill();
+    /* mouth */
+    ctx.strokeStyle = '#2f4a33'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, -z.r * 0.15 + bob, z.r * 0.26, 0.2, Math.PI - 0.2); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawPlayer() {
+    var x = player.x, y = player.y;
+    ctx.save();
+    if (G.invuln > 0 && Math.floor(G.t * 14) % 2 === 0) ctx.globalAlpha = 0.45;
+    ctx.fillStyle = 'rgba(0,0,0,.3)';
+    ctx.beginPath(); ctx.ellipse(x, y + 13, 14, 5, 0, 0, 6.3); ctx.fill();
+    /* body */
+    var g = ctx.createLinearGradient(x, y - 12, x, y + 12);
+    g.addColorStop(0, '#5ad2c4');
+    g.addColorStop(1, '#2f9e93');
+    ctx.fillStyle = g;
+    rr(ctx, x - 11, y - 11, 22, 24, 10); ctx.fill();
+    /* head */
+    ctx.fillStyle = '#f7d3ab';
+    ctx.beginPath(); ctx.arc(x, y - 15, 9.5, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#3a2a1e';
+    ctx.beginPath(); ctx.arc(x, y - 18, 9.5, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();
+    /* blaster pointing at the nearest zombie */
+    var ang = player.face;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.fillStyle = '#e6edf7';
+    rr(ctx, 6, -4, 18, 8, 4); ctx.fill();
+    ctx.fillStyle = '#ffd34d';
+    rr(ctx, 20, -3, 6, 6, 3); ctx.fill();
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawShots() {
+    for (var i = 0; i < shots.length; i++) {
+      var s = shots[i];
+      var k = 1 - s.t / s.life;
+      ctx.strokeStyle = 'rgba(255,240,150,' + k + ')';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(s.x + Math.cos(s.a) * 16, s.y + Math.sin(s.a) * 16);
+      ctx.lineTo(s.x + Math.cos(s.a) * (16 + 26 * (1 - k) + 10), s.y + Math.sin(s.a) * (16 + 26 * (1 - k) + 10));
+      ctx.stroke();
+    }
+  }
+
+  function drawDrop(d) {
+    var bob = Math.sin(G.t * 4 + d.x) * 2;
+    ctx.save();
+    ctx.translate(d.x, d.y + bob);
+    if (d.kind === 'heart') {
+      ctx.fillStyle = '#ff6b5e';
+      ctx.beginPath();
+      ctx.moveTo(0, 6);
+      ctx.bezierCurveTo(-11, -2, -8, -11, 0, -6);
+      ctx.bezierCurveTo(8, -11, 11, -2, 0, 6);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = '#ffd34d';
+      rr(ctx, -9, -8, 18, 16, 4); ctx.fill();
+      ctx.fillStyle = '#8a6a12';
+      ctx.fillRect(-5, -3, 10, 3);
+      ctx.fillRect(-5, 2, 10, 3);
+    }
+    ctx.restore();
+  }
+
+  function starPath(x, y, r, rot) {
+    ctx.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var a = rot + i * Math.PI / 5;
+      var rr2 = i % 2 ? r * 0.45 : r;
+      if (i === 0) ctx.moveTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2);
+      else ctx.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2);
+    }
+    ctx.closePath();
+  }
+
+  function drawParts() {
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      ctx.globalAlpha = Math.max(0, 1 - p.t / p.life);
+      ctx.fillStyle = p.c;
+      if (p.star) { starPath(p.x, p.y, p.r * 1.6, p.t * 6); ctx.fill(); }
+      else { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.3); ctx.fill(); }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawStick() {
+    if (!stick.active) return;
+    var dx = stick.x - stick.ox, dy = stick.y - stick.oy;
+    var len = Math.sqrt(dx * dx + dy * dy);
+    var k = Math.min(1, len / 46);
+    ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(stick.ox, stick.oy, 44, 0, 6.3); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.2)';
+    ctx.beginPath();
+    ctx.arc(stick.ox + (len ? dx / len * 44 * k : 0), stick.oy + (len ? dy / len * 44 * k : 0), 18, 0, 6.3);
+    ctx.fill();
+  }
+
+  function drawAmmoBar() {
+    var w = Math.min(150, V.w * 0.42);
+    var x = V.w / 2 - w / 2, y = V.h - 26;
+    ctx.fillStyle = 'rgba(9,14,30,.6)';
+    rr(ctx, x - 4, y - 4, w + 8, 16, 8); ctx.fill();
+    var frac = G.reload > 0 ? (1 - G.reload / 1.15) : (G.ammo / G.maxAmmo);
+    ctx.fillStyle = G.reload > 0 ? '#8ef0b0' : '#ffd34d';
+    rr(ctx, x, y, Math.max(2, w * frac), 8, 4); ctx.fill();
+  }
+
+  function draw() {
+    ctx.save();
+    if (G.shake > 0) ctx.translate(rand(-4, 4) * G.shake, rand(-4, 4) * G.shake);
+    drawGround();
+    for (var i = 0; i < crates.length; i++) drawCrate(crates[i]);
+    for (i = 0; i < drops.length; i++) drawDrop(drops[i]);
+    for (i = 0; i < zombies.length; i++) drawZombie(zombies[i]);
+    drawShots();
+    drawPlayer();
+    drawParts();
+    drawStick();
+    ctx.restore();
+    drawAmmoBar();
+
+    if (G.bannerT > 0) {
+      ctx.globalAlpha = Math.min(1, G.bannerT / 0.4);
+      drawTextFit(ctx, G.banner, V.w / 2, V.h * 0.28, V.w - 60, 26, '900', '#eef2ff');
+      ctx.globalAlpha = 1;
+    }
+    if (G.mode === 'play' && G.t < 6) {
+      ctx.globalAlpha = Math.min(1, (6 - G.t) / 2) * 0.85;
+      drawTextFit(ctx, T('اسحب عشان تتحرك · الإطلاق تلقائي'), V.w / 2, V.h * 0.86, V.w - 60, 14, '800', '#c7d2fe');
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /* ---------------- boot ---------------- */
+  function paintStartBest() {
+    var el = $('start-best');
+    if (el) el.textContent = T('أفضل موجة') + ': ' + Math.max(1, bestGet('zombie'));
+  }
+  paintStartBest();
+  $('btn-play').addEventListener('click', function () { CeliaSound.play('tap'); startRun(); });
+  $('btn-again').addEventListener('click', function () { CeliaSound.play('tap'); startRun(); });
+  $('btn-revive').addEventListener('click', function () {
+    var b = $('btn-revive');
+    if (!canOfferReward() || G.reviveUsed) return;
+    b.disabled = true;
+    b.textContent = T('جاري تحميل الإعلان…');
+    requestReward(function () {
+      G.reviveUsed = true;
+      hideScreen('s-end');
+      G.mode = 'play';
+      G.hearts = 2;
+      G.invuln = 2.2;
+      G.ammo = G.maxAmmo; G.reload = 0;
+      zombies = zombies.filter(function (z) {
+        return Math.abs(z.x - player.x) > 120 || Math.abs(z.y - player.y) > 120;
+      });
+      updateHud();
+      G.banner = T('كمّل!'); G.bannerT = 1.4;
+    }, function () {
+      b.disabled = false;
+      b.textContent = T('شاهد إعلانًا وارجع بقلبين');
+    });
+  });
+
+  V.onResize = function () { if (G.mode === 'ready') { resetArena(); } };
+  resetArena();
+  updateHud();
+  startLoop(function (dt) {
+    update(dt);
+    draw();
+  });
+
+  var sim = /[?&]sim=([0-9]+)/.exec(location.search || '');
+  if (sim) {
+    startRun();
+    var steps = parseInt(sim[1], 10) || 0;
+    for (var s = 0; s < steps; s++) {
+      update(1 / 30);
+      if (s % 40 === 20) { G.hearts = G.maxHearts; }   /* capture only: stay alive */
+    }
+    updateHud();
+  }
+  window.CELIA_STATE = function () { return 'zombie mode=' + G.mode + ' wave=' + G.wave + ' kills=' + G.kills + ' x=' + Math.round(player.x) + ' y=' + Math.round(player.y); };
+
+  if (/[?&]over=1/.test(location.search || '')) {
+    if (G.mode !== 'play') startRun();
+    G.wave = 7; G.kills = 63;
+    endRun();
+  }
+
+})();
+
+</script>
+<script>
+/* ============================================================
+   Celia Games - input self test
+   ?tap=x,y&taps=n dispatches real touch events at the given point
+   through the page's own handlers, then writes the game state into
+   the document title. Used to prove a page is playable, not a mock.
+   ============================================================ */
+(function () {
+  'use strict';
+
+  function fire(type, x, y) {
+    var canvas = document.getElementById('game');
+    if (!canvas) return;
+    var rect = canvas.getBoundingClientRect();
+    var px = rect.left + x, py = rect.top + y;
+    try {
+      var t = new Touch({ identifier: 1, target: canvas, clientX: px, clientY: py });
+      var ev = new TouchEvent(type, {
+        bubbles: true, cancelable: true,
+        touches: type === 'touchend' ? [] : [t],
+        targetTouches: type === 'touchend' ? [] : [t],
+        changedTouches: [t]
+      });
+      canvas.dispatchEvent(ev);
+    } catch (e) {
+      var m = document.createEvent('MouseEvents');
+      m.initMouseEvent(type === 'touchstart' ? 'mousedown' : (type === 'touchend' ? 'mouseup' : 'mousemove'),
+        true, true, window, 0, 0, 0, px, py, false, false, false, false, 0, null);
+      canvas.dispatchEvent(m);
+    }
+  }
+
+
+  /* ?gate=1 — the three-size browser gate. Reports overflow and any element
+     that leaves the viewport, through the document title, at whatever size
+     the window is. A blank screen is a failure too. */
+  if (/[?&]gate=1/.test(location.search || '')) {
+    setTimeout(function () {
+      var out = [];
+      var de = document.documentElement;
+      if (de.scrollWidth > de.clientWidth + 1) out.push('hscroll ' + de.scrollWidth + '>' + de.clientWidth);
+      if (de.scrollHeight > de.clientHeight + 1) out.push('vscroll ' + de.scrollHeight + '>' + de.clientHeight);
+      var nodes = document.querySelectorAll('#hud, .screen.open, .screen.open .card, .screen.open .btn, .pill');
+      for (var i = 0; i < nodes.length; i++) {
+        var r = nodes[i].getBoundingClientRect();
+        if (r.width === 0 && r.height === 0) continue;
+        if (r.left < -1 || r.right > de.clientWidth + 1) {
+          out.push((nodes[i].id || nodes[i].className) + ' x ' + Math.round(r.left) + '..' + Math.round(r.right));
+        }
+      }
+      var cv = document.getElementById('game');
+      if (cv) {
+        var cr = cv.getBoundingClientRect();
+        if (cr.width < de.clientWidth - 2 || cr.height < de.clientHeight - 2) {
+          out.push('canvas ' + Math.round(cr.width) + 'x' + Math.round(cr.height));
+        }
+      }
+      var lang = document.documentElement.getAttribute('lang');
+      var ar = /[\u0600-\u06FF]/.test(document.body.innerText || '');
+      var en = /[A-Za-z]{4,}/.test(document.body.innerText || '');
+      if (lang === 'ar' && en) out.push('mixed: latin text in arabic page');
+      if (lang === 'en' && ar) out.push('mixed: arabic text in english page');
+      document.title = 'GATE ' + de.clientWidth + 'x' + de.clientHeight + ' lang=' + lang +
+        ' ' + (out.length ? out.join(' | ') : 'ok');
+    }, 900);
+  }
+
+  var m = /[?&]tap=([0-9.]+),([0-9.]+)/.exec(location.search || '');
+  if (!m) return;
+  var x = parseFloat(m[1]), y = parseFloat(m[2]);
+  var n = parseInt((/[?&]taps=([0-9]+)/.exec(location.search || '') || [0, '1'])[1], 10) || 1;
+  var down = /[?&]hold=1/.test(location.search || '');
+
+  setTimeout(function () {
+    var i = 0;
+    function step() {
+      fire('touchstart', x, y);
+      if (down) {
+        /* drag: move the touch a little, the way a finger would */
+        setTimeout(function () {
+          fire('touchmove', x, y - 40);
+          setTimeout(function () {
+            fire('touchend', x, y - 40);
+            if (++i < n) setTimeout(step, 260);
+            else report();
+          }, 300);
+        }, 420);
+      } else {
+        setTimeout(function () {
+          fire('touchend', x, y);
+          if (++i < n) setTimeout(step, 260);
+          else report();
+        }, 90);
+      }
+    }
+    step();
+  }, 700);
+
+  function report() {
+    var s = '';
+    try { s = window.CELIA_STATE ? window.CELIA_STATE() : ''; } catch (e) { s = 'state-error'; }
+    document.title = 'TEST ' + s;
+  }
+})();
+
+</script>
+</body>
+</html>
