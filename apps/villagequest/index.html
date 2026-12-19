@@ -2456,11 +2456,6 @@ function artHouse(ctx, x, y, w, h, o) {
     ctx.moveTo(nA.x, nA.y); ctx.lineTo(nB.x, nB.y);
     ctx.lineTo(nB.x + 12, r.y0 + 42); ctx.lineTo(nA.x + 4, r.y0 + 42);
     ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(120,88,56,.10)';
-    ctx.beginPath();
-    ctx.moveTo(wx + ww / 2 - 2, r.y0); ctx.lineTo(wx + ww / 2 + 2, r.y0);
-    ctx.lineTo(wx + ww / 2 + 20, r.y0 + 96); ctx.lineTo(wx + ww / 2 + 15, r.y0 + 96);
-    ctx.closePath(); ctx.fill();
 
     /* ---- hanging shelf with pots ---- */
     var sx2 = r.x0 + fw * 0.44, sy2 = wallTop + 18;
