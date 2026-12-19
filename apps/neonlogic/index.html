@@ -179,6 +179,8 @@ window.celiaSetLang = celiaSetLang;
 
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     function playBubbleSound(isSelect) {
+        // the shared sound module owns the mute button; this second engine has to obey it too
+        if (window.CeliaSound && CeliaSound.isMuted && CeliaSound.isMuted()) return;
         if (audioCtx.state === 'suspended') audioCtx.resume();
         const now = audioCtx.currentTime;
         const osc = audioCtx.createOscillator();

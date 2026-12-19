@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366f1'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23fbbf24'/%3E%3C/svg%3E">
 <title>شطرنج ضد الكمبيوتر</title>
 
@@ -24,10 +24,14 @@ color:#00ffd5;
 text-shadow:0 0 10px rgba(0,255,213,0.5);
 }
 
+/* in the flow above the title: absolutely positioned in the board's corner, the
+   board painted over it and a finger could not reach it */
+#langRow{
+display:flex;
+justify-content:center;
+padding:8px 0 0;
+}
 #langBtn{
-position:absolute;
-top:10px;
-left:10px;
 padding:6px 14px;
 font-size:14px;
 background:rgba(255,255,255,0.12);
@@ -35,8 +39,8 @@ color:#00ffd5;
 border:1px solid #00ffd5;
 border-radius:999px;
 cursor:pointer;
+font-family:inherit;
 }
-html[dir="rtl"] #langBtn{ left:auto; right:10px; }
 
 .board{
 width:min(480px, 92vw);
@@ -136,13 +140,13 @@ window.celiaSetLang = celiaSetLang;
 
 <body>
 
-<button id="langBtn" onclick="celiaSetLang(!CELIA_AR)">EN</button>
+<div id="langRow"><button id="langBtn" onclick="celiaSetLang(!CELIA_AR)">EN</button></div>
 <h1 id="appTitle">♟ شطرنج ضد الكمبيوتر</h1>
 
 <div id="board" class="board"></div>
 
 <!-- 🎁 Reward Button -->
-<button id="rewardBtn">🎁 <span id="restartLbl">ابدأ من جديد</span></button>
+<button id="rewardBtn">↻ <span id="restartLbl">ابدأ من جديد</span></button>
 
 <script>
 
@@ -240,7 +244,7 @@ document.getElementById("rewardBtn").onclick = function(){
 
     game.reset();
     update();
-    alert("🎉 " + T('restarted'));
+    alert("↻ " + T('restarted'));
 
 };
 

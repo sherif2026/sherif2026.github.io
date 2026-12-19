@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366f1'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23fbbf24'/%3E%3C/svg%3E">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>كراود رانر 3D</title>
+    <title>كراود رانر 3D - تحدّي النيون</title>
     <style>
         body { margin: 0; padding: 0; overflow: hidden; background-color: #0a0014; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
         
@@ -12,7 +12,7 @@
         canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
 
         /* واجهة مستخدم سايبر بانك حديثة بخلفية داكنة وحدود نيون */
-        #ui-container { position: absolute; top: 20px; width: 100%; display: flex; justify-content: space-between; padding: 0 30px; box-sizing: border-box; z-index: 10; pointer-events: none; }
+        #ui-container { position: absolute; top: 56px; width: 100%; display: flex; justify-content: space-between; padding: 0 30px; box-sizing: border-box; z-index: 10; pointer-events: none; }
         .game-badge { background-color: rgba(13, 0, 21, 0.85); color: #00f3ff; padding: 10px 24px; font-size: 20px; font-weight: 800; border-radius: 12px; box-shadow: 0 0 15px rgba(0, 243, 255, 0.3); border: 2px solid #00f3ff; display: flex; align-items: center; gap: 8px; text-transform: uppercase; letter-spacing: 1px; }
         #level-badge { color: #ff007f; border-color: #ff007f; box-shadow: 0 0 15px rgba(ff, 0, 127, 0.3); }
         
@@ -20,8 +20,6 @@
         #jump-btn { position: absolute; bottom: 40px; right: 40px; background: linear-gradient(135deg, #ff007f, #7928ca); color: white; border: 2px solid #ff007f; font-size: 22px; font-weight: bold; border-radius: 50%; width: 90px; height: 90px; box-shadow: 0 0 20px rgba(255, 0, 127, 0.5); cursor: pointer; z-index: 15; display: none; justify-content: center; align-items: center; transition: transform 0.1s; }
         #jump-btn:active { transform: scale(0.9); }
         
-        #mute-btn { position: absolute; bottom: 40px; left: 40px; background: rgba(13, 0, 21, 0.85); border: 2px solid #00f3ff; color: #00f3ff; font-size: 24px; border-radius: 50%; width: 60px; height: 60px; box-shadow: 0 0 15px rgba(0, 243, 255, 0.2); cursor: pointer; z-index: 15; display: flex; justify-content: center; align-items: center; transition: transform 0.1s; }
-        #mute-btn:active { transform: scale(0.9); }
 
         /* the start and end screens are full-screen modals at z-index 20, so the
    switch has to sit above them or a first-time visitor never sees it */
@@ -30,7 +28,7 @@
         /* Arabic is a joined script: letter-spacing and uppercase break it. */
         html[dir="rtl"] .game-badge, html[dir="rtl"] .btn, html[dir="rtl"] .modal h2 { letter-spacing: normal; text-transform: none; }
 
-        #pc-hint { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); color: #00f3ff; background: rgba(13, 0, 21, 0.8); padding: 8px 25px; border-radius: 8px; font-size: 14px; font-weight: 600; z-index: 5; pointer-events: none; border: 1px solid rgba(0, 243, 255, 0.3); text-shadow: 0 0 5px #00f3ff; display: none; }
+        #pc-hint { position: absolute; bottom: 140px; left: 50%; transform: translateX(-50%); color: #00f3ff; background: rgba(13, 0, 21, 0.8); padding: 8px 25px; border-radius: 8px; font-size: 14px; font-weight: 600; z-index: 5; pointer-events: none; border: 1px solid rgba(0, 243, 255, 0.3); text-shadow: 0 0 5px #00f3ff; display: none; }
 
         /* الشاشات المنبثقة المستوحاة من الخيال العلمي */
         .modal { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(5, 1, 15, 0.75); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 20; backdrop-filter: blur(8px); }
@@ -47,12 +45,18 @@
            screen at 320 and 360, in both languages. */
         .modal-content { box-sizing: border-box; }
         @media (max-width: 400px) {
+            /* the shared sound.js mute button is fixed at the top-left corner,
+               so the badges start below it */
             #ui-container { padding: 0 10px; gap: 6px; }
             .game-badge { font-size: 14px; padding: 7px 11px; letter-spacing: 0; gap: 5px; }
             .modal-content { padding: 22px 18px; width: 90%; }
             .modal h2 { font-size: 22px; }
             .modal p { font-size: 14px; margin-bottom: 18px; }
             .btn { font-size: 17px; padding: 13px 18px; }
+        }
+        @media (max-width: 360px) {
+            .game-badge { font-size: 11.5px; padding: 5px 8px; letter-spacing: 0; gap: 4px; }
+            #ui-container { padding: 0 6px; gap: 4px; }
         }
     </style>
     <script src="three.min.js"></script>
@@ -70,7 +74,7 @@ var CELIA_STR = {
   ar: {
     title:'كراود رانر 3D', doc:'كراود رانر 3D - تحدّي النيون',
     level:'المرحلة:', crowd:'الجمهور:', jump:'اقفز 🦘',
-    hint:'⌨️ استخدم A / D أو الأسهم للحركة .. والمسافة للقفز',
+    hint:'⌨️ استخدم A / D أو الأسهم للحركة، والمسافة للقفز',
     startTitle:'كراود رانر 3D 🏆',
     startBody:'أهلاً بك في عالم النيون. أكمل 20 مرحلة، وتفادَ الأعمدة اللي بتقفل نص الطريق!',
     startBtn:'ابدأ التحدي ⚡',
@@ -88,7 +92,7 @@ var CELIA_STR = {
   en: {
     title:'Crowd Runner 3D', doc:'Crowd Runner 3D - Cyber Neon Challenge',
     level:'LEVEL:', crowd:'CROWD:', jump:'JUMP 🦘',
-    hint:'⌨️ USE A / D OR ARROWS TO MOVE .. SPACE TO JUMP',
+    hint:'⌨️ USE A / D OR ARROWS TO MOVE, SPACE TO JUMP',
     startTitle:'Crowd Runner 3D 🏆',
     startBody:'Welcome to the neon dimension! Dominate 20 intense levels. Avoid the hyper-columns closing the track center!',
     startBtn:'START CHALLENGE ⚡',
@@ -136,6 +140,30 @@ function celiaSetLang(ar){
 }
 window.celiaApply = celiaApply;
 window.celiaSetLang = celiaSetLang;
+
+/* One switch at a time: the card pill owns the start and end screens, the
+   floating one owns gameplay. Otherwise a first screen shows two. */
+(function () {
+  function sync() {
+    var b = document.getElementById('lang-btn');
+    if (!b) return;
+    var mods = document.querySelectorAll('.modal'), open = false, i;
+    for (i = 0; i < mods.length; i++) {
+      if (getComputedStyle(mods[i]).display !== 'none') { open = true; break; }
+    }
+    b.style.display = open ? 'none' : 'flex';
+  }
+  window.celiaSyncLang = sync;
+  function start() {
+    sync();
+    if (window.MutationObserver) {
+      var mods = document.querySelectorAll('.modal'), mo = new MutationObserver(sync), i;
+      for (i = 0; i < mods.length; i++) mo.observe(mods[i], { attributes: true, attributeFilter: ['style'] });
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
 (function(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', celiaApply);
   else celiaApply();
@@ -149,9 +177,9 @@ window.celiaSetLang = celiaSetLang;
         <div class="game-badge">🏃 <span id="crowdWord">الجمهور:</span> <span id="score-txt">1</span></div>
     </div>
 
-    <div id="pc-hint">⌨️ استخدم A / D أو الأسهم للحركة .. والمسافة للقفز</div>
+    <div id="pc-hint">⌨️ استخدم A / D أو الأسهم للحركة، والمسافة للقفز</div>
     
-    <button id="mute-btn" onclick="toggleMute()">🔊</button>
+    <button id="lang-btn" onclick="celiaSetLang(!CELIA_AR)">EN</button>
     <button id="jump-btn" onclick="triggerJump()">اقفز 🦘</button>
 
     <div id="start-screen" class="modal">
@@ -189,7 +217,8 @@ window.celiaSetLang = celiaSetLang;
 
     <script>
         // --- 0. تهيئة (بلا SDK خارجي) ---
-        let isMuted = false;
+        // the shared sound module owns the only mute button and the only mute state
+        function mutedNow() { return !!(window.CeliaSound && CeliaSound.isMuted && CeliaSound.isMuted()); }
         const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 
         // لا يوجد SDK خارجي — اللعبة تعمل مستقلة داخل البوابة
@@ -201,26 +230,17 @@ window.celiaSetLang = celiaSetLang;
         function triggerSDKStart() { /* بلا SDK */ }
         function triggerSDKStop() { /* بلا SDK */ }
 
-        function toggleMute() {
-            isMuted = !isMuted;
-            document.getElementById('mute-btn').innerText = isMuted ? "🔇" : "🔊";
-            if(audioCtx) {
-                if(isMuted) audioCtx.suspend();
-                else audioCtx.resume();
-            }
-        }
-
         // --- 1. المحرك الصوتي التوليدي ---
         let audioCtx;
         function initAudio() { 
             if (!audioCtx) {
                 audioCtx = new (window.AudioContext || window.webkitAudioContext)(); 
-                if(isMuted) audioCtx.suspend();
+                if(mutedNow()) audioCtx.suspend();
             }
         }
         
         function playGateSound(isPositive) {
-            if (!audioCtx || isMuted || audioCtx.state !== "running") return;
+            if (!audioCtx || mutedNow() || audioCtx.state !== "running") return;
             let osc = audioCtx.createOscillator(); let gain = audioCtx.createGain();
             osc.connect(gain); gain.connect(audioCtx.destination);
             if(isPositive) {
@@ -236,7 +256,7 @@ window.celiaSetLang = celiaSetLang;
         }
 
         function playCheeringSound() {
-            if (!audioCtx || isMuted || audioCtx.state !== "running") return;
+            if (!audioCtx || mutedNow() || audioCtx.state !== "running") return;
             let chord = [523.25, 659.25, 783.99, 1046.50];
             chord.forEach((freq, idx) => {
                 let osc = audioCtx.createOscillator(); let gain = audioCtx.createGain();
