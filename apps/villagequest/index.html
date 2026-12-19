@@ -1362,7 +1362,11 @@ function artVillager(ctx, x, y, o) {
   ];
   if (!sil) {
     var hg = ctx.createRadialGradient(-1.6 * k, headCY - 1.6 * k, 0.5 * k, 0, headCY, headR * 1.5);
-    hg.addColorStop(0, P.skinL); hg.addColorStop(0.62, P.skinM); hg.addColorStop(1, P.skinD);
+    if (hair === 'scarf' || hair === 'turban') {
+      hg.addColorStop(0, P.skinL); hg.addColorStop(0.55, P.skinL); hg.addColorStop(1, P.skinM);
+    } else {
+      hg.addColorStop(0, P.skinL); hg.addColorStop(0.62, P.skinM); hg.addColorStop(1, P.skinD);
+    }
     artVpath(ctx, headPts, hg);
     contour(headPts, 0.46);
     /* rim down the lit cheek */
@@ -1424,7 +1428,7 @@ function artVillager(ctx, x, y, o) {
       var fTop = headCY - headR * 0.66, fBot = chinY + 0.10 * k;
       var fcy = (fTop + fBot) / 2, fry = (fBot - fTop) / 2, frx = headR * 0.615;
       var fg = ctx.createLinearGradient(-frx, fTop, frx, fBot);
-      fg.addColorStop(0, P.skinL); fg.addColorStop(0.7, P.skinM); fg.addColorStop(1, P.skinD);
+      fg.addColorStop(0, P.skinL); fg.addColorStop(0.62, P.skinL); fg.addColorStop(1, P.skinM);
       ctx.fillStyle = fg;
       ctx.beginPath(); ctx.ellipse(0, fcy, frx, fry, 0, 0, 6.3); ctx.fill();
 
@@ -4397,7 +4401,7 @@ function artHouse(ctx, x, y, w, h, o) {
     artVillager(ctx, x, y + 16, { s: CHAR_S, ch: ARTCAST[idx], t: G.time, phase: 0.2, walking: 0, dir: 1 });
     /* task marker */
     if (!n.done) {
-      var by = y - 58 + Math.sin(G.time * 4) * 2.5;
+      var by = y - 74 + Math.sin(G.time * 4) * 2.5;
       /* a marker that says what the villager wants, not the same placeholder */
       ctx.fillStyle = 'rgba(24,18,10,.30)';
       ctx.beginPath(); ctx.ellipse(x, by + 11, 8, 2.6, 0, 0, 6.3); ctx.fill();
