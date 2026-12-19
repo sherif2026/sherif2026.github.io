@@ -599,45 +599,52 @@ function refreshSource(){
 function syncMarkers(list,force){
   if(typeof __searchActive!=='undefined' && __searchActive && !force) return;
   svcMarkers.forEach(m=>m.remove()); svcMarkers=[];
-  if(__forcePins && map.getZoom()<4) return;
-  const pinsOn = map.getZoom()>=9;
+  
+  const pinsOn = true;
   ['clusters','cluster-count','pt'].forEach(id=>{ if(map.getLayer(id)) map.setLayoutProperty(id,'visibility','none'); });
   if(!pinsOn && !force && !__forcePins) return;
   const cap=260, R=36, sz=26, MINC=8;
+  const z=map.getZoom();
   const ctr=map.project(map.getCenter());
   const MW=map.getContainer().clientWidth, MH=map.getContainer().clientHeight;
   const IN_T=Math.min(248,MH*0.26), IN_B=Math.min(150,MH*0.16), IN_S=20;
-  const cand=list.map(q=>{const pt=map.project([q.lng,q.lat]); return {s:q,x:pt.x,y:pt.y,d:Math.hypot(pt.x-ctr.x,pt.y-ctr.y)};}).filter(o=>o.x>IN_S&&o.x<MW-IN_S&&o.y>IN_T&&o.y<MH-IN_B).sort((a,b)=>a.d-b.d);
-  let groups=[];
-  for(let i=0;i<cand.length && groups.length<cap;i++){
-    const o=cand[i]; let g=null;
-    for(let j=0;j<groups.length;j++){ const gr=groups[j]; if(Math.abs(gr.x-o.x)>R||Math.abs(gr.y-o.y)>R) continue; if(Math.hypot(gr.x-o.x,gr.y-o.y)<R){ g=gr; break; } }
-    if(g){ g.members.push(o); g.n=g.members.length; g.x=g.members.reduce((a,m)=>a+m.x,0)/g.n; g.y=g.members.reduce((a,m)=>a+m.y,0)/g.n; }
-    else groups.push({x:o.x,y:o.y,n:1,members:[o]});
-  }
+  let pool=list.map(q=>({q:q,w:1}));
+  if(z<8 && pool.length>4000){ const step=Math.ceil(pool.length/4000); const p2=[]; for(let i=0;i<pool.length;i+=step) p2.push({q:pool[i].q,w:step}); pool=p2; }
   const bd=(n)=>30+Math.min(14,Math.round(n*0.45));
-  for(let pass=0;pass<3;pass++){
-    let merged=false;
-    for(let i=0;i<groups.length;i++){
-      for(let j=i+1;j<groups.length;j++){
-        const A=groups[i], B=groups[j];
-        if(!A||!B) continue;
-        if(A.n<MINC && B.n<MINC) continue;
-        const need=(bd(A.n)+bd(B.n))/2-8;
-        if(Math.hypot(A.x-B.x,A.y-B.y)<need){
-          A.members=A.members.concat(B.members); A.n=A.members.length;
-          A.x=A.members.reduce((a,m)=>a+m.x,0)/A.n; A.y=A.members.reduce((a,m)=>a+m.y,0)/A.n;
-          groups[j]=null; merged=true;
+  const clusterize=(useInsets)=>{
+    const pts=pool.map(e=>{const pt=map.project([e.q.lng,e.q.lat]); return {s:e.q,w:e.w,x:pt.x,y:pt.y,d:Math.hypot(pt.x-ctr.x,pt.y-ctr.y)};}).filter(o=>!useInsets||(o.x>IN_S&&o.x<MW-IN_S&&o.y>IN_T&&o.y<MH-IN_B)).sort((a,b)=>a.d-b.d);
+    let gs=[];
+    for(let i=0;i<pts.length && gs.length<cap;i++){
+      const o=pts[i]; let g=null;
+      for(let j=0;j<gs.length;j++){ const gr=gs[j]; if(Math.abs(gr.x-o.x)>R||Math.abs(gr.y-o.y)>R) continue; if(Math.hypot(gr.x-o.x,gr.y-o.y)<R){ g=gr; break; } }
+      if(g){ g.members.push(o); g.n+=o.w; const k=g.members.length; g.x=g.members.reduce((a,m)=>a+m.x,0)/k; g.y=g.members.reduce((a,m)=>a+m.y,0)/k; }
+      else gs.push({x:o.x,y:o.y,n:o.w,members:[o]});
+    }
+    for(let pass=0;pass<3;pass++){
+      let merged=false;
+      for(let i=0;i<gs.length;i++){
+        for(let j=i+1;j<gs.length;j++){
+          const A=gs[i], B=gs[j];
+          if(!A||!B) continue;
+          if(A.n<MINC && B.n<MINC) continue;
+          const need=(bd(A.n)+bd(B.n))/2-8;
+          if(Math.hypot(A.x-B.x,A.y-B.y)<need){
+            A.members=A.members.concat(B.members); A.n=A.n+B.n; const k2=A.members.length;
+            A.x=A.members.reduce((a,m)=>a+m.x,0)/k2; A.y=A.members.reduce((a,m)=>a+m.y,0)/k2;
+            gs[j]=null; merged=true;
+          }
         }
       }
+      gs=gs.filter(Boolean);
+      if(!merged) break;
     }
-    groups=groups.filter(Boolean);
-    if(!merged) break;
-  }
-  const placed=[]; const kept=[];
-  groups.filter(g=>g.n>=MINC).sort((a,b)=>b.n-a.n).forEach(g=>{ const r=bd(g.n)/2; if(placed.some(p=>Math.hypot(p.x-g.x,p.y-g.y)<p.r+r-3)) return; placed.push({x:g.x,y:g.y,r:r}); kept.push(g); });
-  groups.filter(g=>g.n<MINC).sort((a,b)=>Math.hypot(a.x-ctr.x,a.y-ctr.y)-Math.hypot(b.x-ctr.x,b.y-ctr.y)).forEach(g=>{ const r=sz/2+1; if(placed.some(p=>Math.hypot(p.x-g.x,p.y-g.y)<p.r+r+1)) return; placed.push({x:g.x,y:g.y,r:r}); kept.push(g); });
-  groups=kept;
+    const placed=[]; const kept=[];
+    gs.filter(g=>g.n>=MINC).sort((a,b)=>b.n-a.n).forEach(g=>{ const r=bd(g.n)/2; if(placed.some(p=>Math.hypot(p.x-g.x,p.y-g.y)<p.r+r-3)) return; placed.push({x:g.x,y:g.y,r:r}); kept.push(g); });
+    gs.filter(g=>g.n<MINC).sort((a,b)=>Math.hypot(a.x-ctr.x,a.y-ctr.y)-Math.hypot(b.x-ctr.x,b.y-ctr.y)).forEach(g=>{ const r=sz/2+1; if(placed.some(p=>Math.hypot(p.x-g.x,p.y-g.y)<p.r+r+1)) return; placed.push({x:g.x,y:g.y,r:r}); kept.push(g); });
+    return kept;
+  };
+  let groups=clusterize(true);
+  if(!groups.length && pool.length) groups=clusterize(false);
   groups.forEach(gr=>{
     if(gr.n>=MINC){
       let c=gr.members[0].s;
