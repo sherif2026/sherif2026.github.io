@@ -61,13 +61,18 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
 .iconbtn svg{width:17px;height:17px;display:block}
 .iconbtn.lang{width:auto;min-width:38px;padding:0 9px;font-size:12px;font-weight:800}
 .langbtn{
-  position:absolute;top:10px;inset-inline-end:12px;
+  /* start side, not end side: on the end side the pill sat on top of the
+     English heading "Train Runner" at 320 */
+  position:absolute;top:10px;inset-inline-start:12px;
   display:inline-flex;align-items:center;justify-content:center;
   padding:6px 13px;border-radius:999px;
   border:1px solid rgba(199,210,254,.35);background:rgba(9,14,30,.62);
   color:#dbe3ff;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit;
 }
 .screen .card{position:relative}
+/* room for the language pill above the heading: at 320 the title is as wide as
+   the card, so the pill cannot share its row */
+#s-start .card{padding-top:42px}
 
 /* ---------- screens ---------- */
 .screen{
@@ -658,29 +663,27 @@ window.CELIA_EN = {
   };
 
   /* ---------- screens ---------- */
+  /* Two language switches exist: one in the start card, one in the HUD. The HUD
+     one sits under the start screen and read as a dead button there, so it is
+     hidden exactly while the start screen is up. One switch per screen. */
+  function syncLangHud() {
+    var lh = document.getElementById('langHud');
+    var st = document.getElementById('s-start');
+    if (!lh || !st) return;
+    lh.style.display = (st.className.indexOf('open') !== -1) ? 'none' : '';
+  }
   window.showScreen = function (id) {
     var el = $(id);
     if (el) el.className = 'screen open';
+    syncLangHud();
   };
   window.hideScreen = function (id) {
     var el = $(id);
     if (el) el.className = 'screen';
+    syncLangHud();
   };
+  syncLangHud();
 
-
-  /* ?bridge=1 stubs the Android bridge so a capture shows the rewarded
-     button exactly as it renders when an ad is available. The app never
-     sets this; it exists for store screenshots and QA. */
-  if (/[?&]bridge=1/.test(location.search || '')) {
-    window.CELIA_STUB_BRIDGE = true;
-    window.AndroidInterface = {
-      showRewardedAd: function () {
-        setTimeout(function () { if (window.onRewardedAdCompleted) window.onRewardedAdCompleted(); }, 60);
-      },
-      onGameOpen: function () {},
-      onGameClose: function () {}
-    };
-  }
 
   /* A page opened for a store capture must never show a live ad button. */
   window.CAPTURE = /[?&]capture=1/.test(location.search || '');
