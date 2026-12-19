@@ -68,6 +68,24 @@ html[dir="ltr"] html[dir="ltr"] .pill > :first-child{margin-left:0}
   #combo.on{opacity:1}
   #combo.bump{transform:scale(1.18)}
 
+  /* 320x568: the start screen is taller than the viewport, so the title was cut off
+     at the top and the privacy link ended up below the fold. Tighten it at short
+     heights and let it scroll if a longer translation ever needs the room. */
+  @media (max-height:620px){
+    #s-start{justify-content:flex-start;overflow-y:auto;
+      padding-top:calc(10px + env(safe-area-inset-top));
+      padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+    /* centres when it fits, top-aligns and scrolls when it does not */
+    #s-start > :first-child{margin-top:auto}
+    #s-start > :last-child{margin-bottom:auto}
+    #s-start .logo{font-size:clamp(26px,8.4vw,34px)}
+    #s-start .sub{margin:6px 0 12px;line-height:1.5}
+    #s-start .mode{padding:11px 14px}
+    #s-start .modes > *{margin-block-start:8px}
+    #s-start .row{margin-top:10px}
+    #s-start .best{margin-top:8px}
+  }
+
   /* ---------- objective bar ---------- */
   #objbar{
     position:fixed;left:12px;right:12px;top:0;z-index:5;display:none;
