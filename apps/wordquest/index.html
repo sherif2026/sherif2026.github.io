@@ -208,11 +208,10 @@
             width: 94%;
             max-width: 400px;
             background: #ffffff;
-            /* the board is square and width-bound, so on a tall phone it cannot
-               fill the height. Centring it in the space under the header keeps
-               the empty area balanced instead of leaving the bottom half blank. */
-            margin-top: auto;
-            margin-bottom: auto;
+            /* the board sits directly under the header; the word chips take the
+               space below it, so nothing has to float in the middle */
+            margin-top: 18px;
+            margin-bottom: 8px;
             border-radius: 15px;
             padding: 15px;
             box-shadow: 0 10px 25px rgba(0,0,0,0.05);
@@ -263,12 +262,12 @@
             transform: scale(1.08);
         }
 
+        /* the banner keeps its own reserved slot between the board and the
+           word chips, so showing it never pushes the board around */
+        #bannerSlot { height: 60px; display: flex; align-items: center; justify-content: center; width: 100%; flex: 0 0 auto; }
         .game-banner {
-            position: fixed;
-            left: 50%;
-            bottom: calc(8px + env(safe-area-inset-bottom));
-            top: auto;
-            transform: translate(-50%, 0) scale(0.9);
+            position: static;
+            transform: scale(0.96);
             background: rgba(15, 23, 42, 0.95);
             color: #f8fafc;
             padding: 18px 26px;
@@ -283,11 +282,18 @@
             z-index: 50;
             box-shadow: 0 18px 40px rgba(0,0,0,0.35);
         }
-        .game-banner.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+        .game-banner.show { opacity: 1; transform: scale(1); }
         html[dir="rtl"] #start-overlay h1, html[dir="rtl"] .grid-container.paused::after { letter-spacing: normal; }
-        /* on a short screen the banner has to stay clear of the board */
+        /* the words the player has to find, struck through as they are found */
+        #wordRow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: 100%;
+            padding: 0 14px; box-sizing: border-box; flex: 0 0 auto; }
+        .word-chip { background: #e2e8f0; color: #1e293b; border-radius: 999px; padding: 6px 14px;
+            font-size: 15px; font-weight: 800; letter-spacing: 1.5px; transition: opacity .2s, background-color .2s; }
+        .word-chip.found { text-decoration: line-through; opacity: .5; background: #dcfce7; }
         @media (max-width: 380px) {
             .game-banner { font-size: 15px; padding: 10px 14px; border-radius: 14px; max-width: 88%; }
+            #bannerSlot { height: 54px; }
+            .word-chip { font-size: 13px; padding: 5px 11px; letter-spacing: 1px; }
         }
         .game-banner.good { border: 2px solid #fbbf24; }
         .game-banner.bad { border: 2px solid #f87171; }
@@ -351,8 +357,6 @@ function LC(lvl, k){
         <button class="btn-start" id="startBtn" data-i18n="start">ابدأ اللعب</button>
         <button class="btn-lang" id="langBtnStart" onclick="setLang(!CELIA_AR)">EN</button>
     </div>
-    <div class="game-banner" id="gameBanner"></div>
-
     <div id="actual-game">
         <div class="game-header" id="gameHeader">
             <div class="top-controls">
@@ -376,6 +380,8 @@ function LC(lvl, k){
         </div>
 
         <div class="grid-container" id="gridContainer"></div>
+        <div id="bannerSlot"><div class="game-banner" id="gameBanner"></div></div>
+        <div id="wordRow"></div>
     </div>
 
     <audio id="clickSound" src="sfx/2568-preview.mp3" preload="none"></audio>
@@ -385,64 +391,64 @@ function LC(lvl, k){
     <script>
         const levels = [
             {
-                name: "Stage 1: Country Mode", target: "EGYPT", mode: "COUNTRY: The Land of Pharaohs",
+                name: "Stage 1: Country Mode", words: ["EGYPT", "CAIRO", "NILE", "PYRAMID"], mode: "COUNTRY: The Land of Pharaohs",
                 headerBg: "#6366f1", accentColor: "#4ade80", timeLimit: 40,
-                letters: ['E','G','Y','P','T','X','Q','R','K','O','B','U','V','D','D','B','L','R','B','E','Z','Z','W','A','E','U','H','I','S','C','W','I','T','K','O','G','N','O','C','R']
+                letters: ["C", "A", "I", "R", "O", "E", "W", "I", "J", "D", "I", "M", "A", "R", "Y", "P", "V", "R", "X", "T", "P", "Y", "G", "E", "K", "V", "O", "U", "N", "I", "L", "E", "H", "K", "X", "J", "V", "T", "F", "H"]
             },
             {
-                name: "Stage 2: Country Mode", target: "BRAZIL", mode: "COUNTRY: Samba & Football",
+                name: "Stage 2: Country Mode", words: ["BRAZIL", "SAMBA", "AMAZON", "JUNGLE"], mode: "COUNTRY: Samba & Football",
                 headerBg: "#334155", accentColor: "#2dd4bf", timeLimit: 45,
-                letters: ['P','A','A','I','P','K','D','S','N','A','M','G','M','O','Z','A','B','R','A','Z','I','L','K','M','J','L','F','F','K','Q','A','I','Q','N','X','X','A','L','K','O']
+                letters: ["N", "K", "U", "Y", "N", "K", "O", "W", "W", "Z", "L", "I", "Z", "A", "R", "B", "Y", "X", "S", "A", "M", "B", "A", "A", "Y", "W", "J", "U", "N", "G", "L", "E", "B", "N", "O", "Z", "A", "M", "A", "V"]
             },
             {
-                name: "Stage 3: Country Mode", target: "FRANCE", mode: "COUNTRY: Eiffel Tower",
+                name: "Stage 3: Country Mode", words: ["FRANCE", "PARIS", "EIFFEL", "LOUVRE"], mode: "COUNTRY: Eiffel Tower",
                 headerBg: "#1e293b", accentColor: "#f97316", timeLimit: 45,
-                letters: ['Z','M','M','U','G','E','N','H','K','W','H','X','U','N','Y','I','F','R','A','N','C','E','F','S','W','K','I','K','D','L','N','O','T','H','I','S','O','K','A','K']
+                letters: ["K", "D", "D", "Y", "X", "N", "E", "M", "J", "M", "L", "O", "U", "V", "R", "E", "C", "L", "E", "F", "F", "I", "E", "L", "S", "I", "R", "A", "P", "P", "Q", "X", "F", "R", "A", "N", "C", "E", "S", "E"]
             },
             {
-                name: "Stage 4: Country Mode", target: "JAPAN", mode: "COUNTRY: Land of Rising Sun",
-                headerBg: "#4ade80", accentColor: "#3b82f6", timeLimit: 40,
-                letters: ['J','A','P','A','N','W','U','S','B','O','X','I','N','G','A','V','R','U','G','B','Y','7','S','C','O','B','P','T','O','C','L','Q','W','O','O','D','A','U','U','A']
+                name: "Stage 4: Country Mode", words: ["JAPAN", "TOKYO", "SAKURA", "SUSHI"], mode: "COUNTRY: Land of Rising Sun",
+                headerBg: "#0f766e", accentColor: "#f472b6", timeLimit: 45,
+                letters: ["D", "I", "H", "S", "U", "S", "E", "P", "Z", "V", "K", "P", "X", "E", "S", "P", "N", "A", "P", "A", "J", "U", "L", "Z", "T", "O", "K", "Y", "O", "C", "C", "J", "M", "A", "R", "U", "K", "A", "S", "T"]
             },
             {
-                name: "Stage 5: Wonder Mode", target: "CAMEL", mode: "WONDER: Ship of the Desert",
-                headerBg: "#6366f1", accentColor: "#4ade80", timeLimit: 35,
-                letters: ['C','A','M','E','L','D','B','X','L','R','B','E','Z','Z','W','A','E','U','H','I','S','C','W','I','T','K','O','G','N','O','C','R','H','H','S','I','F','C','P','E']
+                name: "Stage 5: Wonder Mode", words: ["CAMEL", "DUNE", "OASIS", "SAND"], mode: "WONDER: Ship of the Desert",
+                headerBg: "#b45309", accentColor: "#fbbf24", timeLimit: 45,
+                letters: ["R", "T", "O", "S", "A", "N", "D", "Y", "E", "L", "D", "U", "N", "E", "O", "F", "D", "M", "B", "L", "E", "M", "A", "C", "M", "X", "O", "L", "U", "A", "V", "F", "B", "V", "S", "I", "S", "A", "O", "L"]
             },
             {
-                name: "Stage 6: Wonder Mode", target: "PYRAMID", mode: "WONDER: Wonder of Giza",
-                headerBg: "#334155", accentColor: "#2dd4bf", timeLimit: 50,
-                letters: ['P','A','A','I','P','K','D','S','P','Y','R','A','M','I','D','A','C','A','S','P','E','R','K','M','J','L','F','F','K','Q','A','I','Q','N','X','X','A','L','K','O']
+                name: "Stage 6: Wonder Mode", words: ["PYRAMID", "SPHINX", "GIZA", "TOMB"], mode: "WONDER: Wonder of Giza",
+                headerBg: "#7c2d12", accentColor: "#f87171", timeLimit: 50,
+                letters: ["X", "E", "T", "B", "M", "O", "T", "B", "G", "D", "G", "F", "R", "K", "U", "G", "D", "I", "M", "A", "R", "Y", "P", "I", "Q", "T", "B", "R", "T", "Q", "D", "Z", "G", "X", "N", "I", "H", "P", "S", "A"]
             },
             {
-                name: "Stage 7: Wonder Mode", target: "OASIS", mode: "WONDER: Water in the Sand",
-                headerBg: "#1e293b", accentColor: "#f97316", timeLimit: 35,
-                letters: ['Z','M','M','U','G','E','N','H','K','W','H','X','U','N','Y','I','O','A','S','I','S','G','F','S','W','K','I','K','D','L','N','O','T','H','I','S','O','K','A','K']
+                name: "Stage 7: Wonder Mode", words: ["OASIS", "PALM", "WATER", "WELL"], mode: "WONDER: Water in the Sand",
+                headerBg: "#0e7490", accentColor: "#22d3ee", timeLimit: 45,
+                letters: ["L", "W", "R", "L", "M", "L", "A", "P", "L", "A", "A", "O", "A", "S", "I", "S", "E", "R", "A", "T", "I", "C", "I", "R", "W", "B", "Z", "N", "E", "P", "K", "J", "V", "F", "W", "L", "T", "R", "W", "D"]
             },
             {
-                name: "Stage 8: Wonder Mode", target: "DESERT", mode: "WONDER: The Great Sands",
-                headerBg: "#4ade80", accentColor: "#3b82f6", timeLimit: 45,
-                letters: ['D','E','S','E','R','T','U','S','B','O','X','I','N','G','A','V','R','U','G','B','Y','7','S','C','O','B','P','T','O','C','L','Q','W','O','O','D','A','U','U','A']
+                name: "Stage 8: Wonder Mode", words: ["DESERT", "NOMAD", "STAR", "MOON"], mode: "WONDER: The Great Sands",
+                headerBg: "#1e40af", accentColor: "#a78bfa", timeLimit: 45,
+                letters: ["Y", "A", "W", "M", "S", "U", "M", "D", "N", "X", "O", "J", "O", "T", "B", "E", "K", "O", "C", "R", "G", "U", "A", "J", "N", "O", "M", "A", "D", "U", "K", "R", "D", "E", "S", "E", "R", "T", "H", "Z"]
             },
             {
-                name: "Stage 9: Animal Mode", target: "LION", mode: "ANIMAL: King of the Jungle",
-                headerBg: "#6366f1", accentColor: "#4ade80", timeLimit: 30,
-                letters: ['L','I','O','N','D','D','B','X','L','R','B','E','Z','Z','W','A','E','U','H','I','S','C','W','I','T','K','O','G','N','O','C','R','H','H','S','I','F','C','P','E']
+                name: "Stage 9: Animal Mode", words: ["LION", "TIGER", "MONKEY", "ELEPHANT"], mode: "ANIMAL: King of the Jungle",
+                headerBg: "#166534", accentColor: "#facc15", timeLimit: 50,
+                letters: ["S", "A", "T", "T", "I", "G", "E", "R", "M", "O", "N", "K", "E", "Y", "A", "B", "T", "N", "A", "H", "P", "E", "L", "E", "H", "J", "M", "P", "M", "X", "F", "G", "L", "L", "I", "O", "N", "G", "F", "K"]
             },
             {
-                name: "Stage 10: Animal Mode", target: "TIGER", mode: "ANIMAL: Ultimate Predator",
-                headerBg: "#334155", accentColor: "#2dd4bf", timeLimit: 35,
-                letters: ['P','A','A','I','P','K','D','S','N','A','M','G','M','O','Z','A','T','I','G','E','R','R','K','M','J','L','F','F','K','Q','A','I','Q','N','X','X','A','L','K','O']
+                name: "Stage 10: Animal Mode", words: ["ZEBRA", "GIRAFFE", "HIPPO", "SNAKE"], mode: "ANIMAL: Ultimate Predator",
+                headerBg: "#4c1d95", accentColor: "#f472b6", timeLimit: 50,
+                letters: ["L", "Q", "Q", "H", "I", "P", "P", "O", "E", "A", "A", "R", "B", "E", "Z", "D", "G", "I", "R", "A", "F", "F", "E", "K", "X", "I", "X", "Q", "J", "S", "A", "J", "S", "N", "A", "K", "E", "W", "O", "K"]
             },
             {
-                name: "Stage 11: Animal Mode", target: "ELEPHANT", mode: "ANIMAL: Gentle Giant",
-                headerBg: "#1e293b", accentColor: "#f97316", timeLimit: 55,
-                letters: ['Z','M','M','U','G','E','N','H','K','W','H','X','U','N','Y','I','E','L','E','P','H','A','N','T','W','K','I','K','D','L','N','O','T','H','I','S','O','K','A','K']
+                name: "Stage 11: Ocean Mode", words: ["OCEAN", "CORAL", "WHALE", "SHARK"], mode: "OCEAN: Deep Blue",
+                headerBg: "#0369a1", accentColor: "#34d399", timeLimit: 45,
+                letters: ["H", "G", "C", "Z", "D", "S", "Z", "E", "J", "W", "D", "O", "V", "D", "Q", "L", "E", "B", "Y", "G", "R", "V", "E", "A", "S", "H", "A", "R", "K", "A", "V", "H", "O", "C", "E", "A", "N", "C", "L", "W"]
             },
             {
-                name: "Stage 12: Animal Mode", target: "MONKEY", mode: "ANIMAL: Smart & Playful",
-                headerBg: "#4ade80", accentColor: "#3b82f6", timeLimit: 40,
-                letters: ['M','O','N','K','E','Y','U','S','B','O','X','I','N','G','A','V','R','U','G','B','Y','7','S','C','O','B','P','T','O','C','L','Q','W','O','O','D','A','U','U','A']
+                name: "Stage 12: Space Mode", words: ["SPACE", "ROCKET", "PLANET", "COMET"], mode: "SPACE: Beyond the Sky",
+                headerBg: "#312e81", accentColor: "#e879f9", timeLimit: 45,
+                letters: ["F", "K", "Q", "S", "P", "A", "C", "E", "H", "O", "I", "T", "E", "M", "O", "C", "P", "T", "E", "K", "C", "O", "R", "U", "P", "L", "A", "N", "E", "T", "A", "C", "C", "E", "Z", "C", "I", "K", "L", "R"]
             }
         ];
 
@@ -485,6 +491,8 @@ function LC(lvl, k){
 
         let currentLevelIdx = 0;
         let selectedWord = "";
+        let selectedCells = [];
+        let foundWords = {};
         let timeLeft = 45;
         let totalLevelTime = 45;
         let timerInterval = null;
@@ -496,6 +504,31 @@ function LC(lvl, k){
         const selector = document.getElementById('levelSelector');
         const pauseBtn = document.getElementById('pauseBtn');
         const grid = document.getElementById('gridContainer');
+
+        function buildWordRow(lvl) {
+            const row = document.getElementById('wordRow');
+            row.innerHTML = '';
+            lvl.words.forEach(w => {
+                const chip = document.createElement('span');
+                chip.className = 'word-chip';
+                chip.id = 'chip-' + w;
+                chip.innerText = w;
+                row.appendChild(chip);
+            });
+        }
+        function markChip(w) {
+            const chip = document.getElementById('chip-' + w);
+            if (chip) chip.classList.add('found');
+        }
+        function matchWord(sel, lvl) {
+            if (!sel || sel.length < 4) return null;
+            const rev = sel.split('').reverse().join('');
+            for (let i = 0; i < lvl.words.length; i++) {
+                const w = lvl.words[i];
+                if (!foundWords[w] && (sel === w || rev === w)) return w;
+            }
+            return null;
+        }
 
         function buildSelector() {
             selector.innerHTML = "";
@@ -518,6 +551,8 @@ try{CeliaSound.play('tap')}catch(e){}
             currentLevelIdx = idx;
             const lvl = levels[idx];
             selectedWord = "";
+            selectedCells = [];
+            foundWords = {};
             timeLeft = lvl.timeLimit;
             totalLevelTime = lvl.timeLimit;
             
@@ -525,7 +560,8 @@ try{CeliaSound.play('tap')}catch(e){}
             document.documentElement.style.setProperty('--header-bg', lvl.headerBg);
             document.documentElement.style.setProperty('--accent-color', lvl.accentColor);
             
-            document.getElementById('targetWord').innerText = lvl.target;
+            document.getElementById('targetWord').innerText = '0 / ' + lvl.words.length;
+            buildWordRow(lvl);
             document.getElementById('modeLabel').innerText = LC(lvl,'mode');
             
             updateTimerUI();
@@ -546,31 +582,42 @@ try{CeliaSound.play('tap')}catch(e){}
                     let playPromise = clickSound.play();
                     if (playPromise !== undefined) { playPromise.catch(e => {}); }
 
+                    if (this.classList.contains('found')) return;
                     if (!this.classList.contains('selected')) {
                         this.classList.add('selected');
-                        selectedWord += this.innerText;
-                        
-                        if (selectedWord.includes(lvl.target)) {
-                            clearInterval(timerInterval);
-                            winSound.currentTime = 0;
-                            let winPromise = winSound.play();
-                            if (winPromise !== undefined) { winPromise.catch(e => {}); }
-                            
-                            document.querySelectorAll('.letter-cell.selected').forEach(c => c.classList.add('found'));
-                            showBanner(T("win") + ' · ' + lvl.target, true);
-
-                            setTimeout(() => {
-                                hideBanner();
-                                let nextIdx = (currentLevelIdx + 1) % levels.length;
-                                loadLevel(nextIdx);
-                            }, 1400);
-                        }
+                        selectedCells.push(this);
                     } else {
                         this.classList.remove('selected');
-                        selectedWord = "";
-                        document.querySelectorAll('.letter-cell').forEach(c => {
-                            if(c.classList.contains('selected')) selectedWord += c.innerText;
-                        });
+                        selectedCells = selectedCells.filter(c => c !== this);
+                    }
+                    selectedWord = selectedCells.map(c => c.innerText).join('');
+
+                    const hit = matchWord(selectedWord, lvl);
+                    if (hit) {
+                        foundWords[hit] = true;
+                        selectedCells.forEach(c => { c.classList.remove('selected'); c.classList.add('found'); });
+                        selectedCells = [];
+                        selectedWord = '';
+                        markChip(hit);
+
+                        const found = Object.keys(foundWords).length;
+                        document.getElementById('targetWord').innerText = found + ' / ' + lvl.words.length;
+
+                        winSound.currentTime = 0;
+                        let winPromise = winSound.play();
+                        if (winPromise !== undefined) { winPromise.catch(e => {}); }
+
+                        if (found === lvl.words.length) {
+                            clearInterval(timerInterval);
+                            showBanner(T("win") + ' · ' + lvl.words.join(' '), true);
+                            setTimeout(() => {
+                                hideBanner();
+                                loadLevel((currentLevelIdx + 1) % levels.length);
+                            }, 1600);
+                        } else {
+                            showBanner(hit, true);
+                            setTimeout(() => { hideBanner(); }, 900);
+                        }
                     }
                 };
                 grid.appendChild(cell);
