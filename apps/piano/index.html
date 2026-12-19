@@ -226,21 +226,21 @@ html[dir="ltr"] .ico > :first-child{margin-left:0}
   </div>
 </div>
 
-<!-- ===== نافذة الإعلان ===== -->
-<div class="modal" id="m-ad">
-  <div class="box">
-    <h2>إعلان مكافأة</h2>
-    <div class="adBox" id="adBox">جارٍ تحميل الإعلان…</div>
-    <p id="adTimer">سيظهر زر المكافأة بعد ٣ ثوانٍ.</p>
-    <button class="big" id="btnAdClaim" type="button" disabled style="opacity:.5">استلام المكافأة</button>
-    <p class="tiny">إعلانات Unity — تُشاهد فقط باختيارك.</p>
-  </div>
-</div>
-
 <div id="toast"></div>
 <script src="lang.js"></script>
 <script>
 /* ===== جسر الإعلانات: البانر يختفي أثناء اللعب، والبيني بعد نهاية الجولة ===== */
+/* هل يوجد جسر إعلانات أصلي؟ بلا جسر لا يوجد إعلان، فلا نعرض زراً لا يفعل شيئاً. */
+function celiaHasAds(){
+  try{
+    if (window.Android && typeof window.Android.showRewardedAd === 'function') return true;
+    if (window.AndroidInterface && typeof window.AndroidInterface.showAd === 'function') return true;
+    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.AndroidInterface) return true;
+  }catch(e){}
+  return false;
+}
+var CELIA_HAS_ADS = celiaHasAds();
+
 function celiaShell(name){
   try{
     var b = window.AndroidInterface || window.Android || window.CeliaShell;
@@ -1022,9 +1022,11 @@ function closeModal(id){ document.getElementById(id).classList.remove('open'); }
 function openUnlock(kind, id, name, price){
   pendingUnlock = { kind: kind, id: id, price: price };
   document.getElementById('unlockTitle').textContent = celiaT('فتح: ') + name;
-  document.getElementById('unlockText').textContent =
-    kind === 'song' ? celiaT('هذا اللحن مقفل. افتحه بمشاهدة إعلان قصير، أو بكوينز جمعتها من عزفك.') :
-                      celiaT('هذه الآلة مقفلة. افتحها بمشاهدة إعلان قصير، أو بكوينز جمعتها من عزفك.');
+  document.getElementById('unlockText').textContent = CELIA_HAS_ADS ?
+    (kind === 'song' ? celiaT('هذا اللحن مقفل. افتحه بمشاهدة إعلان قصير، أو بكوينز جمعتها من عزفك.') :
+                       celiaT('هذه الآلة مقفلة. افتحها بمشاهدة إعلان قصير، أو بكوينز جمعتها من عزفك.')) :
+    (kind === 'song' ? celiaT('هذا اللحن مقفل. افتحه بكوينز جمعتها من عزفك.') :
+                       celiaT('هذه الآلة مقفلة. افتحها بكوينز جمعتها من عزفك.'));
   document.getElementById('unlockPrice').textContent = price;
   openModal('m-unlock');
 }
@@ -1055,49 +1057,23 @@ window.celiaReward = function(){ grantReward(); };
    successful ad fired that stale callback instead of the one the player just asked for. */
 window.onRewardedAdFailed = function(){
   rewardCb = null;
-  clearInterval(adTimer);
-  var btn = document.getElementById('btnAdClaim');
-  if (btn){ btn.disabled = true; btn.style.opacity = '.5'; }
-  var lab = document.getElementById('adTimer');
-  if (lab) lab.textContent = celiaT('الإعلان مش متاح دلوقتي');
-  closeModal('m-ad');
   toast(celiaT('الإعلان مش متاح دلوقتي'));
   /* put the choice back in front of the player: coins, another ad, or cancel */
   if (pendingUnlock) openModal('m-unlock');
 };
 
 function watchRewarded(cb){
-  rewardCb = cb;
   AU.resume();
   try{
-    if (window.Android && typeof window.Android.showRewardedAd === 'function'){ window.Android.showRewardedAd(); return; }
-    if (window.AndroidInterface && typeof window.AndroidInterface.showAd === 'function'){ window.AndroidInterface.showAd('REWARDED_VIDEO'); return; }
+    if (window.Android && typeof window.Android.showRewardedAd === 'function'){ rewardCb = cb; window.Android.showRewardedAd(); return; }
+    if (window.AndroidInterface && typeof window.AndroidInterface.showAd === 'function'){ rewardCb = cb; window.AndroidInterface.showAd('REWARDED_VIDEO'); return; }
     if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.AndroidInterface){
-      window.webkit.messageHandlers.AndroidInterface.postMessage('REWARDED_VIDEO'); return;
+      rewardCb = cb; window.webkit.messageHandlers.AndroidInterface.postMessage('REWARDED_VIDEO'); return;
     }
   }catch(e){}
-  simAd();
-}
-
-/* محاكاة الإعلان في المتصفح فقط — نفس مدة ومكافأة إعلان التطبيق */
-var adTimer = null;
-function simAd(){
-  openModal('m-ad');
-  var box = document.getElementById('adBox');
-  var btn = document.getElementById('btnAdClaim');
-  var lab = document.getElementById('adTimer');
-  btn.disabled = true; btn.style.opacity = '.5';
-  box.textContent = celiaT('وحدة إعلان مكافأة (Unity)');
-  var left = 3;
-  lab.textContent = celiaT('سيظهر زر المكافأة بعد ') + left + celiaT(' ثوانٍ.');
-  clearInterval(adTimer);
-  adTimer = setInterval(function(){
-    left--;
-    if (left > 0){ lab.textContent = celiaT('سيظهر زر المكافأة بعد ') + left + celiaT(' ثوانٍ.'); return; }
-    clearInterval(adTimer);
-    lab.textContent = celiaT('اكتمل الإعلان — اضغط لاستلام المكافأة.');
-    btn.disabled = false; btn.style.opacity = '1';
-  }, 1000);
+  /* بلا جسر أصلي لا يوجد إعلان. لا نحاكي إعلاناً في المتصفح ولا ندفع كوينز مقابله:
+     نقولها بصراحة ونرجع اللاعب لخياراته. */
+  window.onRewardedAdFailed();
 }
 
 function addCoins(n){
@@ -1171,9 +1147,17 @@ document.getElementById('btnUnlockCoins').addEventListener('click', function(){
 document.getElementById('btnUnlockCancel').addEventListener('click', function(){
   pendingUnlock = null; closeModal('m-unlock');
 });
-document.getElementById('btnAdClaim').addEventListener('click', function(){
-  closeModal('m-ad'); grantReward();
-});
+
+/* بلا جسر إعلانات: لا زر إعلان في أي شاشة، ولا سطر يوعد بإعلان */
+(function(){
+  if (CELIA_HAS_ADS) return;
+  var ua = document.getElementById('btnUnlockAd');
+  if (ua) ua.style.display = 'none';
+  var tiny = document.querySelector('#m-unlock .tiny');
+  if (tiny) tiny.style.display = 'none';
+  var rb = document.querySelectorAll('[data-reward-coins]');
+  for (var i = 0; i < rb.length; i++) rb[i].style.display = 'none';
+})();
 
 /* أزرار إعلان الكوينز */
 var adBtns = document.querySelectorAll('[data-reward-coins]');

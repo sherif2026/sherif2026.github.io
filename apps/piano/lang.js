@@ -88,6 +88,8 @@ window.CELIA_EN = {
   "اكتمل الإعلان — اضغط لاستلام المكافأة.": "Ad complete. Tap to claim your reward.",
   "اختر لحناً أولاً": "Choose a tune first",
   "لا تكفي الكوينز — اعزف أكثر أو شاهد إعلاناً": "Not enough coins. Play more or watch an ad.",
+  "هذا اللحن مقفل. افتحه بكوينز جمعتها من عزفك.": "This tune is locked. Unlock it with coins you earned playing.",
+  "هذه الآلة مقفلة. افتحها بكوينز جمعتها من عزفك.": "This instrument is locked. Unlock it with coins you earned playing.",
   "مكافأة ترحيب: 150 كوينز": "Welcome bonus: 150 coins"
 };
 /* END TABLE */

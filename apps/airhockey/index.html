@@ -67,7 +67,7 @@ var CELIA_STR = {
   ar: {
     appTitle:'هوكي الهواء', sub:'بطولة هوكي الهواء الاحترافية 🏒', coinsLabel:'🪙 الكوينز:',
     btnStages:'طور المراحل (10 مراحل)', btnQuick:'مباراة سريعة', btn2p:'لاعبين 2 (لاعبان محلياً)',
-    btnAd:'مشاهدة إعلان (+250 كوينز)', btnShop:'المتجر والتخصيص', btnSettings:'الإعدادات',
+    btnAd:'مشاهدة إعلان (+250 كوينز)', adUnavailable:'الإعلان غير متاح الآن', btnShop:'المتجر والتخصيص', btnSettings:'الإعدادات',
     stagesTitle:'خريطة المراحل 🏆', back:'الرجوع', shopTitle:'المتجر 🛍️',
     tabTables:'الطاولات', tabMallets:'المضارب', tabPucks:'الأقراص', shopBack:'رجوع',
     setTitle:'الإعدادات ⚙️', camLabel:'الكاميرا', cam3d:'ثلاثي أبعاد (2.5D)', cam2d:'مسطح (2D)',
@@ -83,7 +83,7 @@ var CELIA_STR = {
   en: {
     appTitle:'Air Hockey', sub:'Professional air hockey championship 🏒', coinsLabel:'🪙 Coins:',
     btnStages:'Stage mode (10 stages)', btnQuick:'Quick match', btn2p:'2 players (local 2P)',
-    btnAd:'Watch an ad (+250 coins)', btnShop:'Shop and customise', btnSettings:'Settings',
+    btnAd:'Watch an ad (+250 coins)', adUnavailable:'No ad available right now', btnShop:'Shop and customise', btnSettings:'Settings',
     stagesTitle:'Stage map 🏆', back:'Back', shopTitle:'Shop 🛍️',
     tabTables:'Tables', tabMallets:'Mallets', tabPucks:'Pucks', shopBack:'Back',
     setTitle:'Settings ⚙️', camLabel:'Camera', cam3d:'3D (2.5D)', cam2d:'Flat (2D)',
@@ -161,7 +161,7 @@ function celiaSetLang(on){
         <button class="btn btn-p" onclick="showScreen('stagesMenu')"><span>🏆</span> <span data-i18n="btnStages">طور المراحل (10 مراحل)</span></button>
         <button class="btn btn-s" onclick="startGame('QUICK')"><span>⚡</span> <span data-i18n="btnQuick">مباراة سريعة</span></button>
         <button class="btn btn-v" onclick="startGame('LOCAL_2P')"><span>👥</span> <span id="local2p" data-i18n="btn2p">لاعبين 2 (لاعبان محلياً)</span></button>
-        <button class="btn btn-w" onclick="showAd(this)"><span>🎬</span> <span data-i18n="btnAd">مشاهدة إعلان (+250 كوينز)</span></button>
+        <button class="btn btn-w" id="btnAd" onclick="showAd(this)"><span>🎬</span> <span data-i18n="btnAd">مشاهدة إعلان (+250 كوينز)</span></button>
         <button class="btn" onclick="showScreen('shopMenu')"><span>🛍️</span> <span data-i18n="btnShop">المتجر والتخصيص</span></button>
         <button class="btn" onclick="showScreen('settingsMenu')"><span>⚙️</span> <span data-i18n="btnSettings">الإعدادات</span></button>
       </div>
@@ -221,13 +221,6 @@ function celiaSetLang(on){
     </div>
   </div>
 
-  <div id="adModal" class="screen hidden" style="z-index:100;background:rgba(0,0,0,0.95);">
-    <div class="card">
-      <h2 style="color:#f59e0b;" data-i18n="adTitle">🎬 إعلان مكافأة</h2>
-      <p id="adTimer" style="font-size:1.1rem;margin:16px 0;color:#00f0ff;font-weight:bold;" data-i18n="adLoading">جاري التحميل...</p>
-      <button id="adCloseBtn" class="btn btn-s" disabled style="opacity:0.5;" data-i18n="adClaim">استلام المكافأة 🪙</button>
-    </div>
-  </div>
 </div>
 
 <script>
@@ -462,28 +455,25 @@ try{CeliaSound.play('goal')}catch(e){}
     });
   }
 
+  /* بلا جسر إعلانات أصلي لا يوجد إعلان: لا نحاكيه في المتصفح ولا ندفع كوينز مقابله */
+  function celiaAdBridge(){
+    var b=window.AndroidInterface||window.Android||window.CeliaShell;
+    return !!(b&&typeof b.showRewardedAd==='function');
+  }
   function showAd(btn){
     initAudio();
-    if(window.Android&&window.Android.showRewardedAd){
-      window.Android.showRewardedAd();
-    }else{simAd();}
+    var b=window.AndroidInterface||window.Android||window.CeliaShell;
+    if(b&&typeof b.showRewardedAd==='function'){
+      try{ b.showRewardedAd(); return; }catch(e){}
+    }
+    if(btn) btn.style.display='none';
+    alert(T('adUnavailable'));
   }
-
-  function simAd(){
-    var m=document.getElementById('adModal'),t=document.getElementById('adTimer'),b=document.getElementById('adCloseBtn');
-    m.classList.remove('hidden');b.disabled=true;b.style.opacity='0.5';
-    var sec=3;t.innerText=T('adCountdown')+' '+sec+' '+T('seconds');
-    var iv=setInterval(function(){
-      sec--;
-      if(sec>0)t.innerText=T('adCountdown')+' '+sec+' '+T('seconds');
-      else{
-        clearInterval(iv);t.innerText=T('adDone');
-        b.disabled=false;b.style.opacity='1';
-        coins+=250;Store.set('ah_coins',coins);document.getElementById('coinTxt').innerText=coins;
-      }
-    },1000);
-    b.onclick=function(){m.classList.add('hidden');};
-  }
+  (function(){
+    if(celiaAdBridge()) return;
+    var b=document.getElementById('btnAd');
+    if(b) b.style.display='none';
+  })();
 
   window.onRewardedAdCompleted=function(){coins+=250;Store.set('ah_coins',coins);document.getElementById('coinTxt').innerText=coins;};
 
