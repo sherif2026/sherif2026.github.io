@@ -291,17 +291,21 @@
            the board is never stretched off its design width */
         #actual-game { padding-bottom: 14px; box-sizing: border-box; }
         #boardArea { flex: 1 1 auto; min-height: 0; width: 100%; display: flex;
-            align-items: center; justify-content: center; }
+            align-items: flex-start; justify-content: center; }
         #wordArea { flex: 0 0 auto; width: 100%; display: flex; flex-direction: column; align-items: center; }
-        #wordRow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: 100%;
-            padding: 0 14px; box-sizing: border-box; flex: 0 0 auto; }
-        .word-chip { background: #e2e8f0; color: #1e293b; border-radius: 999px; padding: 6px 14px;
-            font-size: 15px; font-weight: 800; letter-spacing: 1.5px; transition: opacity .2s, background-color .2s; }
+        /* one line from 320 up: the chips shrink and the gaps tighten instead of
+           wrapping, so a screenshot never shows an orphan chip on its own row */
+        #wordRow { display: flex; flex-wrap: nowrap; gap: 6px; justify-content: center; width: 100%;
+            padding: 0 12px; box-sizing: border-box; flex: 0 0 auto; }
+        .word-chip { background: #e2e8f0; color: #1e293b; border-radius: 999px; padding: 5px 10px;
+            font-size: 14px; font-weight: 800; letter-spacing: 1px; white-space: nowrap;
+            flex: 0 1 auto; min-width: 0; transition: opacity .2s, background-color .2s; }
         .word-chip.found { text-decoration: line-through; opacity: .5; background: #dcfce7; }
         @media (max-width: 380px) {
             .game-banner { font-size: 15px; padding: 10px 14px; border-radius: 14px; max-width: 88%; }
             #bannerSlot { height: 54px; }
-            .word-chip { font-size: 13px; padding: 5px 11px; letter-spacing: 1px; }
+            .word-chip { font-size: 12px; padding: 4px 7px; letter-spacing: .5px; }
+            #wordRow { gap: 4px; padding: 0 8px; }
         }
         .game-banner.good { border: 2px solid #fbbf24; }
         .game-banner.bad { border: 2px solid #f87171; }
