@@ -58,8 +58,13 @@ html[dir="ltr"] .pill > * + *{margin-left:6px;margin-right:0}
   .linkShare{background:none;border:0;color:var(--dim);font-family:inherit;font-weight:700;font-size:13.5px;padding:8px 10px 2px;margin-top:2px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;display:flex;align-items:center;justify-content:center;gap:7px;width:100%;max-width:340px}
   .linkShare:active{color:var(--ink)}
 
-  .tools{display:flex;gap:9px;width:100%;max-width:340px}
-  .tool{flex:1 1 0;background:rgba(255,255,255,.07);border:1px solid var(--edge);border-radius:13px;color:var(--ink);font-family:inherit;font-weight:800;font-size:13px;padding:11px 8px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+  .tools{display:flex;flex-wrap:wrap;gap:9px;width:100%;max-width:340px}
+  .tool{flex:1 1 auto;min-width:0;background:rgba(255,255,255,.07);border:1px solid var(--edge);border-radius:13px;color:var(--ink);font-family:inherit;font-weight:800;font-size:13px;padding:11px 8px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+  /* at 320 the menu is taller than the screen and the bottom row ran past 568 */
+  /* 320x568: the menu is taller than the screen, and the privacy link and the
+     how-to line fell off the bottom. Tighten the whole column, and let it scroll
+     from the top rather than clipping above the fold. */
+
   .tool:active{transform:scale(.97)}
 
   .upgrade{width:100%;max-width:340px;background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:11px 13px;display:flex;align-items:center;gap:11px}
@@ -171,6 +176,24 @@ html[dir="ltr"] .overRow > :first-child{margin-left:0}
 .stageCell > *{margin-top:3px}
 .stageCell > :first-child{margin-top:0}
 }
+  .tools{display:flex;flex-wrap:wrap;gap:7px}
+  .tool.link{text-decoration:underline;text-underline-offset:3px;color:var(--dim)}
+  /* 320x568: brand + two stat cards + two buttons + the magnet row + a three-item
+     tool row does not fit 568, so the row was drawn past the fold and the old
+     fixed privacy link landed on top of it. Compact everything and let the
+     column scroll from the top. */
+  @media (max-width:340px){
+    #sMenu{gap:8px;justify-content:flex-start;overflow-y:auto;padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+    #mark{width:54px;height:54px}
+    .brand{gap:2px}
+    .brand h1{font-size:21px;line-height:1.15}
+    .stat{padding:6px 8px}
+    .stat .v{font-size:17px}
+    .btn{font-size:15px;padding:10px 12px}
+    .upgrade{padding:8px 10px}
+    .tool{font-size:12px;padding:8px 5px;gap:4px}
+    .tool svg{width:15px;height:15px}
+  }
 </style>
 </head>
 <body>
@@ -226,6 +249,7 @@ html[dir="ltr"] .overRow > :first-child{margin-left:0}
   <div class="tools">
     <button class="tool" id="btnSound"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9h3l5-4v14l-5-4H4z" fill="#2ee6a8"/><path d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" stroke="#2ee6a8" stroke-width="1.9" stroke-linecap="round"/></svg> <span data-i18n="menu.sound">الصوت</span></button>
     <button class="tool" id="btnLang">EN</button>
+    <a class="tool link" id="btn-privacy" href="https://sherif2026.github.io/apps/snakearena/privacy.html" data-i18n="menu.privacy">سياسة الخصوصية</a>
   </div>
 
   <p class="howto" data-i18n="menu.howto">اسحب إصبعك في أي مكان والثعبان يلف ناحيته. الأكل يطوّلك، وطولك سلاح: أي رأس يلمس جسمك يموت.</p>
@@ -1665,42 +1689,6 @@ window.celiaBack = function () {
   return false;
 };
 
-if (location.search.indexOf('bridge') > -1) {
-  window.AndroidInterface = {
-    showRewardedAd: function () {
-      setTimeout(function () { if (window.onRewardedAdCompleted) window.onRewardedAdCompleted(); }, 400);
-    },
-    shareGame: function (t) { window.__shared = t; return true; },
-    onGameOpen: function () {},
-    onGameClose: function () {},
-    isOnline: function () { return true; }
-  };
-}
-/* QA harness: ?flow=revive|x4 drives the rewarded path end to end.
-   It only runs when the page is opened with that parameter; the app
-   itself never uses it. */
-if (/[?&]flow=/.test(location.search)) {
-  var flowKind = /[?&]flow=(\w+)/.exec(location.search)[1];
-  setTimeout(function () {
-    startRun();
-    setTimeout(function () {
-      G.player.score = 240; G.player.kills = 4;
-      onPlayerDeath(false);
-      setTimeout(function () {
-        if (flowKind === 'x4') { askRewarded('x4'); }
-        else { askRewarded('revive'); }
-        setTimeout(function () {
-          var ok = flowKind === 'x4'
-            ? (G.x4Used && G.runCoins > 0)
-            : (G.mode === 'play' && G.player.alive && G.reviveUsed);
-          document.title = 'FLOW ' + flowKind + ' ok=' + ok + ' mode=' + G.mode +
-            ' coins=' + G.runCoins + ' reviveUsed=' + G.reviveUsed + ' x4Used=' + G.x4Used +
-            ' err=' + (window.__errors || 0);
-        }, 900);
-      }, 250);
-    }, 400);
-  }, 120);
-}
 /* QA harness: ?over=1 lands on the result screen from a clean, repeatable run
    (no debug overlay, no random death). */
 if (/over=1/.test(location.search)) {
@@ -1781,21 +1769,8 @@ if (location.search.indexOf('debug') > -1) {
 })();
 </script>
 <script>
-/* سياسة الخصوصية: رابط داخل التطبيق، يفتح في المتصفح. كل تطبيق له صفحته. */
-(function(){
-  var URL='https://sherif2026.github.io/apps/snakearena/privacy.html';
-  function add(){
-    var host=document.getElementById('s-start')||document.getElementById('sMenu')||document.getElementById('guideModal');
-    if(!host||document.getElementById('btn-privacy'))return;
-    var b=document.createElement('button');
-    b.type='button'; b.id='btn-privacy';
-    b.textContent=(window.celiaT?celiaT('menu.privacy'):(window.L?L('menu.privacy'):'سياسة الخصوصية'));
-    b.style.cssText='position:fixed;left:50%;bottom:6px;transform:translateX(-50%);background:transparent;border:0;color:inherit;opacity:.72;font:inherit;font-size:13px;text-decoration:underline;padding:6px 10px;cursor:pointer;z-index:5';
-    b.addEventListener('click',function(e){e.stopPropagation();location.href=URL;});
-    host.appendChild(b);
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();
-})();
+/* سياسة الخصوصية: رابط عادي في صف الأدوات. الرابط العادي يمرّ إلى متصفح
+   الجهاز عبر غلاف أندرويد، أما target=_blank فلا يفتح شيئاً هناك. */
 </script>
 
 </body>
