@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ar">
+<html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366f1'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23fbbf24'/%3E%3C/svg%3E">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Crowd Runner 3D - Cyber Neon Challenge</title>
+    <title>عداء المدينة 3D - تحدّي النيون</title>
     <style>
         body { margin: 0; padding: 0; overflow: hidden; background-color: #0a0014; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
         
@@ -23,6 +23,13 @@
         #mute-btn { position: absolute; bottom: 40px; left: 40px; background: rgba(13, 0, 21, 0.85); border: 2px solid #00f3ff; color: #00f3ff; font-size: 24px; border-radius: 50%; width: 60px; height: 60px; box-shadow: 0 0 15px rgba(0, 243, 255, 0.2); cursor: pointer; z-index: 15; display: flex; justify-content: center; align-items: center; transition: transform 0.1s; }
         #mute-btn:active { transform: scale(0.9); }
 
+        /* the start and end screens are full-screen modals at z-index 20, so the
+   switch has to sit above them or a first-time visitor never sees it */
+#lang-btn { position: absolute; bottom: 34px; left: 110px; background: rgba(13, 0, 21, 0.95); border: 2px solid #00f3ff; color: #00f3ff; font-size: 15px; font-weight: 700; border-radius: 50%; width: 60px; height: 60px; box-shadow: 0 0 18px rgba(0, 243, 255, 0.45); cursor: pointer; z-index: 40; display: flex; justify-content: center; align-items: center; transition: transform 0.1s; }
+        #lang-btn:active { transform: scale(0.9); }
+        /* Arabic is a joined script: letter-spacing and uppercase break it. */
+        html[dir="rtl"] .game-badge, html[dir="rtl"] .btn, html[dir="rtl"] .modal h2 { letter-spacing: normal; text-transform: none; }
+
         #pc-hint { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); color: #00f3ff; background: rgba(13, 0, 21, 0.8); padding: 8px 25px; border-radius: 8px; font-size: 14px; font-weight: 600; z-index: 5; pointer-events: none; border: 1px solid rgba(0, 243, 255, 0.3); text-shadow: 0 0 5px #00f3ff; display: none; }
 
         /* الشاشات المنبثقة المستوحاة من الخيال العلمي */
@@ -33,80 +40,149 @@
         .btn { background: linear-gradient(135deg, #00f3ff, #0044ff); color: white; border: none; padding: 16px 45px; font-size: 20px; font-weight: bold; border-radius: 12px; cursor: pointer; box-shadow: 0 0 15px rgba(0, 243, 255, 0.4); transition: transform 0.2s, box-shadow 0.2s; width: 100%; box-sizing: border-box; text-transform: uppercase; }
         .btn:hover { transform: translateY(-2px); box-shadow: 0 0 25px rgba(0, 243, 255, 0.7); }
         #start-screen { background: linear-gradient(135deg, #050010, #15002a); }
+
+        /* Narrow phones: the two HUD badges and the modal box were wider than the
+           screen at 320 and 360, in both languages. */
+        .modal-content { box-sizing: border-box; }
+        @media (max-width: 400px) {
+            #ui-container { padding: 0 10px; gap: 6px; }
+            .game-badge { font-size: 14px; padding: 7px 11px; letter-spacing: 0; gap: 5px; }
+            .modal-content { padding: 22px 18px; width: 90%; }
+            .modal h2 { font-size: 22px; }
+            .modal p { font-size: 14px; margin-bottom: 18px; }
+            .btn { font-size: 17px; padding: 13px 18px; }
+        }
     </style>
     <script src="three.min.js"></script>
 <script src="sound.js"></script>
 
 <script>
-/* Celia language layer: Arabic when the device language starts with ar, English otherwise. */
-var CELIA_AR = (navigator.language || 'ar').toLowerCase().indexOf('ar') === 0;
-var CELIA_MAP = {"CYBER RUNNER 3D 🏆": "عداء المدينة 3D 🏆", "JUMP 🦘": "اقفز 🦘", "LEVEL:": "المرحلة:", "CROWD:": "الجمهور:", "LEVEL CLEARED! 🎉": "أكملت المرحلة! 🎉", "NEXT LEVEL ➡️": "المرحلة التالية ➡️", "REBOOT RUN 🔄": "أعد المحاولة 🔄", "REPLAY MATRIX 🔄": "العب من جديد 🔄", "START CHALLENGE ⚡": "ابدأ التحدي ⚡", "SYSTEM FAILURE! 💥": "انتهت المحاولة! 💥", "CYBER KINGDOM CLOSED! 👑": "أكملت المدينة! 👑", "The security columns wiped out your entire crowd.": "أعمدة الحماية قضت على كل جمهورك.", "⌨️ USE A / D OR ARROWS TO MOVE .. SPACE TO JUMP": "استخدم A / D أو الأسهم للحركة، والمسافة للقفز", "Welcome to the neon dimension! Dominate 20 intense levels. Avoid the hyper-columns closing the track center!": "أهلاً بك في عالم النيون. أكمل 20 مرحلة، وتفادَ الأعمدة اللي بتقفل نص الطريق!"};
-var CELIA_TITLE = "عداء المدينة 3D";
+/* Celia language layer v2.
+   Arabic is the default on every device in every locale; English is reached
+   only through the switch, and a stored choice is the only override. */
+var CELIA_AR = (function(){
+  var s = null; try { s = localStorage.getItem('celia-lang'); } catch (e) {}
+  return s === 'en' ? false : true;
+})();
+var CELIA_STR = {
+  ar: {
+    title:'عداء المدينة 3D', doc:'عداء المدينة 3D - تحدّي النيون',
+    level:'المرحلة:', crowd:'الجمهور:', jump:'اقفز 🦘',
+    hint:'⌨️ استخدم A / D أو الأسهم للحركة .. والمسافة للقفز',
+    startTitle:'عداء المدينة 3D 🏆',
+    startBody:'أهلاً بك في عالم النيون. أكمل 20 مرحلة، وتفادَ الأعمدة اللي بتقفل نص الطريق!',
+    startBtn:'ابدأ التحدي ⚡',
+    winTitle:'أكملت المرحلة! 🎉',
+    winBody:'ردّ فعل ممتاز يا عدّاء! استعد للساحة التالية، السرعة تزيد والألوان تتغيّر!',
+    winBtn:'المرحلة التالية ➡️',
+    clearTitle:'أكملت المدينة! 👑',
+    clearBody:'مذهل! أكملت العشرين مرحلة وأتقنت الشبكة بالكامل!',
+    clearBtn:'العب من جديد 🔄',
+    loseTitle:'انتهت المحاولة! 💥',
+    loseBody:'أعمدة الحماية قضت على كل جمهورك.',
+    loseBtn:'أعد المحاولة 🔄',
+    lang:'EN'
+  },
+  en: {
+    title:'Crowd Runner 3D', doc:'Crowd Runner 3D - Cyber Neon Challenge',
+    level:'LEVEL:', crowd:'CROWD:', jump:'JUMP 🦘',
+    hint:'⌨️ USE A / D OR ARROWS TO MOVE .. SPACE TO JUMP',
+    startTitle:'CYBER RUNNER 3D 🏆',
+    startBody:'Welcome to the neon dimension! Dominate 20 intense levels. Avoid the hyper-columns closing the track center!',
+    startBtn:'START CHALLENGE ⚡',
+    winTitle:'LEVEL CLEARED! 🎉',
+    winBody:'Excellent reflexes, runner! Prepare for the next arena. Speed increases and colors shift!',
+    winBtn:'NEXT LEVEL ➡️',
+    clearTitle:'CYBER KINGDOM CLOSED! 👑',
+    clearBody:'Phenomenal! You successfully conquered all 20 levels and mastered the grid!',
+    clearBtn:'REPLAY MATRIX 🔄',
+    loseTitle:'SYSTEM FAILURE! 💥',
+    loseBody:'The security columns wiped out your entire crowd.',
+    loseBtn:'REBOOT RUN 🔄',
+    lang:'عربي'
+  }
+};
+function T(k){ var d = CELIA_STR[CELIA_AR ? 'ar' : 'en']; return (d && d[k] !== undefined) ? d[k] : k; }
+function celiaApply(){
+  var el;
+  document.documentElement.lang = CELIA_AR ? 'ar' : 'en';
+  document.documentElement.dir  = CELIA_AR ? 'rtl' : 'ltr';
+  document.title = T('doc');
+  if ((el = document.getElementById('levelWord'))) el.textContent = T('level');
+  if ((el = document.getElementById('crowdWord'))) el.textContent = T('crowd');
+  if ((el = document.getElementById('jump-btn')))  el.textContent = T('jump');
+  if ((el = document.getElementById('pc-hint')))    el.textContent = T('hint');
+  if ((el = document.getElementById('startTitle'))) el.textContent = T('startTitle');
+  if ((el = document.getElementById('startBody')))  el.textContent = T('startBody');
+  if ((el = document.getElementById('startBtn')))   el.textContent = T('startBtn');
+  if ((el = document.getElementById('winTitle')))   el.textContent = T('winTitle');
+  if ((el = document.getElementById('winBody')))    el.textContent = T('winBody');
+  if ((el = document.getElementById('winBtn')))     el.textContent = T('winBtn');
+  if ((el = document.getElementById('clearTitle'))) el.textContent = T('clearTitle');
+  if ((el = document.getElementById('clearBody')))  el.textContent = T('clearBody');
+  if ((el = document.getElementById('clearBtn')))   el.textContent = T('clearBtn');
+  if ((el = document.getElementById('loseTitle')))  el.textContent = T('loseTitle');
+  if ((el = document.getElementById('loseBody')))   el.textContent = T('loseBody');
+  if ((el = document.getElementById('loseBtn')))    el.textContent = T('loseBtn');
+  if ((el = document.getElementById('lang-btn')))   el.textContent = T('lang');
+  if ((el = document.getElementById('langBtnStart'))) el.textContent = T('lang');
+}
+function celiaSetLang(ar){
+  CELIA_AR = !!ar;
+  try { localStorage.setItem('celia-lang', CELIA_AR ? 'ar' : 'en'); } catch (e) {}
+  celiaApply();
+}
+window.celiaApply = celiaApply;
+window.celiaSetLang = celiaSetLang;
 (function(){
-  function swap(root){
-    if (!CELIA_AR || !root) return;
-    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false), n;
-    while ((n = w.nextNode())) {
-      var k = n.nodeValue.trim();
-      if (CELIA_MAP[k]) { n.nodeValue = n.nodeValue.replace(k, CELIA_MAP[k]); continue; }
-      for (var key in CELIA_MAP) {
-        if (key.charAt(key.length-1) === ':' && k.indexOf(key) !== -1) {
-          n.nodeValue = n.nodeValue.replace(key, CELIA_MAP[key]); break;
-        }
-      }
-    }
-  }
-  function apply(){
-    document.documentElement.lang = CELIA_AR ? 'ar' : 'en';
-    if (CELIA_AR) document.title = CELIA_TITLE;
-    swap(document.body);
-    if (CELIA_AR && window.MutationObserver) new MutationObserver(function(ms){ ms.forEach(function(m){ if (m.addedNodes) m.addedNodes.forEach(function(x){ if (x.nodeType===1) swap(x); else if (x.nodeType===3 && x.parentNode) swap(x.parentNode); }); }); }).observe(document.body,{childList:true,subtree:true});
-  }
-  if (document.readyState==='loading') document.addEventListener('DOMContentLoaded', apply); else apply();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', celiaApply);
+  else celiaApply();
 })();
 </script>
 </head>
 <body>
 
     <div id="ui-container">
-        <div class="game-badge" id="level-badge">LEVEL: <span id="level-txt">1</span>/20</div>
-        <div class="game-badge">🏃 CROWD: <span id="score-txt">1</span></div>
+        <div class="game-badge" id="level-badge"><span id="levelWord">المرحلة:</span> <span id="level-txt">1</span>/20</div>
+        <div class="game-badge">🏃 <span id="crowdWord">الجمهور:</span> <span id="score-txt">1</span></div>
     </div>
 
-    <div id="pc-hint">⌨️ USE A / D OR ARROWS TO MOVE .. SPACE TO JUMP</div>
+    <div id="pc-hint">⌨️ استخدم A / D أو الأسهم للحركة .. والمسافة للقفز</div>
     
     <button id="mute-btn" onclick="toggleMute()">🔊</button>
-    <button id="jump-btn" onclick="triggerJump()">JUMP 🦘</button>
+    <button id="lang-btn" onclick="celiaSetLang(!CELIA_AR)">EN</button>
+    <button id="jump-btn" onclick="triggerJump()">اقفز 🦘</button>
 
     <div id="start-screen" class="modal">
         <div class="modal-content">
-            <h2>CYBER RUNNER 3D 🏆</h2>
-            <p>Welcome to the neon dimension! Dominate 20 intense levels. Avoid the hyper-columns closing the track center!</p>
-            <button class="btn" onclick="startGame()">START CHALLENGE ⚡</button>
+            <h2 id="startTitle">عداء المدينة 3D 🏆</h2>
+            <p id="startBody">أهلاً بك في عالم النيون. أكمل 20 مرحلة، وتفادَ الأعمدة اللي بتقفل نص الطريق!</p>
+            <button class="btn" id="startBtn" onclick="startGame()">ابدأ التحدي ⚡</button>
+            <button class="btn" id="langBtnStart" style="margin-top:10px;background:transparent;border:2px solid #00f3ff;color:#00f3ff;box-shadow:none;font-size:16px;padding:10px 30px;width:auto;" onclick="celiaSetLang(!CELIA_AR)">EN</button>
         </div>
     </div>
 
     <div id="win-screen" class="modal" style="display: none;">
         <div class="modal-content" style="border-color: #00ff87; box-shadow: 0 0 30px rgba(0, 255, 135, 0.4);">
-            <h2 style="color: #00ff87; text-shadow: 0 0 10px rgba(0, 255, 135, 0.5);">LEVEL CLEARED! 🎉</h2>
-            <p>Excellent reflexes, runner! Prepare for the next arena. Speed increases and colors shift!</p>
-            <button class="btn" style="background: linear-gradient(135deg, #00ff87, #00a352); box-shadow: 0 0 15px rgba(0, 255, 135, 0.4);" onclick="nextLevel()">NEXT LEVEL ➡️</button>
+            <h2 id="winTitle" style="color: #00ff87; text-shadow: 0 0 10px rgba(0, 255, 135, 0.5);">أكملت المرحلة! 🎉</h2>
+            <p id="winBody">ردّ فعل ممتاز يا عدّاء! استعد للساحة التالية، السرعة تزيد والألوان تتغيّر!</p>
+            <button class="btn" id="winBtn" style="background: linear-gradient(135deg, #00ff87, #00a352); box-shadow: 0 0 15px rgba(0, 255, 135, 0.4);" onclick="nextLevel()">المرحلة التالية ➡️</button>
         </div>
     </div>
 
     <div id="game-clear-screen" class="modal" style="display: none; background: linear-gradient(135deg, #050010, #2a0033);">
         <div class="modal-content" style="border-color: #ff007f; box-shadow: 0 0 30px rgba(255, 0, 127, 0.4);">
-            <h2 style="color: #ff007f; text-shadow: 0 0 10px rgba(255, 0, 127, 0.5);">CYBER KINGDOM CLOSED! 👑</h2>
-            <p>Phenomenal! You successfully conquered all 20 levels and mastered the grid!</p>
-            <button class="btn" style="background: linear-gradient(135deg, #ff007f, #aa0055); box-shadow: 0 0 15px rgba(255, 0, 127, 0.4);" onclick="resetToFirstLevel()">REPLAY MATRIX 🔄</button>
+            <h2 id="clearTitle" style="color: #ff007f; text-shadow: 0 0 10px rgba(255, 0, 127, 0.5);">أكملت المدينة! 👑</h2>
+            <p id="clearBody">مذهل! أكملت العشرين مرحلة وأتقنت الشبكة بالكامل!</p>
+            <button class="btn" id="clearBtn" style="background: linear-gradient(135deg, #ff007f, #aa0055); box-shadow: 0 0 15px rgba(255, 0, 127, 0.4);" onclick="resetToFirstLevel()">العب من جديد 🔄</button>
         </div>
     </div>
 
     <div id="lose-screen" class="modal" style="display: none;">
         <div class="modal-content" style="border-color: #ff0055; box-shadow: 0 0 30px rgba(255, 0, 85, 0.4);">
-            <h2 style="color: #ff0055; text-shadow: 0 0 10px rgba(255, 0, 85, 0.5);">SYSTEM FAILURE! 💥</h2>
-            <p>The security columns wiped out your entire crowd.</p>
-            <button class="btn" style="background: linear-gradient(135deg, #ff0055, #b3003b); box-shadow: 0 0 15px rgba(255, 0, 85, 0.4);" onclick="restartGame()">REBOOT RUN 🔄</button>
+            <h2 id="loseTitle" style="color: #ff0055; text-shadow: 0 0 10px rgba(255, 0, 85, 0.5);">انتهت المحاولة! 💥</h2>
+            <p id="loseBody">أعمدة الحماية قضت على كل جمهورك.</p>
+            <button class="btn" id="loseBtn" style="background: linear-gradient(135deg, #ff0055, #b3003b); box-shadow: 0 0 15px rgba(255, 0, 85, 0.4);" onclick="restartGame()">أعد المحاولة 🔄</button>
         </div>
     </div>
 
