@@ -52,13 +52,19 @@
   /* The start screen lets the running game show through: the lanes and the dog
      are drawn live behind it, so the first thing a reviewer sees is the game. */
   #s-start{
-    background:radial-gradient(120% 80% at 50% 8%, rgba(120,53,15,.28), rgba(22,15,43,.66) 62%, rgba(13,8,32,.80));
+    background:
+      radial-gradient(66% 46% at 50% 42%, rgba(10,6,26,.96) 0%, rgba(10,6,26,.86) 55%, rgba(10,6,26,.35) 78%, rgba(10,6,26,0) 100%),
+      radial-gradient(120% 80% at 50% 8%, rgba(120,53,15,.28), rgba(22,15,43,.66) 62%, rgba(13,8,32,.80));
     backdrop-filter:blur(1px);
+    justify-content:center;
+    padding-bottom:calc(18vh + 10vw);
   }
   .screen .icon{font-size:44px;line-height:1;margin-bottom:6px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.4))}
   .screen h1{font-size:28px;font-size:clamp(28px,8.4vw,42px);margin:0 0 8px;line-height:1.15;text-shadow:0 6px 22px rgba(0,0,0,.45)}
   .screen .sub{margin:0 0 20px;font-size:14px;font-size:clamp(14px,3.7vw,17px);color:#e6d8f7;max-width:20em;line-height:1.7}
-  .screen .big{font-size:44px;font-size:clamp(44px,14vw,68px);font-weight:900;color:#fde68a;line-height:1;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+  .screen .big{font-size:44px;font-size:clamp(52px,17vw,80px);font-weight:900;color:#fde68a;line-height:1;margin:6px 0 4px;font-variant-numeric:tabular-nums;text-shadow:0 10px 30px rgba(245,158,11,.35)}
+  #s-over{background:radial-gradient(58% 30% at 50% 42%, rgba(120,53,15,.42) 0%, rgba(22,15,43,.90) 62%, #0d0820 100%)}
+  #s-over .btn{margin-top:10px}
   .screen .label{font-size:13px;color:#b7a5d3;margin:0 0 6px;letter-spacing:.4px}
   .screen .best{font-size:14px;color:#fbbf24;margin:0 0 18px;font-weight:700}
   .btn{
@@ -70,6 +76,20 @@
     transition:transform .12s ease;
   }
   .btn:active{transform:scale(.96)}
+  /* one dog on the menu: the live one behind the words, not an emoji plus a dog */
+  #s-start .icon, #s-over .icon{display:none}
+  /* the privacy link sits at the foot of the menu, clear of the dog behind it */
+  #btn-privacy{
+    position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));
+    margin:0 !important;text-align:center;
+  }
+  .btn.ghost{
+    background:transparent;color:#f3e7ff;
+    border:1.5px solid rgba(255,255,255,.38);
+    box-shadow:none;font-weight:700;
+    font-size:15px;font-size:clamp(15px,3.9vw,17px);
+    padding:13px 32px;
+  }
   .hint{margin-top:20px;display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;align-items:center;font-size:13px;color:#c3b1de}
   .hint .k{
     display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:28px;
@@ -142,6 +162,16 @@ html[dir="ltr"] .legend i > :first-child{margin-left:0}
 </div>
 
 <script src="lang.js"></script>
+<script>
+/* the score pill belongs to a run, not to the menu */
+(function(){
+  var start = document.getElementById('s-start'), hud = document.getElementById('hud');
+  if (!start || !hud) return;
+  function sync(){ hud.style.display = start.classList.contains('hide') ? '' : 'none'; }
+  new MutationObserver(sync).observe(start, { attributes: true, attributeFilter: ['class'] });
+  sync();
+})();
+</script>
 <script>
 /* ===== جسر الإعلانات: البانر يختفي أثناء اللعب، والبيني بعد نهاية الجولة ===== */
 function celiaShell(name){
@@ -356,16 +386,18 @@ var ENVS = [
     haze:'rgba(200,215,255,.10)', far:'hills', prop:'rail', gap:7 }
 ];
 
-var skyline = [], stars = [];
+var skyFar = [], skyNear = [], stars = [];
 
 function buildScene(){
   var seed = 1337;
   function rnd(){ seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
-  skyline = [];
-  var x = -40;
-  while (x < W + 60){
+  skyFar = []; skyNear = [];
+  var x = -170;                    /* نغطي نافذة الالتفاف كاملة فلا تظهر فجوة عند الحافة */
+  while (x < W + 210){
     var w = 26 + rnd() * 54;
-    skyline.push({ x: x, w: w, h: 30 + rnd() * H * 0.16, win: rnd() });
+    var bh = 30 + rnd() * H * 0.16;
+    skyFar.push({ x: x, w: w * 1.18, h: bh * 0.60, win: rnd() });
+    skyNear.push({ x: x + rnd() * 16, w: w, h: bh, win: rnd() });
     x += w + 6 + rnd() * 14;
   }
   stars = [];
@@ -391,17 +423,18 @@ function buildScene(){
 function envAt(i){ return ENVS[((i % ENVS.length) + ENVS.length) % ENVS.length]; }
 
 /* ---------- الأفق البعيد لكل عالم ---------- */
-function farCity(){
-  var drift = (G.dist * 0.55) % 200;
-  for (var b = 0; b < skyline.length; b++){
-    var bd = skyline[b];
+function skyLayer(list, driftF, fill, winFill){
+  var span = W + 200;
+  var drift = (G.dist * driftF) % span;
+  for (var b = 0; b < list.length; b++){
+    var bd = list[b];
     var bx = bd.x - drift;
-    if (bx < -90) bx += W + 200;
-    if (bx > W + 90) bx -= W + 200;
-    A(1); ctx.fillStyle = '#2a1a3d';
+    while (bx < -160) bx += span;
+    while (bx > W + 160) bx -= span;
+    A(1); ctx.fillStyle = fill;
     ctx.fillRect(bx, horizon - bd.h, bd.w, bd.h + 6);
     if (bd.win > 0.45){
-      A(1); ctx.fillStyle = 'rgba(255,205,130,.5)';
+      A(1); ctx.fillStyle = winFill;
       for (var wy = horizon - bd.h + 7; wy < horizon - 6; wy += 12){
         for (var wx = bx + 5; wx < bx + bd.w - 6; wx += 11){
           if (((wx * 7 + wy * 13) | 0) % 5 < 2) ctx.fillRect(wx, wy, 3, 5);
@@ -409,6 +442,12 @@ function farCity(){
       }
     }
   }
+}
+
+/* طبقتان: الأفق البعيد يزحف ببطء والصف القريب أسرع، فيتكوّن العمق */
+function farCity(){
+  skyLayer(skyFar,  0.13, '#241a35', 'rgba(255,205,130,.18)');
+  skyLayer(skyNear, 0.52, '#2a1a3d', 'rgba(255,205,130,.50)');
 }
 
 function duneWave(yBase, amp, period, phase, fill){
@@ -604,7 +643,72 @@ function paintEnv(e){
   var far = 220, near = -CAM_BACK + 0.30;
   var fl = proj(far, -ROAD_HALF), fr = proj(far, ROAD_HALF);
   var nl = proj(near, -ROAD_HALF), nr = proj(near, ROAD_HALF);
+
+  /* الكتف: شريط أغمق حول الأسفلت حتى لا يبدو الطريق مرسومًا فوق الأرض */
+  var shW = ROAD_HALF + 0.75;
+  A(1);
+  quad(proj(far, -shW), proj(far, shW), proj(near, shW), proj(near, -shW), 'rgba(0,0,0,.22)');
+
   A(1); quad(fl, fr, nr, nl, e._road);
+
+  /* نسيج الأسفلت: بقع خفيفة تتحرك مع الطريق */
+  var texPeriod = 7.0;
+  var texStart = Math.floor(G.dist / texPeriod) * texPeriod;
+  for (var tz = texStart; tz < G.dist + 180; tz += texPeriod){
+    var tzz = tz - G.dist;
+    if (tzz < 10) continue;                    /* لا بقع قريبة بحافة حادة */
+    var seed = (Math.round(tz / texPeriod) * 9301 + 49297) % 233280;
+    var rx = ((seed / 233280) - 0.5) * 2 * (ROAD_HALF - 0.35);
+    var wgt = 0.22 + ((seed % 100) / 100) * 0.3;
+    var fa = proj(tzz, rx - wgt), fb = proj(tzz, rx + wgt);
+    var fc = proj(tzz + texPeriod * 0.55, rx + wgt * 1.25), fd = proj(tzz + texPeriod * 0.55, rx - wgt * 1.25);
+    var ta = Math.max(0, Math.min(0.09, (1 - tzz / 170) * 0.09)) * Math.min(1, (tzz - 10) / 14);
+    if (ta <= 0) continue;
+    A(ta * 0.55);
+    quad(fa, fb, fc, fd, '#000');
+    var ix = wgt * 0.45;
+    A(ta);
+    quad(proj(tzz, rx - ix), proj(tzz, rx + ix),
+         proj(tzz + texPeriod * 0.42, rx + ix), proj(tzz + texPeriod * 0.42, rx - ix), '#000');
+  }
+  A(1);
+
+  /* الأرصفة: بلوكات فاتحة وداكنة تتبادل، فتشعر بالسرعة */
+  var kerbW = 0.20, kerbLen = 1.6;
+  var kerbStart = Math.floor(G.dist / kerbLen) * kerbLen;
+  for (var kz = kerbStart; kz < G.dist + 190; kz += kerbLen){
+    var kzz = kz - G.dist;
+    if (kzz < near) continue;
+    var kfade = Math.max(0, Math.min(1, 1 - kzz / 185));
+    var light = (Math.round(kz / kerbLen) % 2) === 0;
+    A(0.62 * kfade * Math.max(0, Math.min(1, (kzz + 0.5) / 4.5)));
+    var kcol = light ? '#9c93aa' : '#332b40';
+    for (var side = -1; side <= 1; side += 2){
+      var x0 = side * ROAD_HALF, x1 = side * (ROAD_HALF + kerbW);
+      quad(proj(kzz, x0), proj(kzz, x1), proj(kzz + kerbLen, x1), proj(kzz + kerbLen, x0), kcol);
+    }
+  }
+  A(1);
+
+  /* علامات المسافة كل 25 مترًا على الحافة اليمنى */
+  var mkGap = 25;
+  var mkStart = Math.floor(G.dist / mkGap) * mkGap;
+  for (var mz = mkStart; mz < G.dist + 190; mz += mkGap){
+    var mzz = mz - G.dist;
+    if (mzz < 8) continue;                     /* قريب جدًا: يُحجب قبل أن يملأ الحافة */
+    var mfade = Math.max(0, Math.min(1, 1 - mzz / 150)) * Math.min(1, (mzz - 8) / 9);
+    if (mfade <= 0) continue;
+    var bx = ROAD_HALF + 0.34, bw = 0.09, bh = 0.62;
+    A(0.9 * mfade);
+    var p0 = proj(mzz, bx - bw, 0), p1 = proj(mzz, bx + bw, 0);
+    var p2 = proj(mzz, bx + bw, bh), p3 = proj(mzz, bx - bw, bh);
+    quad(p0, p1, p2, p3, '#e9e2d2');
+    A(0.9 * mfade);
+    var b0 = proj(mzz, bx - bw, bh * 0.62), b1 = proj(mzz, bx + bw, bh * 0.62);
+    var b2 = proj(mzz, bx + bw, bh * 0.78), b3 = proj(mzz, bx - bw, bh * 0.78);
+    quad(b0, b1, b2, b3, '#e8a33c');
+  }
+  A(1);
 
   /* خطوط المسارات */
   A(1); ctx.strokeStyle = e.lane;
@@ -701,7 +805,7 @@ var BAR_BOTTOM = 0.80;
 function drawHurdle(o){
   var p = proj(o.pos - G.dist, o.laneX, 0);
   if (p.s < 1) return;
-  var s = p.s, w = 0.80 * s;
+  var s = p.s, w = 0.92 * s;
   shadow(o.pos - G.dist, o.laneX, 0.95, 0.30);
   /* القوائم */
   ctx.fillStyle = '#7c2d12';
@@ -711,6 +815,10 @@ function drawHurdle(o){
   var bh = 0.26 * s, by = p.y - (HURDLE_TOP + 0.06) * s;
   ctx.fillStyle = '#f97316';
   rr(p.x - w * 0.5, by, w, bh, Math.max(2, s * 0.03)); ctx.fill();
+  /* a dark keyline so the hurdle reads against asphalt at speed */
+  ctx.strokeStyle = 'rgba(8,6,14,.62)';
+  ctx.lineWidth = Math.max(1.5, s * 0.035);
+  ctx.strokeRect(p.x - w * 0.5, by, w, bh);
   ctx.fillStyle = '#fff7ed';
   var stripes = 4;
   for (var i = 0; i < stripes; i += 2){
@@ -723,7 +831,7 @@ function drawHurdle(o){
 function drawBar(o){
   var p = proj(o.pos - G.dist, o.laneX, 0);
   if (p.s < 1) return;
-  var s = p.s, w = 0.98 * s;
+  var s = p.s, w = 1.08 * s;
   shadow(o.pos - G.dist, o.laneX, 0.9, 0.24);
   /* عمودان رفيعان على الجانبين */
   ctx.fillStyle = '#334155';
@@ -736,6 +844,9 @@ function drawBar(o){
   g.addColorStop(1, '#0284c7');
   ctx.fillStyle = g;
   rr(p.x - w * 0.5, by, w, bh, Math.max(2, s * 0.03)); ctx.fill();
+  ctx.strokeStyle = 'rgba(8,6,14,.62)';
+  ctx.lineWidth = Math.max(1.5, s * 0.035);
+  ctx.strokeRect(p.x - w * 0.5, by, w, bh);
   ctx.fillStyle = 'rgba(255,255,255,.55)';
   ctx.fillRect(p.x - w * 0.5 + w * 0.1, by + bh * 0.18, w * 0.8, bh * 0.16);
   /* سهم لأسفل */
@@ -749,7 +860,7 @@ function drawBar(o){
 function drawBox(o){
   var p = proj(o.pos - G.dist, o.laneX, 0);
   if (p.s < 1) return;
-  var s = p.s, w = 0.74 * s, h = 1.05 * s;
+  var s = p.s, w = 0.86 * s, h = 1.18 * s;
   shadow(o.pos - G.dist, o.laneX, 0.9, 0.34);
   var g = ctx.createLinearGradient(p.x - w * 0.5, 0, p.x + w * 0.5, 0);
   g.addColorStop(0, '#7c3aed');
@@ -757,6 +868,9 @@ function drawBox(o){
   g.addColorStop(1, '#5b21b6');
   ctx.fillStyle = g;
   rr(p.x - w * 0.5, p.y - h, w, h, Math.max(2, s * 0.04)); ctx.fill();
+  ctx.strokeStyle = 'rgba(8,6,14,.62)';
+  ctx.lineWidth = Math.max(1.5, s * 0.035);
+  rr(p.x - w * 0.5, p.y - h, w, h, Math.max(2, s * 0.04)); ctx.stroke();
   /* أشرطة الصندوق */
   ctx.strokeStyle = 'rgba(255,255,255,.35)';
   ctx.lineWidth = Math.max(1.5, s * 0.025);
@@ -1291,10 +1405,12 @@ function render(dt){
     ctx.globalAlpha = la;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = '900 ' + Math.max(15, H * 0.028).toFixed(0) + 'px "Segoe UI", Tahoma, sans-serif';
+    /* تحت شريط النقاط، بعيدًا عن خط النظر على الطريق */
+    var nameY = H * 0.118;
     ctx.fillStyle = 'rgba(10,6,20,.45)';
-    ctx.fillText(nm, cx + 1, horizon + H * 0.115 + 2);
+    ctx.fillText(nm, cx + 1, nameY + 2);
     ctx.fillStyle = '#fff8ef';
-    ctx.fillText(nm, cx, horizon + H * 0.115);
+    ctx.fillText(nm, cx, nameY);
     ctx.globalAlpha = 1;
   }
 
