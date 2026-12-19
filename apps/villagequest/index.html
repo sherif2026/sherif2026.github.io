@@ -296,6 +296,39 @@ window.CELIA_EN = {
   }
 
   /* An empty table leaves the app exactly as it is. */
+  /* ---- the visible language switch ---- */
+  function langButton() {
+    var hud = document.getElementById('hud');
+    if (!hud || document.getElementById('langbtn')) return;
+    var b = document.createElement('button');
+    b.id = 'langbtn';
+    b.type = 'button';
+    b.className = 'iconbtn langbtn';
+    b.textContent = isAr ? 'EN' : 'عربي';
+    b.setAttribute('aria-label', isAr ? 'Switch to English' : 'التبديل إلى العربية');
+    b.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.celiaSetLang(isAr ? 'en' : 'ar');
+    }, false);
+    var mute = document.getElementById('mute');
+    if (mute && mute.parentNode === hud) hud.insertBefore(b, mute);
+    else hud.appendChild(b);
+  }
+
+  window.celiaSetLang = function (next) {
+    var v = next === 'en' ? 'en' : 'ar';
+    try { localStorage.setItem(LANG_KEY, v); } catch (e) {}
+    /* reload so the page comes up fully in the chosen language, never half */
+    var q = location.search || '';
+    if (/[?&]lang=/.test(q)) q = q.replace(/([?&])lang=[a-zA-Z-]+/, '$1lang=' + v);
+    else q = (q ? q + '&' : '?') + 'lang=' + v;
+    location.replace(location.pathname + q + (location.hash || ''));
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', langButton);
+  else langButton();
+
   var empty = true;
   for (var ek in table) { if (table.hasOwnProperty(ek)) { empty = false; break; } }
   if (empty || isAr) return;
@@ -370,38 +403,6 @@ window.CELIA_EN = {
     else start();
   }
 
-  /* ---- the visible language switch ---- */
-  function langButton() {
-    var hud = document.getElementById('hud');
-    if (!hud || document.getElementById('langbtn')) return;
-    var b = document.createElement('button');
-    b.id = 'langbtn';
-    b.type = 'button';
-    b.className = 'iconbtn langbtn';
-    b.textContent = isAr ? 'EN' : 'عربي';
-    b.setAttribute('aria-label', isAr ? 'Switch to English' : 'التبديل إلى العربية');
-    b.addEventListener('click', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      window.celiaSetLang(isAr ? 'en' : 'ar');
-    }, false);
-    var mute = document.getElementById('mute');
-    if (mute && mute.parentNode === hud) hud.insertBefore(b, mute);
-    else hud.appendChild(b);
-  }
-
-  window.celiaSetLang = function (next) {
-    var v = next === 'en' ? 'en' : 'ar';
-    try { localStorage.setItem(LANG_KEY, v); } catch (e) {}
-    /* reload so the page comes up fully in the chosen language, never half */
-    var q = location.search || '';
-    if (/[?&]lang=/.test(q)) q = q.replace(/([?&])lang=[a-zA-Z-]+/, '$1lang=' + v);
-    else q = (q ? q + '&' : '?') + 'lang=' + v;
-    location.replace(location.pathname + q + (location.hash || ''));
-  };
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', langButton);
-  else langButton();
 })();
 
 </script>
@@ -1606,6 +1607,21 @@ window.CELIA_EN = {
           out.push('canvas ' + Math.round(cr.width) + 'x' + Math.round(cr.height));
         }
       }
+      var lbEl = document.getElementById('langbtn');
+      if (!lbEl) {
+        out.push('no language switch');
+      } else {
+        var lbr = lbEl.getBoundingClientRect();
+        var st = window.getComputedStyle(lbEl);
+        if (lbr.width < 20 || lbr.height < 16) out.push('switch too small ' + Math.round(lbr.width) + 'x' + Math.round(lbr.height));
+        if (st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity) < 0.5) out.push('switch hidden');
+        if (lbr.left < 0 || lbr.right > document.documentElement.clientWidth + 1) out.push('switch off-screen');
+        if (typeof window.celiaSetLang !== 'function') out.push('no celiaSetLang');
+        var want = document.documentElement.getAttribute('lang') === 'en' ? 'ar' : 'en';
+        var label = (lbEl.textContent || '').replace(/\s+/g, '');
+        if (want === 'en' && label !== 'EN') out.push('switch label ' + label);
+        if (want === 'ar' && label.indexOf('عربي') < 0) out.push('switch label ' + label);
+      }
       var lang = document.documentElement.getAttribute('lang');
       /* the language switch is labelled in the language it leads to, so it is
          excluded from the one-language check */
@@ -1620,6 +1636,17 @@ window.CELIA_EN = {
       document.title = 'GATE ' + de.clientWidth + 'x' + de.clientHeight + ' lang=' + lang +
         ' ' + (out.length ? out.join(' | ') : 'ok');
     }, 900);
+  }
+
+
+  /* ?clicklang=1 — presses the language switch once, so the click-through can
+     be proved: the page must come back in the other language. */
+  if (/[?&]clicklang=1/.test(location.search || '') &&
+      document.documentElement.getAttribute('lang') !== 'en') {
+    setTimeout(function () {
+      var b = document.getElementById('langbtn');
+      if (b) b.click();
+    }, 800);
   }
 
   var m = /[?&]tap=([0-9.]+),([0-9.]+)/.exec(location.search || '');
