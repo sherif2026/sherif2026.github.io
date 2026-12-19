@@ -707,8 +707,18 @@ function initMap(){
   map.on('styledata',()=>{ try{ if(map.isStyleLoaded()) bootLayers(); }catch(e){} });
   setTimeout(bootLayers,1200);
   setTimeout(bootLayers,3000);
-  setTimeout(()=>{ let ok=false; try{ ok=!!(map.getSource('svcs') && map.getLayer('clusters') && map.isStyleLoaded()); }catch(e){ ok=false; }
-    if(!ok) fallbackDomMarkers(); },4000);
+  var __tilesOk=0;
+  map.on('data',(e)=>{ try{ if(e && e.dataType==='source' && e.tile) __tilesOk++; }catch(_e){} });
+  var __fbTries=0;
+  function checkMapFailure(){
+    var healthy=false;
+    try{ healthy = (__tilesOk>0) && map.isStyleLoaded() && !!map.getSource('svcs') && !!map.getLayer('clusters'); }catch(e){ healthy=false; }
+    if(healthy) return;
+    if(navigator.onLine===false){ try{ fallbackDomMarkers(); }catch(e){} return; }
+    if(++__fbTries>=8){ try{ fallbackDomMarkers(); }catch(e){} return; }
+    setTimeout(checkMapFailure,1500);
+  }
+  setTimeout(checkMapFailure,5000);
   map.on('moveend',()=>{ if(map.getSource('svcs')) refreshSource(); });
   watchNetwork();
   map.on('zoomend',()=>{ if(map.getSource('svcs')) syncMarkers(getFiltered()); });
