@@ -20,11 +20,13 @@
         /* the banner lands on the board art, so it needs its own dark plate to stay readable */
         #celebration::before { content: ''; position: absolute; inset: -12px -6px; background: rgba(2, 6, 23, 0.80); border: 2px solid rgba(250, 204, 21, 0.55); border-radius: 18px; z-index: -1; }
 
-        .header { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 25px; box-sizing: border-box; }
+        /* fixed visual order in both languages: exit and language at one edge, title in its own column, winners at the other.
+           direction:ltr keeps the order identical in Arabic and English instead of mirroring it, and the grid guarantees the
+           title column never runs under a button. */
+        .header { width: 100%; display: grid; grid-template-columns: auto 1fr auto; direction: ltr; align-items: center; gap: 10px; padding: 10px 25px; box-sizing: border-box; }
         /* زر الكتم ثابت عند الحافة اليسرى (من sound.js)؛ نحجز له مكانه بدل أن يركب على خروج */
         .header { padding-left: 62px; }
-        .header { position: relative; }
-        #brandLbl { white-space: nowrap; flex: 0 1 auto; min-width: 0; position: absolute; left: 50%; transform: translateX(-50%); }
+        #brandLbl { white-space: nowrap; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; justify-self: center; text-align: center; }
         /* اللوحة ومنطقة النرد في وسط المساحة تحت الهيدر بدل أن تترك ثلث الشاشة فارغاً */
         .board-container { margin-top: auto; }
         .dice-area { margin-bottom: auto; }
@@ -40,7 +42,9 @@
         html[dir="rtl"] #status, html[dir="rtl"] .battle-btn, html[dir="rtl"] #brandLbl, html[dir="rtl"] #lobbySub, html[dir="rtl"] .header { letter-spacing: normal; }
         html[dir="rtl"] .header { padding: 10px 15px 10px 60px; }
         #langBtn { background: #1e293b; border: 1px solid var(--gold); color: var(--gold); }
-        .header > span, .header > div { flex: 0 1 auto; min-width: 0; }
+        .header > span { justify-self: start; }
+        #winner-count { justify-self: end; white-space: nowrap; }
+        .header > span, .header > div { min-width: 0; }
         @media (max-width: 460px) {
             #brandLbl { font-size: clamp(13px, 4.4vw, 20px) !important; letter-spacing: 1px !important; }
             .exit-btn { padding: 7px 12px; font-size: 13px; }
@@ -48,9 +52,8 @@
             #winner-count { font-size: 12px !important; }
         }
         @media (max-width: 380px) {
-            #brandLbl { font-size: 16px !important; letter-spacing: 1px !important; }
-            /* the English title is the widest one; at 320 it runs into the exit button */
-            html[dir="ltr"] #brandLbl { font-size: 13px !important; letter-spacing: 0 !important; }
+            #brandLbl { font-size: 14px !important; letter-spacing: 0 !important; }
+            #winner-count { font-size: 11px !important; letter-spacing: 0 !important; }
             #winner-count { font-size: 12px !important; }
             .exit-btn { padding: 6px 10px; font-size: 12px; }
             .header { padding: 10px 12px 10px 60px; }
