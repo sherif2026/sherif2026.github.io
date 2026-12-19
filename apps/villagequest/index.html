@@ -1531,13 +1531,18 @@ var ARTCAST = [
 /* a drawn house: plaster, tiles, framed windows, a panelled door, a step */
 function artHouse(ctx, x, y, w, h, o) {
   o = o || {};
-  var wall = o.wall || '#f2e2c6', wallD = o.wallD || '#dcc4a0', wallDD = o.wallDD || '#c2a680';
+  var wall = o.wall || '#f8ecd4', wallD = o.wallD || '#e4cfab', wallDD = o.wallDD || '#c9ae88';
   var roof = o.roof || '#c9623c', roofD = o.roofD || '#a44a2c';
   var doorC = o.door || '#8a5a3b', doorD = o.doorD || '#6b432a';
   var top = y - h;
   /* ground shadow */
   ctx.fillStyle = 'rgba(40,80,40,.22)';
   ctx.beginPath(); ctx.ellipse(x + w / 2 + 8, y + 3, w * 0.56, 7, 0, 0, 6.3); ctx.fill();
+  /* a contact line where the wall meets the ground */
+  ctx.fillStyle = 'rgba(84,58,36,.38)';
+  ctx.fillRect(x + 2, y - 3, w - 5, 3.4);
+  ctx.fillStyle = 'rgba(84,58,36,.16)';
+  ctx.fillRect(x + 2, y - 7, w - 5, 4);
   /* wall */
   var wg = ctx.createLinearGradient(x, top, x + w, y);
   wg.addColorStop(0, wall); wg.addColorStop(0.62, wallD); wg.addColorStop(1, wallDD);
