@@ -779,7 +779,8 @@ function startApp(){
     try{ buildFilters(); }catch(e){}
     setTimeout(initSearch, 120);
     try{ refreshSource(); }catch(e){}
-    try{ map.on('moveend', function(){ maybeLoadForView(); }); }catch(e){}
+    attachMoveHook();
+    if(!window.__viewTimer){ window.__viewTimer=setInterval(maybeLoadForView, 1200); }
   }).catch(function(err){ console.error('pack load failed',err); plzState('error'); });
 }
 var __rtlp=null;
@@ -808,20 +809,31 @@ function fetchPart(f){
   return fetch(f,{cache:'force-cache'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
     .then(function(d){ return d.places||[]; });
 }
-function ensureCountry(cc){
+function ensureCountry(cc,lat,lon){
   if(!cc) return Promise.resolve([]);
-  if(__loaded[cc]) return __loaded[cc];
   var parts=partsOf(cc);
   if(!parts.length) return Promise.resolve([]);
+  var pick;
+  if(parts.length===1) pick=parts[0];
+  else {
+    pick=null;
+    if(typeof lat==='number'&&typeof lon==='number'){
+      for(var i=0;i<parts.length;i++){ var b=parts[i].bbox;
+        if(b&&lat>=b[0]&&lat<=b[2]&&lon>=b[1]&&lon<=b[3]){ pick=parts[i]; break; } }
+    }
+    if(!pick) pick=parts[0];
+  }
+  if(__loaded[pick.file]) return Promise.resolve([]);
   plzState('loading');
-  __loaded[cc]=Promise.all(parts.map(function(p){return fetchPart(p.file);})).then(function(arr){
-    var add=[]; arr.forEach(function(a){ add=add.concat(a); });
-    PDATA.places=PDATA.places.concat(add);
+  var pr=fetchPart(pick.file).then(function(rows){
+    if(__loaded[pick.file]) return [];
+    __loaded[pick.file]=rows.length;
+    PDATA.places=PDATA.places.concat(rows);
     plzState('off');
     try{ refreshSource(); }catch(e){}
-    return add;
-  }).catch(function(e){ delete __loaded[cc]; plzState('error'); throw e; });
-  return __loaded[cc];
+    return rows;
+  }).catch(function(e){ delete __loaded[pick.file]; plzState('error'); throw e; });
+  return pr;
 }
 function ensureTransit(cc){
   if(__transit[cc]) return __transit[cc];
@@ -844,10 +856,22 @@ function countryAt(lat,lon){
   if(lat>=16&&lat<=32.5&&lon>=34&&lon<=56) return 'SA';
   return null;
 }
+var __hook=0;
+function attachMoveHook(){
+  if(__hook) return;
+  var M=(typeof map!=='undefined')?map:null; if(!M||!M.on){ setTimeout(attachMoveHook,300); return; }
+  __hook=1;
+  try{ M.on('moveend', function(){ maybeLoadForView(); }); }catch(e){ __hook=0; setTimeout(attachMoveHook,300); }
+}
 function maybeLoadForView(){
   try{
-    var c=map.getCenter(); var cc=countryAt(c.lat,c.lng);
-    if(cc&&!__loaded[cc]) ensureCountry(cc).then(function(){ try{ fixCats(); }catch(e){} try{ refreshSource(); }catch(e){} });
+    var M=(typeof map!=='undefined')?map:null; if(!M||!M.getCenter) return;
+    var c=M.getCenter(); var cc=countryAt(c.lat,c.lng);
+    if(!cc) return;
+    var parts=partsOf(cc), need=false;
+    for(var i=0;i<parts.length;i++){ var b=parts[i].bbox;
+      if(b&&c.lat>=b[0]&&c.lat<=b[2]&&c.lng>=b[1]&&c.lng<=b[3]){ if(!__loaded[parts[i].file]) need=true; break; } }
+    if(need) ensureCountry(cc,c.lat,c.lng).then(function(){ try{ fixCats(); }catch(e){} try{ refreshSource(); }catch(e){} });
   }catch(e){}
 }
 var __pdp=null;
