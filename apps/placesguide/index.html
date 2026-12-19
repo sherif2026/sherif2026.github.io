@@ -219,6 +219,8 @@ return maplibregl$1;
     flex-direction:column; background:rgba(10,10,15,0.94); backdrop-filter:blur(16px);
     border:1px solid rgba(255,255,255,0.1); border-radius:14px; overflow:hidden; }
   #panel.show { display:flex; }
+#panel.single .panel-body { padding-bottom:12px; }
+#panel.single .panel-head { padding-bottom:6px; }
   .panel-head { padding:14px; border-bottom:1px solid rgba(255,255,255,0.08);
     display:flex; justify-content:space-between; align-items:center; flex-shrink:0; }
   .panel-head h3 { font-size:0.95rem; font-weight:700; color:#fff; }
@@ -329,6 +331,8 @@ return maplibregl$1;
 #btnLang{flex:0 0 auto;padding:5px 8px;font-size:11px;}
 @media (max-width:520px){.topbar-btns{max-width:100%;gap:4px !important;}
   .topbar-btns .tbtn{padding:4px 6px !important;font-size:10.5px !important;}}
+@media (max-width:380px){#btnRot{font-size:0 !important;}
+  #btnRot::after{content:'🔄';font-size:12px;}}
 @media (max-width:360px){.topbar-btns{gap:3px !important;}
   .topbar-btns .tbtn{padding:4px 5px !important;font-size:10px !important;}}
 </style>
@@ -917,7 +921,7 @@ function backToHero(){
 }
 var LANG='ar'; try{ if(localStorage.getItem('lang')==='en') LANG='en'; }catch(e){}
 var STR={en:{explore:'Places',world:'and Services Guide',hero:'Places and Services Guide',sub:'455,382 places in 10 countries. Search, call and directions work offline; maps need a connection.',exploreNow:'Explore Now',back:'← Back',reset:'⟳',on3d:'3D',off3d:'2D',rotate:'🔄 Rotate',dash:'📊',ariaReset:'Reset view',ariaDash:'Dashboard',services:'Available Services',results:'result',directions:'Directions',call:'Call',share:'Share',dist:'from map centre',all:'All',cov:'Turkey 255,630 · Iraq 67,812 · Saudi Arabia 42,559 · UAE 31,176 · Egypt 25,891 · Oman 9,729 · Jordan 7,754 · Kuwait 6,179 · Qatar 6,209 · Bahrain 3,251',netnote:'Map tiles need a connection - places, call and directions still work offline'},
-ar:{explore:'دليل',world:'الأماكن والخدمات',hero:'دليل الأماكن والخدمات',sub:'455,382 مكان في 10 دول. البحث والاتصال والاتجاهات بتشتغل بدون نت، الخرايط محتاجة نت.',exploreNow:'اكتشف الآن',back:'← رجوع',reset:'⟳',on3d:'3D',off3d:'2D',rotate:'🔄 دوران',dash:'📊',ariaReset:'إعادة الضبط',ariaDash:'لوحة المعلومات',services:'الخدمات المتاحة',results:'نتيجة',directions:'الاتجاهات',call:'اتصال',share:'مشاركة',dist:'من مركز الخريطة',all:'الكل',cov:'تركيا 255,630 · العراق 67,812 · السعودية 42,559 · الإمارات 31,176 · مصر 25,891 · عُمان 9,729 · الأردن 7,754 · الكويت 6,179 · قطر 6,209 · البحرين 3,251',netnote:'الخريطة تحتاج اتصالاً - الأماكن والاتصال والاتجاهات تعمل بدون إنترنت'}};
+ar:{explore:'دليل',world:'الأماكن والخدمات',hero:'دليل الأماكن والخدمات',sub:'455,382 مكان في 10 دول. البحث والاتصال والاتجاهات بتشتغل بدون نت، الخرايط محتاجة نت.',exploreNow:'اكتشف الآن',back:'<bdi>→</bdi> رجوع',reset:'⟳',on3d:'3D',off3d:'2D',rotate:'🔄 دوران',dash:'📊',ariaReset:'إعادة الضبط',ariaDash:'لوحة المعلومات',services:'الخدمات المتاحة',results:'نتيجة',directions:'الاتجاهات',call:'اتصال',share:'مشاركة',dist:'من مركز الخريطة',all:'الكل',cov:'تركيا 255,630 · العراق 67,812 · السعودية 42,559 · الإمارات 31,176 · مصر 25,891 · عُمان 9,729 · الأردن 7,754 · الكويت 6,179 · قطر 6,209 · البحرين 3,251',netnote:'الخريطة تحتاج اتصالاً - الأماكن والاتصال والاتجاهات تعمل بدون إنترنت'}};
 var CATAR={"pharm":"صيدليات","hosp":"مستشفيات","clinic":"عيادات","atm":"ماكينات صرف","bank":"بنوك","fuel":"بنزين","police":"شرطة","super":"سوبرماركت","bus":"مواقف باصات","train":"قطارات ومترو","airport":"مطارات","hotel":"فنادق","rest":"مطاعم","cafe":"مقاهي","attr":"معالم وسياحة","hist":"آثار ومبانٍ تاريخية","fun":"ترفيه","beach":"شواطئ","mall":"مولات","market":"أسواق","mosque":"مساجد","park":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 4.2c2.2 0 4 1.6 4 3.6 0 .5-.1.9-.3 1.3 1.6.4 2.8 1.7 2.8 3.2 0 1.8-1.6 3.2-3.7 3.2H9.2c-2.1 0-3.7-1.4-3.7-3.2 0-1.5 1.2-2.8 2.8-3.2-.2-.4-.3-.8-.3-1.3 0-2 1.8-3.6 4-3.6z\"/><path d=\"M12 15.5v5.2\"/></svg>","marina":"مارينا","car":"تأجير سيارات","workshop":"خدمة سيارات","delivery":"توصيل"};
 var CNAR={"Iraq":"العراق","Egypt":"مصر","Saudi Arabia":"السعودية","UAE":"الإمارات","Kuwait":"الكويت","Qatar":"قطر","Bahrain":"البحرين","Oman":"عمان","Jordan":"الأردن","Turkey":"تركيا"};
 function catLabel(k){ return LANG==='ar' ? (CATAR[k]||(CATMAP[k]?CATMAP[k][2]:k)) : (CATMAP[k]?CATMAP[k][2]:k); }
@@ -965,7 +969,7 @@ function applyLang(){
   if(logo) logo.innerHTML=(LANG==='ar'?'🌍 دليل <span>الأماكن والخدمات</span>':'🌍 Places <span>and Services Guide</span>');
   const btns=document.querySelectorAll('.topbar-btns .tbtn');
   if(btns.length>=5){
-    btns[0].textContent=t('back'); btns[1].textContent=t('reset');
+    btns[0].innerHTML=t('back'); btns[1].textContent=t('reset');
     btns[2].textContent=is3D?t('on3d'):t('off3d'); btns[3].textContent=t('rotate'); btns[4].textContent=t('dash'); try{btns[2].setAttribute('aria-label',is3D?t('on3d'):t('off3d'));btns[2].title=btns[2].getAttribute('aria-label'); var _r=document.getElementById('btnReset'),_d=document.getElementById('btnDash'); if(_r){_r.setAttribute('aria-label',t('ariaReset'));_r.title=t('ariaReset');} if(_d){_d.setAttribute('aria-label',t('ariaDash'));_d.title=t('ariaDash');}}catch(e){}
   }
   const lb=document.getElementById('btnLang'); if(lb) lb.textContent=(LANG==='ar'?'EN':'العربية');
@@ -1098,6 +1102,7 @@ function resCount(n){ return LANG==='ar' ? (n===1?'نتيجة واحدة':n+' ن
 var _lastPanel=null;
 function openPanel(title, list){
   _lastPanel={title:title,list:list};
+  try{ document.getElementById('panel').classList.toggle('single', list.length===1); }catch(e){}
   document.getElementById('panel').classList.add('show');
   try{ var _lb=document.getElementById('legendBtn'); if(_lb) _lb.style.display='none'; }catch(e){}
   document.getElementById('panelLoc').innerHTML = '<bdi>'+resCount(list.length)+'</bdi> \u00b7 <bdi>'+title+'</bdi>';
