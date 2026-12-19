@@ -54,7 +54,7 @@
   <p>يعمل داخل التطبيق SDK لشبكة <strong>Unity Ads</strong> (Unity Technologies). عند إصدار نسخة تحمل شبكة ثانية، <strong>Petal Ads</strong> (HUAWEI Ads)، تُحدَّث هذه الصفحة قبل نشرها. الشبكة قد تجمع وتشارك ما يلي، لعرض الإعلانات وقياسها ومنع الغش:</p>
   <table>
     <tr><th>نوع البيانات</th><th>الغرض</th></tr>
-    <tr><td>معرّف الإعلانات (AD_ID / GAID، ومعرّف OAID على أجهزة هواوي عند إضافة الشبكة الثانية)</td><td>عرض الإعلانات وقياسها ومنع الغش</td></tr>
+    
     <tr><td>الموقع التقريبي المستنتج من عنوان IP</td><td>الإعلانات والقياس والأمان</td></tr>
     <tr><td>طراز الجهاز ونظام التشغيل واللغة وإصدار التطبيق</td><td>الإعلانات والقياس</td></tr>
     <tr><td>تفاعلك مع الإعلان نفسه (مشاهدة، نقر، إغلاق)</td><td>الإعلانات والقياس ومنع الغش</td></tr>
@@ -76,16 +76,16 @@
     <tr><th>الإذن</th><th>السبب</th></tr>
     <tr><td>INTERNET</td><td>جلب الإعلانات فقط. اللعبة تعمل بدونه.</td></tr>
     <tr><td>ACCESS_NETWORK_STATE</td><td>معرفة وجود اتصال قبل طلب إعلان.</td></tr>
-    <tr><td>ACCESS_WIFI_STATE</td><td>حالة الشبكة قبل طلب إعلان.</td></tr>
-    <tr><td>AD_ID</td><td>قراءة معرّف الإعلانات، من حزمة الإعلانات.</td></tr>
+    
+    
     <tr><td>ACCESS_ADSERVICES_TOPICS</td><td>موضوعات الاهتمام للإعلان، من حزمة الإعلانات.</td></tr>
     <tr><td>ACCESS_ADSERVICES_ATTRIBUTION</td><td>قياس إسناد الإعلان، من حزمة الإعلانات.</td></tr>
     <tr><td>WAKE_LOCK</td><td>منع إطفاء الشاشة أثناء عرض الإعلان.</td></tr>
     <tr><td>FOREGROUND_SERVICE</td><td>خدمة قصيرة أثناء عرض إعلان ملء الشاشة، من مكتبة العمل الخلفي (WorkManager) داخل حزم الإعلانات.</td></tr>
-    <tr><td>VIBRATE</td><td>من هيكل التطبيق وحزم الإعلانات؛ كود اللعبة لا يستخدمه. أُبقي عليه لأن إحدى حزم الإعلانات قد تستخدمه عند النقر، ولا يمكن الجزم بغير ذلك.</td></tr>
+    
     <tr><td>com.huawei.permission.sec.ACCESS_UDID و com.hihonor.permission.sec.ACCESS_UDID</td><td>معرّف الجهاز على أجهزة هواوي وهونر، من حزم هواوي المدمجة في هيكل التطبيق (متجر AppGallery والإعلانات)، ويُقرأ فقط عند وجود مثل هذه الحزم.</td></tr>
   </table>
-  <p>هذه الأذونات ليست كلها من كودنا: INTERNET وACCESS_NETWORK_STATE وACCESS_WIFI_STATE وAD_ID وACCESS_ADSERVICES_* وWAKE_LOCK وFOREGROUND_SERVICE وACCESS_UDID تأتي من حزم الإعلانات ومتجر التطبيقات المدمجة في هيكل التطبيق. ولا شيء من كود اللعبة نفسه. أما الأذونات التي أزلناها صراحةً من الحزمة فهي: بدء التشغيل التلقائي (RECEIVE_BOOT_COMPLETED)، والموقع الدقيق والتقريبي، والكاميرا، والميكروفون، والتخزين، وجهات الاتصال، وقائمة التطبيقات المثبّتة، وإدارة الجهاز (MDM) في حزم هواوي وهونر.</p>
+  <p>هذه الأذونات ليست كلها من كودنا: INTERNET وACCESS_NETWORK_STATE وAD_ID وACCESS_ADSERVICES_* وWAKE_LOCK وFOREGROUND_SERVICE وACCESS_UDID تأتي من حزم الإعلانات ومتجر التطبيقات المدمجة في هيكل التطبيق. ولا شيء من كود اللعبة نفسه. أما الأذونات التي أزلناها صراحةً من الحزمة فهي: بدء التشغيل التلقائي (RECEIVE_BOOT_COMPLETED)، والموقع الدقيق والتقريبي، والكاميرا، والميكروفون، والتخزين، وجهات الاتصال، وقائمة التطبيقات المثبّتة، وإدارة الجهاز (MDM) في حزم هواوي وهونر.</p>
 
   <h2>الأطفال</h2>
   <p>اللعبة غير موجَّهة للأطفال دون 13 عاماً، ولا تجمع عنهم بيانات عن قصد.</p>
@@ -123,7 +123,7 @@
     <p>The app includes the <strong>Unity Ads</strong> SDK (Unity Technologies). A second network, <strong>Petal Ads</strong> (HUAWEI Ads), will be added in a later release; this page is updated before that release ships. The network may collect and share the following, to serve and measure ads and to prevent fraud:</p>
     <table>
       <tr><th>Data</th><th>Purpose</th></tr>
-      <tr><td>Advertising ID (AD_ID / GAID, and OAID on Huawei devices once the second network is added)</td><td>Serving and measuring ads, fraud prevention</td></tr>
+      
       <tr><td>Approximate location inferred from the IP address</td><td>Ads, measurement, security</td></tr>
       <tr><td>Device model, OS, language and app version</td><td>Ads and measurement</td></tr>
       <tr><td>Your interaction with the ad itself (view, click, close)</td><td>Ads, measurement, fraud prevention</td></tr>
@@ -145,16 +145,16 @@
       <tr><th>Permission</th><th>Why</th></tr>
       <tr><td>INTERNET</td><td>To fetch ads only. The game works without it.</td></tr>
       <tr><td>ACCESS_NETWORK_STATE</td><td>To know whether there is a connection before asking for an ad.</td></tr>
-      <tr><td>ACCESS_WIFI_STATE</td><td>Network state before asking for an ad.</td></tr>
-      <tr><td>AD_ID</td><td>To read the advertising ID, from the ad SDK.</td></tr>
+      
+      
       <tr><td>ACCESS_ADSERVICES_TOPICS</td><td>Interest topics for ads, from the ad SDK.</td></tr>
       <tr><td>ACCESS_ADSERVICES_ATTRIBUTION</td><td>Ad attribution measurement, from the ad SDK.</td></tr>
       <tr><td>WAKE_LOCK</td><td>To keep the screen on while an ad plays.</td></tr>
       <tr><td>FOREGROUND_SERVICE</td><td>A short service while a fullscreen ad plays, from the background-work library (WorkManager) inside the ad SDKs.</td></tr>
-      <tr><td>VIBRATE</td><td>Declared by the app shell and the ad SDKs; the game's own code does not use it. It stays because an ad SDK may vibrate on a click, and we cannot rule that out.</td></tr>
+      
       <tr><td>com.huawei.permission.sec.ACCESS_UDID and com.hihonor.permission.sec.ACCESS_UDID</td><td>Device identifier on Huawei and Honor devices, from the Huawei SDKs bundled in the app shell (AppGallery store and ads), and read only when those SDKs are present.</td></tr>
     </table>
-    <p>Not all of these come from our own code. INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, AD_ID, ACCESS_ADSERVICES_*, WAKE_LOCK, FOREGROUND_SERVICE and ACCESS_UDID come from the ad and app-store SDKs bundled in the app shell; none of them is from the game's own code. Permissions we remove explicitly from the package: start at boot (RECEIVE_BOOT_COMPLETED), precise and approximate location, camera, microphone, storage, contacts, the list of installed apps, and Huawei/Honor device management (MDM).</p>
+    <p>Not all of these come from our own code. INTERNET, ACCESS_NETWORK_STATE, AD_ID, ACCESS_ADSERVICES_*, WAKE_LOCK, FOREGROUND_SERVICE and ACCESS_UDID come from the ad and app-store SDKs bundled in the app shell; none of them is from the game's own code. Permissions we remove explicitly from the package: start at boot (RECEIVE_BOOT_COMPLETED), precise and approximate location, camera, microphone, storage, contacts, the list of installed apps, and Huawei/Honor device management (MDM).</p>
 
     <h2>Children</h2>
     <p>The game is not directed to children under 13, and we do not knowingly collect data about them.</p>
