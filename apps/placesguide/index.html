@@ -281,6 +281,15 @@ body.light #hero .hero-bg, body.light .hero-bg{ display:none !important; }
 body.light #map .maplibregl-canvas{ filter:none; }
 body.light .topbar{ background:linear-gradient(to bottom, #ffffff 0%, rgba(255,255,255,0.88) 80%, rgba(255,255,255,0) 100%) !important; }
 </style>
+
+<style id="fitfix">
+@media (max-width:400px){
+  .topbar-btns{flex-wrap:nowrap !important;overflow-x:visible !important;}
+  .topbar .tbtn{padding:4px 6px !important;font-size:10px !important;letter-spacing:-0.2px;}
+  .logo-row .logo{font-size:13px !important;}
+  #btnLang{padding:4px 6px !important;font-size:10px !important;}
+}
+</style>
 </head>
 <body>
 
@@ -297,7 +306,7 @@ body.light .topbar{ background:linear-gradient(to bottom, #ffffff 0%, rgba(255,2
   <div id="map"></div>
 
   <div class="topbar">
-    <div class="logo-row"><div class="logo">🌍 Explore<span>the World</span></div><button class="tbtn" id="btnLang" onclick="toggleLang()">العربية</button><button class="tbtn" id="btnTheme" onclick="toggleTheme()">☀️</button></div>
+    <div class="logo-row"><div class="logo">🌍 Explore <span>the World</span></div><button class="tbtn" id="btnLang" onclick="toggleLang()">العربية</button><button class="tbtn" id="btnTheme" onclick="toggleTheme()">☀️</button></div>
     <div class="topbar-btns">
       <button class="tbtn" onclick="backToHero()">← Back</button>
       <button class="tbtn" onclick="resetView()">⟳ Reset</button>
@@ -535,7 +544,7 @@ function applyLang(){
   document.documentElement.dir = LANG==='ar'?'rtl':'ltr';
   const q=(id)=>document.getElementById(id);
   const logo=document.querySelector('.topbar .logo');
-  if(logo) logo.innerHTML=(LANG==='ar'?'🌍 اكتشف <span>العالم</span>':'🌍 Explore<span>the World</span>');
+  if(logo) logo.innerHTML=(LANG==='ar'?'🌍 اكتشف <span>العالم</span>':'🌍 Explore <span>the World</span>');
   const btns=document.querySelectorAll('.topbar-btns .tbtn');
   if(btns.length>=5){
     btns[0].textContent=t('back'); btns[1].textContent=t('reset');
