@@ -2241,6 +2241,7 @@ function artHouse(ctx, x, y, w, h, o) {
       G: G, player: player, cam: cam, npcs: npcs,
       pickups: function () { return pickups; },
       houses: houses, lantern: lantern,
+      probe: function () { var best = null; for (var i = 0; i < pickups.length; i++) { var p = pickups[i]; var d = Math.sqrt((p.x - player.x) * (p.x - player.x) + (p.y - player.y) * (p.y - player.y)); if (!best || d < best.pd) best = { kind: p.kind, px: p.x, py: p.y, pd: d }; } return { apples: G.apples, wood: G.wood, water: G.water, flowers: G.flowers, mode: G.mode, px: player.x, py: player.y, inside: !!inside, near: best }; },
       go: function (x, y) { player.x = x; player.y = y; player.vx = 0; player.vy = 0; walkTarget = null; },
       tap: function (x, y) { tapWorld(x - cam.x, y - cam.y); },
       talk: function (id) { for (var i = 0; i < npcs.length; i++) if (npcs[i].id === id) talkTo(npcs[i]); },
@@ -2335,7 +2336,7 @@ function artHouse(ctx, x, y, w, h, o) {
     for (i = 0; i < trees.length; i++) {
       var tr = trees[i];
       var d = Math.sqrt((player.x - tr.x) * (player.x - tr.x) + (player.y - tr.y) * (player.y - tr.y));
-      if (d < 30) { player.x -= player.vx * dt; player.y -= player.vy * dt; }
+      if (d < 24) { player.x -= player.vx * dt; player.y -= player.vy * dt; }
     }
 
     /* fences: vertical barrier at x=1000 (gate A) and x=1900 (gate B) */
@@ -2361,7 +2362,7 @@ function artHouse(ctx, x, y, w, h, o) {
     if (spawnTimer.apple > 3.6 && countKind('apple') < 6) {
       spawnTimer.apple = 0;
       var at = pick('apple' === 'apple' ? trees.filter(function (t) { return t.kind === 'apple'; }) : trees);
-      addPickup('apple', at.x, at.y + 26);
+      addPickup('apple', at.x + (artHash2(at.x, at.y) - 0.5) * 70, at.y + 52);
     }
     if (spawnTimer.wood > 5.0 && countKind('wood') < 3) { spawnTimer.wood = 0; addPickup('wood', woodpile.x, woodpile.y + 20); }
     if (spawnTimer.water > 3.2 && countKind('water') < 3) { spawnTimer.water = 0; addPickup('water', well.x, well.y + 34); }
