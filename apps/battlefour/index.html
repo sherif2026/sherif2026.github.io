@@ -14,13 +14,23 @@
         .battle-btn:hover { transform: scale(1.05); background: white; box-shadow: 0 0 20px var(--gold); }
         .ai-btn { background: #fff; border: 3px solid var(--gold); }
 
-        #celebration { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1500; display: none; text-align: center; pointer-events: none; animation: winBounce 0.5s ease-in-out infinite alternate; }
-        @keyframes winBounce { from { transform: scale(1); } to { transform: scale(1.1); } }
+        /* the bounce used to overwrite the centring transform, which pushed the banner off the right edge */
+        #celebration { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: max-content; max-width: 92vw; z-index: 1500; display: none; text-align: center; pointer-events: none; animation: winBounce 0.5s ease-in-out infinite alternate; }
+        @keyframes winBounce { from { transform: translate(-50%, -50%) scale(1); } to { transform: translate(-50%, -50%) scale(1.08); } }
+        /* the banner lands on the board art, so it needs its own dark plate to stay readable */
+        #celebration::before { content: ''; position: absolute; inset: -12px -6px; background: rgba(2, 6, 23, 0.80); border: 2px solid rgba(250, 204, 21, 0.55); border-radius: 18px; z-index: -1; }
 
-        .header { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 10px 25px; box-sizing: border-box; }
+        .header { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 25px; box-sizing: border-box; }
+        /* زر الكتم ثابت عند الحافة اليسرى (من sound.js)؛ نحجز له مكانه بدل أن يركب على خروج */
+        .header { padding-left: 62px; }
+        .header { position: relative; }
+        #brandLbl { white-space: nowrap; flex: 0 1 auto; min-width: 0; position: absolute; left: 50%; transform: translateX(-50%); }
+        /* اللوحة ومنطقة النرد في وسط المساحة تحت الهيدر بدل أن تترك ثلث الشاشة فارغاً */
+        .board-container { margin-top: auto; }
+        .dice-area { margin-bottom: auto; }
         .exit-btn { background: #ef4444; color: white; border: none; padding: 8px 18px; border-radius: 5px; cursor: pointer; font-weight: bold; }
 
-        .board-container { position: relative; width: 75vmin; height: 75vmin; border: 3px solid #1e293b; background: #000; }
+        .board-container { position: relative; width: min(92vw, 62vh); height: min(92vw, 62vh); border: 3px solid #1e293b; background: #000; }
         canvas { width: 100%; height: 100%; display: block; }
         
         .dice-area { margin-top: 15px; text-align: center; }
@@ -28,14 +38,22 @@
         #status { color: var(--gold); margin-top: 8px; letter-spacing: 2px; font-size: 14px; text-transform: uppercase; }
         /* Arabic is a joined script: letter-spacing pulls the letters apart. */
         html[dir="rtl"] #status, html[dir="rtl"] .battle-btn, html[dir="rtl"] #brandLbl, html[dir="rtl"] #lobbySub, html[dir="rtl"] .header { letter-spacing: normal; }
-        html[dir="rtl"] .header { padding: 10px 15px; }
+        html[dir="rtl"] .header { padding: 10px 15px 10px 60px; }
         #langBtn { background: #1e293b; border: 1px solid var(--gold); color: var(--gold); }
         .header > span, .header > div { flex: 0 1 auto; min-width: 0; }
+        @media (max-width: 460px) {
+            #brandLbl { font-size: clamp(13px, 4.4vw, 20px) !important; letter-spacing: 1px !important; }
+            .exit-btn { padding: 7px 12px; font-size: 13px; }
+            .header { padding: 10px 12px 10px 60px; gap: 6px; }
+            #winner-count { font-size: 12px !important; }
+        }
         @media (max-width: 380px) {
             #brandLbl { font-size: 16px !important; letter-spacing: 1px !important; }
+            /* the English title is the widest one; at 320 it runs into the exit button */
+            html[dir="ltr"] #brandLbl { font-size: 13px !important; letter-spacing: 0 !important; }
             #winner-count { font-size: 12px !important; }
             .exit-btn { padding: 6px 10px; font-size: 12px; }
-            .header { padding: 10px 12px; }
+            .header { padding: 10px 12px 10px 60px; }
         }
     </style>
 <script src="sound.js"></script>
@@ -128,8 +146,8 @@ window.celiaSetLang = celiaSetLang;
 </div>
 
 <div id="celebration">
-    <h2 id="celeb-name" style="font-size: 40px; text-shadow: 2px 2px 10px black;"></h2>
-    <h1 id="goalLbl" style="font-size: 60px; color: var(--gold); text-shadow: 2px 2px 10px black;">هدف! 🏆</h1>
+    <h2 id="celeb-name" style="font-size: clamp(22px, 7.5vw, 40px); text-shadow: 2px 2px 10px black;"></h2>
+    <h1 id="goalLbl" style="font-size: clamp(34px, 11vw, 60px); color: var(--gold); text-shadow: 2px 2px 10px black;">هدف! 🏆</h1>
 </div>
 
 <div id="final-screen" style="display:none">
@@ -163,22 +181,112 @@ window.celiaSetLang = celiaSetLang;
     /* خلفية اللوحة تُرسم محلياً بالكانفس (كانت تشير إلى صورة مفقودة) */
     const boardBg = document.createElement('canvas');
     boardBg.width = 800; boardBg.height = 800;
+    function roundRect(c, x, y, w, h, r) {
+        c.beginPath();
+        c.moveTo(x + r, y);
+        c.arcTo(x + w, y, x + w, y + h, r);
+        c.arcTo(x + w, y + h, x, y + h, r);
+        c.arcTo(x, y + h, x, y, r);
+        c.arcTo(x, y, x + w, y, r);
+        c.closePath();
+    }
+
+    /* اللوحة كقطعة على الطاولة: سطح دافئ، إطار، أربعة بيوت ملوّنة، مسار عريض، وشعار في النص */
     function buildBoard() {
         const b = boardBg.getContext('2d');
+        b.clearRect(0, 0, 800, 800);
+
+        /* سطح اللوحة */
         const g = b.createLinearGradient(0, 0, 800, 800);
-        g.addColorStop(0, '#0b1220'); g.addColorStop(1, '#020617');
+        g.addColorStop(0, '#2b1f0e'); g.addColorStop(0.45, '#342610'); g.addColorStop(1, '#1e160a');
         b.fillStyle = g; b.fillRect(0, 0, 800, 800);
-        b.lineCap = 'round'; b.lineJoin = 'round';
-        b.beginPath();
-        path.forEach((pt, i) => i ? b.lineTo(pt[0], pt[1]) : b.moveTo(pt[0], pt[1]));
-        b.strokeStyle = 'rgba(250,204,21,0.16)'; b.lineWidth = 46; b.stroke();
-        b.strokeStyle = '#111c33'; b.lineWidth = 38; b.stroke();
-        b.setLineDash([10, 16]); b.strokeStyle = 'rgba(148,163,184,0.45)'; b.lineWidth = 2; b.stroke();
-        b.setLineDash([]);
-        players.forEach(p => {
-            b.beginPath(); b.arc(p.spawn[0], p.spawn[1], 26, 0, 7);
-            b.strokeStyle = 'rgba(255,255,255,0.18)'; b.lineWidth = 2; b.stroke();
+        /* عروق خشب خفيفة */
+        b.save();
+        for (let i = 0; i < 46; i++) {
+            const y = i * 18 + (i % 3) * 4;
+            b.beginPath();
+            b.moveTo(0, y);
+            b.bezierCurveTo(200, y + 6, 600, y - 6, 800, y + 2);
+            b.strokeStyle = (i % 2 ? 'rgba(255,214,140,0.030)' : 'rgba(0,0,0,0.06)');
+            b.lineWidth = (i % 5 === 0) ? 2.4 : 1.2;
+            b.stroke();
+        }
+        b.restore();
+
+        /* الإطار */
+        b.strokeStyle = 'rgba(250,204,21,0.55)'; b.lineWidth = 6;
+        roundRect(b, 10, 10, 780, 780, 22); b.stroke();
+        b.strokeStyle = 'rgba(0,0,0,0.55)'; b.lineWidth = 3;
+        roundRect(b, 24, 24, 752, 752, 16); b.stroke();
+
+        /* البيوت الأربعة */
+        const nHomes = (typeof pCount === 'number' && pCount > 0) ? pCount : 4;
+        const homes = [
+            { x: 60,  y: 60,  c: players[0].color, on: nHomes > 0 },
+            { x: 540, y: 60,  c: players[1].color, on: nHomes > 1 },
+            { x: 60,  y: 540, c: players[2].color, on: nHomes > 2 },
+            { x: 540, y: 540, c: players[3].color, on: nHomes > 3 }
+        ];
+        homes.forEach(h => {
+            b.globalAlpha = h.on ? 1 : 0.22;
+            const hg = b.createLinearGradient(h.x, h.y, h.x + 200, h.y + 200);
+            hg.addColorStop(0, h.c + '55'); hg.addColorStop(1, h.c + '1f');
+            b.fillStyle = hg;
+            roundRect(b, h.x, h.y, 200, 200, 18); b.fill();
+            b.strokeStyle = h.c + 'cc'; b.lineWidth = 4;
+            roundRect(b, h.x, h.y, 200, 200, 18); b.stroke();
+            b.strokeStyle = 'rgba(0,0,0,0.25)'; b.lineWidth = 2;
+            roundRect(b, h.x + 12, h.y + 12, 176, 176, 12); b.stroke();
+            /* حلقة صغيرة في وسط البيت */
+            b.beginPath(); b.arc(h.x + 100, h.y + 100, 34, 0, Math.PI * 2);
+            b.fillStyle = h.c + '33'; b.fill();
+            b.strokeStyle = h.c + '99'; b.lineWidth = 3; b.stroke();
+            b.globalAlpha = 1;
         });
+
+        /* المسار: عريض بحافة واضحة */
+        b.lineCap = 'round'; b.lineJoin = 'round';
+        const strokePath = (width, style) => {
+            b.beginPath();
+            path.forEach((pt, i) => i ? b.lineTo(pt[0], pt[1]) : b.moveTo(pt[0], pt[1]));
+            b.lineWidth = width; b.strokeStyle = style; b.stroke();
+        };
+        strokePath(62, 'rgba(0,0,0,0.72)');
+        strokePath(54, '#101b2e');
+        strokePath(44, '#3d5680');
+        strokePath(38, '#4a6698');
+        b.setLineDash([12, 16]);
+        strokePath(2.5, 'rgba(250,204,21,0.38)');
+        b.setLineDash([]);
+
+        /* خانات على المسار */
+        for (let i = 0; i < path.length; i += 2) {
+            const pt = path[i];
+            b.beginPath(); b.arc(pt[0], pt[1], 9, 0, Math.PI * 2);
+            b.fillStyle = 'rgba(250,204,21,0.20)'; b.fill();
+        }
+
+        /* شعار في المنتصف */
+        b.save();
+        b.beginPath(); b.arc(400, 400, 92, 0, Math.PI * 2);
+        const cg = b.createRadialGradient(400, 386, 10, 400, 400, 92);
+        cg.addColorStop(0, 'rgba(250,204,21,0.30)'); cg.addColorStop(1, 'rgba(250,204,21,0.04)');
+        b.fillStyle = cg; b.fill();
+        b.strokeStyle = 'rgba(250,204,21,0.55)'; b.lineWidth = 4; b.stroke();
+        b.beginPath(); b.arc(400, 400, 74, 0, Math.PI * 2);
+        b.strokeStyle = 'rgba(250,204,21,0.22)'; b.lineWidth = 2; b.stroke();
+        /* نجمة */
+        b.translate(400, 400);
+        b.beginPath();
+        for (let i = 0; i < 10; i++) {
+            const r = (i % 2 === 0) ? 40 : 17;
+            const a = -Math.PI / 2 + i * Math.PI / 5;
+            const x = Math.cos(a) * r, y = Math.sin(a) * r;
+            i ? b.lineTo(x, y) : b.moveTo(x, y);
+        }
+        b.closePath();
+        b.fillStyle = 'rgba(250,204,21,0.75)'; b.fill();
+        b.restore();
     }
 
     const audio = new (window.AudioContext || window.webkitAudioContext)();
@@ -203,10 +311,10 @@ window.celiaSetLang = celiaSetLang;
     ];
 
     const players = [
-        { name: 'GOLD LION', color: '#facc15', spawn: [265, 235], start: 0, pos: -1, done: false, type: 'human' },
-        { name: 'GREEN DRAGON', color: '#22c55e', spawn: [535, 235], start: 22, pos: -1, done: false, type: 'human' },
-        { name: 'BLUE HAWK', color: '#3b82f6', spawn: [265, 565], start: 36, pos: -1, done: false, type: 'human' },
-        { name: 'RED PHOENIX', color: '#ef4444', spawn: [535, 565], start: 11, pos: -1, done: false, type: 'human' }
+        { name: 'GOLD LION', color: '#facc15', spawn: [160, 160], start: 0, pos: -1, done: false, type: 'human' },
+        { name: 'GREEN DRAGON', color: '#22c55e', spawn: [640, 160], start: 22, pos: -1, done: false, type: 'human' },
+        { name: 'BLUE HAWK', color: '#3b82f6', spawn: [160, 640], start: 36, pos: -1, done: false, type: 'human' },
+        { name: 'RED PHOENIX', color: '#ef4444', spawn: [640, 640], start: 11, pos: -1, done: false, type: 'human' }
     ];
 
     function init(n, aiMode) {
@@ -215,7 +323,33 @@ window.celiaSetLang = celiaSetLang;
         if(isAI) players[1].type = 'ai'; 
         document.getElementById('lobby').style.display = 'none';
         if(audio.state === 'suspended') audio.resume();
+        buildBoard();
+        setDice(6);
         render(); updateUI();
+    }
+
+    /* القطعة: ظل، جسم متدرّج، حلقة، لمعة، ورأس صغير - تُقرأ كقطعة لا كنقطة ضوئية */
+    function drawPawn(c, x, y, color) {
+        c.save();
+        c.beginPath(); c.ellipse(x, y + 16, 15, 6, 0, 0, Math.PI * 2);
+        c.fillStyle = 'rgba(0,0,0,0.45)'; c.fill();
+
+        c.beginPath(); c.arc(x, y, 17, 0, Math.PI * 2);
+        const tg = c.createRadialGradient(x - 6, y - 7, 3, x, y, 18);
+        tg.addColorStop(0, '#ffffff'); tg.addColorStop(0.35, color); tg.addColorStop(1, color);
+        c.fillStyle = tg; c.fill();
+        c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,0.92)'; c.stroke();
+
+        c.beginPath(); c.arc(x, y, 10.5, 0, Math.PI * 2);
+        c.strokeStyle = 'rgba(0,0,0,0.28)'; c.lineWidth = 2; c.stroke();
+
+        c.beginPath(); c.arc(x, y - 3, 5.5, 0, Math.PI * 2);
+        c.fillStyle = 'rgba(255,255,255,0.75)'; c.fill();
+
+        c.beginPath(); c.arc(x, y - 19, 5, 0, Math.PI * 2);
+        c.fillStyle = color; c.fill();
+        c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 2; c.stroke();
+        c.restore();
     }
 
     function render() {
@@ -224,11 +358,31 @@ window.celiaSetLang = celiaSetLang;
         players.slice(0, pCount).forEach(p => {
             if(p.done) return;
             const pt = p.pos === -1 ? p.spawn : path[(p.start + p.pos) % path.length];
-            ctx.beginPath(); ctx.arc(pt[0], pt[1], 18, 0, 7);
-            ctx.fillStyle = p.color; ctx.shadowBlur = 15; ctx.shadowColor = p.color;
-            ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.stroke();
-            ctx.shadowBlur = 0;
+            drawPawn(ctx, pt[0], pt[1], p.color);
         });
+    }
+
+
+    /* النرد: نقاط حقيقية بدل رقم أو علامة استفهام */
+    let diceValue = 0;
+    const DICE_PIPS = {
+        0: [], 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]
+    };
+    function setDice(v) {
+        diceValue = v;
+        const el = document.getElementById('dice');
+        if (!el) return;
+        if (!v) { el.textContent = '?'; return; }
+        const pips = DICE_PIPS[v] || [];
+        let html = '<span style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:70%;height:70%;gap:2px">';
+        for (let i = 0; i < 9; i++) {
+            const on = pips.indexOf(i) > -1;
+            html += '<span style="display:grid;place-items:center">' +
+                (on ? '<span style="width:64%;height:64%;border-radius:50%;background:#0f172a;display:block"></span>' : '') +
+                '</span>';
+        }
+        html += '</span>';
+        el.innerHTML = html;
     }
 
     function roll() {
@@ -237,8 +391,8 @@ try{CeliaSound.play('tick')}catch(e){}
         moving = true;
         let c = 0;
         const itv = setInterval(() => {
-            document.getElementById('dice').innerText = Math.floor(Math.random()*6)+1;
-            if(++c > 10) { clearInterval(itv); move(parseInt(document.getElementById('dice').innerText)); }
+            setDice(Math.floor(Math.random()*6)+1);
+            if(++c > 10) { clearInterval(itv); move(diceValue); }
         }, 60);
     }
 
@@ -290,6 +444,7 @@ try{CeliaSound.play('win')}catch(e){}
 
     function finalize() {
         players.slice(0, pCount).forEach(p => { if(!p.done) winners.push(p.name); });
+        document.getElementById('winner-count').innerText = T('winners') + winners.length;
         document.getElementById('final-screen').style.display = 'flex';
         document.getElementById('rank-list').innerHTML = winners.map((n, i) => `<p>${i+1}. ${T(n)}</p>`).join('');
     }
