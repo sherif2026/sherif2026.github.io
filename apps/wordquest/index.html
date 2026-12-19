@@ -150,6 +150,8 @@
         }
 
         .target-word {
+            direction: ltr;
+            unicode-bidi: isolate;
             background: rgba(255, 255, 255, 0.9);
             color: #1e293b;
             padding: 6px 25px;
@@ -270,8 +272,10 @@
             transform: scale(0.96);
             background: rgba(15, 23, 42, 0.95);
             color: #f8fafc;
-            padding: 18px 26px;
-            border-radius: 18px;
+            padding: 12px 22px;
+            border-radius: 12px;
+            border-inline-start: 6px solid #fbbf24;
+            font-size: 17px;
             font-size: 20px;
             font-weight: bold;
             text-align: center;
@@ -327,7 +331,7 @@ var CELIA_LVL = {
 };
 function LC(lvl, k){
   if (!CELIA_AR) return lvl[k];
-  if (k === 'mode') return CELIA_LVL[lvl.target] || lvl.mode;
+  if (k === 'mode') return (CELIA_AR && lvl.modeAr) ? lvl.modeAr : lvl.mode;
   var m = /Stage (\d+): (\w+)/.exec(lvl.name);
   if (!m) return lvl.name;
   var kind = { Country:'وضع الدول', Wonder:'وضع العجائب', Animal:'وضع الحيوانات' }[m[2]] || m[2];
@@ -391,62 +395,62 @@ function LC(lvl, k){
     <script>
         const levels = [
             {
-                name: "Stage 1: Country Mode", words: ["EGYPT", "CAIRO", "NILE", "PYRAMID"], mode: "COUNTRY: The Land of Pharaohs",
+                name: "Stage 1: Country Mode", words: ["EGYPT", "CAIRO", "NILE", "PYRAMID"], mode: "COUNTRY: The Land of Pharaohs", modeAr: "بلد: أرض الفراعنة",
                 headerBg: "#6366f1", accentColor: "#4ade80", timeLimit: 40,
                 letters: ["C", "A", "I", "R", "O", "E", "W", "I", "J", "D", "I", "M", "A", "R", "Y", "P", "V", "R", "X", "T", "P", "Y", "G", "E", "K", "V", "O", "U", "N", "I", "L", "E", "H", "K", "X", "J", "V", "T", "F", "H"]
             },
             {
-                name: "Stage 2: Country Mode", words: ["BRAZIL", "SAMBA", "AMAZON", "JUNGLE"], mode: "COUNTRY: Samba & Football",
+                name: "Stage 2: Country Mode", words: ["BRAZIL", "SAMBA", "AMAZON", "JUNGLE"], mode: "COUNTRY: Samba & Football", modeAr: "بلد: السامبا وكرة القدم",
                 headerBg: "#334155", accentColor: "#2dd4bf", timeLimit: 45,
                 letters: ["N", "K", "U", "Y", "N", "K", "O", "W", "W", "Z", "L", "I", "Z", "A", "R", "B", "Y", "X", "S", "A", "M", "B", "A", "A", "Y", "W", "J", "U", "N", "G", "L", "E", "B", "N", "O", "Z", "A", "M", "A", "V"]
             },
             {
-                name: "Stage 3: Country Mode", words: ["FRANCE", "PARIS", "EIFFEL", "LOUVRE"], mode: "COUNTRY: Eiffel Tower",
+                name: "Stage 3: Country Mode", words: ["FRANCE", "PARIS", "EIFFEL", "LOUVRE"], mode: "COUNTRY: Eiffel Tower", modeAr: "بلد: برج إيفل",
                 headerBg: "#1e293b", accentColor: "#f97316", timeLimit: 45,
                 letters: ["K", "D", "D", "Y", "X", "N", "E", "M", "J", "M", "L", "O", "U", "V", "R", "E", "C", "L", "E", "F", "F", "I", "E", "L", "S", "I", "R", "A", "P", "P", "Q", "X", "F", "R", "A", "N", "C", "E", "S", "E"]
             },
             {
-                name: "Stage 4: Country Mode", words: ["JAPAN", "TOKYO", "SAKURA", "SUSHI"], mode: "COUNTRY: Land of Rising Sun",
+                name: "Stage 4: Country Mode", words: ["JAPAN", "TOKYO", "SAKURA", "SUSHI"], mode: "COUNTRY: Land of Rising Sun", modeAr: "بلد: بلاد الشمس المشرقة",
                 headerBg: "#0f766e", accentColor: "#f472b6", timeLimit: 45,
                 letters: ["D", "I", "H", "S", "U", "S", "E", "P", "Z", "V", "K", "P", "X", "E", "S", "P", "N", "A", "P", "A", "J", "U", "L", "Z", "T", "O", "K", "Y", "O", "C", "C", "J", "M", "A", "R", "U", "K", "A", "S", "T"]
             },
             {
-                name: "Stage 5: Wonder Mode", words: ["CAMEL", "DUNE", "OASIS", "SAND"], mode: "WONDER: Ship of the Desert",
+                name: "Stage 5: Wonder Mode", words: ["CAMEL", "DUNE", "OASIS", "SAND"], mode: "WONDER: Ship of the Desert", modeAr: "عجيبة: سفينة الصحراء",
                 headerBg: "#b45309", accentColor: "#fbbf24", timeLimit: 45,
                 letters: ["R", "T", "O", "S", "A", "N", "D", "Y", "E", "L", "D", "U", "N", "E", "O", "F", "D", "M", "B", "L", "E", "M", "A", "C", "M", "X", "O", "L", "U", "A", "V", "F", "B", "V", "S", "I", "S", "A", "O", "L"]
             },
             {
-                name: "Stage 6: Wonder Mode", words: ["PYRAMID", "SPHINX", "GIZA", "TOMB"], mode: "WONDER: Wonder of Giza",
+                name: "Stage 6: Wonder Mode", words: ["PYRAMID", "SPHINX", "GIZA", "TOMB"], mode: "WONDER: Wonder of Giza", modeAr: "عجيبة: عجيبة الجيزة",
                 headerBg: "#7c2d12", accentColor: "#f87171", timeLimit: 50,
                 letters: ["X", "E", "T", "B", "M", "O", "T", "B", "G", "D", "G", "F", "R", "K", "U", "G", "D", "I", "M", "A", "R", "Y", "P", "I", "Q", "T", "B", "R", "T", "Q", "D", "Z", "G", "X", "N", "I", "H", "P", "S", "A"]
             },
             {
-                name: "Stage 7: Wonder Mode", words: ["OASIS", "PALM", "WATER", "WELL"], mode: "WONDER: Water in the Sand",
+                name: "Stage 7: Wonder Mode", words: ["OASIS", "PALM", "WATER", "WELL"], mode: "WONDER: Water in the Sand", modeAr: "عجيبة: ماء في الرمال",
                 headerBg: "#0e7490", accentColor: "#22d3ee", timeLimit: 45,
                 letters: ["L", "W", "R", "L", "M", "L", "A", "P", "L", "A", "A", "O", "A", "S", "I", "S", "E", "R", "A", "T", "I", "C", "I", "R", "W", "B", "Z", "N", "E", "P", "K", "J", "V", "F", "W", "L", "T", "R", "W", "D"]
             },
             {
-                name: "Stage 8: Wonder Mode", words: ["DESERT", "NOMAD", "STAR", "MOON"], mode: "WONDER: The Great Sands",
+                name: "Stage 8: Wonder Mode", words: ["DESERT", "NOMAD", "STAR", "MOON"], mode: "WONDER: The Great Sands", modeAr: "عجيبة: الرمال الكبرى",
                 headerBg: "#1e40af", accentColor: "#a78bfa", timeLimit: 45,
                 letters: ["Y", "A", "W", "M", "S", "U", "M", "D", "N", "X", "O", "J", "O", "T", "B", "E", "K", "O", "C", "R", "G", "U", "A", "J", "N", "O", "M", "A", "D", "U", "K", "R", "D", "E", "S", "E", "R", "T", "H", "Z"]
             },
             {
-                name: "Stage 9: Animal Mode", words: ["LION", "TIGER", "MONKEY", "ELEPHANT"], mode: "ANIMAL: King of the Jungle",
+                name: "Stage 9: Animal Mode", words: ["LION", "TIGER", "MONKEY", "ELEPHANT"], mode: "ANIMAL: King of the Jungle", modeAr: "حيوان: ملك الغابة",
                 headerBg: "#166534", accentColor: "#facc15", timeLimit: 50,
                 letters: ["S", "A", "T", "T", "I", "G", "E", "R", "M", "O", "N", "K", "E", "Y", "A", "B", "T", "N", "A", "H", "P", "E", "L", "E", "H", "J", "M", "P", "M", "X", "F", "G", "L", "L", "I", "O", "N", "G", "F", "K"]
             },
             {
-                name: "Stage 10: Animal Mode", words: ["ZEBRA", "GIRAFFE", "HIPPO", "SNAKE"], mode: "ANIMAL: Ultimate Predator",
+                name: "Stage 10: Animal Mode", words: ["ZEBRA", "GIRAFFE", "HIPPO", "SNAKE"], mode: "ANIMAL: Ultimate Predator", modeAr: "حيوان: المفترس الأقوى",
                 headerBg: "#4c1d95", accentColor: "#f472b6", timeLimit: 50,
                 letters: ["L", "Q", "Q", "H", "I", "P", "P", "O", "E", "A", "A", "R", "B", "E", "Z", "D", "G", "I", "R", "A", "F", "F", "E", "K", "X", "I", "X", "Q", "J", "S", "A", "J", "S", "N", "A", "K", "E", "W", "O", "K"]
             },
             {
-                name: "Stage 11: Ocean Mode", words: ["OCEAN", "CORAL", "WHALE", "SHARK"], mode: "OCEAN: Deep Blue",
+                name: "Stage 11: Ocean Mode", words: ["OCEAN", "CORAL", "WHALE", "SHARK"], mode: "OCEAN: Deep Blue", modeAr: "محيط: الأزرق العميق",
                 headerBg: "#0369a1", accentColor: "#34d399", timeLimit: 45,
                 letters: ["H", "G", "C", "Z", "D", "S", "Z", "E", "J", "W", "D", "O", "V", "D", "Q", "L", "E", "B", "Y", "G", "R", "V", "E", "A", "S", "H", "A", "R", "K", "A", "V", "H", "O", "C", "E", "A", "N", "C", "L", "W"]
             },
             {
-                name: "Stage 12: Space Mode", words: ["SPACE", "ROCKET", "PLANET", "COMET"], mode: "SPACE: Beyond the Sky",
+                name: "Stage 12: Space Mode", words: ["SPACE", "ROCKET", "PLANET", "COMET"], mode: "SPACE: Beyond the Sky", modeAr: "فضاء: ما وراء السماء",
                 headerBg: "#312e81", accentColor: "#e879f9", timeLimit: 45,
                 letters: ["F", "K", "Q", "S", "P", "A", "C", "E", "H", "O", "I", "T", "E", "M", "O", "C", "P", "T", "E", "K", "C", "O", "R", "U", "P", "L", "A", "N", "E", "T", "A", "C", "C", "E", "Z", "C", "I", "K", "L", "R"]
             }
@@ -615,7 +619,7 @@ try{CeliaSound.play('tap')}catch(e){}
                                 loadLevel((currentLevelIdx + 1) % levels.length);
                             }, 1600);
                         } else {
-                            showBanner(hit, true);
+                            showBanner((CELIA_AR ? 'لقيت ' : 'FOUND ') + hit, true);
                             setTimeout(() => { hideBanner(); }, 900);
                         }
                     }
