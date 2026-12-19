@@ -317,11 +317,11 @@ var CELIA_AR = (function(){
 })();
 var CELIA_STR = {
   ar: { title:'ورد كويست', sub:'نسخة الألغاز الكبرى', start:'ابدأ اللعب',
-        win:'رائع! وجدت الكلمة', timeup:'انتهى الوقت، حاول تاني', paused:'اللعبة متوقفة',
-        lang:'EN', help:'وصّل الحروف بالكلمة المطلوبة' },
+        win:'وجدت كل الكلمات', timeup:'انتهى الوقت، حاول تاني', paused:'اللعبة متوقفة',
+        lang:'EN', help:'ابحث عن كلمات المرحلة في الشبكة' },
   en: { title:'Word Quest', sub:'Puzzle Mega Edition', start:'Start Playing',
-        win:'Great! You found the word', timeup:"Time's up, try again", paused:'GAME PAUSED',
-        lang:'عربي', help:'Tap the letters of the target word' }
+        win:'You found every word', timeup:"Time's up, try again", paused:'GAME PAUSED',
+        lang:'عربي', help:'Find the stage words in the grid' }
 };
 function T(k){ var d = CELIA_STR[CELIA_AR ? 'ar' : 'en']; return d[k] || k; }
 var CELIA_LVL = {
@@ -334,7 +334,7 @@ function LC(lvl, k){
   if (k === 'mode') return (CELIA_AR && lvl.modeAr) ? lvl.modeAr : lvl.mode;
   var m = /Stage (\d+): (\w+)/.exec(lvl.name);
   if (!m) return lvl.name;
-  var kind = { Country:'وضع الدول', Wonder:'وضع العجائب', Animal:'وضع الحيوانات' }[m[2]] || m[2];
+  var kind = { Country:'وضع الدول', Wonder:'وضع العجائب', Animal:'وضع الحيوانات', Ocean:'وضع المحيط', Space:'وضع الفضاء' }[m[2]] || m[2];
   return 'المرحلة ' + m[1] + ': ' + kind;
 }
 
