@@ -48,10 +48,12 @@
     <li>لو حذفت التطبيق، بياناتك تروح معاه.</li>
   </ul>
 
-  <h2>الإعلانات في هذا الإصدار</h2>
+  <h2>الإعلانات في التطبيق</h2>
   <div class="card">
-    <p><strong>النسخة المنشورة على المتجر دلوقتي مفيهاش أي شبكة إعلانات.</strong> مفيش SDK لأي شبكة إعلانات داخل هذه النسخة، ومفيش معرّف إعلانات (AD_ID / GAID / OAID) بيتقرأ أو بيتبعت لأي جهة. فيه داخل التطبيق جسر برمجي مجهّز للإعلانات في نسخة قادمة، لكنه مش متوصّل بأي شبكة في هذا الإصدار، فمفيش أي بيانات إعلانية بتخرج من جهازك.</p>
-    <p>لما نضيف الإعلانات في نسخة قادمة، الصفحة دي هتتحدّث قبل نشر النسخة دي وتسمّي كل شبكة إعلانات وكل اللي بتجمعه. الصفحة دي بتوصف النسخة المنشورة على المتجر دلوقتي.</p>
+    <p><strong>التطبيق بيعرض إعلانات من شبكة Unity Ads (Unity Technologies): بانر، وإعلان بيني، وإعلان بمكافأة.</strong> عشان الإعلانات تشتغل، حزمة Unity Ads بتقرأ وتستخدم: معرّف الإعلانات على الجهاز (GAID)، أو معرّف خاص بالتطبيق لو مسحت معرّف الإعلانات، وعنوان IP وبيتحدّد منه البلد أو المدينة على سبيل التقريب، ونوع الجهاز ونظام تشغيله ولغته، وإصدار التطبيق، وأحداث الإعلان زي الظهور والنقر. البيانات دي بتبعت لـ Unity Technologies اللي بتستخدمها لتوصيل الإعلانات وقياسها.</p>
+    <p>مفيش حساب ولا سيرفر عندنا، ومفيش تحليلات من عندنا: مفيش أي بيانات بتوصلنا إحنا، وكل اللي بيحصل بيحصل جوه حزمة Unity Ads وبينها وبين Unity.</p>
+    <p>لو مسحت معرّف الإعلانات من إعدادات أندرويد (الإعدادات ← الخصوصية ← الإعلانات)، الإعلانات تبقى غير مخصصة.</p>
+    <p>شبكة Petal Ads (HUAWEI Ads) هتتضاف في تحديث قادم، والصفحة دي هتتحدّث قبل نشر التحديث ده.</p>
   </div>
 
   <h2>الأذونات التي يطلبها التطبيق</h2>
@@ -59,8 +61,12 @@
     <tr><th>الإذن</th><th>لماذا</th></tr>
     <tr><td><code dir="ltr">INTERNET</code></td><td>عرض صفحات داخل التطبيق وتحميل تحديثات اللعبة عند الحاجة.</td></tr>
     <tr><td><code dir="ltr">ACCESS_NETWORK_STATE</code></td><td>معرفة إن الجهاز متصل بالإنترنت ولا لأ، عشان التطبيق ما يستناش حاجة مش موجودة.</td></tr>
+    <tr><td><code dir="ltr">com.google.android.gms.permission.AD_ID</code></td><td>معرّف الإعلانات، تستخدمه حزمة Unity Ads لتوصيل الإعلانات وقياسها.</td></tr>
+    <tr><td><code dir="ltr">ACCESS_ADSERVICES_ATTRIBUTION</code> و <code dir="ltr">ACCESS_ADSERVICES_TOPICS</code></td><td>إعدادات خصوصية الإعلانات في أندرويد ١٣ وأحدث، تستخدمها حزمة الإعلانات.</td></tr>
+    <tr><td><code dir="ltr">WAKE_LOCK</code> و <code dir="ltr">FOREGROUND_SERVICE</code></td><td>تعلنها حزم الإعلانات عشان تحميل الإعلان يكمل لو الشاشة اتقفلت؛ التطبيق نفسه مش بيشغّل خدمة في الخلفية.</td></tr>
+    <tr><td><code dir="ltr">com.huawei.permission.sec.ACCESS_UDID</code> و <code dir="ltr">com.hihonor.permission.sec.ACCESS_UDID</code></td><td>تعلنها مكتبة Petal Ads المضمّنة في البناء، ومش مستخدمة في هذه النسخة لأن الشبكة دي مش مفعّلة.</td></tr>
   </table>
-  <p>التطبيق لا يطلب أي إذن آخر: لا موقع، ولا كاميرا، ولا ميكروفون، ولا تخزين خارجي، ولا جهات اتصال.</p>
+  <p>التطبيق لا يطلب الموقع ولا الكاميرا ولا الميكروفون ولا التخزين الخارجي ولا جهات الاتصال.</p>
 
   <h2>الأطفال</h2>
   <p>التطبيق لا يجمع أي بيانات شخصية من أي مستخدم، ولا يطلب عمراً ولا حساباً، ولا يحتوي على مشتريات داخل التطبيق ولا على روابط لمواقع خارجية موجّهة للأطفال.</p>
@@ -94,10 +100,12 @@
       <li>Uninstalling the app removes it with the app.</li>
     </ul>
 
-    <h2>Advertising in this version</h2>
+    <h2>Advertising in the app</h2>
     <div class="card">
-      <p><strong>The build currently published on the store contains no advertising network.</strong> No advertising SDK is bundled, and no advertising identifier (AD_ID / GAID / OAID) is read or transmitted. The app contains an advertising bridge prepared for a future version, but it is not connected to any network in this release, so no advertising data leaves your device.</p>
-      <p>When advertising is added in a future version, this page will be updated before that version is published, naming each advertising network and what it collects. This page describes the build currently published on the store.</p>
+      <p><strong>The app shows ads from Unity Ads (Unity Technologies): banner, interstitial and rewarded.</strong> To serve them, the Unity Ads SDK reads and uses the device advertising identifier (GAID), or an app-specific identifier if you have deleted the advertising ID, your IP address (from which country or city is approximated), device make and model, OS version and language, the app version, and ad events such as impressions and clicks. That data goes to Unity Technologies, which uses it to deliver and measure ads.</p>
+      <p>The app has no account and no server of ours, and no analytics of ours: nothing reaches us, and everything above happens inside the Unity Ads SDK and between it and Unity.</p>
+      <p>If you delete the advertising ID in Android settings (Settings, Privacy, Ads), ads become non-personalised.</p>
+      <p>Petal Ads (HUAWEI Ads) will be added in a future update, and this page will be updated before that update is published.</p>
     </div>
 
     <h2>Permissions the app requests</h2>
@@ -105,6 +113,10 @@
       <tr><th>Permission</th><th>Why</th></tr>
       <tr><td><code>INTERNET</code></td><td>To display pages inside the app and load game updates when needed.</td></tr>
       <tr><td><code>ACCESS_NETWORK_STATE</code></td><td>To know whether the device is online, so the app does not wait on something unavailable.</td></tr>
+      <tr><td><code>com.google.android.gms.permission.AD_ID</code></td><td>The advertising identifier, used by the Unity Ads SDK to deliver and measure ads.</td></tr>
+      <tr><td><code>ACCESS_ADSERVICES_ATTRIBUTION</code> and <code>ACCESS_ADSERVICES_TOPICS</code></td><td>Android 13 and later ad-privacy settings, used by the ad SDK.</td></tr>
+      <tr><td><code>WAKE_LOCK</code> and <code>FOREGROUND_SERVICE</code></td><td>Declared by the ad SDKs so an ad can finish loading if the screen locks; the app itself runs no background service.</td></tr>
+      <tr><td><code>com.huawei.permission.sec.ACCESS_UDID</code> and <code>com.hihonor.permission.sec.ACCESS_UDID</code></td><td>Declared by the Petal Ads library bundled in the build; not used in this version, because that network is not enabled.</td></tr>
     </table>
     <p>The app requests no other permission: no location, no camera, no microphone, no external storage, no contacts.</p>
 
