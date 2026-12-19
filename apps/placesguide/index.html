@@ -720,6 +720,34 @@ function fallbackDomMarkers(){
     if(navigator.onLine===false) showNetNote();
   }catch(e){}
 }
+function buildCityFC(){ if(window.__cityFC) return window.__cityFC;
+  var P=(window.PDATA&&PDATA.places)||[]; if(!P.length) return {type:'FeatureCollection',features:[]};
+  var g={}, i, p, k, o;
+  for(i=0;i<P.length;i++){ p=P[i]; k=(p[8]||p[10]||''); if(!k) continue;
+    o=g[k]; if(!o){ o=g[k]={n:0,lat:0,lng:0,ar:(p[10]||p[8]||k)}; }
+    o.n++; o.lat+=p[3]/1e5; o.lng+=p[4]/1e5; }
+  var feats=[]; for(k in g){ o=g[k]; feats.push({type:'Feature',geometry:{type:'Point',coordinates:[o.lng/o.n,o.lat/o.n]},properties:{n:o.n,name:o.ar}}); }
+  window.__cityFC={type:'FeatureCollection',features:feats}; return window.__cityFC; }
+function initCityLayers(){
+  try{
+    if(!map.getSource('cities')) map.addSource('cities',{type:'geojson',data:buildCityFC()});
+    if(!map.getLayer('citydot')) map.addLayer({id:'citydot',type:'circle',source:'cities',layout:{visibility:'none'},
+      paint:{'circle-color':'#7c3aed','circle-opacity':0.92,'circle-radius':['step',['get','n'],11,50,15,200,20,600,25],'circle-stroke-width':2,'circle-stroke-color':'#c4b5fd'}});
+    if(!map.getLayer('citylabel')) map.addLayer({id:'citylabel',type:'symbol',source:'cities',layout:{visibility:'none',
+      'text-field':['to-string',['get','n']],'text-size':11,'text-font':['Noto Sans Regular']},paint:{'text-color':'#ffffff'}});
+    if(!map.__cityClick){ map.__cityClick=1;
+      map.on('click','citydot',(e)=>{ var f=map.queryRenderedFeatures(e.point,{layers:['citydot']})[0]; if(!f) return;
+        map.easeTo({center:f.geometry.coordinates,zoom:9.2}); });
+    }
+  }catch(e){ window.__cityErr=String(e&&e.message||e); }
+  updateCityMode(); }
+function updateCityMode(){ try{ if(!map||!map.getLayer('citydot')) return;
+  var far=map.getZoom()<=6.5;
+  try{ map.getSource('cities').setData(buildCityFC()); }catch(e){}
+  var z=map.getZoom(), thr=(z<=5.6?20:(z<=6.5?5:0));
+  ['citydot','citylabel'].forEach(function(id){ try{ map.setLayoutProperty(id,'visibility',far?'visible':'none'); map.setFilter(id,['>=',['get','n'],thr]); }catch(e){} });
+  ['clusters','cluster-count','pt'].forEach(function(id){ try{ if(map.getLayer(id)) map.setLayoutProperty(id,'visibility',far?'none':'visible'); }catch(e){} });
+}catch(e){} }
 function initClusterLayers(){
   if(!map.getSource('svcs')) return;
   map.addLayer({id:'clusters',type:'circle',source:'svcs',filter:['has','point_count'],
@@ -1026,7 +1054,7 @@ function watchNetwork(){
 function mountLayers(){
   if(!map.getSource('svcs')) map.addSource('svcs',{type:'geojson',cluster:true,clusterMaxZoom:9,clusterRadius:48,data:{type:'FeatureCollection',features:[]}});
   ['clusters','cluster-count','pt'].forEach(id=>{ if(map.getLayer(id)) map.removeLayer(id); });
-  initClusterLayers(); refreshSource();
+  initClusterLayers(); initCityLayers(); try{ map.on('zoom',updateCityMode); }catch(e){} refreshSource();
   if(THEME==='light' && map.getLayer('pt')){
     map.setPaintProperty('pt','circle-color','#a3175a');
     map.setPaintProperty('pt','circle-stroke-color','#ffffff');
