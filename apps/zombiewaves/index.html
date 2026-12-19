@@ -126,9 +126,9 @@ function makeZombie(type, frame) {
   c.width = w; c.height = h;
   var g = c.getContext('2d');
   var P = [
-    { sh: 1.00, hd: 1.00, lean: 0.05, skin: '#86c96f', skinD: '#5d9a4c', cloth: '#333b4d', clothL: '#4a566e', eyes: '#dcff86' },
-    { sh: 0.86, hd: 0.94, lean: 0.16, skin: '#a8e07a', skinD: '#74ac4e', cloth: '#3a2f42', clothL: '#57475f', eyes: '#eaff9a' },
-    { sh: 1.34, hd: 0.80, lean: 0.02, skin: '#6d9f5c', skinD: '#4a7040', cloth: '#2b3550', clothL: '#42507a', eyes: '#ff9b3d' }
+    { sh: 1.00, hd: 1.00, lean: 0.16, skin: '#6aa757', skinD: '#456f3a', cloth: '#242c3c', clothL: '#38425a', eyes: '#d8ff5e' },
+    { sh: 0.86, hd: 0.94, lean: 0.30, skin: '#83b95c', skinD: '#527d3c', cloth: '#2a2434', clothL: '#443552', eyes: '#f2ff7a' },
+    { sh: 1.34, hd: 0.80, lean: 0.10, skin: '#527d47', skinD: '#35562f', cloth: '#1f2740', clothL: '#334066', eyes: '#ff8a2b' }
   ][type];
   var sw = frame ? 1 : -1;
   var OUT = 'rgba(6,10,15,.62)';
@@ -157,6 +157,11 @@ function makeZombie(type, frame) {
   var gr = g.createLinearGradient(-sh, -112, sh, -58);
   gr.addColorStop(0, P.clothL); gr.addColorStop(0.55, P.cloth); gr.addColorStop(1, '#1a2130');
   poly([[-sh, -114], [sh, -114], [hip + 1, -60], [-hip - 1, -60]], gr);
+  // form shadow down the right side of the torso
+  var shg = g.createLinearGradient(sh * 0.1, 0, sh, 0);
+  shg.addColorStop(0, 'rgba(6,10,16,0)'); shg.addColorStop(1, 'rgba(6,10,16,.55)');
+  g.fillStyle = shg;
+  g.beginPath(); g.moveTo(sh * 0.1, -114); g.lineTo(sh, -114); g.lineTo(hip + 1, -60); g.lineTo(0, -60); g.closePath(); g.fill();
   // torn hem
   g.strokeStyle = 'rgba(10,14,20,.55)'; g.lineWidth = 2;
   g.beginPath(); g.moveTo(-hip, -62); g.lineTo(-6, -57); g.lineTo(2, -62); g.lineTo(hip, -57); g.stroke();
@@ -180,7 +185,7 @@ function makeZombie(type, frame) {
 
   // neck and head
   poly([[-5, -118], [5, -118], [5, -110], [-5, -110]], P.skinD);
-  g.beginPath(); g.ellipse(0, -130, hd, hd * 1.06, 0, 0, 6.3);
+  g.beginPath(); g.ellipse(0, -128, hd, hd * 1.02, 0, 0, 6.3);
   g.fillStyle = P.skin; g.fill(); g.strokeStyle = OUT; g.lineWidth = 2.6; g.stroke();
   // jaw shadow
   g.beginPath(); g.ellipse(0, -124, hd * 0.72, hd * 0.42, 0, 0.15, Math.PI - 0.15);
@@ -189,9 +194,13 @@ function makeZombie(type, frame) {
   g.fillStyle = 'rgba(12,20,14,.55)';
   g.fillRect(-hd * 0.62, -134, hd * 0.5, 2.4);
   g.fillRect(hd * 0.12, -134, hd * 0.5, 2.4);
+  var eg = g.createRadialGradient(0, -131, 1, 0, -131, hd * 0.9);
+  eg.addColorStop(0, 'rgba(220,255,140,.34)'); eg.addColorStop(1, 'rgba(220,255,140,0)');
+  g.fillStyle = eg;
+  g.beginPath(); g.arc(0, -131, hd * 0.9, 0, 6.3); g.fill();
   g.fillStyle = P.eyes;
-  g.beginPath(); g.arc(-hd * 0.36, -131, 2.5, 0, 6.3); g.fill();
-  g.beginPath(); g.arc(hd * 0.36, -131, 2.5, 0, 6.3); g.fill();
+  g.beginPath(); g.arc(-hd * 0.36, -131, 3.1, 0, 6.3); g.fill();
+  g.beginPath(); g.arc(hd * 0.36, -131, 3.1, 0, 6.3); g.fill();
   // mouth
   g.strokeStyle = 'rgba(18,28,16,.8)'; g.lineWidth = 2;
   g.beginPath(); g.moveTo(-hd * 0.34, -122); g.lineTo(hd * 0.34, -122); g.stroke();
@@ -522,7 +531,7 @@ function drawZombie(z) {
   if (z.flashT > 0) {
     ctx.globalAlpha = (z.flashT / 0.12) * 0.28;
     ctx.fillStyle = '#dff6ff';
-    ctx.beginPath(); ctx.ellipse(p.x, p.gy - hpx * 0.55, wpx * 0.30, hpx * 0.36, 0, 0, 6.3); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(p.x, p.gy - hpx * 0.58, wpx * 0.20, hpx * 0.24, 0, 0, 6.3); ctx.fill();
   }
   ctx.globalAlpha = 1;
 }
