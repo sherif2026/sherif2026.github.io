@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366f1'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23fbbf24'/%3E%3C/svg%3E">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Word Quest</title>
+    <title>ورد كويست</title>
     <style>
         /* إصلاح أبعاد الشاشة لأجهزة هواوي لتجنب الشاشة الفارغة */
         html, body {
@@ -115,6 +115,15 @@
         }
 
         .ctrl-group { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+        /* At 320 the header row (level select + mute + language + pause) was wider
+           than the screen, so the controls ran off the left edge. */
+        .top-controls { gap: 6px; }
+        .level-select { flex: 1 1 auto; min-width: 0; max-width: 70%; }
+        @media (max-width: 360px) {
+            .level-select { font-size: 12px; padding: 4px 6px; }
+            .pause-btn { font-size: 18px; padding: 0 3px; }
+            .game-header { padding: 12px 10px 20px 10px; }
+        }
 
         .btn-lang {
             margin-top: 18px;
@@ -268,6 +277,7 @@
             box-shadow: 0 18px 40px rgba(0,0,0,0.35);
         }
         .game-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        html[dir="rtl"] #start-overlay h1, html[dir="rtl"] .grid-container.paused::after { letter-spacing: normal; }
         .game-banner.good { border: 2px solid #fbbf24; }
         .game-banner.bad { border: 2px solid #f87171; }
     </style>
@@ -275,11 +285,14 @@
 
 <script>
 /* Arabic and English, chosen from the device language the same way the other Celia apps do it. */
-var CELIA_AR;
-(function(){
+/* Arabic is the default on every device in every locale. A stored choice is
+   the only thing that can override it, and the switch is the only thing that
+   stores one. */
+var CELIA_AR = (function(){
   var stored = null;
   try { stored = localStorage.getItem('wq-lang'); } catch (e) {}
-  CELIA_AR = stored ? (stored === 'ar') : ((navigator.language || 'ar').toLowerCase().indexOf('ar') === 0);
+  if (stored === null) { try { stored = localStorage.getItem('celia-lang'); } catch (e) {} }
+  return stored === 'en' ? false : true;
 })();
 var CELIA_STR = {
   ar: { title:'ورد كويست', sub:'نسخة الألغاز الكبرى', start:'ابدأ اللعب',
@@ -321,11 +334,11 @@ function LC(lvl, k){
 <body>
 
     <div id="start-overlay">
-        <h1 id="appTitle">Word Quest</h1>
-        <p id="appSub">Puzzle Mega Edition</p>
-        <p id="startHelp" style="margin:0 0 22px 0;font-size:15px;color:#cbd5e1;">Tap the letters of the target word</p>
+        <h1 id="appTitle">ورد كويست</h1>
+        <p id="appSub">نسخة الألغاز الكبرى</p>
+        <p id="startHelp" style="margin:0 0 22px 0;font-size:15px;color:#cbd5e1;">وصّل الحروف بالكلمة المطلوبة</p>
         <button class="btn-start" id="startBtn" data-i18n="start">ابدأ اللعب</button>
-        <button class="btn-lang" id="langBtnStart" onclick="setLang(!CELIA_AR)">عربي</button>
+        <button class="btn-lang" id="langBtnStart" onclick="setLang(!CELIA_AR)">EN</button>
     </div>
     <div class="game-banner" id="gameBanner"></div>
 
@@ -334,7 +347,7 @@ function LC(lvl, k){
             <div class="top-controls">
                 <select class="level-select" id="levelSelector"></select>
                 <span class="ctrl-group">
-                    <button class="pause-btn" id="langBtn" onclick="setLang(!CELIA_AR)" aria-label="language">عربي</button>
+                    <button class="pause-btn" id="langBtn" onclick="setLang(!CELIA_AR)" aria-label="language">EN</button>
                     <button class="pause-btn" id="pauseBtn">⏸</button>
                 </span>
             </div>

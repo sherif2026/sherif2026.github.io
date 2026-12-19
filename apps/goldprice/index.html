@@ -41,6 +41,7 @@ a{color:var(--gold);text-decoration:none}
 .hd-brand .mark{width:28px;height:28px;border-radius:10px;background:rgba(227,179,65,.18);border:1px solid rgba(227,179,65,.5);
   display:flex;align-items:center;justify-content:center;color:var(--gold2);font-size:15px}
 .icon-btn{width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:17px;color:#fff}
+.icon-btn.lang{width:auto;min-width:44px;padding:0 9px;font-size:13px;font-weight:800;letter-spacing:0}
 .icon-btn.busy{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .hd-sub{margin-top:14px;font-size:12.5px;opacity:.82;position:relative;z-index:2}
@@ -84,7 +85,7 @@ body.has-banner .hero,body.has-banner .usd-card.first,body.has-banner .about,bod
 html[dir="ltr"] .hp-v small{margin-right:0;margin-left:4px}
 .hp-s{font-size:11px;color:var(--muted);margin-top:2px;min-height:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hero-foot > * + *{margin-right:8px}
-.hero-foot{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.hero-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;row-gap:4px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .chg{font-size:13px;font-weight:800;white-space:nowrap}
 .chg.up{color:var(--up)}
 .chg.down{color:var(--down)}
@@ -166,6 +167,7 @@ html[dir="ltr"] .about ul{padding-right:0;padding-left:18px}
       <div class="hd-brand"><span class="mark">◎</span><span>الذهب والدولار</span></div>
       <button class="icon-btn" id="btnShare" aria-label="مشاركة">↗</button>
       <button class="icon-btn" id="btnRefresh" aria-label="تحديث">⟳</button>
+      <button class="icon-btn lang" id="btnLang" type="button" aria-label="English">EN</button>
     </div>
     <div class="hd-sub" id="hdSub">أسعار مصر اليوم</div>
   </header>

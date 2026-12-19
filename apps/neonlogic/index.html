@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ar">
+<html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366f1'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23fbbf24'/%3E%3C/svg%3E">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Neon Logic: Color Level</title>
+    <title>نيون لوجيك - ترتيب الألوان</title>
     <style>
         :root {
             --tube-border: rgba(255, 255, 255, 0.1);
@@ -101,58 +101,73 @@
             box-shadow: 0 0 30px var(--accent);
         }
         .btn-restart { background: rgba(255,255,255,0.1); border: 1px solid #444; color: #fff; padding: 6px 15px; font-size: 12px; border-radius: 5px; }
+        .btn-lang { background: rgba(255,255,255,0.1); border: 1px solid var(--accent); color: var(--accent); padding: 6px 15px; font-size: 12px; border-radius: 5px; cursor: pointer; }
+        html[dir="rtl"] .main-title, html[dir="rtl"] .level-label, html[dir="rtl"] #top-bar { letter-spacing: normal; }
+        html[dir="rtl"] .level-num-label { margin-left: 0; margin-right: 5px; }
+        #top-bar { gap: 10px; }
+        @media (max-width: 380px) { .main-title { font-size: 19px; } .level-label { font-size: 17px; } }
     </style>
 <script src="sound.js"></script>
 
 <script>
-/* Celia language layer: Arabic when the device language starts with ar, English otherwise. */
-var CELIA_AR = (navigator.language || 'ar').toLowerCase().indexOf('ar') === 0;
-var CELIA_MAP = {"Neon Logic": "نيون لوجيك", "LEVEL": "المرحلة", "RESET": "إعادة", "CONTINUE": "متابعة", "WELL SOLVED!": "أحسنت!", "Level Logic Cleared": "تم حل المرحلة"};
-var CELIA_TITLE = "نيون لوجيك";
+/* Celia language layer v2.
+   Arabic is the default on every device in every locale; English is reached
+   only through the switch, and a stored choice is the only override. */
+var CELIA_AR = (function(){
+  var s = null; try { s = localStorage.getItem('celia-lang'); } catch (e) {}
+  return s === 'en' ? false : true;
+})();
+var CELIA_STR = {
+  ar: { title:'نيون لوجيك', doc:'نيون لوجيك - ترتيب الألوان', level:'المرحلة',
+        reset:'إعادة', win:'أحسنت!', winSub:'تم حل المرحلة', cont:'متابعة', lang:'EN' },
+  en: { title:'Neon Logic', doc:'Neon Logic: Color Level', level:'LEVEL',
+        reset:'RESET', win:'WELL SOLVED!', winSub:'Level Logic Cleared', cont:'CONTINUE', lang:'عربي' }
+};
+function T(k){ var d = CELIA_STR[CELIA_AR ? 'ar' : 'en']; return (d && d[k] !== undefined) ? d[k] : k; }
+function celiaApply(){
+  var el;
+  document.documentElement.lang = CELIA_AR ? 'ar' : 'en';
+  document.documentElement.dir  = CELIA_AR ? 'rtl' : 'ltr';
+  document.title = T('doc');
+  if ((el = document.getElementById('gameTitle'))) el.textContent = T('title');
+  if ((el = document.getElementById('levelWord'))) el.textContent = T('level');
+  if ((el = document.getElementById('resetBtn')))  el.textContent = T('reset');
+  if ((el = document.getElementById('winTitle'))) el.textContent = T('win');
+  if ((el = document.getElementById('winSub')))   el.textContent = T('winSub');
+  if ((el = document.getElementById('contBtn')))  el.textContent = T('cont');
+  if ((el = document.getElementById('langBtn')))  el.textContent = T('lang');
+}
+function celiaSetLang(ar){
+  CELIA_AR = !!ar;
+  try { localStorage.setItem('celia-lang', CELIA_AR ? 'ar' : 'en'); } catch (e) {}
+  celiaApply();
+}
+window.celiaApply = celiaApply;
+window.celiaSetLang = celiaSetLang;
 (function(){
-  function swap(root){
-    if (!CELIA_AR) return;
-    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false), n;
-    while ((n = w.nextNode())) {
-      var k = n.nodeValue.trim();
-      if (CELIA_MAP[k]) n.nodeValue = n.nodeValue.replace(k, CELIA_MAP[k]);
-    }
-    var els = root.querySelectorAll ? root.querySelectorAll('*') : [];
-    for (var i=0;i<els.length;i++){
-      var t = els[i].getAttribute && els[i].getAttribute('placeholder');
-      if (t && CELIA_MAP[t]) els[i].setAttribute('placeholder', CELIA_MAP[t]);
-    }
-  }
-  function apply(){
-    document.documentElement.lang = CELIA_AR ? 'ar' : 'en';
-    document.title = CELIA_AR ? CELIA_TITLE : document.title;
-    swap(document.body);
-    if (CELIA_AR && window.MutationObserver) {
-      new MutationObserver(function(ms){ ms.forEach(function(m){ if (m.addedNodes) m.addedNodes.forEach(function(x){ if (x.nodeType===1) swap(x); else if (x.nodeType===3) swap(x.parentNode||document.body); }); }); })
-        .observe(document.body, {childList:true, subtree:true});
-    }
-  }
-  if (document.readyState==='loading') document.addEventListener('DOMContentLoaded', apply); else apply();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', celiaApply);
+  else celiaApply();
 })();
 </script>
 </head>
 <body>
 
     <div id="game-title">
-        <div class="main-title">Neon Logic</div>
+        <div class="main-title" id="gameTitle">نيون لوجيك</div>
     </div>
 
     <div id="top-bar">
-        <div class="level-label">LEVEL <span class="level-num-label" id="lvl">1</span></div>
-        <button class="btn-restart" onclick="restartLevel()">RESET</button>
+        <div class="level-label"><span id="levelWord">المرحلة</span> <span class="level-num-label" id="lvl">1</span></div>
+        <button class="btn-restart" id="resetBtn" onclick="restartLevel()">إعادة</button>
+        <button class="btn-lang" id="langBtn" onclick="celiaSetLang(!CELIA_AR)">EN</button>
     </div>
 
     <div id="game-area"></div>
 
     <div id="win-screen">
-        <h1 style="font-size: 45px; color: #fff; text-shadow: 0 0 20px var(--accent);">WELL SOLVED!</h1>
-        <p style="color: #666; margin-bottom: 40px;">Level Logic Cleared</p>
-        <button onclick="nextLevel()">CONTINUE</button>
+        <h1 id="winTitle" style="font-size: 45px; color: #fff; text-shadow: 0 0 20px var(--accent);">أحسنت!</h1>
+        <p id="winSub" style="color: #666; margin-bottom: 40px;">تم حل المرحلة</p>
+        <button id="contBtn" onclick="nextLevel()">متابعة</button>
     </div>
 
 <script>
