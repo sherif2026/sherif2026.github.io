@@ -301,6 +301,7 @@ var STR = {
     day: 'نهار',
     howto: 'كيف تلعب',
     continue: 'كمّل',
+    resume: 'كمّل مسيرتك',
     newCareer: 'مسيرة جديدة',
     lang: 'اللغة',
     sound: 'الصوت',
@@ -389,6 +390,7 @@ var STR = {
     day: 'Day',
     howto: 'How to play',
     continue: 'Continue',
+    resume: 'Continue career',
     newCareer: 'New career',
     lang: 'Language',
     sound: 'Sound',
@@ -2914,16 +2916,16 @@ function uiScreenMenu() {
       '<svg viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg">' +
       '<circle cx="48" cy="48" r="44" fill="#0d2a1a" stroke="#2fa465" stroke-width="3"/>' +
       '<circle cx="48" cy="48" r="38" fill="none" stroke="rgba(47,164,101,0.35)" stroke-width="1.5"/>' +
-      '<path d="M26 56 h16 l7 -10 h13 a8.5 8.5 0 1 1 0 17 H40 A14 14 0 0 1 26 56 z" fill="#eef6ef"/>' +
+      '<path d="M26 56 h16 l7 -10 h13 a8.5 8.5 0 1 1 0 17 H40 A14 14 0 0 1 26 56 z" fill="#FACC15"/>' +
       '<circle cx="62" cy="54.5" r="4.6" fill="#0d2a1a"/>' +
-      '<rect x="20" y="52" width="8" height="7" rx="2" fill="#eef6ef"/>' +
+      '<rect x="20" y="52" width="8" height="7" rx="2" fill="#FACC15"/>' +
       '</svg>' +
     '</div>' +
     '<h1>' + T('title') + '</h1>' +
     '<p>' + T('subtitle') + '</p>' +
     '</div>' +
     '<div class="menu-btns">' +
-    (c ? '<button class="btn btn-primary" data-act="continue">' + T('continue') + ' · ' + divName(DIVS[c.division]) + '</button>' : '') +
+    (c ? '<button class="btn btn-primary" data-act="continue">' + T('resume') + ' · ' + divName(DIVS[c.division]) + '</button>' : '') +
     '<button class="btn ' + (c ? '' : 'btn-primary') + '" data-act="career">' + (c ? T('newCareer') : T('career')) + '</button>' +
     '<button class="btn" data-act="quick">' + T('quick') + '</button>' +
     '<button class="btn" data-act="cup">' + T('cup') + '</button>' +
@@ -3335,6 +3337,14 @@ function finishMatch() {
   setState('report');
 }
 
+/* a frozen demo frame keeps its camera when the canvas resizes */
+function applyDemoCam() {
+  var d = Game.demoCam;
+  if (!d) return;
+  var zz = View.W / d.vw;
+  Cam.set(d.x, frameCamY(d.y, d.frac) + d.sh / (zz * 0.82), zz);
+}
+
 /* ---------------- main loop ---------------- */
 function loop(ts) {
   if (!Game.lastTs) Game.lastTs = ts;
@@ -3342,6 +3352,7 @@ function loop(ts) {
   Game.lastTs = ts;
   var t = ts / 1000;
 
+  if (Game.frozen && Game.demoCam) applyDemoCam();
   if (!Game.frozen && Game.state === 'play' && Game.clip) {
     var prev = Game.clipTime;
     Game.clipTime += dt;
@@ -3533,7 +3544,8 @@ function demoInit() {
     var zz = View.W / c.vw;
     var uis = p.ui || 'play';
     var sh = uis === 'decide' ? View.H * 0.085 : (uis === 'verdict' ? View.H * 0.06 : 0);
-    Cam.set(c.x, frameCamY(c.y, (p.ui || 'play') === 'verdict' ? 0.5 : 0.72) + sh / (zz * 0.82), zz);
+    Game.demoCam = { x: c.x, y: c.y, vw: c.vw, frac: (p.ui || 'play') === 'verdict' ? 0.5 : 0.72, sh: sh };
+    applyDemoCam();
     Game.crowd = p.crowd ? parseFloat(p.crowd) : 0.7;
     if (uis === 'decide') { Game.stepIdx = parseInt(p.step || '0', 10); Game.state = 'decide'; renderUI(); }
     else if (uis === 'verdict') {
