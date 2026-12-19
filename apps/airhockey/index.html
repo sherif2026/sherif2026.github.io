@@ -12,6 +12,8 @@
     canvas{display:block;width:100%;height:100%;touch-action:none;}
     .screen{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;background:rgba(2,6,23,0.96);z-index:40;padding:16px;text-align:center;overflow-y:auto;}
     .screen.hidden{display:none!important;}
+    /* .hidden was only defined for .screen, so #hud showed through every menu at 4% */
+    #hud.hidden{display:none!important;}
     .card{background:#0f172a;border:1px solid rgba(0,240,255,0.35);border-radius:22px;padding:20px;width:100%;max-width:420px;box-shadow:0 15px 35px rgba(0,0,0,0.8);max-height:90vh;overflow-y:auto;}
     h1{font-size:2rem;font-weight:900;color:#00f0ff;margin-bottom:4px;text-shadow:0 0 16px rgba(0,240,255,0.4);}
     h2{font-size:1.3rem;font-weight:800;color:#00f0ff;margin-bottom:12px;}
@@ -29,7 +31,7 @@
     #celia-mute{display:none!important;}
     /* 320 wide: the three HUD groups did not fit and the outer ones ran off the
        screen edge. Drop the word labels to icons and tighten the bar. */
-    @media (max-width:360px){
+    @media (max-width:430px){
       .hud-bar{padding:4px 6px;gap:4px;flex-wrap:wrap;justify-content:center;row-gap:4px;}
       .hud-bar .score-box{order:-1;flex:1 0 100%;}
       .hud-btn{height:32px;padding:0 7px;font-size:0.78rem;gap:2px;}
@@ -42,7 +44,10 @@
     .hud-btn{background:#1e293b;border:1px solid rgba(255,255,255,0.2);color:#fff;height:36px;padding:0 10px;border-radius:10px;display:flex;align-items:center;gap:4px;font-size:0.82rem;font-weight:800;cursor:pointer;}
     .score-box{display:flex;flex-direction:column;align-items:center;}
     .scores{display:flex;align-items:center;gap:6px;font-weight:900;font-size:1.1rem;}
-    .spill{padding:2px 8px;border-radius:8px;background:rgba(2,6,23,0.85);font-size:0.9rem;}
+    /* an Arabic score pill wrapped to two lines at 412 because the four buttons
+       squeezed it; the pills keep one line and the bar wraps instead */
+    .spill{padding:2px 8px;border-radius:8px;background:rgba(2,6,23,0.85);font-size:0.9rem;white-space:nowrap;}
+    .score-box{flex-shrink:0;}
     .s-p1{color:#00f0ff;border:1px solid rgba(0,240,255,0.5);}
     .s-p2{color:#ff0055;border:1px solid rgba(255,0,85,0.5);}
     .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-height:260px;overflow-y:auto;margin:10px 0;}
@@ -56,20 +61,65 @@
 <script src="sound.js"></script>
 
 <script>
-var CELIA_AR = (navigator.language || 'ar').toLowerCase().indexOf('ar') === 0;
+/* Arabic is the default everywhere. The choice is stored and the switch is the
+   only way to English. */
 var CELIA_STR = {
-  ar: { title:'هوكي الهواء', goal:'هدف!', local:'لاعبين 2 (لاعبان محلياً)' },
-  en: { title:'Air Hockey', goal:'GOAL!', local:'2 players (local 2P)' }
-};
-function T(k){ var d = CELIA_STR[CELIA_AR ? 'ar' : 'en']; return d[k] || k; }
-(function(){
-  function apply(){
-    document.documentElement.lang = CELIA_AR ? 'ar' : 'en';
-    document.title = T('title');
-    var t = document.getElementById('appTitle'); if (t) t.textContent = T('title');
-    var g = document.getElementById('goalBanner'); if (g) g.textContent = T('goal');
-    var l = document.getElementById('local2p'); if (l) l.textContent = T('local');
+  ar: {
+    appTitle:'هوكي الهواء', sub:'بطولة هوكي الهواء الاحترافية 🏒', coinsLabel:'🪙 الكوينز:',
+    btnStages:'طور المراحل (10 مراحل)', btnQuick:'مباراة سريعة', btn2p:'لاعبين 2 (لاعبان محلياً)',
+    btnAd:'مشاهدة إعلان (+250 كوينز)', btnShop:'المتجر والتخصيص', btnSettings:'الإعدادات',
+    stagesTitle:'خريطة المراحل 🏆', back:'الرجوع', shopTitle:'المتجر 🛍️',
+    tabTables:'الطاولات', tabMallets:'المضارب', tabPucks:'الأقراص', shopBack:'رجوع',
+    setTitle:'الإعدادات ⚙️', camLabel:'الكاميرا', cam3d:'ثلاثي أبعاد (2.5D)', cam2d:'مسطح (2D)',
+    diffLabel:'الصعوبة', dEasy:'سهل', dMed:'متوسط', dHard:'صعب', dExpert:'خارق',
+    saveBack:'حفظ ورجوع', pauseTitle:'متوقفة ⏸️', resume:'استئناف ▶️', replay:'إعادة 🔄', menu:'القائمة 🏠',
+    winTitle:'مبروك الفوز! 🎉', loseTitle:'خسارة المباراة 💔', nextStage:'المرحلة التالية ⏩',
+    adTitle:'🎬 إعلان مكافأة', adLoading:'جاري التحميل...', adClaim:'استلام المكافأة 🪙',
+    hudPause:'إيقاف', hudExit:'خروج', hudTarget:'🎯 هدف الفوز:', hudYou:'أنت', hudOpp:'الخصم',
+    goal:'هدف!', coinsWord:'كوينز', active:'🟢 مُفعل', owned:'مملوك', noCoins:'لا تملك كوينز كافية!',
+    adCountdown:'الحصول على المكافأة خلال', seconds:'ثوانٍ...',
+    adDone:'🎉 تم إكمال الإعلان! اضغط لاستلام +250 كوينز', switchTo:'EN'
+  },
+  en: {
+    appTitle:'Air Hockey', sub:'Professional air hockey championship 🏒', coinsLabel:'🪙 Coins:',
+    btnStages:'Stage mode (10 stages)', btnQuick:'Quick match', btn2p:'2 players (local 2P)',
+    btnAd:'Watch an ad (+250 coins)', btnShop:'Shop and customise', btnSettings:'Settings',
+    stagesTitle:'Stage map 🏆', back:'Back', shopTitle:'Shop 🛍️',
+    tabTables:'Tables', tabMallets:'Mallets', tabPucks:'Pucks', shopBack:'Back',
+    setTitle:'Settings ⚙️', camLabel:'Camera', cam3d:'3D (2.5D)', cam2d:'Flat (2D)',
+    diffLabel:'Difficulty', dEasy:'Easy', dMed:'Medium', dHard:'Hard', dExpert:'Insane',
+    saveBack:'Save and go back', pauseTitle:'Paused ⏸️', resume:'Resume ▶️', replay:'Replay 🔄', menu:'Menu 🏠',
+    winTitle:'You win! 🎉', loseTitle:'You lost 💔', nextStage:'Next stage ⏩',
+    adTitle:'🎬 Reward ad', adLoading:'Loading...', adClaim:'Claim reward 🪙',
+    hudPause:'Pause', hudExit:'Exit', hudTarget:'🎯 First to:', hudYou:'You', hudOpp:'Opponent',
+    goal:'GOAL!', coinsWord:'coins', active:'🟢 Active', owned:'Owned', noCoins:'Not enough coins!',
+    adCountdown:'Reward in', seconds:'s...',
+    adDone:'🎉 Ad finished! Tap to claim +250 coins', switchTo:'العربية'
   }
+};
+var CELIA_AR = true;
+try{ var _stored = localStorage.getItem('celia-lang'); if (_stored === 'en' || _stored === 'ar') CELIA_AR = (_stored === 'ar'); }catch(e){}
+function T(k){ var d = CELIA_STR[CELIA_AR ? 'ar' : 'en']; return (d && d[k]) || (CELIA_STR.ar[k] || k); }
+function celiaApply(){
+  document.documentElement.lang = CELIA_AR ? 'ar' : 'en';
+  document.documentElement.dir = CELIA_AR ? 'rtl' : 'ltr';
+  document.title = T('appTitle');
+  var t = document.getElementById('appTitle'); if (t) t.textContent = T('appTitle');
+  var sw = document.getElementById('btnLang'); if (sw) sw.textContent = T('switchTo');
+  document.querySelectorAll('[data-i18n]').forEach(function(el){ el.textContent = T(el.getAttribute('data-i18n')); });
+  var g = document.getElementById('goalBanner'); if (g) g.textContent = T('goal');
+  var tg = document.getElementById('targetTxt');
+  if (tg && !curStg) tg.textContent = T('hudTarget') + ' 5';
+  if (document.getElementById('stagesMenu') && !document.getElementById('stagesMenu').classList.contains('hidden')) renderStages();
+  if (document.getElementById('shopMenu') && !document.getElementById('shopMenu').classList.contains('hidden')) renderShop(shopTab);
+}
+function celiaSetLang(on){
+  CELIA_AR = !!on;
+  try{ localStorage.setItem('celia-lang', CELIA_AR ? 'ar' : 'en'); }catch(e){}
+  celiaApply();
+}
+(function(){
+  function apply(){ celiaApply(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply); else apply();
 })();
 </script>
@@ -80,101 +130,102 @@ function T(k){ var d = CELIA_STR[CELIA_AR ? 'ar' : 'en']; return d[k] || k; }
   <div id="hud" class="hidden">
     <div class="hud-bar">
       <div style="display:flex;gap:6px;">
-        <button class="hud-btn" onclick="togglePause()"><span>⏸️</span> <span class="lbl">إيقاف</span></button>
+        <button class="hud-btn" onclick="togglePause()"><span>⏸️</span> <span class="lbl" data-i18n="hudPause">إيقاف</span></button>
         <button class="hud-btn" id="hudSoundBtn" onclick="toggleSound()">🔊</button>
       </div>
       <div class="score-box">
         <div class="scores">
-          <div class="spill s-p2">الخصم <span id="p2Score">0</span></div>
+          <div class="spill s-p2"><span data-i18n="hudOpp">الخصم</span> <span id="p2Score">0</span></div>
           <span>:</span>
-          <div class="spill s-p1"><span id="p1Score">0</span> أنت</div>
+          <div class="spill s-p1"><span id="p1Score">0</span> <span data-i18n="hudYou">أنت</span></div>
         </div>
         <div style="font-size:0.7rem;color:#f59e0b;margin-top:2px;" id="targetTxt">🎯 هدف الفوز: 5</div>
       </div>
       <div style="display:flex;gap:6px;">
         <button class="hud-btn" onclick="toggleCam()"><span id="camTxt">2.5D</span> 📹</button>
-        <button class="hud-btn" onclick="exitMenu()">🏠 <span class="lbl">خروج</span></button>
+        <button class="hud-btn" onclick="exitMenu()">🏠 <span class="lbl" data-i18n="hudExit">خروج</span></button>
       </div>
     </div>
     <div id="goalBanner" data-i18n="goal">GOAL!</div>
   </div>
 
   <div id="mainMenu" class="screen">
-    <h1 id="appTitle">AIR HOCKEY</h1>
-    <p class="sub">بطولة هوكي الهواء الاحترافية 🏒</p>
+    <button id="btnLang" class="tbtn" style="position:absolute;top:12px;inset-inline-end:12px;background:rgba(15,23,42,.9);border:1px solid rgba(0,240,255,.45);color:#00f0ff;border-radius:999px;padding:6px 14px;font-weight:800;cursor:pointer" onclick="celiaSetLang(!CELIA_AR)">EN</button>
+    <h1 id="appTitle">هوكي الهواء</h1>
+    <p class="sub" data-i18n="sub">بطولة هوكي الهواء الاحترافية 🏒</p>
     <div style="background:#0f172a;border:1px solid rgba(0,240,255,0.35);padding:6px 16px;border-radius:20px;margin-bottom:12px;font-weight:bold;">
-      🪙 الكوينز: <span id="coinTxt" style="color:#f59e0b;">150</span>
+      <span data-i18n="coinsLabel">🪙 الكوينز:</span> <span id="coinTxt" style="color:#f59e0b;">150</span>
     </div>
     <div class="card">
       <div class="btn-group">
-        <button class="btn btn-p" onclick="showScreen('stagesMenu')"><span>🏆</span> طور المراحل (10 مراحل)</button>
-        <button class="btn btn-s" onclick="startGame('QUICK')"><span>⚡</span> مباراة سريعة</button>
-        <button class="btn btn-v" onclick="startGame('LOCAL_2P')"><span>👥</span> <span id="local2p">لاعبين 2 (Local 2P)</span></button>
-        <button class="btn btn-w" onclick="showAd(this)"><span>🎬</span> مشاهدة إعلان (+250 كوينز)</button>
-        <button class="btn" onclick="showScreen('shopMenu')"><span>🛍️</span> المتجر والتخصيص</button>
-        <button class="btn" onclick="showScreen('settingsMenu')"><span>⚙️</span> الإعدادات</button>
+        <button class="btn btn-p" onclick="showScreen('stagesMenu')"><span>🏆</span> <span data-i18n="btnStages">طور المراحل (10 مراحل)</span></button>
+        <button class="btn btn-s" onclick="startGame('QUICK')"><span>⚡</span> <span data-i18n="btnQuick">مباراة سريعة</span></button>
+        <button class="btn btn-v" onclick="startGame('LOCAL_2P')"><span>👥</span> <span id="local2p" data-i18n="btn2p">لاعبين 2 (لاعبان محلياً)</span></button>
+        <button class="btn btn-w" onclick="showAd(this)"><span>🎬</span> <span data-i18n="btnAd">مشاهدة إعلان (+250 كوينز)</span></button>
+        <button class="btn" onclick="showScreen('shopMenu')"><span>🛍️</span> <span data-i18n="btnShop">المتجر والتخصيص</span></button>
+        <button class="btn" onclick="showScreen('settingsMenu')"><span>⚙️</span> <span data-i18n="btnSettings">الإعدادات</span></button>
       </div>
     </div>
   </div>
 
   <div id="stagesMenu" class="screen hidden">
     <div class="card">
-      <h2>خريطة المراحل 🏆</h2>
+      <h2 data-i18n="stagesTitle">خريطة المراحل 🏆</h2>
       <div class="grid2" id="stageGrid"></div>
-      <button class="btn" onclick="showScreen('mainMenu')">الرجوع</button>
+      <button class="btn" onclick="showScreen('mainMenu')" data-i18n="back">الرجوع</button>
     </div>
   </div>
 
   <div id="shopMenu" class="screen hidden">
     <div class="card">
-      <h2>المتجر 🛍️</h2>
+      <h2 data-i18n="shopTitle">المتجر 🛍️</h2>
       <div style="display:flex;gap:6px;margin-bottom:8px;">
-        <button class="btn" style="flex:1;padding:6px;" onclick="renderShop('tables')">الطاولات</button>
-        <button class="btn" style="flex:1;padding:6px;" onclick="renderShop('mallets')">المضارب</button>
-        <button class="btn" style="flex:1;padding:6px;" onclick="renderShop('pucks')">الأقراص</button>
+        <button class="btn" style="flex:1;padding:6px;" onclick="renderShop('tables')" data-i18n="tabTables">الطاولات</button>
+        <button class="btn" style="flex:1;padding:6px;" onclick="renderShop('mallets')" data-i18n="tabMallets">المضارب</button>
+        <button class="btn" style="flex:1;padding:6px;" onclick="renderShop('pucks')" data-i18n="tabPucks">الأقراص</button>
       </div>
       <div class="grid2" id="shopGrid"></div>
-      <button class="btn" onclick="showScreen('mainMenu')">رجوع</button>
+      <button class="btn" onclick="showScreen('mainMenu')" data-i18n="shopBack">رجوع</button>
     </div>
   </div>
 
   <div id="settingsMenu" class="screen hidden">
     <div class="card">
-      <h2>الإعدادات ⚙️</h2>
-      <div class="row"><span>الكاميرا</span><select id="camSel" onchange="setCam(this.value)"><option value="2.5D">ثلاثي أبعاد (2.5D)</option><option value="2D">مسطح (2D)</option></select></div>
-      <div class="row"><span>الصعوبة</span><select id="diffSel" onchange="setDiff(this.value)"><option value="easy">سهل</option><option value="medium" selected>متوسط</option><option value="hard">صعب</option><option value="expert">خارق</option></select></div>
-      <button class="btn btn-p" style="margin-top:12px;" onclick="showScreen('mainMenu')">حفظ ورجوع</button>
+      <h2 data-i18n="setTitle">الإعدادات ⚙️</h2>
+      <div class="row"><span data-i18n="camLabel">الكاميرا</span><select id="camSel" onchange="setCam(this.value)"><option value="2.5D" data-i18n="cam3d">ثلاثي أبعاد (2.5D)</option><option value="2D" data-i18n="cam2d">مسطح (2D)</option></select></div>
+      <div class="row"><span data-i18n="diffLabel">الصعوبة</span><select id="diffSel" onchange="setDiff(this.value)"><option value="easy" data-i18n="dEasy">سهل</option><option value="medium" selected data-i18n="dMed">متوسط</option><option value="hard" data-i18n="dHard">صعب</option><option value="expert" data-i18n="dExpert">خارق</option></select></div>
+      <button class="btn btn-p" style="margin-top:12px;" onclick="showScreen('mainMenu')" data-i18n="saveBack">حفظ ورجوع</button>
     </div>
   </div>
 
   <div id="pauseMenu" class="screen hidden">
     <div class="card">
-      <h2 style="color:#f59e0b;">متوقفة ⏸️</h2>
+      <h2 style="color:#f59e0b;" data-i18n="pauseTitle">متوقفة ⏸️</h2>
       <div class="btn-group">
-        <button class="btn btn-p" onclick="togglePause()">استئناف ▶️</button>
-        <button class="btn btn-s" onclick="restartMatch()">إعادة 🔄</button>
-        <button class="btn" onclick="exitMenu()">القائمة 🏠</button>
+        <button class="btn btn-p" onclick="togglePause()" data-i18n="resume">استئناف ▶️</button>
+        <button class="btn btn-s" onclick="restartMatch()" data-i18n="replay">إعادة 🔄</button>
+        <button class="btn" onclick="exitMenu()" data-i18n="menu">القائمة 🏠</button>
       </div>
     </div>
   </div>
 
   <div id="resMenu" class="screen hidden">
     <div class="card">
-      <h2 id="resTitle">مبروك الفوز! 🎉</h2>
-      <p id="resScore" style="font-size:1.8rem;font-weight:900;margin:10px 0;">5 - 3</p>
+      <h2 id="resTitle" data-i18n="winTitle">مبروك الفوز! 🎉</h2>
+      <p id="resScore" dir="ltr" style="font-size:1.8rem;font-weight:900;margin:10px 0;direction:ltr;unicode-bidi:isolate;">5 - 3</p>
       <div class="btn-group">
-        <button id="nextBtn" class="btn btn-s" onclick="nextStage()">المرحلة التالية ⏩</button>
-        <button class="btn btn-p" onclick="restartMatch()">إعادة 🔄</button>
-        <button class="btn" onclick="exitMenu()">القائمة 🏠</button>
+        <button id="nextBtn" class="btn btn-s" onclick="nextStage()" data-i18n="nextStage">المرحلة التالية ⏩</button>
+        <button class="btn btn-p" onclick="restartMatch()" data-i18n="replay">إعادة 🔄</button>
+        <button class="btn" onclick="exitMenu()" data-i18n="menu">القائمة 🏠</button>
       </div>
     </div>
   </div>
 
   <div id="adModal" class="screen hidden" style="z-index:100;background:rgba(0,0,0,0.95);">
     <div class="card">
-      <h2 style="color:#f59e0b;">🎬 إعلان مكافأة</h2>
-      <p id="adTimer" style="font-size:1.1rem;margin:16px 0;color:#00f0ff;font-weight:bold;">جاري التحميل...</p>
-      <button id="adCloseBtn" class="btn btn-s" disabled style="opacity:0.5;">استلام المكافأة 🪙</button>
+      <h2 style="color:#f59e0b;" data-i18n="adTitle">🎬 إعلان مكافأة</h2>
+      <p id="adTimer" style="font-size:1.1rem;margin:16px 0;color:#00f0ff;font-weight:bold;" data-i18n="adLoading">جاري التحميل...</p>
+      <button id="adCloseBtn" class="btn btn-s" disabled style="opacity:0.5;" data-i18n="adClaim">استلام المكافأة 🪙</button>
     </div>
   </div>
 </div>
@@ -184,15 +235,15 @@ function T(k){ var d = CELIA_STR[CELIA_AR ? 'ar' : 'en']; return d[k] || k; }
 
   var TW=500,TH=800,GW=180,PR=20,MR=34;
   var STAGES=[
-    {id:1,t:'المرحلة 1: البداية',g:5,r:100,s:0.40},{id:2,t:'المرحلة 2: السرعة',g:5,r:150,s:0.50},
-    {id:3,t:'المرحلة 3: الجدار',g:5,r:200,s:0.60},{id:4,t:'المرحلة 4: الخدع',g:5,r:250,s:0.68},
-    {id:5,t:'المرحلة 5: الطاقة',g:5,r:300,s:0.75},{id:6,t:'المرحلة 6: سايبر',g:5,r:400,s:0.82},
-    {id:7,t:'المرحلة 7: الجليد',g:5,r:500,s:0.88},{id:8,t:'المرحلة 8: الظل',g:5,r:600,s:0.92},
-    {id:9,t:'المرحلة 9: البركان',g:5,r:800,s:0.96},{id:10,t:'المرحلة 10: النهائي',g:5,r:1200,s:1.0}
+    {id:1,t:'المرحلة 1: البداية',e:'Stage 1: Start',g:5,r:100,s:0.40},{id:2,t:'المرحلة 2: السرعة',e:'Stage 2: Speed',g:5,r:150,s:0.50},
+    {id:3,t:'المرحلة 3: الجدار',e:'Stage 3: The wall',g:5,r:200,s:0.60},{id:4,t:'المرحلة 4: الخدع',e:'Stage 4: Tricks',g:5,r:250,s:0.68},
+    {id:5,t:'المرحلة 5: الطاقة',e:'Stage 5: Power',g:5,r:300,s:0.75},{id:6,t:'المرحلة 6: سايبر',e:'Stage 6: Cyber',g:5,r:400,s:0.82},
+    {id:7,t:'المرحلة 7: الجليد',e:'Stage 7: Ice',g:5,r:500,s:0.88},{id:8,t:'المرحلة 8: الظل',e:'Stage 8: Shadow',g:5,r:600,s:0.92},
+    {id:9,t:'المرحلة 9: البركان',e:'Stage 9: Volcano',g:5,r:800,s:0.96},{id:10,t:'المرحلة 10: النهائي',e:'Stage 10: The final',g:5,r:1200,s:1.0}
   ];
-  var TABLES=[{id:'classic',n:'جليد 🧊',b:'#3b82f6',bg:'#0f172a',p:0},{id:'cyber',n:'نيون ⚡',b:'#ec4899',bg:'#0b1329',p:300},{id:'wood',n:'خشب 🪵',b:'#d97706',bg:'#1e1b18',p:400},{id:'space',n:'فضاء 🌌',b:'#8b5cf6',bg:'#090514',p:600}];
-  var MALLETS=[{id:'m1',n:'كلاسيكي 🔴🔵',c1:'#dc2626',c2:'#2563eb',p:0},{id:'m2',n:'كروم 🪙',c1:'#94a3b8',c2:'#475569',p:200},{id:'m3',n:'نيون 💡',c1:'#06b6d4',c2:'#d946ef',p:400}];
-  var PUCKS=[{id:'p1',n:'أخضر 🟢',c:'#16a34a',g:'#4ade80',p:0},{id:'p2',n:'سماوي 💎',c:'#0891b2',g:'#22d3ee',p:150},{id:'p3',n:'ياقوت 🔴',c:'#b91c1c',g:'#f87171',p:300}];
+  var TABLES=[{id:'classic',n:'جليد 🧊',e:'Ice 🧊',b:'#3b82f6',bg:'#0f172a',p:0},{id:'cyber',n:'نيون ⚡',e:'Neon ⚡',b:'#ec4899',bg:'#0b1329',p:300},{id:'wood',n:'خشب 🪵',e:'Wood 🪵',b:'#d97706',bg:'#1e1b18',p:400},{id:'space',n:'فضاء 🌌',e:'Space 🌌',b:'#8b5cf6',bg:'#090514',p:600}];
+  var MALLETS=[{id:'m1',n:'كلاسيكي 🔴🔵',e:'Classic 🔴🔵',c1:'#dc2626',c2:'#2563eb',p:0},{id:'m2',n:'كروم 🪙',e:'Chrome 🪙',c1:'#94a3b8',c2:'#475569',p:200},{id:'m3',n:'نيون 💡',e:'Neon 💡',c1:'#06b6d4',c2:'#d946ef',p:400}];
+  var PUCKS=[{id:'p1',n:'أخضر 🟢',e:'Green 🟢',c:'#16a34a',g:'#4ade80',p:0},{id:'p2',n:'سماوي 💎',e:'Cyan 💎',c:'#0891b2',g:'#22d3ee',p:150},{id:'p3',n:'ياقوت 🔴',e:'Ruby 🔴',c:'#b91c1c',g:'#f87171',p:300}];
 
   var coins=parseInt(Store.get('ah_coins','150'),10)||150,maxStg=parseInt(Store.get('ah_stg','1'),10)||1;
   var selT=Store.get('ah_t','classic'),selM=Store.get('ah_m','m1'),selP=Store.get('ah_p','p1');
@@ -348,7 +399,7 @@ try{CeliaSound.play('goal')}catch(e){}
   function startGame(m,stg){
     initAudio();mode=m;curStg=stg||null;p1s=0;p2s=0;
     document.getElementById('p1Score').innerText='0';document.getElementById('p2Score').innerText='0';
-    document.getElementById('targetTxt').innerText=stg?'🎯 '+stg.t:'🎯 هدف الفوز: 5';
+    document.getElementById('targetTxt').innerText=stg?'🎯 '+(CELIA_AR?stg.t:stg.e):T('hudTarget')+' 5';
     puck.x=TW/2;puck.y=TH/2;puck.vx=0;puck.vy=0;
     p1T.x=TW/2;p1T.y=TH-120;p2T.x=TW/2;p2T.y=120;
     showScreen(null);document.getElementById('hud').classList.remove('hidden');state='PLAYING';
@@ -356,7 +407,7 @@ try{CeliaSound.play('goal')}catch(e){}
 
   function endMatch(){
     state='PAUSED';document.getElementById('hud').classList.add('hidden');
-    var win=p1s>p2s;document.getElementById('resTitle').innerText=win?'مبروك الفوز! 🎉':'خسارة المباراة 💔';
+    var win=p1s>p2s;document.getElementById('resTitle').innerText=win?T('winTitle'):T('loseTitle');
     document.getElementById('resScore').innerText=p1s+' - '+p2s;
     if(win){
       var r=curStg?curStg.r:50;coins+=r;Store.set('ah_coins',coins);
@@ -380,7 +431,7 @@ try{CeliaSound.play('goal')}catch(e){}
     STAGES.forEach(function(s){
       var un=s.id<=maxStg,d=document.createElement('div');
       d.className='grid-item '+(un?'active':'');
-      d.innerHTML='<div style="font-weight:bold;color:'+(un?'#00f0ff':'#64748b')+'">'+s.t+'</div><div style="font-size:0.75rem;color:#f59e0b;">💰 +'+s.r+' كوينز</div>';
+      d.innerHTML='<div style="font-weight:bold;color:'+(un?'#00f0ff':'#64748b')+'">'+(CELIA_AR?s.t:s.e)+'</div><div style="font-size:0.75rem;color:#f59e0b;">💰 +'+s.r+' '+T('coinsWord')+'</div>';
       if(un)d.onclick=function(){startGame('STAGE',s);};
       g.appendChild(d);
     });
@@ -394,7 +445,7 @@ try{CeliaSound.play('goal')}catch(e){}
     list.forEach(function(it){
       var own=un.indexOf(it.id)!==-1,isS=sel===it.id,d=document.createElement('div');
       d.className='grid-item '+(isS?'active':'');
-      d.innerHTML='<div style="font-weight:bold;font-size:0.85rem;">'+it.n+'</div><div style="font-size:0.75rem;color:'+(own?'#10b981':'#f59e0b')+';">'+(own?(isS?'🟢 مُفعل':'مملوك'):'🪙 '+it.p)+'</div>';
+      d.innerHTML='<div style="font-weight:bold;font-size:0.85rem;">'+(CELIA_AR?it.n:it.e)+'</div><div style="font-size:0.75rem;color:'+(own?'#10b981':'#f59e0b')+';">'+(own?(isS?T('active'):T('owned')):'🪙 '+it.p)+'</div>';
       d.onclick=function(){
         if(own){
           if(tab==='tables'){selT=it.id;Store.set('ah_t',it.id);}
@@ -405,7 +456,7 @@ try{CeliaSound.play('goal')}catch(e){}
           coins-=it.p;un.push(it.id);Store.set('ah_coins',coins);
           Store.set(tab==='tables'?'ah_ut':(tab==='mallets'?'ah_um':'ah_up'),JSON.stringify(un));
           renderShop(tab);document.getElementById('coinTxt').innerText=coins;
-        }else{alert('لا تملك كوينز كافية!');}
+        }else{alert(T('noCoins'));}
       };
       g.appendChild(d);
     });
@@ -421,12 +472,12 @@ try{CeliaSound.play('goal')}catch(e){}
   function simAd(){
     var m=document.getElementById('adModal'),t=document.getElementById('adTimer'),b=document.getElementById('adCloseBtn');
     m.classList.remove('hidden');b.disabled=true;b.style.opacity='0.5';
-    var sec=3;t.innerText='الحصول على المكافأة خلال '+sec+' ثوانٍ...';
+    var sec=3;t.innerText=T('adCountdown')+' '+sec+' '+T('seconds');
     var iv=setInterval(function(){
       sec--;
-      if(sec>0)t.innerText='الحصول على المكافأة خلال '+sec+' ثوانٍ...';
+      if(sec>0)t.innerText=T('adCountdown')+' '+sec+' '+T('seconds');
       else{
-        clearInterval(iv);t.innerText='🎉 تم إكمال الإعلان! اضغط لاستلام +250 كوينز';
+        clearInterval(iv);t.innerText=T('adDone');
         b.disabled=false;b.style.opacity='1';
         coins+=250;Store.set('ah_coins',coins);document.getElementById('coinTxt').innerText=coins;
       }
