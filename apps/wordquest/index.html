@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366f1'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23fbbf24'/%3E%3C/svg%3E">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Word Quest</title>
+    <style>
+        /* إصلاح أبعاد الشاشة لأجهزة هواوي لتجنب الشاشة الفارغة */
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            background-color: #1e293b; /* لون مبدئي لتجنب الوميض الأبيض */
+            overflow: hidden; /* لمنع التمرير العشوائي الذي يخفي اللعبة */
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            user-select: none;
+        }
+
+        /* شاشة البداية لتخطي فحص التفاعل */
+        #start-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #1e293b;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-align: center;
+        }
+        #start-overlay h1 {
+            margin: 0;
+            font-size: 36px;
+            color: #4ade80;
+            letter-spacing: 2px;
+        }
+        #start-overlay p {
+            margin: 10px 0 30px 0;
+            color: #cbd5e1;
+            font-size: 18px;
+        }
+        .btn-start {
+            padding: 15px 40px;
+            font-size: 24px;
+            background: #6366f1;
+            border: none;
+            border-radius: 50px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            transition: transform 0.2s, background 0.2s;
+        }
+        .btn-start:active {
+            transform: scale(0.95);
+            background: #4f46e5;
+        }
+
+        /* حاوية اللعبة الفعلية */
+        #actual-game {
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            background-color: #f8fafc;
+            overflow-y: auto;
+        }
+
+        :root {
+            --header-bg: #6366f1;
+            --accent-color: #4ade80;
+            --text-main: #ffffff;
+        }
+
+        .game-header {
+            width: 100%;
+            max-width: 400px;
+            background: var(--header-bg);
+            color: var(--text-main);
+            padding: 15px 15px 25px 15px;
+            box-sizing: border-box;
+            border-bottom-left-radius: 25px;
+            border-bottom-right-radius: 25px;
+            transition: background 0.5s ease;
+            text-align: center;
+            position: relative;
+        }
+
+        .top-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .level-select {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            padding: 5px 10px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 14px;
+            outline: none;
+            cursor: pointer;
+            max-width: 70%;
+        }
+        .level-select option {
+            color: #1e293b;
+        }
+
+        .pause-btn {
+            cursor: pointer; 
+            font-size: 22px; 
+            background: none; 
+            border: none; 
+            color: white;
+            outline: none;
+            padding: 0 5px;
+        }
+
+        .target-word {
+            background: rgba(255, 255, 255, 0.9);
+            color: #1e293b;
+            padding: 6px 25px;
+            border-radius: 30px;
+            display: inline-block;
+            margin: 10px 0;
+            font-size: 24px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .timer-container {
+            position: relative;
+            width: 60px;
+            height: 60px;
+            margin: 10px auto 0 auto;
+        }
+
+        .timer-svg {
+            transform: rotate(-90deg);
+            width: 60px;
+            height: 60px;
+        }
+
+        .timer-svg circle {
+            width: 100%;
+            height: 100%;
+            fill: none;
+            stroke-width: 5;
+            stroke-linecap: round;
+        }
+
+        .timer-bg {
+            stroke: rgba(255, 255, 255, 0.2);
+        }
+
+        .timer-progress {
+            stroke: var(--text-main);
+            stroke-dasharray: 157; 
+            stroke-dashoffset: 0;
+            transition: stroke-dashoffset 1s linear;
+        }
+
+        .timer-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 16px;
+            font-weight: bold;
+            color: white;
+        }
+
+        .grid-container {
+            width: 90%;
+            max-width: 360px;
+            background: #ffffff;
+            margin-top: 20px;
+            margin-bottom: 20px;
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 10px;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        .grid-container.paused::after {
+            content: "GAME PAUSED";
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255, 255, 255, 0.85);
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #1e293b;
+            font-weight: bold;
+            font-size: 20px;
+            letter-spacing: 1px;
+            z-index: 10;
+        }
+
+        .letter-cell {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: #1e293b;
+            cursor: pointer;
+            border-radius: 50%;
+            transition: background-color 0.2s, color 0.2s;
+        }
+
+        .letter-cell.selected {
+            background-color: var(--accent-color);
+            color: #ffffff;
+        }
+    </style>
+<script src="sound.js"></script>
+
+<script>
+/* Arabic and English, chosen from the device language the same way the other Celia apps do it. */
+var CELIA_AR = (navigator.language || 'ar').toLowerCase().indexOf('ar') === 0;
+var CELIA_STR = {
+  ar: { title:'ورد كويست', sub:'نسخة الألغاز الكبرى', start:'ابدأ اللعب',
+        win:'رائع! لقد وجدت الكلمة الصحيحة:', timeup:'انتهى الوقت! حاول مجدداً في هذه المرحلة.' },
+  en: { title:'Word Quest', sub:'Puzzle Mega Edition', start:'Start Playing',
+        win:'Great! You found the word:', timeup:"Time's up. Try this level again." }
+};
+function T(k){ var d = CELIA_STR[CELIA_AR ? 'ar' : 'en']; return d[k] || k; }
+var CELIA_LVL = {
+  EGYPT:'أرض الفراعنة', BRAZIL:'السامبا وكرة القدم', FRANCE:'برج إيفل', JAPAN:'بلاد الشمس المشرقة',
+  MESSI:'الأرجنتيني الأعظم', RONALDO:'CR7 الآلة', SALAH:'الملك المصري', MBAPPE:'الرصاصة الفرنسية',
+  LION:'ملك الغابة', TIGER:'المفترس الأول', ELEPHANT:'العملاق الودود', MONKEY:'ذكي ومرح'
+};
+function LC(lvl, k){
+  if (!CELIA_AR) return lvl[k];
+  if (k === 'mode') return CELIA_LVL[lvl.target] || lvl.mode;
+  var m = /Stage (\d+): (\w+)/.exec(lvl.name);
+  if (!m) return lvl.name;
+  var kind = { Country:'وضع الدول', Legend:'وضع الأساطير', Animal:'وضع الحيوانات' }[m[2]] || m[2];
+  return 'المرحلة ' + m[1] + ': ' + kind;
+}
+
+(function(){
+  function apply(){
+    document.documentElement.lang = CELIA_AR ? 'ar' : 'en';
+    document.documentElement.dir = CELIA_AR ? 'rtl' : 'ltr';
+    document.title = T('title');
+    var t = document.getElementById('appTitle'); if (t) t.textContent = T('title');
+    var s = document.getElementById('appSub'); if (s) s.textContent = T('sub');
+    var b = document.getElementById('startBtn'); if (b) b.textContent = T('start');
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply); else apply();
+})();
+</script>
+</head>
+<body>
+
+    <div id="start-overlay">
+        <h1 id="appTitle">Word Quest</h1>
+        <p id="appSub">Puzzle Mega Edition</p>
+        <button class="btn-start" id="startBtn" data-i18n="start">ابدأ اللعب</button>
+    </div>
+
+    <div id="actual-game">
+        <div class="game-header" id="gameHeader">
+            <div class="top-controls">
+                <select class="level-select" id="levelSelector"></select>
+                <button class="pause-btn" id="pauseBtn">⏸</button>
+            </div>
+            
+            <div class="target-word" id="targetWord">---</div>
+            <div style="font-size: 13px; opacity: 0.9; margin-bottom: 5px;" id="modeLabel">---</div>
+
+            <div class="timer-container">
+                <svg class="timer-svg">
+                    <circle class="timer-bg" cx="30" cy="30" r="25"></circle>
+                    <circle class="timer-progress" id="timerBar" cx="30" cy="30" r="25"></circle>
+                </svg>
+                <div class="timer-text" id="timerText">00</div>
+            </div>
+        </div>
+
+        <div class="grid-container" id="gridContainer"></div>
+    </div>
+
+    <audio id="clickSound" src="sfx/2568-preview.mp3" preload="none"></audio>
+    <audio id="winSound" src="sfx/2019-preview.mp3" preload="none"></audio>
+    <audio id="failSound" src="sfx/2572-fail.mp3" preload="none"></audio>
+
+    <script>
+        const levels = [
+            {
+                name: "Stage 1: Country Mode", target: "EGYPT", mode: "COUNTRY: The Land of Pharaohs",
+                headerBg: "#6366f1", accentColor: "#4ade80", timeLimit: 40,
+                letters: ['E','G','Y','P','T','X','Q','R','K','O','B','U','V','D','D','B','L','R','B','E','Z','Z','W','A','E','U','H','I','S','C','W','I','T','K','O','G','N','O','C','R']
+            },
+            {
+                name: "Stage 2: Country Mode", target: "BRAZIL", mode: "COUNTRY: Samba & Football",
+                headerBg: "#334155", accentColor: "#2dd4bf", timeLimit: 45,
+                letters: ['P','A','A','I','P','K','D','S','N','A','M','G','M','O','Z','A','B','R','A','Z','I','L','K','M','J','L','F','F','K','Q','A','I','Q','N','X','X','A','L','K','O']
+            },
+            {
+                name: "Stage 3: Country Mode", target: "FRANCE", mode: "COUNTRY: Eiffel Tower",
+                headerBg: "#1e293b", accentColor: "#f97316", timeLimit: 45,
+                letters: ['Z','M','M','U','G','E','N','H','K','W','H','X','U','N','Y','I','F','R','A','N','C','E','F','S','W','K','I','K','D','L','N','O','T','H','I','S','O','K','A','K']
+            },
+            {
+                name: "Stage 4: Country Mode", target: "JAPAN", mode: "COUNTRY: Land of Rising Sun",
+                headerBg: "#4ade80", accentColor: "#3b82f6", timeLimit: 40,
+                letters: ['J','A','P','A','N','W','U','S','B','O','X','I','N','G','A','V','R','U','G','B','Y','7','S','C','O','B','P','T','O','C','L','Q','W','O','O','D','A','U','U','A']
+            },
+            {
+                name: "Stage 5: Legend Mode", target: "MESSI", mode: "PLAYER: The Argentinian GOAT",
+                headerBg: "#6366f1", accentColor: "#4ade80", timeLimit: 35,
+                letters: ['M','E','S','S','I','D','B','X','L','R','B','E','Z','Z','W','A','E','U','H','I','S','C','W','I','T','K','O','G','N','O','C','R','H','H','S','I','F','C','P','E']
+            },
+            {
+                name: "Stage 6: Legend Mode", target: "RONALDO", mode: "PLAYER: CR7 The Machine",
+                headerBg: "#334155", accentColor: "#2dd4bf", timeLimit: 50,
+                letters: ['P','A','A','I','P','K','D','S','R','O','N','A','L','D','O','A','C','A','S','P','E','R','K','M','J','L','F','F','K','Q','A','I','Q','N','X','X','A','L','K','O']
+            },
+            {
+                name: "Stage 7: Legend Mode", target: "SALAH", mode: "PLAYER: The Egyptian King",
+                headerBg: "#1e293b", accentColor: "#f97316", timeLimit: 35,
+                letters: ['Z','M','M','U','G','E','N','H','K','W','H','X','U','N','Y','I','S','A','L','A','H','G','F','S','W','K','I','K','D','L','N','O','T','H','I','S','O','K','A','K']
+            },
+            {
+                name: "Stage 8: Legend Mode", target: "MBAPPE", mode: "PLAYER: French Speed Bullet",
+                headerBg: "#4ade80", accentColor: "#3b82f6", timeLimit: 45,
+                letters: ['M','B','A','P','P','E','U','S','B','O','X','I','N','G','A','V','R','U','G','B','Y','7','S','C','O','B','P','T','O','C','L','Q','W','O','O','D','A','U','U','A']
+            },
+            {
+                name: "Stage 9: Animal Mode", target: "LION", mode: "ANIMAL: King of the Jungle",
+                headerBg: "#6366f1", accentColor: "#4ade80", timeLimit: 30,
+                letters: ['L','I','O','N','D','D','B','X','L','R','B','E','Z','Z','W','A','E','U','H','I','S','C','W','I','T','K','O','G','N','O','C','R','H','H','S','I','F','C','P','E']
+            },
+            {
+                name: "Stage 10: Animal Mode", target: "TIGER", mode: "ANIMAL: Ultimate Predator",
+                headerBg: "#334155", accentColor: "#2dd4bf", timeLimit: 35,
+                letters: ['P','A','A','I','P','K','D','S','N','A','M','G','M','O','Z','A','T','I','G','E','R','R','K','M','J','L','F','F','K','Q','A','I','Q','N','X','X','A','L','K','O']
+            },
+            {
+                name: "Stage 11: Animal Mode", target: "ELEPHANT", mode: "ANIMAL: Gentle Giant",
+                headerBg: "#1e293b", accentColor: "#f97316", timeLimit: 55,
+                letters: ['Z','M','M','U','G','E','N','H','K','W','H','X','U','N','Y','I','E','L','E','P','H','A','N','T','W','K','I','K','D','L','N','O','T','H','I','S','O','K','A','K']
+            },
+            {
+                name: "Stage 12: Animal Mode", target: "MONKEY", mode: "ANIMAL: Smart & Playful",
+                headerBg: "#4ade80", accentColor: "#3b82f6", timeLimit: 40,
+                letters: ['M','O','N','K','E','Y','U','S','B','O','X','I','N','G','A','V','R','U','G','B','Y','7','S','C','O','B','P','T','O','C','L','Q','W','O','O','D','A','U','U','A']
+            }
+        ];
+
+        let currentLevelIdx = 0;
+        let selectedWord = "";
+        let timeLeft = 45;
+        let totalLevelTime = 45;
+        let timerInterval = null;
+        let isPaused = false;
+
+        const clickSound = document.getElementById('clickSound');
+        const winSound = document.getElementById('winSound');
+        const failSound = document.getElementById('failSound');
+        const selector = document.getElementById('levelSelector');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const grid = document.getElementById('gridContainer');
+
+        function buildSelector() {
+            selector.innerHTML = "";
+            levels.forEach((lvl, index) => {
+                const opt = document.createElement('option');
+                opt.value = index;
+                opt.innerText = LC(lvl,'name');
+                selector.appendChild(opt);
+            });
+            selector.addEventListener('change', (e) => loadLevel(parseInt(e.target.value)));
+        }
+
+        function loadLevel(idx) {
+try{CeliaSound.play('tap')}catch(e){}
+            clearInterval(timerInterval);
+            isPaused = false;
+            pauseBtn.innerText = "⏸";
+            grid.classList.remove('paused');
+            
+            currentLevelIdx = idx;
+            const lvl = levels[idx];
+            selectedWord = "";
+            timeLeft = lvl.timeLimit;
+            totalLevelTime = lvl.timeLimit;
+            
+            selector.value = idx;
+            document.documentElement.style.setProperty('--header-bg', lvl.headerBg);
+            document.documentElement.style.setProperty('--accent-color', lvl.accentColor);
+            
+            document.getElementById('targetWord').innerText = lvl.target;
+            document.getElementById('modeLabel').innerText = LC(lvl,'mode');
+            
+            updateTimerUI();
+            resetTimerBar();
+            startTimer();
+
+            grid.innerHTML = "";
+            
+            lvl.letters.forEach(char => {
+                const cell = document.createElement('div');
+                cell.className = "letter-cell";
+                cell.innerText = char;
+                
+                cell.onclick = function() {
+                    if(isPaused) return;
+
+                    clickSound.currentTime = 0;
+                    let playPromise = clickSound.play();
+                    if (playPromise !== undefined) { playPromise.catch(e => {}); }
+
+                    if (!this.classList.contains('selected')) {
+                        this.classList.add('selected');
+                        selectedWord += this.innerText;
+                        
+                        if (selectedWord.includes(lvl.target)) {
+                            clearInterval(timerInterval);
+                            winSound.currentTime = 0;
+                            let winPromise = winSound.play();
+                            if (winPromise !== undefined) { winPromise.catch(e => {}); }
+                            
+                            alert(T("win") + " " + lvl.target);
+                            
+                            setTimeout(() => {
+                                let nextIdx = (currentLevelIdx + 1) % levels.length;
+                                loadLevel(nextIdx);
+                            }, 800);
+                        }
+                    } else {
+                        this.classList.remove('selected');
+                        selectedWord = "";
+                        document.querySelectorAll('.letter-cell').forEach(c => {
+                            if(c.classList.contains('selected')) selectedWord += c.innerText;
+                        });
+                    }
+                };
+                grid.appendChild(cell);
+            });
+        }
+
+        function startTimer() {
+            const timerBar = document.getElementById('timerBar');
+            const maxOffset = 157;
+
+            timerInterval = setInterval(() => {
+                if (isPaused) return;
+
+                timeLeft--;
+                updateTimerUI();
+
+                let offset = maxOffset - (timeLeft / totalLevelTime) * maxOffset;
+                timerBar.style.strokeDashoffset = offset;
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    failSound.currentTime = 0;
+                    let failPromise = failSound.play();
+                    if (failPromise !== undefined) { failPromise.catch(e => {}); }
+                    
+                    alert(T("timeup"));
+                    loadLevel(currentLevelIdx);
+                }
+            }, 1000);
+        }
+
+        pauseBtn.onclick = function togglePause() {
+            if (!isPaused) {
+                isPaused = true;
+                pauseBtn.innerText = "▶️";
+                grid.classList.add('paused');
+            } else {
+                isPaused = false;
+                pauseBtn.innerText = "⏸";
+                grid.classList.remove('paused');
+            }
+        };
+
+        function updateTimerUI() {
+            document.getElementById('timerText').innerText = timeLeft;
+        }
+
+        function resetTimerBar() {
+            document.getElementById('timerBar').style.strokeDashoffset = 0;
+        }
+
+        // تهيئة اللعبة عند الضغط على زر البداية
+        document.getElementById('startBtn').addEventListener('click', () => {
+            document.getElementById('start-overlay').style.display = 'none';
+            document.getElementById('actual-game').style.display = 'flex';
+            
+            // تحميل الصوتيات في الخلفية بعد تفاعل المستخدم
+            clickSound.load();
+            winSound.load();
+            failSound.load();
+
+            buildSelector();
+            loadLevel(0);
+        });
+
+    </script>
+
+<script>
+/* Celia shell bridge: same contract as the other Celia web apps. */
+(function(){
+  function shell(){ return window.AndroidInterface || window.Android || window.CeliaShell; }
+  function call(m){ var b = shell(); if (!b) return; try { if (typeof b[m] === 'function') b[m](); } catch(e){} }
+  window.celiaShell = call;
+  call('onGameOpen');
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden) call('onGameClose'); else call('onGameOpen');
+  });
+  window.addEventListener('pagehide', function(){ call('onGameClose'); });
+})();
+</script>
+</body>
+</html>
