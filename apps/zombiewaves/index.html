@@ -122,45 +122,85 @@ function fog(z) { var a = 1 - (z - 13) / 15; return a > 1 ? 1 : (a < 0.12 ? 0.12
 
 /* ---------- sprite factory: cartoon zombies, no blood, no gore ---------- */
 function makeZombie(type, frame) {
-  var w = 96, h = 132, c = document.createElement('canvas');
+  var w = 120, h = 176, c = document.createElement('canvas');
   c.width = w; c.height = h;
   var g = c.getContext('2d');
-  var skin = type === 1 ? '#a8e07a' : type === 2 ? '#6d9f5c' : '#86c96f';
-  var skinDark = type === 1 ? '#78b352' : type === 2 ? '#4c7341' : '#5d9a4c';
-  var cloth = type === 2 ? '#2b3550' : (type === 1 ? '#3a2f42' : '#333b4d');
-  var clothLit = type === 2 ? '#3c4a6e' : (type === 1 ? '#4d3f58' : '#454f66');
-  var scale = type === 2 ? 1.06 : (type === 1 ? 0.96 : 1);
-  g.save(); g.translate(w / 2, h); g.scale(scale, scale); g.translate(-w / 2, -h);
-  var swing = frame ? 1 : -1;
-  // legs
-  g.fillStyle = '#22293a';
-  g.beginPath(); g.moveTo(38, 96); g.lineTo(46, 96); g.lineTo(44 + swing * 5, 130); g.lineTo(35 + swing * 5, 130); g.closePath(); g.fill();
-  g.beginPath(); g.moveTo(52, 96); g.lineTo(60, 96); g.lineTo(61 - swing * 5, 130); g.lineTo(52 - swing * 5, 130); g.closePath(); g.fill();
-  // torso
-  var grd = g.createLinearGradient(30, 40, 70, 100);
-  grd.addColorStop(0, clothLit); grd.addColorStop(1, cloth);
-  g.fillStyle = grd;
-  g.beginPath(); g.moveTo(34, 44); g.lineTo(64, 44); g.lineTo(66, 98); g.lineTo(32, 98); g.closePath(); g.fill();
-  // arms reaching forward
-  g.fillStyle = skinDark;
-  g.beginPath(); g.moveTo(33, 50); g.lineTo(40, 50); g.lineTo(26, 78 + swing * 4); g.lineTo(20, 74 + swing * 4); g.closePath(); g.fill();
-  g.beginPath(); g.moveTo(60, 50); g.lineTo(67, 50); g.lineTo(78, 78 - swing * 4); g.lineTo(72, 82 - swing * 4); g.closePath(); g.fill();
-  // head
-  g.fillStyle = skin;
-  g.beginPath(); g.arc(49, 30, 15, 0, Math.PI * 2); g.fill();
-  g.fillStyle = skinDark;
-  g.beginPath(); g.arc(49, 34, 15, 0.15, Math.PI - 0.15); g.fill();
-  // eyes: cold glow
-  g.fillStyle = type === 2 ? '#ff9b3d' : '#d8ff7a';
-  g.beginPath(); g.arc(43, 27, 2.6, 0, 6.3); g.fill();
-  g.beginPath(); g.arc(56, 27, 2.6, 0, 6.3); g.fill();
+  var P = [
+    { sh: 1.00, hd: 1.00, lean: 0.05, skin: '#86c96f', skinD: '#5d9a4c', cloth: '#333b4d', clothL: '#4a566e', eyes: '#dcff86' },
+    { sh: 0.86, hd: 0.94, lean: 0.16, skin: '#a8e07a', skinD: '#74ac4e', cloth: '#3a2f42', clothL: '#57475f', eyes: '#eaff9a' },
+    { sh: 1.34, hd: 0.80, lean: 0.02, skin: '#6d9f5c', skinD: '#4a7040', cloth: '#2b3550', clothL: '#42507a', eyes: '#ff9b3d' }
+  ][type];
+  var sw = frame ? 1 : -1;
+  var OUT = 'rgba(6,10,15,.62)';
+  g.save();
+  g.translate(w / 2, h - 4);
+  g.rotate(P.lean * sw * 0.10);
+  g.lineJoin = 'round';
+  function poly(pts, fill, strokeW) {
+    g.beginPath();
+    g.moveTo(pts[0][0], pts[0][1]);
+    for (var i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+    g.closePath();
+    g.fillStyle = fill; g.fill();
+    g.strokeStyle = OUT; g.lineWidth = strokeW || 2.6; g.stroke();
+  }
+  var sh = 22 * P.sh, hip = 14 * P.sh, hd = 13 * P.hd;
+
+  // legs, boots
+  poly([[-hip - 2, -58], [-2, -58], [-3 + sw * 6, -6], [-hip - 1 + sw * 6, -6]], '#252c3b');
+  poly([[2, -58], [hip + 2, -58], [hip + 1 - sw * 6, -6], [3 - sw * 6, -6]], '#1e2532');
+  poly([[-hip - 3 + sw * 6, -8], [-2 + sw * 6, -8], [-1 + sw * 7, 0], [-hip - 3 + sw * 7, 0]], '#141a24');
+  poly([[2 - sw * 6, -8], [hip + 3 - sw * 6, -8], [hip + 4 - sw * 7, 0], [1 - sw * 7, 0]], '#101620');
+
+  // hips and torso
+  poly([[-hip - 2, -62], [hip + 2, -62], [hip, -54], [-hip, -54]], P.cloth);
+  var gr = g.createLinearGradient(-sh, -112, sh, -58);
+  gr.addColorStop(0, P.clothL); gr.addColorStop(0.55, P.cloth); gr.addColorStop(1, '#1a2130');
+  poly([[-sh, -114], [sh, -114], [hip + 1, -60], [-hip - 1, -60]], gr);
+  // torn hem
+  g.strokeStyle = 'rgba(10,14,20,.55)'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(-hip, -62); g.lineTo(-6, -57); g.lineTo(2, -62); g.lineTo(hip, -57); g.stroke();
+
+  // shoulders
+  g.fillStyle = P.clothL; g.strokeStyle = OUT; g.lineWidth = 2.4;
+  [-1, 1].forEach(function (sgn) {
+    g.beginPath(); g.arc(sgn * (sh - 3), -110, 7.5, 0, 6.3); g.fill(); g.stroke();
+  });
+
+  // arms reaching forward, hands low
+  [-1, 1].forEach(function (sgn) {
+    var ex = sgn * (sh + 4), ey = -86 + (sgn > 0 ? sw * 3 : -sw * 3);
+    poly([[sgn * (sh - 4), -112], [ex, ey + 4], [ex + sgn * 2, ey - 4], [sgn * (sh - 2), -104]], P.cloth);
+    poly([[ex, ey + 3], [ex + sgn * 3, ey - 5], [sgn * 11, -68], [sgn * 7, -62]], P.skin);
+    g.beginPath(); g.arc(sgn * 9, -65, 5.4, 0, 6.3);
+    g.fillStyle = P.skin; g.fill(); g.strokeStyle = OUT; g.lineWidth = 2.2; g.stroke();
+    g.fillStyle = P.skinD;
+    g.fillRect(sgn * 9 - 3.4, -69, 1.6, 4); g.fillRect(sgn * 9, -69, 1.6, 4.4);
+  });
+
+  // neck and head
+  poly([[-5, -118], [5, -118], [5, -110], [-5, -110]], P.skinD);
+  g.beginPath(); g.ellipse(0, -130, hd, hd * 1.06, 0, 0, 6.3);
+  g.fillStyle = P.skin; g.fill(); g.strokeStyle = OUT; g.lineWidth = 2.6; g.stroke();
+  // jaw shadow
+  g.beginPath(); g.ellipse(0, -124, hd * 0.72, hd * 0.42, 0, 0.15, Math.PI - 0.15);
+  g.fillStyle = P.skinD; g.fill();
+  // brow and eyes
+  g.fillStyle = 'rgba(12,20,14,.55)';
+  g.fillRect(-hd * 0.62, -134, hd * 0.5, 2.4);
+  g.fillRect(hd * 0.12, -134, hd * 0.5, 2.4);
+  g.fillStyle = P.eyes;
+  g.beginPath(); g.arc(-hd * 0.36, -131, 2.5, 0, 6.3); g.fill();
+  g.beginPath(); g.arc(hd * 0.36, -131, 2.5, 0, 6.3); g.fill();
   // mouth
-  g.strokeStyle = '#2b3a22'; g.lineWidth = 1.6;
-  g.beginPath(); g.moveTo(44, 38); g.lineTo(55, 38); g.stroke();
-  // rim light from the left
-  g.strokeStyle = 'rgba(180,235,255,.42)'; g.lineWidth = 1.6;
-  g.beginPath(); g.arc(49, 30, 15, 2.5, 4.1); g.stroke();
-  g.beginPath(); g.moveTo(34, 46); g.lineTo(33, 96); g.stroke();
+  g.strokeStyle = 'rgba(18,28,16,.8)'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(-hd * 0.34, -122); g.lineTo(hd * 0.34, -122); g.stroke();
+  g.fillStyle = 'rgba(230,240,220,.5)';
+  g.fillRect(-hd * 0.26, -123.4, 2, 2.2); g.fillRect(0, -123.4, 2, 2.2); g.fillRect(hd * 0.2, -123.4, 2, 2.2);
+  // rim light from the moon on the left edge
+  g.strokeStyle = 'rgba(176,228,255,.55)'; g.lineWidth = 1.8;
+  g.beginPath(); g.arc(0, -130, hd, 2.35, 3.95); g.stroke();
+  g.beginPath(); g.moveTo(-sh + 1, -110); g.lineTo(-hip, -62); g.stroke();
   g.restore();
   return c;
 }
@@ -504,7 +544,7 @@ function drawPickup(pk) {
 function drawWeapon() {
   var s = Math.min(W, H) / 300;
   var rec = G.recoil * 12 * s;
-  var cx = W * 0.74, cy = H * 1.02 + rec;
+  var cx = W * 0.74, cy = H * 0.99 + rec;
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(0.50);
@@ -538,6 +578,18 @@ function drawWeapon() {
   ctx.fillRect(-10 * s, 54 * s, 30 * s, 12 * s);
   ctx.strokeStyle = 'rgba(12,16,22,.85)'; ctx.lineWidth = 2 * s;
   ctx.strokeRect(-150 * s, -34 * s, 160 * s, 28 * s);
+  // ejection port and slide serrations
+  ctx.fillStyle = '#171d26';
+  ctx.fillRect(-40 * s, -28 * s, 26 * s, 12 * s);
+  ctx.strokeStyle = 'rgba(150,170,195,.30)'; ctx.lineWidth = 1.2 * s;
+  for (var k = 0; k < 5; k++) {
+    ctx.beginPath(); ctx.moveTo((-14 - k * 5) * s, -32 * s); ctx.lineTo((-16 - k * 5) * s, -10 * s); ctx.stroke();
+  }
+  // muzzle crown
+  ctx.fillStyle = '#2a323d';
+  ctx.fillRect(-150 * s, -34 * s, 6 * s, 28 * s);
+  ctx.fillStyle = '#05080c';
+  ctx.beginPath(); ctx.arc(-152 * s, -20 * s, 5.4 * s, 0, 6.3); ctx.fill();
   // sight
   ctx.fillStyle = '#8d99aa';
   ctx.fillRect(-136 * s, -44 * s, 8 * s, 9 * s);
@@ -750,6 +802,7 @@ function harness() {
       G.zombies[G.zombies.length - 1].x = (i % 2 ? -1 : 1) * (0.4 + i * 0.5);
     }
     G.toSpawn = 0; G.score = 145; G.mag = 9; G.hp = 72;
+    document.getElementById('banner').style.display = 'none';
     G.zombies[0].flashT = 0.12; G.muzzle = 0.07; G.recoil = 0.8;
     G.tracer = { x: proj(G.zombies[0].x, G.zombies[0].z).x, y: proj(G.zombies[0].x, G.zombies[0].z).gy - 40, life: 0.07 };
     document.getElementById('startScreen').classList.add('hide');
