@@ -55,6 +55,9 @@
         .leaderboard { width: 90%; background: rgba(255,255,255,0.05); border-radius: 20px; padding: 15px; margin-top: 25px; border: 1px solid rgba(255,255,255,0.1); }
         .lb-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 13px; }
 
+        /* one language switch, reachable on every screen: the welcome guide
+           covers the whole page on first load, so the switch sits above it */
+        #btnLang{position:fixed;top:10px;inset-inline-start:10px;z-index:3000;min-width:52px;font-weight:800;}
         .modal { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.95); z-index:2000; display:flex; align-items:center; justify-content:center; }
         .modal-content { background: #1e293b; padding:25px; border-radius:30px; width:80%; max-width:300px; border:2px solid var(--accent); text-align:center; }
 
@@ -104,6 +107,7 @@
 </script>
 </head>
 <body>
+    <button class="nav-btn" id="btnLang" type="button" onclick="celiaSwitchLang()">EN</button>
 
     <canvas id="confettiCanvas"></canvas>
     <div class="lucky-banner" id="luckyBanner">✨ جارٍ تحميل الفائزين المحظوظين…</div>
@@ -111,10 +115,6 @@
     <div class="top-bar">
         <button class="nav-btn" id="guideBtn" onclick="showModal('guideModal')">طريقة اللعب</button>
         <span id="soundSlot"></span>
-        <div class="ar-en">
-            <button class="nav-btn" onclick="setLang('ar')">AR</button>
-            <button class="nav-btn" onclick="setLang('en')">EN</button>
-        </div>
     </div>
 
     <!-- Global Score Frame Shared Across Features -->
@@ -270,7 +270,19 @@ function celiaShell(name){
             if (Array.isArray(saved)) bestSpins = saved.filter(v => Number.isInteger(v) && v >= 0 && v <= 500).sort((a, b) => b - a).slice(0, 5);
         } catch (_) {}
         let angle = 0;
-        let currentLang = /^ar/i.test(navigator.language || navigator.userLanguage || '') ? 'ar' : 'en';
+        /* Arabic on every device in every locale; English only through the switch */
+        function celiaStoredLang() {
+            try { var v = localStorage.getItem('celia-lang'); if (v === 'en' || v === 'ar') return v; } catch (e) {}
+            return 'ar';
+        }
+        let currentLang = celiaStoredLang();
+        function celiaSwitchLang() {
+            var next = currentLang === 'ar' ? 'en' : 'ar';
+            try { localStorage.setItem('celia-lang', next); } catch (e) {}
+            try { localStorage.setItem('lucky_wheel_lang', next); } catch (e) {}
+            var u = location.href.split('#')[0].split('?')[0];
+            location.replace(u);
+        }
         let confettiParticles = [];
         let scratchActivePrize = 250;
 
@@ -325,6 +337,8 @@ function celiaShell(name){
             document.documentElement.lang = currentLang;
             document.documentElement.dir = ar ? 'rtl' : 'ltr';
             document.title = ar ? 'عجلة الحظ' : 'Lucky Wheel';
+            var sw = document.getElementById('btnLang');
+            if (sw) sw.textContent = ar ? 'EN' : 'العربية';
             const labels = ar ? {
                 guideBtn: 'طريقة اللعب', tab1: 'العجلة', tab2: 'الخدش', tab3: 'يومي',
                 spinBtn: 'دوّر العجلة!', shareBtn: 'مشاركة', spinsLabel: 'اللفات المتبقية:',
@@ -738,12 +752,15 @@ try{CeliaSound.play('win')}catch(e){}
 (function(){
   var URL='https://sherif2026.github.io/apps/golden-wheel/privacy.html';
   function add(){
-    var host=document.getElementById('s-start')||document.getElementById('sMenu')||document.getElementById('guideModal');
+    /* it used to be appended to #guideModal, which is a full-screen flex box:
+       the link became a second flex item squeezed against the screen edge and
+       vanished with the modal. Put it in the page flow instead. */
+    var host=document.getElementById('s-start')||document.getElementById('sMenu')||document.body;
     if(!host||document.getElementById('btn-privacy'))return;
     var b=document.createElement('button');
     b.type='button'; b.id='btn-privacy';
     b.textContent=(window.celiaT?celiaT('سياسة الخصوصية'):(window.L?L('سياسة الخصوصية'):'سياسة الخصوصية'));
-    b.style.cssText='display:block;margin:12px auto 0;background:transparent;border:0;color:inherit;opacity:.72;font:inherit;font-size:13px;text-decoration:underline;padding:8px 10px;cursor:pointer';
+    b.style.cssText='display:block;width:max-content;max-width:100%;margin:12px auto 24px;background:transparent;border:0;color:inherit;opacity:.72;font:inherit;font-size:13px;text-decoration:underline;padding:8px 10px;cursor:pointer';
     b.addEventListener('click',function(e){e.stopPropagation();location.href=URL;});
     host.appendChild(b);
   }

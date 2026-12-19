@@ -104,7 +104,12 @@ window.CELIA_EN = {
 
 (function () {
   var table = window.CELIA_EN || {};
-  var isAr = /^ar/i.test(navigator.language || navigator.userLanguage || '');
+  /* Arabic on every device in every locale. English only when the switch
+     stored it: the switch writes celia-lang and reloads, so this pass runs
+     once per load with the chosen language. */
+  var stored = null;
+  try { stored = localStorage.getItem('celia-lang'); } catch (e) {}
+  var isAr = stored ? stored !== 'en' : true;
   window.CELIA_AR = isAr;
 
   /* raw keys carry the spaces the concatenation code needs; the DOM
