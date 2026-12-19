@@ -43,6 +43,52 @@
 
   function $(id) { return document.getElementById(id); }
 
+  // The page is also published on the web, where there is no shell to fetch for it. Keep the last
+  // good feed in localStorage so a cold open always has numbers, and fetch the two public JSON
+  // documents directly when no bridge is present. The feed sends access-control-allow-origin: *.
+  var CACHE_KEY = 'goldprice.feed.v2';
+  var WEB_FEEDS = {
+    metals: 'https://getdaleelak.com/api/v1/feed.json?category=metals',
+    usd: 'https://getdaleelak.com/api/v1/feed.json?asset=us-dollar'
+  };
+
+  function readCache() {
+    try { return JSON.parse(localStorage.getItem(CACHE_KEY) || 'null') || {}; } catch (e) { return {}; }
+  }
+
+  function writeCache(which, text) {
+    if (!text) return;
+    var c = readCache();
+    c[which] = { text: text, at: Date.now() };
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(c)); } catch (e) {}
+  }
+
+  function cachedText(which) {
+    var c = readCache();
+    return (c[which] && c[which].text) || '';
+  }
+
+  function hasShell() {
+    return !!(window.Android && typeof window.Android.feed === 'function');
+  }
+
+  var webBusy = false;
+  function webFetch() {
+    if (webBusy || !window.fetch) return;
+    webBusy = true;
+    var pending = [];
+    Object.keys(WEB_FEEDS).forEach(function (which) {
+      pending.push(fetch(WEB_FEEDS[which], { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.text() : ''; })
+        .then(function (t) { if (t) writeCache(which, t); })
+        .catch(function () {}));
+    });
+    Promise.all(pending).then(function () {
+      webBusy = false;
+      if (typeof window.onFeedRefreshed === 'function') window.onFeedRefreshed();
+    });
+  }
+
   function call(name, arg) {
     try {
       if (window.Android && typeof window.Android[name] === 'function') {
@@ -52,6 +98,16 @@
     if (typeof window.StubBridge === 'function') {
       return window.StubBridge(name, arg);
     }
+    if (name === 'feed') return cachedText(arg);
+    if (name === 'meta') {
+      var c = readCache();
+      return JSON.stringify({
+        metalsAt: (c.metals && c.metals.at) || 0,
+        usdAt: (c.usd && c.usd.at) || 0,
+        busy: webBusy
+      });
+    }
+    if (name === 'refresh') { webFetch(); return ''; }
     return '';
   }
 
@@ -448,7 +504,10 @@
   // --------------------------------------------------------------------- shell
 
   function render() {
-    var f = P.build(call('feed', 'metals'), call('feed', 'usd'), Date.now());
+    var metalsRaw = call('feed', 'metals');
+    var usdRaw = call('feed', 'usd');
+    if (hasShell()) { writeCache('metals', metalsRaw); writeCache('usd', usdRaw); }
+    var f = P.build(metalsRaw, usdRaw, Date.now());
     state.feed = f;
     state.meta = readMeta();
     renderGold(f, state.meta);
