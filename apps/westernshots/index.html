@@ -68,6 +68,9 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
   color:#dbe3ff;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit;
 }
 .screen .card{position:relative}
+/* room for the language pill above the heading: at 320 the title is as wide as
+   the card, so the pill cannot share its row */
+#s-start .card{padding-top:42px}
 
 /* ---------- screens ---------- */
 .screen{
@@ -666,29 +669,27 @@ window.CELIA_EN = {
   };
 
   /* ---------- screens ---------- */
+  /* Two language switches exist: one in the start card, one in the HUD. The HUD
+     one sits under the start screen and reads as a dead button there, so it is
+     hidden exactly while the start screen is up. One switch per screen. */
+  function syncLangHud() {
+    var lh = document.getElementById('langHud');
+    var st = document.getElementById('s-start');
+    if (!lh || !st) return;
+    lh.style.display = (st.className.indexOf('open') !== -1) ? 'none' : '';
+  }
   window.showScreen = function (id) {
     var el = $(id);
     if (el) el.className = 'screen open';
+    syncLangHud();
   };
   window.hideScreen = function (id) {
     var el = $(id);
     if (el) el.className = 'screen';
+    syncLangHud();
   };
+  syncLangHud();
 
-
-  /* ?bridge=1 stubs the Android bridge so a capture shows the rewarded
-     button exactly as it renders when an ad is available. The app never
-     sets this; it exists for store screenshots and QA. */
-  if (/[?&]bridge=1/.test(location.search || '')) {
-    window.CELIA_STUB_BRIDGE = true;
-    window.AndroidInterface = {
-      showRewardedAd: function () {
-        setTimeout(function () { if (window.onRewardedAdCompleted) window.onRewardedAdCompleted(); }, 60);
-      },
-      onGameOpen: function () {},
-      onGameClose: function () {}
-    };
-  }
 
   /* A page opened for a store capture must never show a live ad button. */
   window.CAPTURE = /[?&]capture=1/.test(location.search || '');
