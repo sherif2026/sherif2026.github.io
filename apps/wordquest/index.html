@@ -114,10 +114,13 @@
             color: #1e293b;
         }
 
-        .ctrl-group { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+        .ctrl-group { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+        /* the shared sound module injects its own fixed button into this row;
+           it needs the same air as the buttons the page owns */
+        #celia-mute { margin-inline: 2px; }
         /* At 320 the header row (level select + mute + language + pause) was wider
            than the screen, so the controls ran off the left edge. */
-        .top-controls { gap: 6px; }
+        .top-controls { gap: 10px; }
         .level-select { flex: 1 1 auto; min-width: 0; max-width: 70%; }
         @media (max-width: 360px) {
             .level-select { font-size: 12px; padding: 4px 6px; }
