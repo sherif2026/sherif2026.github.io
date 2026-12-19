@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366f1'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23fbbf24'/%3E%3C/svg%3E">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+  <title>هوكي الهواء</title>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;}
+    html,body{width:100%;height:100%;overflow:hidden;background:#020617;font-family:system-ui,-apple-system,sans-serif;color:#f8fafc;touch-action:none;}
+    #appContainer{position:relative;width:100vw;height:100vh;overflow:hidden;display:flex;justify-content:center;align-items:center;background:radial-gradient(circle at center,#0f172a 0%,#020617 100%);}
+    canvas{display:block;width:100%;height:100%;touch-action:none;}
+    .screen{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;background:rgba(2,6,23,0.96);z-index:40;padding:16px;text-align:center;overflow-y:auto;}
+    .screen.hidden{display:none!important;}
+    .card{background:#0f172a;border:1px solid rgba(0,240,255,0.35);border-radius:22px;padding:20px;width:100%;max-width:420px;box-shadow:0 15px 35px rgba(0,0,0,0.8);max-height:90vh;overflow-y:auto;}
+    h1{font-size:2rem;font-weight:900;color:#00f0ff;margin-bottom:4px;text-shadow:0 0 16px rgba(0,240,255,0.4);}
+    h2{font-size:1.3rem;font-weight:800;color:#00f0ff;margin-bottom:12px;}
+    p.sub{color:#94a3b8;font-size:0.9rem;margin-bottom:14px;}
+    .btn-group{display:flex;flex-direction:column;gap:8px;width:100%;}
+    .btn{width:100%;padding:12px 14px;border-radius:14px;font-size:0.95rem;font-weight:800;color:#fff;background:#1e293b;border:1px solid rgba(255,255,255,0.15);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;}
+    .btn:active{transform:scale(0.97);}
+    .btn-p{background:linear-gradient(135deg,#00f0ff 0%,#0072ff 100%);color:#020617;border:none;}
+    .btn-s{background:linear-gradient(135deg,#10b981 0%,#059669 100%);border:none;}
+    .btn-w{background:linear-gradient(135deg,#f59e0b 0%,#d97706 100%);color:#020617;border:none;}
+    .btn-v{background:linear-gradient(135deg,#8b5cf6 0%,#6d28d9 100%);border:none;}
+    #hud{position:absolute;top:8px;left:0;right:0;pointer-events:none;z-index:30;padding:0 10px;}
+    .hud-bar{max-width:650px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;background:rgba(15,23,42,0.95);border:1px solid rgba(0,240,255,0.4);padding:6px 12px;border-radius:16px;pointer-events:auto;box-shadow:0 6px 20px rgba(0,0,0,0.5);}
+    .hud-btn{background:#1e293b;border:1px solid rgba(255,255,255,0.2);color:#fff;height:36px;padding:0 10px;border-radius:10px;display:flex;align-items:center;gap:4px;font-size:0.82rem;font-weight:800;cursor:pointer;}
+    .score-box{display:flex;flex-direction:column;align-items:center;}
+    .scores{display:flex;align-items:center;gap:6px;font-weight:900;font-size:1.1rem;}
+    .spill{padding:2px 8px;border-radius:8px;background:rgba(2,6,23,0.85);font-size:0.9rem;}
+    .s-p1{color:#00f0ff;border:1px solid rgba(0,240,255,0.5);}
+    .s-p2{color:#ff0055;border:1px solid rgba(255,0,85,0.5);}
+    .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-height:260px;overflow-y:auto;margin:10px 0;}
+    .grid-item{background:#1e293b;border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:10px;cursor:pointer;text-align:right;}
+    .grid-item.active{border-color:#00f0ff;background:#162438;box-shadow:0 0 12px rgba(0,240,255,0.3);}
+    .row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.08);font-size:0.9rem;}
+    select{background:#1e293b;color:#fff;border:1px solid rgba(255,255,255,0.2);padding:4px 8px;border-radius:8px;font-weight:bold;}
+    #goalBanner{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(0.5);font-size:3.5rem;font-weight:900;color:#00f0ff;text-shadow:0 0 30px #00f0ff;pointer-events:none;opacity:0;transition:0.3s;z-index:35;}
+    #goalBanner.show{opacity:1;transform:translate(-50%,-50%) scale(1.2);}
+  </style>
+<script src="sound.js"></script>
+
+<script>
+var CELIA_AR = (navigator.language || 'ar').toLowerCase().indexOf('ar') === 0;
+var CELIA_STR = {
+  ar: { title:'هوكي الهواء', goal:'هدف!', local:'لاعبين 2 (لاعبان محلياً)' },
+  en: { title:'Air Hockey', goal:'GOAL!', local:'2 players (local 2P)' }
+};
+function T(k){ var d = CELIA_STR[CELIA_AR ? 'ar' : 'en']; return d[k] || k; }
+(function(){
+  function apply(){
+    document.documentElement.lang = CELIA_AR ? 'ar' : 'en';
+    document.title = T('title');
+    var t = document.getElementById('appTitle'); if (t) t.textContent = T('title');
+    var g = document.getElementById('goalBanner'); if (g) g.textContent = T('goal');
+    var l = document.getElementById('local2p'); if (l) l.textContent = T('local');
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply); else apply();
+})();
+</script>
+</head>
+<body>
+<div id="appContainer">
+  <canvas id="gameCanvas"></canvas>
+  <div id="hud" class="hidden">
+    <div class="hud-bar">
+      <div style="display:flex;gap:6px;">
+        <button class="hud-btn" onclick="togglePause()"><span>⏸️</span> إيقاف</button>
+        <button class="hud-btn" id="hudSoundBtn" onclick="toggleSound()">🔊</button>
+      </div>
+      <div class="score-box">
+        <div class="scores">
+          <div class="spill s-p2">الخصم <span id="p2Score">0</span></div>
+          <span>:</span>
+          <div class="spill s-p1"><span id="p1Score">0</span> أنت</div>
+        </div>
+        <div style="font-size:0.7rem;color:#f59e0b;margin-top:2px;" id="targetTxt">🎯 هدف الفوز: 5</div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="hud-btn" onclick="toggleCam()"><span id="camTxt">2.5D</span> 📹</button>
+        <button class="hud-btn" onclick="exitMenu()">🏠 خروج</button>
+      </div>
+    </div>
+    <div id="goalBanner" data-i18n="goal">GOAL!</div>
+  </div>
+
+  <div id="mainMenu" class="screen">
+    <h1 id="appTitle">AIR HOCKEY</h1>
+    <p class="sub">بطولة هوكي الهواء الاحترافية 🏒</p>
+    <div style="background:#0f172a;border:1px solid rgba(0,240,255,0.35);padding:6px 16px;border-radius:20px;margin-bottom:12px;font-weight:bold;">
+      🪙 الكوينز: <span id="coinTxt" style="color:#f59e0b;">150</span>
+    </div>
+    <div class="card">
+      <div class="btn-group">
+        <button class="btn btn-p" onclick="showScreen('stagesMenu')"><span>🏆</span> طور المراحل (10 مراحل)</button>
+        <button class="btn btn-s" onclick="startGame('QUICK')"><span>⚡</span> مباراة سريعة</button>
+        <button class="btn btn-v" onclick="startGame('LOCAL_2P')"><span>👥</span> <span id="local2p">لاعبين 2 (Local 2P)</span></button>
+        <button class="btn btn-w" onclick="showAd(this)"><span>🎬</span> مشاهدة إعلان (+250 كوينز)</button>
+        <button class="btn" onclick="showScreen('shopMenu')"><span>🛍️</span> المتجر والتخصيص</button>
+        <button class="btn" onclick="showScreen('settingsMenu')"><span>⚙️</span> الإعدادات</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="stagesMenu" class="screen hidden">
+    <div class="card">
+      <h2>خريطة المراحل 🏆</h2>
+      <div class="grid2" id="stageGrid"></div>
+      <button class="btn" onclick="showScreen('mainMenu')">الرجوع</button>
+    </div>
+  </div>
+
+  <div id="shopMenu" class="screen hidden">
+    <div class="card">
+      <h2>المتجر 🛍️</h2>
+      <div style="display:flex;gap:6px;margin-bottom:8px;">
+        <button class="btn" style="flex:1;padding:6px;" onclick="renderShop('tables')">الطاولات</button>
+        <button class="btn" style="flex:1;padding:6px;" onclick="renderShop('mallets')">المضارب</button>
+        <button class="btn" style="flex:1;padding:6px;" onclick="renderShop('pucks')">الأقراص</button>
+      </div>
+      <div class="grid2" id="shopGrid"></div>
+      <button class="btn" onclick="showScreen('mainMenu')">رجوع</button>
+    </div>
+  </div>
+
+  <div id="settingsMenu" class="screen hidden">
+    <div class="card">
+      <h2>الإعدادات ⚙️</h2>
+      <div class="row"><span>الكاميرا</span><select id="camSel" onchange="setCam(this.value)"><option value="2.5D">ثلاثي أبعاد (2.5D)</option><option value="2D">مسطح (2D)</option></select></div>
+      <div class="row"><span>الصعوبة</span><select id="diffSel" onchange="setDiff(this.value)"><option value="easy">سهل</option><option value="medium" selected>متوسط</option><option value="hard">صعب</option><option value="expert">خارق</option></select></div>
+      <button class="btn btn-p" style="margin-top:12px;" onclick="showScreen('mainMenu')">حفظ ورجوع</button>
+    </div>
+  </div>
+
+  <div id="pauseMenu" class="screen hidden">
+    <div class="card">
+      <h2 style="color:#f59e0b;">متوقفة ⏸️</h2>
+      <div class="btn-group">
+        <button class="btn btn-p" onclick="togglePause()">استئناف ▶️</button>
+        <button class="btn btn-s" onclick="restartMatch()">إعادة 🔄</button>
+        <button class="btn" onclick="exitMenu()">القائمة 🏠</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="resMenu" class="screen hidden">
+    <div class="card">
+      <h2 id="resTitle">مبروك الفوز! 🎉</h2>
+      <p id="resScore" style="font-size:1.8rem;font-weight:900;margin:10px 0;">5 - 3</p>
+      <div class="btn-group">
+        <button id="nextBtn" class="btn btn-s" onclick="nextStage()">المرحلة التالية ⏩</button>
+        <button class="btn btn-p" onclick="restartMatch()">إعادة 🔄</button>
+        <button class="btn" onclick="exitMenu()">القائمة 🏠</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="adModal" class="screen hidden" style="z-index:100;background:rgba(0,0,0,0.95);">
+    <div class="card">
+      <h2 style="color:#f59e0b;">🎬 إعلان مكافأة</h2>
+      <p id="adTimer" style="font-size:1.1rem;margin:16px 0;color:#00f0ff;font-weight:bold;">جاري التحميل...</p>
+      <button id="adCloseBtn" class="btn btn-s" disabled style="opacity:0.5;">استلام المكافأة 🪙</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  var Store=(function(){var m={};return{get:function(k,d){try{var v=localStorage.getItem(k);return v!==null?v:(m[k]||d);}catch(e){return m[k]||d;}},set:function(k,v){m[k]=''+v;try{localStorage.setItem(k,''+v);}catch(e){}}};})();
+
+  var TW=500,TH=800,GW=180,PR=20,MR=34;
+  var STAGES=[
+    {id:1,t:'المرحلة 1: البداية',g:5,r:100,s:0.40},{id:2,t:'المرحلة 2: السرعة',g:5,r:150,s:0.50},
+    {id:3,t:'المرحلة 3: الجدار',g:5,r:200,s:0.60},{id:4,t:'المرحلة 4: الخدع',g:5,r:250,s:0.68},
+    {id:5,t:'المرحلة 5: الطاقة',g:5,r:300,s:0.75},{id:6,t:'المرحلة 6: سايبر',g:5,r:400,s:0.82},
+    {id:7,t:'المرحلة 7: الجليد',g:5,r:500,s:0.88},{id:8,t:'المرحلة 8: الظل',g:5,r:600,s:0.92},
+    {id:9,t:'المرحلة 9: البركان',g:5,r:800,s:0.96},{id:10,t:'المرحلة 10: النهائي',g:5,r:1200,s:1.0}
+  ];
+  var TABLES=[{id:'classic',n:'جليد 🧊',b:'#3b82f6',bg:'#0f172a',p:0},{id:'cyber',n:'نيون ⚡',b:'#ec4899',bg:'#0b1329',p:300},{id:'wood',n:'خشب 🪵',b:'#d97706',bg:'#1e1b18',p:400},{id:'space',n:'فضاء 🌌',b:'#8b5cf6',bg:'#090514',p:600}];
+  var MALLETS=[{id:'m1',n:'كلاسيكي 🔴🔵',c1:'#dc2626',c2:'#2563eb',p:0},{id:'m2',n:'كروم 🪙',c1:'#94a3b8',c2:'#475569',p:200},{id:'m3',n:'نيون 💡',c1:'#06b6d4',c2:'#d946ef',p:400}];
+  var PUCKS=[{id:'p1',n:'أخضر 🟢',c:'#16a34a',g:'#4ade80',p:0},{id:'p2',n:'سماوي 💎',c:'#0891b2',g:'#22d3ee',p:150},{id:'p3',n:'ياقوت 🔴',c:'#b91c1c',g:'#f87171',p:300}];
+
+  var coins=parseInt(Store.get('ah_coins','150'),10)||150,maxStg=parseInt(Store.get('ah_stg','1'),10)||1;
+  var selT=Store.get('ah_t','classic'),selM=Store.get('ah_m','m1'),selP=Store.get('ah_p','p1');
+  var unT=['classic'],unM=['m1'],unP=['p1'];
+  try{unT=JSON.parse(Store.get('ah_ut','["classic"]'));unM=JSON.parse(Store.get('ah_um','["m1"]'));unP=JSON.parse(Store.get('ah_up','["p1"]'));}catch(e){}
+
+  var camView=Store.get('ah_cam','2.5D'),diff=Store.get('ah_diff','medium'),snd=Store.get('ah_snd','true')!=='false';
+  var state='MENU',mode='QUICK',curStg=null,shopTab='tables',p1s=0,p2s=0,goalLock=false;
+  var cvs=document.getElementById('gameCanvas'),ctx=cvs.getContext('2d');
+  var puck={x:TW/2,y:TH/2,vx:0,vy:0,r:PR},p1={x:TW/2,y:TH-120,vx:0,vy:0,r:MR},p2={x:TW/2,y:120,vx:0,vy:0,r:MR};
+  var p1T={x:TW/2,y:TH-120},p2T={x:TW/2,y:120},ptrs={};
+  var aCtx=null;
+
+  function initAudio(){if(!aCtx&&window.AudioContext){try{aCtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(aCtx&&aCtx.state==='suspended')aCtx.resume();}
+  function beep(t){if(!snd)return;initAudio();if(!aCtx)return;try{var o=aCtx.createOscillator(),g=aCtx.createGain();o.connect(g);g.connect(aCtx.destination);var n=aCtx.currentTime;if(t==='hit'){o.type='triangle';o.frequency.setValueAtTime(320,n);o.frequency.exponentialRampToValueAtTime(140,n+0.07);g.gain.setValueAtTime(0.3,n);g.gain.exponentialRampToValueAtTime(0.01,n+0.07);o.start(n);o.stop(n+0.07);}else if(t==='goal'){o.type='square';o.frequency.setValueAtTime(440,n);o.frequency.setValueAtTime(880,n+0.15);g.gain.setValueAtTime(0.35,n);g.gain.exponentialRampToValueAtTime(0.01,n+0.35);o.start(n);o.stop(n+0.35);}}catch(e){}}
+
+  function resize(){
+    var w=window.innerWidth||360,h=window.innerHeight||640,dpr=Math.min(window.devicePixelRatio||1,2);
+    cvs.width=Math.floor(w*dpr);cvs.height=Math.floor(h*dpr);cvs.style.width=w+'px';cvs.style.height=h+'px';
+    ctx.setTransform(1,0,0,1,0,0);ctx.scale(dpr,dpr);render();
+  }
+  window.addEventListener('resize',resize);
+
+  function t2s(tx,ty){
+    var w=window.innerWidth||360,h=window.innerHeight||640,tm=84,bm=14;
+    if(camView==='2D'){
+      var sc=Math.max(Math.min((w-32)/TW,(h-tm-bm)/TH),0.25);
+      return {x:(w-TW*sc)/2+tx*sc,y:tm+ty*sc,scale:sc};
+    }
+    var dw=Math.min(w-40,540),dh=Math.min(h-tm-bm,740),ny=Math.max(0,Math.min(1,ty/TH));
+    var cr=0.72+0.28*ny,cw=dw*cr,nx=(tx-TW/2)/(TW/2);
+    return {x:w/2+nx*(cw/2),y:tm+(h-tm-bm-dh)/2+ny*dh,scale:Math.max(cw/TW,0.25)};
+  }
+
+  function s2t(sx,sy){
+    var w=window.innerWidth||360,h=window.innerHeight||640,tm=84,bm=14;
+    if(camView==='2D'){
+      var sc=Math.max(Math.min((w-32)/TW,(h-tm-bm)/TH),0.25);
+      return {x:(sx-(w-TW*sc)/2)/sc,y:(sy-tm)/sc};
+    }
+    var dw=Math.min(w-40,540),dh=Math.min(h-tm-bm,740),sy0=tm+(h-tm-bm-dh)/2;
+    var ny=Math.max(0,Math.min(1,(sy-sy0)/dh)),cw=dw*(0.72+0.28*ny);
+    return {x:TW/2+((sx-w/2)/(cw/2))*(TW/2),y:ny*TH};
+  }
+
+  function onTouch(e){
+    initAudio();
+    var p=e.touches?e.touches[0]:e;
+    var t=s2t(p.clientX,p.clientY);
+    if(mode==='LOCAL_2P'&&t.y<TH/2){p2T.x=Math.max(MR,Math.min(TW-MR,t.x));p2T.y=Math.max(MR,Math.min(TH/2-MR,t.y));}
+    else{p1T.x=Math.max(MR,Math.min(TW-MR,t.x));p1T.y=Math.max(TH/2+MR,Math.min(TH-MR,t.y));}
+  }
+  cvs.addEventListener('pointerdown',function(e){ptrs[e.pointerId]=true;onTouch(e);});
+  cvs.addEventListener('pointermove',function(e){if(ptrs[e.pointerId])onTouch(e);});
+  window.addEventListener('pointerup',function(e){delete ptrs[e.pointerId];});
+
+  function updateAI(){
+    if(mode==='LOCAL_2P')return;
+    var sp=curStg?curStg.s:(diff==='easy'?0.35:(diff==='medium'?0.55:(diff==='hard'?0.76:0.94)));
+    var tx=(puck.y<TH/2)?puck.x:(TW/2+(puck.x-TW/2)*0.45),ty=(puck.y<TH/2)?Math.min(TH/2-MR,puck.y-10):120;
+    p2T.x+=(tx-p2T.x)*sp;p2T.y+=(ty-p2T.y)*sp;
+    p2T.x=Math.max(MR,Math.min(TW-MR,p2T.x));p2T.y=Math.max(MR,Math.min(TH/2-MR,p2T.y));
+  }
+
+  function collide(m){
+try{CeliaSound.play('puck')}catch(e){}
+    var dx=puck.x-m.x,dy=puck.y-m.y,d=Math.sqrt(dx*dx+dy*dy),min=puck.r+m.r;
+    if(d<min){
+      var nx=dx/(d||1),ny=dy/(d||1);
+      puck.x+=nx*(min-d);puck.y+=ny*(min-d);
+      var vn=(puck.vx-m.vx)*nx+(puck.vy-m.vy)*ny;
+      if(vn<0){
+        puck.vx+=-(1.96)*vn*nx+m.vx*0.5;puck.vy+=-(1.96)*vn*ny+m.vy*0.5;
+        var sp=Math.sqrt(puck.vx*puck.vx+puck.vy*puck.vy);
+        if(sp>32){puck.vx=(puck.vx/sp)*32;puck.vy=(puck.vy/sp)*32;}
+        beep('hit');
+      }
+    }
+  }
+
+  function goal(p){
+try{CeliaSound.play('goal')}catch(e){}
+    if(goalLock)return;goalLock=true;beep('goal');
+    if(p===1)p1s++;else p2s++;
+    document.getElementById('p1Score').innerText=p1s;document.getElementById('p2Score').innerText=p2s;
+    var gb=document.getElementById('goalBanner');gb.classList.add('show');
+    setTimeout(function(){
+      gb.classList.remove('show');goalLock=false;
+      var tg=curStg?curStg.g:5;
+      if(p1s>=tg||p2s>=tg)endMatch();
+      else{puck.x=TW/2;puck.y=p===1?TH*0.35:TH*0.65;puck.vx=0;puck.vy=0;}
+    },1200);
+  }
+
+  function update(){
+    if(state!=='PLAYING'||goalLock)return;
+    p1.vx=p1T.x-p1.x;p1.vy=p1T.y-p1.y;p1.x=p1T.x;p1.y=p1T.y;
+    updateAI();
+    p2.vx=p2T.x-p2.x;p2.vy=p2T.y-p2.y;p2.x=p2T.x;p2.y=p2T.y;
+    for(var s=0;s<2;s++){
+      puck.x+=puck.vx/2;puck.y+=puck.vy/2;puck.vx*=0.994;puck.vy*=0.994;
+      collide(p1);collide(p2);
+      var gl=(TW-GW)/2,gr=(TW+GW)/2;
+      if(puck.x-puck.r<0){puck.x=puck.r;puck.vx=Math.abs(puck.vx)*0.92;beep('hit');}
+      if(puck.x+puck.r>TW){puck.x=TW-puck.r;puck.vx=-Math.abs(puck.vx)*0.92;beep('hit');}
+      if(puck.y-puck.r<0){if(puck.x>gl&&puck.x<gr){goal(1);break;}puck.y=puck.r;puck.vy=Math.abs(puck.vy)*0.92;beep('hit');}
+      if(puck.y+puck.r>TH){if(puck.x>gl&&puck.x<gr){goal(2);break;}puck.y=TH-puck.r;puck.vy=-Math.abs(puck.vy)*0.92;beep('hit');}
+    }
+  }
+
+  function render(){
+    var w=window.innerWidth||360,h=window.innerHeight||640;
+    ctx.clearRect(0,0,w,h);
+    var tbl=TABLES.find(function(t){return t.id===selT;})||TABLES[0];
+    var mlt=MALLETS.find(function(m){return m.id===selM;})||MALLETS[0];
+    var pck=PUCKS.find(function(p){return p.id===selP;})||PUCKS[0];
+
+    var tl=t2s(0,0),tr=t2s(TW,0),br=t2s(TW,TH),bl=t2s(0,TH);
+    ctx.beginPath();ctx.moveTo(tl.x,tl.y);ctx.lineTo(tr.x,tr.y);ctx.lineTo(br.x,br.y);ctx.lineTo(bl.x,bl.y);ctx.closePath();
+    ctx.fillStyle=tbl.bg;ctx.fill();ctx.lineWidth=Math.max(5*bl.scale,3);ctx.strokeStyle=tbl.b;ctx.stroke();
+
+    var cl=t2s(0,TH/2),cr=t2s(TW,TH/2),cc=t2s(TW/2,TH/2);
+    ctx.beginPath();ctx.moveTo(cl.x,cl.y);ctx.lineTo(cr.x,cr.y);ctx.strokeStyle=tbl.b;ctx.lineWidth=2;ctx.stroke();
+    ctx.beginPath();ctx.arc(cc.x,cc.y,50*cc.scale,0,Math.PI*2);ctx.strokeStyle='#ef4444';ctx.stroke();
+
+    var g1=t2s((TW-GW)/2,0),g2=t2s((TW+GW)/2,0);
+    ctx.beginPath();ctx.moveTo(g1.x,g1.y);ctx.lineTo(g2.x,g2.y);ctx.strokeStyle='#ff0055';ctx.lineWidth=6;ctx.stroke();
+    var g3=t2s((TW-GW)/2,TH),g4=t2s((TW+GW)/2,TH);
+    ctx.beginPath();ctx.moveTo(g3.x,g3.y);ctx.lineTo(g4.x,g4.y);ctx.strokeStyle='#00f0ff';ctx.lineWidth=6;ctx.stroke();
+
+    var sp=t2s(puck.x,puck.y);
+    ctx.beginPath();ctx.arc(sp.x,sp.y,Math.max(puck.r*sp.scale,5),0,Math.PI*2);ctx.fillStyle=pck.c;ctx.fill();ctx.strokeStyle=pck.g;ctx.lineWidth=2;ctx.stroke();
+
+    var sm1=t2s(p1.x,p1.y);
+    ctx.beginPath();ctx.arc(sm1.x,sm1.y,Math.max(p1.r*sm1.scale,8),0,Math.PI*2);ctx.fillStyle=mlt.c1;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+
+    var sm2=t2s(p2.x,p2.y);
+    ctx.beginPath();ctx.arc(sm2.x,sm2.y,Math.max(p2.r*sm2.scale,8),0,Math.PI*2);ctx.fillStyle=mlt.c2;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+  }
+
+  function loop(){update();render();requestAnimationFrame(loop);}
+
+  function showScreen(id){
+    document.querySelectorAll('.screen').forEach(function(s){s.classList.add('hidden');});
+    if(id)document.getElementById(id).classList.remove('hidden');
+    if(id==='stagesMenu')renderStages();
+    if(id==='shopMenu')renderShop(shopTab);
+    document.getElementById('coinTxt').innerText=coins;
+  }
+
+  function startGame(m,stg){
+    initAudio();mode=m;curStg=stg||null;p1s=0;p2s=0;
+    document.getElementById('p1Score').innerText='0';document.getElementById('p2Score').innerText='0';
+    document.getElementById('targetTxt').innerText=stg?'🎯 '+stg.t:'🎯 هدف الفوز: 5';
+    puck.x=TW/2;puck.y=TH/2;puck.vx=0;puck.vy=0;
+    p1T.x=TW/2;p1T.y=TH-120;p2T.x=TW/2;p2T.y=120;
+    showScreen(null);document.getElementById('hud').classList.remove('hidden');state='PLAYING';
+  }
+
+  function endMatch(){
+    state='PAUSED';document.getElementById('hud').classList.add('hidden');
+    var win=p1s>p2s;document.getElementById('resTitle').innerText=win?'مبروك الفوز! 🎉':'خسارة المباراة 💔';
+    document.getElementById('resScore').innerText=p1s+' - '+p2s;
+    if(win){
+      var r=curStg?curStg.r:50;coins+=r;Store.set('ah_coins',coins);
+      if(curStg&&curStg.id===maxStg&&maxStg<10){maxStg++;Store.set('ah_stg',maxStg);}
+      document.getElementById('nextBtn').style.display=(mode==='STAGE'&&curStg.id<10)?'block':'none';
+    }else{document.getElementById('nextBtn').style.display='none';}
+    showScreen('resMenu');
+  }
+
+  function nextStage(){if(curStg&&curStg.id<10){var next=STAGES.find(function(s){return s.id===curStg.id+1;});startGame('STAGE',next);}}
+  function restartMatch(){startGame(mode,curStg);}
+  function togglePause(){if(state==='PLAYING'){state='PAUSED';showScreen('pauseMenu');}else{showScreen(null);document.getElementById('hud').classList.remove('hidden');state='PLAYING';}}
+  function exitMenu(){state='MENU';document.getElementById('hud').classList.add('hidden');showScreen('mainMenu');}
+  function toggleCam(){camView=camView==='2.5D'?'2D':'2.5D';Store.set('ah_cam',camView);document.getElementById('camTxt').innerText=camView;}
+  function setCam(v){camView=v;Store.set('ah_cam',v);document.getElementById('camTxt').innerText=v;}
+  function setDiff(v){diff=v;Store.set('ah_diff',v);}
+  function toggleSound(){snd=!snd;Store.set('ah_snd',snd);document.getElementById('hudSoundBtn').innerText=snd?'🔊':'🔇';}
+
+  function renderStages(){
+    var g=document.getElementById('stageGrid');g.innerHTML='';
+    STAGES.forEach(function(s){
+      var un=s.id<=maxStg,d=document.createElement('div');
+      d.className='grid-item '+(un?'active':'');
+      d.innerHTML='<div style="font-weight:bold;color:'+(un?'#00f0ff':'#64748b')+'">'+s.t+'</div><div style="font-size:0.75rem;color:#f59e0b;">💰 +'+s.r+' كوينز</div>';
+      if(un)d.onclick=function(){startGame('STAGE',s);};
+      g.appendChild(d);
+    });
+  }
+
+  function renderShop(tab){
+    shopTab=tab;var g=document.getElementById('shopGrid');g.innerHTML='';
+    var list=tab==='tables'?TABLES:(tab==='mallets'?MALLETS:PUCKS);
+    var un=tab==='tables'?unT:(tab==='mallets'?unM:unP);
+    var sel=tab==='tables'?selT:(tab==='mallets'?selM:selP);
+    list.forEach(function(it){
+      var own=un.indexOf(it.id)!==-1,isS=sel===it.id,d=document.createElement('div');
+      d.className='grid-item '+(isS?'active':'');
+      d.innerHTML='<div style="font-weight:bold;font-size:0.85rem;">'+it.n+'</div><div style="font-size:0.75rem;color:'+(own?'#10b981':'#f59e0b')+';">'+(own?(isS?'🟢 مُفعل':'مملوك'):'🪙 '+it.p)+'</div>';
+      d.onclick=function(){
+        if(own){
+          if(tab==='tables'){selT=it.id;Store.set('ah_t',it.id);}
+          if(tab==='mallets'){selM=it.id;Store.set('ah_m',it.id);}
+          if(tab==='pucks'){selP=it.id;Store.set('ah_p',it.id);}
+          renderShop(tab);
+        }else if(coins>=it.p){
+          coins-=it.p;un.push(it.id);Store.set('ah_coins',coins);
+          Store.set(tab==='tables'?'ah_ut':(tab==='mallets'?'ah_um':'ah_up'),JSON.stringify(un));
+          renderShop(tab);document.getElementById('coinTxt').innerText=coins;
+        }else{alert('لا تملك كوينز كافية!');}
+      };
+      g.appendChild(d);
+    });
+  }
+
+  function showAd(btn){
+    initAudio();
+    if(window.Android&&window.Android.showRewardedAd){
+      window.Android.showRewardedAd();
+    }else{simAd();}
+  }
+
+  function simAd(){
+    var m=document.getElementById('adModal'),t=document.getElementById('adTimer'),b=document.getElementById('adCloseBtn');
+    m.classList.remove('hidden');b.disabled=true;b.style.opacity='0.5';
+    var sec=3;t.innerText='الحصول على المكافأة خلال '+sec+' ثوانٍ...';
+    var iv=setInterval(function(){
+      sec--;
+      if(sec>0)t.innerText='الحصول على المكافأة خلال '+sec+' ثوانٍ...';
+      else{
+        clearInterval(iv);t.innerText='🎉 تم إكمال الإعلان! اضغط لاستلام +250 كوينز';
+        b.disabled=false;b.style.opacity='1';
+        coins+=250;Store.set('ah_coins',coins);document.getElementById('coinTxt').innerText=coins;
+      }
+    },1000);
+    b.onclick=function(){m.classList.add('hidden');};
+  }
+
+  window.onRewardedAdCompleted=function(){coins+=250;Store.set('ah_coins',coins);document.getElementById('coinTxt').innerText=coins;};
+
+  window.onload=function(){resize();showScreen('mainMenu');loop();};
+</script>
+<script>/* Celia shell bridge */</script>
+<script>
+(function(){
+  function shell(){ return window.AndroidInterface || window.Android || window.CeliaShell; }
+  function call(m){ var b = shell(); if (!b) return; try { if (typeof b[m] === 'function') b[m](); } catch(e){} }
+  window.celiaShell = call;
+  call('onGameOpen');
+  document.addEventListener('visibilitychange', function(){ document.hidden ? call('onGameClose') : call('onGameOpen'); });
+  window.addEventListener('pagehide', function(){ call('onGameClose'); });
+})();
+</script>
+</body>
+</html>

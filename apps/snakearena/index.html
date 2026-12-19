@@ -2,72 +2,1807 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>تحدي الثعبان — سيليا جيمز | Snake Arena</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>تحدي الثعبان</title>
+<meta name="description" content="تحدي الثعبان: لعبة عربية مجانية. كل الأكل، اكبر، واقطع طريق الثعابين التانية.">
+<meta name="theme-color" content="#07131c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2307131c'/%3E%3Cpath d='M8 23c0-4 4-5 8-5s8-1 8-5' stroke='%232ee6a8' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='24' cy='13' r='2.2' fill='%23ffc857'/%3E%3C/svg%3E">
 <style>
-  :root{--bg:#0b0f1a;--card:#151b2b;--text:#eef2ff;--muted:#9aa5bd;--gold:#fbbf24}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic",system-ui,sans-serif;line-height:1.8}
-  .wrap{max-width:760px;margin:0 auto;padding:26px 16px 60px}
-  .head{display:flex;gap:16px;align-items:center;margin-bottom:8px}
-  .head img{width:88px;height:88px;border-radius:22px;flex:0 0 88px}
-  h1{font-size:1.5rem;margin:0 0 2px}
-  .en-line{color:#c7d2fe;font-size:.9rem;margin:0}
-  .lead{color:var(--muted);margin:14px 0 18px}
-  .cta{display:block;text-align:center;background:linear-gradient(180deg,#fde68a,#f59e0b);color:#2a1503;
-       text-decoration:none;font-weight:800;padding:14px;border-radius:14px;margin:16px 0 10px}
-  .fine{color:var(--muted);font-size:.82rem;margin:0 0 6px}
-  .shots{display:flex;flex-direction:column;gap:14px;margin:22px 0}
-  .shots figure{margin:0}
-  .shots img{width:100%;height:auto;border-radius:16px;display:block;border:1px solid rgba(255,255,255,.08)}
-  .shots figcaption{color:var(--muted);font-size:.8rem;text-align:center;margin-top:6px}
-  h2{font-size:1.05rem;margin:26px 0 8px;color:#c7d2fe}
-  ul{padding-inline-start:22px}
-  a{color:var(--gold)}
-  .en{direction:ltr;text-align:left;border-top:1px solid rgba(255,255,255,.08);margin-top:34px;padding-top:20px}
-  footer{color:var(--muted);font-size:.8rem;margin-top:30px;text-align:center}
+  :root{--bg:#07131c;--arena:#0a2230;--arena2:#061821;--ink:#eaf6f4;--dim:#8fb0b6;--mint:#2ee6a8;--mint2:#12b98a;--gold:#ffc857;--red:#ff6b6b;--sky:#5ad1ff;--panel:rgba(9,29,40,.82);--edge:rgba(255,255,255,.14)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg)}
+  body{font-family:"Segoe UI", Tahoma, "Noto Kufi Arabic", "Cairo", system-ui, -apple-system, sans-serif;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-text-size-adjust:100%}
+  #c{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;display:block;z-index:1}
+
+  /* ===== شريط اللعب ===== */
+  #hud{position:fixed;left:0;right:0;top:0;z-index:6;padding-top:10px;padding:calc(10px + env(safe-area-inset-top)) 10px 0;display:flex;align-items:center;pointer-events:none}
+  /* older WebViews the games ship to have no flex gap: space the chips with margins */
+  #hud > * + *{margin-right:7px;margin-inline-start:7px}
+html[dir="ltr"] #hud > * + *{margin-left:7px;margin-right:0}
+  .pill > * + *{margin-right:6px;margin-inline-start:6px}
+html[dir="ltr"] .pill > * + *{margin-left:6px;margin-right:0}
+  .pill{background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--edge);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;line-height:1;display:flex;align-items:center;white-space:nowrap;transition:transform .12s ease, border-color .12s ease}
+  .pill .n{font-size:17px;font-variant-numeric:tabular-nums;letter-spacing:.3px}
+  .pill .dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+  #pScore .n{color:var(--gold)} #pScore .dot{background:var(--gold)}
+  #pKill .n{color:var(--red)} #pKill .dot{background:var(--red)}
+  #pRank .n{color:var(--sky)} #pRank .dot{background:var(--sky)}
+  #pRank .of{color:var(--dim);font-size:12px;font-weight:600}
+  .pill.bump{transform:scale(1.14);border-color:rgba(255,200,87,.75)}
+  #hudSpace{flex:1 1 auto}
+
+  /* ===== الشاشات ===== */
+  .screen{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(22px + env(safe-area-inset-top)) 20px calc(22px + env(safe-area-inset-bottom));background:radial-gradient(120% 80% at 50% 0%, rgba(18,185,138,.18), transparent 60%), rgba(4,12,18,.88);backdrop-filter:blur(7px)}
+  .screen.hide{display:none}
+
+  /* ===== الرئيسية ===== */
+  #sMenu{gap:16px}
+  .brand{display:flex;flex-direction:column;align-items:center;gap:6px}
+  #mark{width:96px;height:96px}
+  h1{margin:0;font-size:30px;font-weight:900;letter-spacing:.2px;text-align:center;background:linear-gradient(180deg,#ffffff,#9ff0d5);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tagline{margin:0;color:var(--dim);font-size:13.5px;text-align:center;max-width:19em;line-height:1.5}
+
+  .statRow{display:flex;gap:10px;width:100%;max-width:340px}
+  .stat{flex:1 1 0;background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;align-items:center}
+  .stat .k{font-size:11.5px;color:var(--dim);font-weight:700}
+  .stat .v{font-size:21px;font-weight:900;font-variant-numeric:tabular-nums}
+  #stBest .v{color:var(--gold)} #stCoins .v{color:var(--mint)}
+
+  .btn{border:0;border-radius:16px;font-family:inherit;font-weight:800;font-size:16px;padding:15px 18px;cursor:pointer;width:100%;max-width:340px;display:flex;align-items:center;justify-content:center;gap:9px;transition:transform .1s ease, filter .15s ease}
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:linear-gradient(180deg,#3cf0b4,#12b98a);color:#04231b;box-shadow:0 10px 26px -10px rgba(46,230,168,.85), inset 0 1px 0 rgba(255,255,255,.5);font-size:19px;padding:17px 18px}
+  .btn.ghost{background:rgba(255,255,255,.07);color:var(--ink);border:1px solid var(--edge)}
+  .btn.gold{background:linear-gradient(180deg,#ffd479,#f2a93b);color:#3a2400;box-shadow:0 10px 24px -12px rgba(255,200,87,.9)}
+  .btn.small{font-size:14px;padding:11px 14px;border-radius:13px}
+  .btn[disabled]{opacity:.45;filter:saturate(.4);pointer-events:none}
+  .linkShare{background:none;border:0;color:var(--dim);font-family:inherit;font-weight:700;font-size:13.5px;padding:8px 10px 2px;margin-top:2px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;display:flex;align-items:center;justify-content:center;gap:7px;width:100%;max-width:340px}
+  .linkShare:active{color:var(--ink)}
+
+  .tools{display:flex;gap:9px;width:100%;max-width:340px}
+  .tool{flex:1 1 0;background:rgba(255,255,255,.07);border:1px solid var(--edge);border-radius:13px;color:var(--ink);font-family:inherit;font-weight:800;font-size:13px;padding:11px 8px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+  .tool:active{transform:scale(.97)}
+
+  .upgrade{width:100%;max-width:340px;background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:11px 13px;display:flex;align-items:center;gap:11px}
+  .upgrade .ico{font-size:20px;line-height:1}
+  .upgrade .txt{flex:1 1 auto;display:flex;flex-direction:column;gap:2px;min-width:0}
+  .upgrade .nm{font-size:13.5px;font-weight:800}
+  .upgrade .hint{font-size:11.5px;color:var(--dim);line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+  .upgrade .lvl{display:flex;gap:3px}
+  .upgrade .lvl i{width:7px;height:7px;border-radius:2px;background:rgba(255,255,255,.18)}
+  .upgrade .lvl i.on{background:var(--mint)}
+  .upgrade button{border:0;border-radius:11px;font-family:inherit;font-weight:800;font-size:12.5px;padding:9px 12px;background:linear-gradient(180deg,#3cf0b4,#12b98a);color:#04231b;cursor:pointer;white-space:nowrap}
+  .upgrade button.no{background:rgba(255,255,255,.1);color:var(--dim)}
+
+  .howto{margin:0;color:var(--dim);font-size:12px;line-height:1.55;text-align:center;max-width:20em}
+
+  /* ===== النتيجة ===== */
+  #sOver{gap:13px}
+  #overTitle{font-size:22px;font-weight:900;margin:0;color:var(--red)}
+  .grid{width:100%;max-width:340px;display:flex;gap:9px}
+.grid > *{width:calc((100% - 9px)/2);box-sizing:border-box;flex:0 0 auto}
+.grid > *:nth-child(even){margin-right:9px}
+html[dir="ltr"] .grid > *:nth-child(even){margin-right:0;margin-left:9px}
+  .cell{background:var(--panel);border:1px solid var(--edge);border-radius:15px;padding:11px 13px;display:flex;flex-direction:column;gap:2px}
+  .cell .k{font-size:11.5px;color:var(--dim);font-weight:700}
+  .cell .v{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}
+  #cvScore{color:var(--gold)} #cvKills{color:var(--red)} #cvRank{color:var(--sky)} #cvCoins{color:var(--mint)}
+  #newBest{display:none;font-size:13px;font-weight:900;color:#04231b;background:var(--gold);border-radius:999px;padding:6px 13px}
+  #newBest.on{display:inline-block}
+  .overBtns{width:100%;max-width:340px;display:flex;flex-direction:column;gap:8px}
+  .overRow{display:flex;gap:8px}
+  .overRow .btn{flex:1 1 0}
+
+  /* ===== تنبيه صغير ===== */
+  #toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(18px);z-index:20;background:rgba(9,29,40,.94);border:1px solid var(--edge);border-radius:999px;padding:10px 18px;font-size:13px;font-weight:800;opacity:0;pointer-events:none;transition:opacity .2s ease, transform .2s ease;white-space:nowrap}
+  #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ===== المراحل ===== */
+  #objBar{position:fixed;left:0;right:0;z-index:6;top:calc(52px + env(safe-area-inset-top));padding:0 12px;pointer-events:none;display:none}
+  #objBar.on{display:block}
+  .objTxt{font-size:12.5px;font-weight:800;color:#dff8ef;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.6);margin-bottom:5px}
+  .objTrack{height:5px;border-radius:99px;background:rgba(9,29,40,.6);border:1px solid rgba(255,255,255,.16);overflow:hidden}
+  .objTrack i{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#2ee6a8,#ffc857);transition:width .2s linear}
+
+  .stageGrid{width:100%;max-width:340px;display:flex;flex-wrap:wrap}
+.stageGrid > *{width:calc((100% - 27px)/4);box-sizing:border-box;flex:0 0 auto}
+.stageGrid > *:not(:nth-child(4n+1)){margin-right:9px}
+html[dir="ltr"] .stageGrid > *:not(:nth-child(4n+1)){margin-right:0;margin-left:9px}
+.stageGrid > *:not(:nth-last-child(-n+4)){margin-bottom:9px}
+  .stageCell{position:relative;height:78px;aspect-ratio:1/1;border-radius:14px;border:1px solid var(--edge);background:var(--panel);color:var(--ink);font-family:inherit;font-weight:900;font-size:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;padding:0}
+  .stageCell .st{font-size:10px;letter-spacing:1px;color:var(--gold);line-height:1}
+  .stageCell .num{font-size:19px;line-height:1;font-variant-numeric:tabular-nums}
+  .stageCell .lk{position:absolute;top:5px;inset-left:5px;inset-inline-end:5px;display:flex;opacity:.85}
+html[dir="ltr"] .stageCell .lk{inset-right:5px;inset-left:0}
+  .stageCell.done{border-color:rgba(46,230,168,.55);background:rgba(18,185,138,.16)}
+  .stageCell.locked{opacity:.62;color:rgba(255,255,255,.66);background:rgba(255,255,255,.04)}
+  .stageCell.locked .st{color:var(--dim)}
+
+  #overStars{display:none;gap:6px;font-size:26px;line-height:1;color:rgba(255,255,255,.22)}
+  #overStars.on{display:flex}
+  #overStars span.lit{color:var(--gold);text-shadow:0 0 14px rgba(255,200,87,.7)}
+
+  @media (max-height:640px){
+    #mark{width:70px;height:70px}
+    h1{font-size:25px}
+    .howto{display:none}
+    .screen{gap:10px}
+  }
+
+/* flex gap fallback for engines older than Chromium 84 */
+@supports not (gap:1px){
+.screen > *{margin-top:14px}
+.screen > :first-child{margin-top:0}
+.brand > *{margin-top:6px}
+.brand > :first-child{margin-top:0}
+.statRow > *{margin-right:10px}
+.statRow > :first-child{margin-right:0}
+html[dir="ltr"] .statRow > *{margin-right:0;margin-left:10px}
+html[dir="ltr"] .statRow > :first-child{margin-left:0}
+.stat > *{margin-top:3px}
+.stat > :first-child{margin-top:0}
+.btn > *{margin-right:9px}
+.btn > :first-child{margin-right:0}
+html[dir="ltr"] .btn > *{margin-right:0;margin-left:9px}
+html[dir="ltr"] .btn > :first-child{margin-left:0}
+.linkShare > *{margin-right:7px}
+.linkShare > :first-child{margin-right:0}
+html[dir="ltr"] .linkShare > *{margin-right:0;margin-left:7px}
+html[dir="ltr"] .linkShare > :first-child{margin-left:0}
+.tools > *{margin-right:9px}
+.tools > :first-child{margin-right:0}
+html[dir="ltr"] .tools > *{margin-right:0;margin-left:9px}
+html[dir="ltr"] .tools > :first-child{margin-left:0}
+.tool > *{margin-right:6px}
+.tool > :first-child{margin-right:0}
+html[dir="ltr"] .tool > *{margin-right:0;margin-left:6px}
+html[dir="ltr"] .tool > :first-child{margin-left:0}
+.upgrade > *{margin-right:11px}
+.upgrade > :first-child{margin-right:0}
+html[dir="ltr"] .upgrade > *{margin-right:0;margin-left:11px}
+html[dir="ltr"] .upgrade > :first-child{margin-left:0}
+.upgrade .txt > *{margin-top:2px}
+.upgrade .txt > :first-child{margin-top:0}
+.upgrade .lvl > *{margin-right:3px}
+.upgrade .lvl > :first-child{margin-right:0}
+html[dir="ltr"] .upgrade .lvl > *{margin-right:0;margin-left:3px}
+html[dir="ltr"] .upgrade .lvl > :first-child{margin-left:0}
+.cell > *{margin-top:2px}
+.cell > :first-child{margin-top:0}
+.overBtns > *{margin-top:8px}
+.overBtns > :first-child{margin-top:0}
+.overRow > *{margin-right:8px}
+.overRow > :first-child{margin-right:0}
+html[dir="ltr"] .overRow > *{margin-right:0;margin-left:8px}
+html[dir="ltr"] .overRow > :first-child{margin-left:0}
+.stageCell > *{margin-top:3px}
+.stageCell > :first-child{margin-top:0}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="head">
-    <img src="../icons/snakearena.png" alt="">
-    <div>
-      <h1>تحدي الثعبان</h1>
-      <p class="en-line" dir="ltr">Snake Arena</p>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div class="pill" id="pScore"><i class="dot"></i><span class="n">0</span></div>
+  <div class="pill" id="pKill"><i class="dot"></i><span class="n">0</span></div>
+  <div id="hudSpace"></div>
+  <div class="pill" id="pRank" dir="ltr"><i class="dot"></i><span class="n">1</span><span class="of">/13</span></div>
+</div>
+
+<div id="objBar"><div class="objTxt" id="objTxt"></div><div class="objTrack"><i id="objFill"></i></div></div>
+
+<div class="screen" id="sMenu">
+  <div class="brand">
+    <svg id="mark" viewBox="0 0 96 96" aria-hidden="true">
+      <defs>
+        <linearGradient id="gBody" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#3cf0b4"/><stop offset="1" stop-color="#12b98a"/>
+        </linearGradient>
+      </defs>
+      <rect x="2" y="2" width="92" height="92" rx="26" fill="#0a2230" stroke="rgba(255,255,255,.14)"/>
+      <path d="M22 68c0-13 12-16 26-16s26-3 26-15" stroke="url(#gBody)" stroke-width="13" fill="none" stroke-linecap="round"/>
+      <circle cx="74" cy="37" r="9.5" fill="#3cf0b4"/>
+      <circle cx="78" cy="33" r="2.6" fill="#04231b"/>
+      <circle cx="69" cy="33" r="2.6" fill="#04231b"/>
+      <circle cx="34" cy="26" r="5.5" fill="#ffc857"/>
+      <circle cx="52" cy="82" r="4.5" fill="#ff6b6b"/>
+    </svg>
+    <h1 data-i18n="app.title">تحدي الثعبان</h1>
+    <p class="tagline" data-i18n="app.tagline">كل الأكل، اكبر، واقطع طريق اللي قدامك</p>
+  </div>
+
+  <div class="statRow">
+    <div class="stat" id="stBest"><span class="k" data-i18n="menu.best">أفضل نتيجة</span><span class="v" id="vBest">0</span></div>
+    <div class="stat" id="stCoins"><span class="k" data-i18n="menu.coins">عملاتك</span><span class="v" id="vCoins">0</span></div>
+  </div>
+
+  <button class="btn primary" id="btnPlay" data-i18n="menu.play">العب</button>
+  <button class="btn ghost" id="btnStages" data-i18n="menu.stages">المراحل</button>
+
+  <div class="upgrade" id="upMagnet">
+    <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 3v8a7 7 0 0 0 14 0V3" stroke="#2ee6a8" stroke-width="3.4" stroke-linecap="round"/><path d="M5 3h4M15 3h4" stroke="#ff6b6b" stroke-width="3.4" stroke-linecap="round"/></svg></span>
+    <div class="txt">
+      <span class="nm" data-i18n="menu.magnet">المغناطيس</span>
+      <span class="hint" data-i18n="menu.magnetHint">يجذب الأكل القريب منك</span>
     </div>
+    <div class="lvl" id="magLvl"><i></i><i></i><i></i></div>
+    <button id="btnMagnet">100</button>
   </div>
-  <p class="lead">لعبة الثعبان الكلاسيكية بمراحل: كبّر الثعبان وما تخبطش</p>
 
-  <a class="cta" href="https://github.com/sherif2026/celia-games-apks/releases/download/snakearena-1.0.0-vc1/celiagames-snakearena-1.0.0-unity-be51130e.apk">ثبّت الآن · Install</a>
-  <p class="fine">ده تثبيت مباشر لملف APK، بيتخطى المتجر: التطبيق مش بيحدّث نفسه، والمتجر هو الطريق العادي. لو التطبيق متاح على متجر، الأفضل تثبّته من هناك.</p>
-  <p class="fine">Direct APK install: it bypasses the store, the app will not update itself, and the store is the normal route.</p>
+  <div class="tools">
+    <button class="tool" id="btnSound"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9h3l5-4v14l-5-4H4z" fill="#2ee6a8"/><path d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" stroke="#2ee6a8" stroke-width="1.9" stroke-linecap="round"/></svg> <span data-i18n="menu.sound">الصوت</span></button>
+    <button class="tool" id="btnLang">EN</button>
+  </div>
 
-  <div class="shots">
-  <figure><img src="shot1.png" alt=""><figcaption>من داخل اللعبة</figcaption></figure>
-  <figure><img src="shot2.png" alt=""><figcaption>الشاشة الأولى</figcaption></figure>
-  <figure><img src="shot3.png" alt=""><figcaption>نتيجة الجولة</figcaption></figure>
+  <p class="howto" data-i18n="menu.howto">اسحب إصبعك في أي مكان والثعبان يلف ناحيته. الأكل يطوّلك، وطولك سلاح: أي رأس يلمس جسمك يموت.</p>
 </div>
 
-  <h2>عن التطبيق</h2>
-  <p>الثعبان الكلاسيكي بمراحل: بتاكل، الثعبان بيكبر، وكل ما تكبر المساحة تضيق. المراحل بتزيد الصعوبة واحدة واحدة.</p>
-<ul>
-  <li>شغّالة بدون إنترنت، وبدون حساب.</li>
-  <li>أفضل نتيجة بتتحفظ على جهازك.</li>
-</ul>
-  <p><a href="privacy.html">سياسة الخصوصية</a></p>
-
-  <div class="en">
-    <p class="lead">The classic snake game with stages: grow the snake, do not crash</p>
-    <h2>About</h2>
-    <p>The classic snake with stages: eat, grow, and watch the space around you shrink. Each stage raises the difficulty.</p>
-<ul>
-  <li>Works offline, with no account.</li>
-  <li>Your best score is stored on your device.</li>
-</ul>
-    <p><a href="privacy.html">Privacy policy</a> · <a href="../">All apps</a></p>
-  </div>
-  <footer>Celia Games · <a href="../">كل التطبيقات</a></footer>
+<div class="screen hide" id="sStages">
+  <h2 id="stTitle" data-i18n="stages.title">المراحل</h2>
+  <p class="howto" data-i18n="stages.hint">كل مرحلة ليها هدف واحد. خلّصه تفتح اللي بعده، والنجوم على قد ما خلصته نضيف.</p>
+  <div class="stageGrid" id="stageGrid"></div>
+  <button class="btn ghost small" id="btnStagesBack" data-i18n="stages.back">رجوع</button>
 </div>
+
+<div class="screen hide" id="sOver">
+  <h2 id="overTitle" data-i18n="over.title">انتهت الجولة</h2>
+  <div id="overStars"><span></span><span></span><span></span></div>
+  <span id="newBest" data-i18n="over.newBest">أفضل نتيجة جديدة!</span>
+  <div class="grid">
+    <div class="cell"><span class="k" data-i18n="over.score">النقاط</span><span class="v" id="cvScore">0</span></div>
+    <div class="cell"><span class="k" data-i18n="over.kills">قتلات</span><span class="v" id="cvKills">0</span></div>
+    <div class="cell"><span class="k" data-i18n="over.rank">الترتيب</span><span class="v" id="cvRank" dir="ltr">1</span></div>
+    <div class="cell"><span class="k" data-i18n="over.coins">عملات الجولة</span><span class="v" id="cvCoins">0</span></div>
+  </div>
+  <div class="overBtns">
+    <button class="btn gold" id="btnRevive" data-i18n="over.revive">شاهد إعلان وارجع من مكانك</button>
+    <button class="btn gold" id="btnX4" data-i18n="over.x4">شاهد إعلان واضرب العملات ×4</button>
+    <div class="overRow">
+      <button class="btn ghost" id="btnHome" data-i18n="over.home">الرئيسية</button>
+      <button class="btn primary" id="btnAgain" data-i18n="over.again">من جديد</button>
+    </div>
+    <!-- share sits below the buttons as a plain link: a thumb reaching for a rewarded
+         ad must never land on it, and it must never sit between two ads -->
+    <button class="linkShare" id="btnShare" data-i18n="over.share">شارك نتيجتك</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="lang.js"></script>
+<script>
+(function () {
+'use strict';
+
+/* ============================================================
+   تحدي الثعبان — Snake Arena
+   Our own code, our own art, our own rules.
+   Continuous free steering, rival snakes you can cut off, a
+   body that gets more dangerous the longer it grows, and a
+   rank that moves while you play.
+   ES5 only: Chromium 52 WebViews.
+   ============================================================ */
+
+var c = document.getElementById('c');
+var ctx = c.getContext('2d');
+
+var WORLD_R      = 1500;   /* playfield radius, world units */
+var PATH_STEP    = 6;      /* distance between recorded trail points */
+var FOOD_COUNT   = 240;
+var BOT_COUNT    = 12;
+var BOT_MAX      = 13;     /* player + bots */
+var START_LEN    = 150;
+var SEG_GAP      = 9;      /* visual body radius step */
+var HEAD_R       = 15;
+var BODY_W       = 27;
+var PLAYER_SPEED = 238;
+var PLAYER_TURN  = 3.5;
+var BOT_SPEED    = 208;
+var BOT_TURN     = 2.55;
+var KILL_POINTS  = 25;
+var EAT_POINTS   = 1;
+var REVIVE_LEN   = 170;
+var SAFE_TIME    = 2.6;
+
+var COLORS = ['#5ad1ff','#ffc857','#ff8a5c','#c792ff','#7ee787','#ff9ecd',
+              '#9be15d','#f4d35e','#7bdff2','#f9a03f','#b8b8ff','#4dd0a6'];
+
+/* ------------------------------------------------------------------ storage */
+var KEY_BEST = 'celiaSnake.best', KEY_COINS = 'celiaSnake.coins',
+    KEY_MAG = 'celiaSnake.magnet', KEY_SND = 'celiaSnake.sound';
+
+function loadInt(k, d) {
+  try { var v = window.localStorage.getItem(k); return v === null ? d : (parseInt(v, 10) || 0); }
+  catch (e) { return d; }
+}
+function saveInt(k, v) { try { window.localStorage.setItem(k, String(v)); } catch (e) {} }
+
+var best = loadInt(KEY_BEST, 0);
+var coins = loadInt(KEY_COINS, 0);
+var magnetLvl = Math.min(3, loadInt(KEY_MAG, 0));
+var soundOn = loadInt(KEY_SND, 1) === 1;
+
+var MAGNET_COST = [0, 100, 260, 520];
+var MAGNET_RAD  = [0, 55, 95, 145];
+
+/* -------------------------------------------------------------------- audio */
+var AC = null, muted = !soundOn;
+function audio() {
+  if (AC) { if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} } return; }
+  try { var K = window.AudioContext || window.webkitAudioContext; if (K) AC = new K(); } catch (e) { AC = null; }
+}
+function tone(freq, dur, type, vol, slideTo) {
+  if (!AC || muted) return;
+  try {
+    var o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.09, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(AC.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  } catch (e) {}
+}
+function sEat()   { tone(660 + Math.random() * 180, 0.09, 'sine', 0.06, 980); }
+function sKill()  { tone(300, 0.20, 'sawtooth', 0.11, 120); setTimeout(function () { tone(720, 0.13, 'square', 0.07, 300); }, 70); }
+function sDie()   { tone(220, 0.55, 'sawtooth', 0.12, 60); }
+function sTap()   { tone(520, 0.06, 'sine', 0.05, 640); }
+
+/* ------------------------------------------------------------------- bridge */
+function celiaBridge() {
+  return window.AndroidInterface || window.Android || window.CeliaShell;
+}
+function bridge(name, arg) {
+  try {
+    var b = celiaBridge();
+    if (b && typeof b[name] === 'function') {
+      return arg === undefined ? b[name]() : b[name](arg);
+    }
+  } catch (e) {}
+  return null;
+}
+
+/* -------------------------------------------------------------------- state */
+var G = {
+  mode: 'menu',          /* menu | play | over */
+  snakes: [], food: [], parts: [], pops: [], ghosts: [], rings: [],
+  player: null, t: 0, last: 0, paused: false,
+  camX: 0, camY: 0, camS: 1,
+  shake: 0, flash: 0,
+  runCoins: 0, x4Used: false, x4Pending: false,
+  reviveUsed: false, revivePending: false,
+  rank: 1, alive: 1, bestBeaten: false,
+  stage: -1, stageWin: false
+};
+
+/* ------------------------------------------------------------------- canvas */
+var W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, /dpr=3/.test(location.search) ? 3 : 2);
+  W = c.clientWidth || window.innerWidth;
+  H = c.clientHeight || window.innerHeight;
+  c.width = Math.round(W * DPR);
+  c.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', function () { setTimeout(resize, 120); });
+
+/* --------------------------------------------------------------------- math */
+function rnd(a, b) { return a + Math.random() * (b - a); }
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+function dist2(ax, ay, bx, by) { var dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; }
+function angDiff(a, b) {
+  var d = (b - a) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return d;
+}
+function randPointInArena(pad) {
+  var a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * (WORLD_R - (pad || 60));
+  return { x: Math.cos(a) * r, y: Math.sin(a) * r };
+}
+
+/* ------------------------------------------------------------------- snakes */
+function spawnClear() {
+  var best = null, bestD = -1;
+  var existing = (G.snakes && G.snakes.length) ? G.snakes : [];
+  for (var t = 0; t < 14; t++) {
+    var p = randPointInArena(300);
+    var minD = 1e9;
+    for (var i = 0; i < existing.length; i++) {
+      var o = existing[i];
+      if (!o || !o.alive) continue;
+      var d = dist2(p.x, p.y, o.x, o.y);
+      if (d < minD) minD = d;
+    }
+    if (minD > bestD) { bestD = minD; best = p; }
+    if (bestD > 330 * 330) break;
+  }
+  return best || randPointInArena(260);
+}
+
+function makeSnake(isPlayer, color, name) {
+  var p = spawnClear();
+  var s = {
+    isPlayer: !!isPlayer,
+    name: name || '',
+    color: color,
+    x: p.x, y: p.y,
+    ang: Math.random() * Math.PI * 2,
+    target: 0,
+    speed: isPlayer ? PLAYER_SPEED : BOT_SPEED * rnd(0.94, 1.06),
+    turn: isPlayer ? PLAYER_TURN : BOT_TURN * rnd(0.9, 1.1),
+    path: [],
+    length: isPlayer ? START_LEN : START_LEN * rnd(0.8, 1.7),
+    score: 0, kills: 0,
+    alive: true, invuln: 0.4,
+    ai: { tx: 0, ty: 0, retarget: 0, aggr: Math.random() < 0.45 }
+  };
+  s.target = s.ang;
+  for (var i = 0; i < 40; i++) {
+    s.path.push({ x: s.x - Math.cos(s.ang) * i * PATH_STEP, y: s.y - Math.sin(s.ang) * i * PATH_STEP });
+  }
+  return s;
+}
+
+function pathPointsFor(s) {
+  return Math.ceil(s.length / PATH_STEP) + 1;
+}
+
+function trimPath(s) {
+  var need = pathPointsFor(s);
+  if (s.path.length > need + 3) s.path.length = need + 3;
+}
+
+/* nearest point on a snake's body to (x,y), skipping the head area */
+function nearestBody(s, x, y, skip) {
+  var bestD = 1e9, bi = -1;
+  var from = skip || 3;
+  for (var i = from; i < s.path.length; i++) {
+    var d = dist2(x, y, s.path[i].x, s.path[i].y);
+    if (d < bestD) { bestD = d; bi = i; }
+  }
+  return { i: bi, d: bestD, x: bi >= 0 ? s.path[bi].x : 0, y: bi >= 0 ? s.path[bi].y : 0 };
+}
+
+/* --------------------------------------------------------------------- food */
+function makeFood(x, y, v, col) {
+  return {
+    x: x, y: y,
+    r: v >= 3 ? 7 : (v >= 2 ? 5.6 : 4.4),
+    v: v || 1,
+    c: col || null,
+    ph: Math.random() * Math.PI * 2
+  };
+}
+function spawnFood(n) {
+  for (var i = 0; i < n; i++) {
+    var p = randPointInArena(70);
+    G.food.push(makeFood(p.x, p.y, Math.random() < 0.12 ? 3 : (Math.random() < 0.35 ? 2 : 1)));
+  }
+}
+
+/* ------------------------------------------------------------------- effects */
+function burst(x, y, color, n, power) {
+  for (var i = 0; i < n; i++) {
+    var a = Math.random() * Math.PI * 2, sp = rnd(40, power || 220);
+    G.parts.push({
+      x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+      life: rnd(0.35, 0.8), max: 0.8, c: color, r: rnd(2, 4.6)
+    });
+  }
+}
+function pop(x, y, text, color) {
+  G.pops.push({ x: x, y: y, t: text, life: 1.15, max: 1.15, c: color });
+}
+
+/* -------------------------------------------------------------------- world */
+function resetWorld() {
+  G.snakes = [];
+  G.food = [];
+  G.parts = [];
+  G.pops = [];
+  G.ghosts = [];
+  G.rings = [];
+  G.t = 0;
+  G.shake = 0; G.flash = 0;
+  G.player = makeSnake(true, '#3cf0b4', 'you');
+  G.snakes.push(G.player);
+  for (var i = 0; i < BOT_COUNT; i++) {
+    G.snakes.push(makeSnake(false, COLORS[i % COLORS.length], ''));
+  }
+  spawnFood(FOOD_COUNT);
+  /* the field is every snake that started the run. The rank is always shown
+     out of this number, so the denominator never drifts as bots die. */
+  G.field = G.snakes.length;
+}
+
+function aliveCount() {
+  var n = 0;
+  for (var i = 0; i < G.snakes.length; i++) if (G.snakes[i].alive) n++;
+  return n;
+}
+
+function computeRank() {
+  /* rank out of the whole field, dead snakes included: a bot that died with a
+     higher score still finished ahead of you. Counting only the living made the
+     rank jump around and the denominator shrink mid-run. */
+  var p = G.player, r = 1;
+  for (var i = 0; i < G.snakes.length; i++) {
+    var s = G.snakes[i];
+    if (s === p) continue;
+    if (s.score > p.score) r++;
+  }
+  return r;
+}
+
+/* free spot far from every body, used for spawns and for a revive */
+function safeSpot() {
+  var best = null, bestD = -1;
+  for (var tries = 0; tries < 40; tries++) {
+    var p = randPointInArena(300);
+    var minD = 1e9;
+    for (var i = 0; i < G.snakes.length; i++) {
+      var s = G.snakes[i];
+      if (!s.alive) continue;
+      var d = dist2(p.x, p.y, s.x, s.y);
+      if (d < minD) minD = d;
+    }
+    if (minD > bestD) { bestD = minD; best = p; }
+    if (bestD > 420 * 420) break;
+  }
+  return best;
+}
+
+/* -------------------------------------------------------------------- input */
+var steer = { active: false, sx: 0, sy: 0 };
+
+function toWorld(sx, sy) {
+  return {
+    x: (sx - W / 2) / G.camS + G.camX,
+    y: (sy - H / 2) / G.camS + G.camY
+  };
+}
+
+function pointerAt(sx, sy) {
+  if (G.mode !== 'play' || !G.player || !G.player.alive) return;
+  steer.active = true;
+  steer.sx = sx; steer.sy = sy;
+  var p = G.player;
+  var headSX = (p.x - G.camX) * G.camS + W / 2;
+  var headSY = (p.y - G.camY) * G.camS + H / 2;
+  var dx = sx - headSX, dy = sy - headSY;
+  if (dx * dx + dy * dy < 18 * 18) return;   /* finger on the head: keep heading */
+  p.target = Math.atan2(dy, dx);
+}
+
+function onDown(e) {
+  audio();
+  var t = e.touches ? e.touches[0] : e;
+  pointerAt(t.clientX, t.clientY);
+}
+function onMove(e) {
+  if (!steer.active) return;
+  var t = e.touches ? e.touches[0] : e;
+  pointerAt(t.clientX, t.clientY);
+  if (e.cancelable) e.preventDefault();
+}
+function onUp() { steer.active = false; }
+
+c.addEventListener('touchstart', onDown, { passive: true });
+c.addEventListener('touchmove', onMove, { passive: false });
+c.addEventListener('touchend', onUp, { passive: true });
+c.addEventListener('touchcancel', onUp, { passive: true });
+c.addEventListener('mousedown', onDown);
+window.addEventListener('mousemove', onMove);
+window.addEventListener('mouseup', onUp);
+
+/* keyboard, for a desktop smoke test only */
+var keys = {};
+window.addEventListener('keydown', function (e) {
+  keys[e.keyCode] = true;
+  if (G.mode === 'play' && G.player) {
+    var p = G.player, a = p.ang;
+    if (e.keyCode === 37 || e.keyCode === 65) p.target = a - 0.9;
+    if (e.keyCode === 39 || e.keyCode === 68) p.target = a + 0.9;
+  }
+});
+window.addEventListener('keyup', function (e) { keys[e.keyCode] = false; });
+
+/* ---------------------------------------------------------------- bot brains */
+function botThink(s, dt) {
+  s.ai.retarget -= dt;
+  var ax = 0, ay = 0;
+
+  /* food: nearest pellet, sampled so 13 snakes never walk 240 pellets */
+  var fx = 0, fy = 0, fd = 1e9;
+  var stride = 3;
+  var off = (s.ai.retarget * 977) | 0;
+  for (var i = 0; i < G.food.length; i += stride) {
+    var f = G.food[(i + Math.abs(off)) % G.food.length];
+    if (!f) continue;
+    var d = dist2(s.x, s.y, f.x, f.y);
+    if (d < fd) { fd = d; fx = f.x; fy = f.y; }
+  }
+  if (fd < 1e9) {
+    var inv = 1 / Math.sqrt(fd);
+    ax += (fx - s.x) * inv * 1.0;
+    ay += (fy - s.y) * inv * 1.0;
+  }
+
+  /* keep away from every other body, and from our own tail */
+  for (var k = 0; k < G.snakes.length; k++) {
+    var o = G.snakes[k];
+    if (o === s || !o.alive) continue;
+    var dd = dist2(s.x, s.y, o.x, o.y);
+    var reach = o.length * 0.55 + 210;
+    if (dd > reach * reach) continue;
+    var nb = nearestBody(o, s.x, s.y, o === s ? 6 : 2);
+    if (nb.i < 0) continue;
+    var d2 = nb.d;
+    if (d2 < 150 * 150) {
+      var dm = Math.sqrt(d2) || 1;
+      ax += ((s.x - nb.x) / dm) * 2.6;
+      ay += ((s.y - nb.y) / dm) * 2.6;
+    }
+  }
+  var nbSelf = nearestBody(s, s.x, s.y, 5);
+  if (nbSelf.i >= 0 && nbSelf.d < 120 * 120) {
+    var dsm = Math.sqrt(nbSelf.d) || 1;
+    ax += ((s.x - nbSelf.x) / dsm) * 2.0;
+    ay += ((s.y - nbSelf.y) / dsm) * 2.0;
+  }
+
+  /* the wall is lethal: turn in early and hard */
+  var r = Math.sqrt(dist2(0, 0, s.x, s.y));
+  if (r > WORLD_R - 340) {
+    var w = (r - (WORLD_R - 340)) / 340;
+    ax += (-s.x / (r || 1)) * 3.4 * w;
+    ay += (-s.y / (r || 1)) * 3.4 * w;
+  }
+
+  /* a longer snake near the player tries to cut it off */
+  var p = G.player;
+  if (s.ai.aggr && p && p.alive && s.length > p.length * 0.85) {
+    var pd = dist2(s.x, s.y, p.x, p.y);
+    if (pd < 480 * 480) {
+      var ix = p.x + Math.cos(p.ang) * 190, iy = p.y + Math.sin(p.ang) * 190;
+      var im = Math.sqrt(dist2(s.x, s.y, ix, iy)) || 1;
+      ax += ((ix - s.x) / im) * 1.5;
+      ay += ((iy - s.y) / im) * 1.5;
+    }
+  }
+
+  if (ax * ax + ay * ay > 0.0004) s.target = Math.atan2(ay, ax);
+}
+
+/* ------------------------------------------------------------------ movement */
+function stepSnake(s, dt) {
+  if (!s.alive) return;
+
+  if (!s.isPlayer) botThink(s, dt);
+  else if (keys[37] || keys[65] || keys[38] || keys[87]) { /* no-op, keyboard handled above */ }
+
+  var d = angDiff(s.ang, s.target);
+  var maxTurn = s.turn * dt;
+  if (d > maxTurn) d = maxTurn; else if (d < -maxTurn) d = -maxTurn;
+  s.ang += d;
+
+  var nx = s.x + Math.cos(s.ang) * s.speed * dt;
+  var ny = s.y + Math.sin(s.ang) * s.speed * dt;
+
+  /* lethal rim */
+  if (nx * nx + ny * ny > (WORLD_R - 6) * (WORLD_R - 6)) {
+    if (G.harness && s.isPlayer) {
+      /* QA capture only: the subject turns back instead of dying, so a
+         screenshot run is repeatable. Never set outside the harness. */
+      var hr = Math.sqrt(nx * nx + ny * ny) || 1;
+      s.x = (nx / hr) * (WORLD_R - 60);
+      s.y = (ny / hr) * (WORLD_R - 60);
+      s.target = Math.atan2(-s.y, -s.x);
+      return;
+    }
+    s.x = nx; s.y = ny;
+    killSnake(s, null, true);
+    return;
+  }
+
+  s.x = nx; s.y = ny;
+  if (s.invuln > 0) s.invuln -= dt;
+
+  var last = s.path[0];
+  if (!last || dist2(s.x, s.y, last.x, last.y) >= PATH_STEP * PATH_STEP) {
+    s.path.unshift({ x: s.x, y: s.y });
+    trimPath(s);
+  }
+}
+
+/* ------------------------------------------------------------------ eat food */
+function eatFood(s) {
+  var reach = HEAD_R + 6;
+  var mag = s.isPlayer ? MAGNET_RAD[magnetLvl] : 0;
+  for (var i = G.food.length - 1; i >= 0; i--) {
+    var f = G.food[i];
+    var d = dist2(s.x, s.y, f.x, f.y);
+    if (mag > 0 && d < mag * mag && d > reach * reach) {
+      var dm = Math.sqrt(d) || 1;
+      f.x += ((s.x - f.x) / dm) * 260 * 0.016;
+      f.y += ((s.y - f.y) / dm) * 260 * 0.016;
+    }
+    if (d < (reach + f.r) * (reach + f.r)) {
+      G.food.splice(i, 1);
+      s.length += f.v * 3.1;
+      s.score += f.v * EAT_POINTS;
+      if (s.isPlayer) {
+        burst(f.x, f.y, f.c || '#ffc857', 4, 90);
+        sEat();
+      }
+      G.food.push(makeFood(randPointInArena(70).x, randPointInArena(70).y,
+        Math.random() < 0.12 ? 3 : (Math.random() < 0.35 ? 2 : 1)));
+    }
+  }
+}
+
+/* --------------------------------------------------------------- collisions */
+var HIT_HEAD = HEAD_R + BODY_W * 0.40;
+var HIT_SELF = HEAD_R + BODY_W * 0.30;
+
+function checkCollisions(s) {
+  if (!s.alive || s.invuln > 0) return;
+  for (var i = 0; i < G.snakes.length; i++) {
+    var o = G.snakes[i];
+    if (o === s || !o.alive) continue;
+    var far = o.length + 90;
+    if (dist2(s.x, s.y, o.x, o.y) > far * far) continue;
+    var nb = nearestBody(o, s.x, s.y, 3);
+    if (nb.i >= 0 && nb.d < HIT_HEAD * HIT_HEAD) { killSnake(s, o, false); return; }
+  }
+  var mine = nearestBody(s, s.x, s.y, 7);
+  if (mine.i >= 0 && mine.d < HIT_SELF * HIT_SELF) { killSnake(s, null, false); return; }
+}
+
+/* --------------------------------------------------------------------- death */
+function dropCorpse(s) {
+  var step = Math.max(3, Math.floor(38 / PATH_STEP));
+  for (var i = 2; i < s.path.length; i += step) {
+    var p = s.path[i];
+    G.food.push(makeFood(p.x + rnd(-8, 8), p.y + rnd(-8, 8), 2, s.color));
+  }
+  if (G.food.length > FOOD_COUNT + 260) G.food.splice(0, G.food.length - (FOOD_COUNT + 260));
+}
+
+function killSnake(s, by, wall) {
+  if (!s.alive) return;
+  s.alive = false;
+  G.lastDeath = wall ? 'rim' : (by ? 'bot' : 'self');
+  var gsegs = [];
+  for (var gi = 0; gi < s.path.length; gi += 2) gsegs.push([s.path[gi].x, s.path[gi].y]);
+  G.ghosts.push({ segs: gsegs, c: s.color, life: 0.34, max: 0.34 });
+  burst(s.x, s.y, s.color, 22, 300);
+  G.rings.push({ x: s.x, y: s.y, r: 10, life: 0.5, max: 0.5, c: s.color });
+  dropCorpse(s);
+
+  if (by && by.isPlayer && !wall) {
+    by.kills += 1;
+    by.score += KILL_POINTS;
+    pop(by.x, by.y - 34, celiaT('kill.pop'), '#ff6b6b');
+    G.shake = 10;
+    sKill();
+    bumpPill('pKill');
+  }
+
+  if (s.isPlayer) {
+    onPlayerDeath(wall);
+  } else {
+    G.respawnAt.push(G.t + rnd(1.6, 3.4));
+  }
+}
+
+function onPlayerDeath(wall) {
+  G.mode = 'over';
+  if (G.stage >= 0 && !G.stageWin) {
+    var st = STAGES[G.stage];
+    if (st.t === 'top3') {
+      G.rank = computeRank();
+      G.stageWin = G.rank <= st.n;
+    }
+  }
+  G.flash = 1;
+  sDie();
+  var p = G.player;
+  G.rank = computeRank();
+  G.alive = aliveCount();
+  G.runCoins = Math.max(1, Math.floor(p.score / 5) + p.kills * 8);
+  G.bestBeaten = p.score > best;
+  if (G.bestBeaten) { best = p.score; saveInt(KEY_BEST, best); }
+  coins += G.runCoins;
+  saveInt(KEY_COINS, coins);
+  showResult();
+  bridge('onGameClose');
+}
+
+/* -------------------------------------------------------------------- revive */
+function reviveRun() {
+  var p = G.player;
+  var spot = safeSpot() || { x: 0, y: 0 };
+  p.alive = true;
+  p.x = spot.x; p.y = spot.y;
+  p.ang = Math.random() * Math.PI * 2;
+  p.target = p.ang;
+  p.path = [];
+  for (var i = 0; i < 40; i++) {
+    p.path.push({ x: p.x - Math.cos(p.ang) * i * PATH_STEP, y: p.y - Math.sin(p.ang) * i * PATH_STEP });
+  }
+  p.length = Math.max(REVIVE_LEN, Math.min(p.length, 260));
+  p.invuln = SAFE_TIME;
+  G.parts = [];
+  G.camX = p.x; G.camY = p.y;
+  G.mode = 'play';
+  hide('sOver');
+  show('hud');
+  bridge('onGameOpen');
+}
+
+/* -------------------------------------------------------------------- update */
+function update(dt) {
+  var i, s;
+  G.t += dt;
+
+  if (G.mode === 'play') {
+    for (i = 0; i < G.snakes.length; i++) {
+      s = G.snakes[i];
+      if (s.alive) stepSnake(s, dt);
+    }
+    for (i = 0; i < G.snakes.length; i++) {
+      s = G.snakes[i];
+      if (s.alive) eatFood(s);
+    }
+    for (i = 0; i < G.snakes.length; i++) {
+      s = G.snakes[i];
+      if (s.alive) checkCollisions(s);
+    }
+    /* bots come back so the arena never empties */
+    for (i = G.respawnAt.length - 1; i >= 0; i--) {
+      if (G.t >= G.respawnAt[i]) {
+        G.respawnAt.splice(i, 1);
+        /* a rival comes back into a dead rival's slot. Pushing instead of
+           replacing made the field grow to 15, which is what let the rank
+           denominator drift between screens. */
+        var slot = -1;
+        for (var k = 0; k < G.snakes.length; k++) {
+          if (!G.snakes[k].alive && !G.snakes[k].isPlayer) { slot = k; break; }
+        }
+        var fresh = makeSnake(false, COLORS[(Math.random() * COLORS.length) | 0], '');
+        if (slot >= 0) G.snakes[slot] = fresh;
+        else if (G.snakes.length < (G.field || G.snakes.length + 1)) G.snakes.push(fresh);
+      }
+    }
+    var dead = 0;
+    for (i = 0; i < G.snakes.length; i++) if (!G.snakes[i].alive && !G.snakes[i].isPlayer) dead++;
+    if (dead > 8) {
+      var kept = [];
+      for (i = 0; i < G.snakes.length; i++) {
+        if (G.snakes[i].alive || G.snakes[i].isPlayer) kept.push(G.snakes[i]);
+      }
+      G.snakes = kept;
+      while (G.snakes.length < (G.field || BOT_COUNT + 1)) {
+        G.snakes.push(makeSnake(false, COLORS[(Math.random() * COLORS.length) | 0], ''));
+      }
+    }
+    G.rank = computeRank();
+    updateHud();
+    checkStage();
+    updateObjBar(false);
+  }
+
+  /* effects run on every screen */
+  for (i = G.parts.length - 1; i >= 0; i--) {
+    var pt = G.parts[i];
+    pt.life -= dt;
+    if (pt.life <= 0) { G.parts.splice(i, 1); continue; }
+    pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+    pt.vx *= 0.94; pt.vy *= 0.94;
+  }
+  for (i = G.pops.length - 1; i >= 0; i--) {
+    var pp = G.pops[i];
+    pp.life -= dt;
+    if (pp.life <= 0) G.pops.splice(i, 1);
+  }
+  for (i = G.ghosts.length - 1; i >= 0; i--) {
+    G.ghosts[i].life -= dt;
+    if (G.ghosts[i].life <= 0) G.ghosts.splice(i, 1);
+  }
+  for (i = G.rings.length - 1; i >= 0; i--) {
+    var rg = G.rings[i];
+    rg.life -= dt;
+    rg.r += 420 * dt;
+    if (rg.life <= 0) G.rings.splice(i, 1);
+  }
+  if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 34);
+  if (G.flash > 0) G.flash = Math.max(0, G.flash - dt * 1.6);
+
+  updateCamera(dt);
+}
+
+function updateCamera(dt) {
+  var p = G.player;
+  if (!p) return;
+  var viewH = 820 + Math.min(560, p.length * 0.6);
+  var targetS = clamp(H / viewH, 0.46, 1.3);
+  G.camS += (targetS - G.camS) * Math.min(1, dt * 2.2);
+  var k = G.mode === 'play' ? Math.min(1, dt * 7) : Math.min(1, dt * 2);
+  G.camX += (p.x - G.camX) * k;
+  G.camY += (p.y - G.camY) * k;
+}
+
+/* -------------------------------------------------------------------- render */
+var bgGrad = null, floorGrad = null, gradFor = 0;
+
+function makeGrads() {
+  bgGrad = ctx.createRadialGradient(W / 2, H * 0.42, 40, W / 2, H * 0.5, Math.max(W, H) * 0.85);
+  bgGrad.addColorStop(0, '#0d2b3a');
+  bgGrad.addColorStop(0.55, '#081a25');
+  bgGrad.addColorStop(1, '#040c12');
+  floorGrad = ctx.createRadialGradient(0, 0, 100, 0, 0, WORLD_R);
+  floorGrad.addColorStop(0, 'rgba(18,90,86,.55)');
+  floorGrad.addColorStop(0.6, 'rgba(11,56,64,.5)');
+  floorGrad.addColorStop(1, 'rgba(6,26,34,.62)');
+  gradFor = W + H;
+}
+
+function strokePath(pts, n) {
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (var i = 1; i < n; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.stroke();
+}
+
+function drawArena() {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(0, 0, WORLD_R, 0, Math.PI * 2);
+  ctx.fillStyle = floorGrad;
+  ctx.fill();
+
+  /* grid, clipped to the floor */
+  ctx.save();
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(120,220,210,.055)';
+  ctx.lineWidth = 1.4;
+  var step = 150;
+  ctx.beginPath();
+  for (var g = -WORLD_R; g <= WORLD_R; g += step) {
+    ctx.moveTo(g, -WORLD_R); ctx.lineTo(g, WORLD_R);
+    ctx.moveTo(-WORLD_R, g); ctx.lineTo(WORLD_R, g);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  /* outside the rim: a hatched danger zone, so the boundary never reads as
+     empty space when the camera sits near the edge of the arena */
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(-WORLD_R * 2, -WORLD_R * 2, WORLD_R * 4, WORLD_R * 4);
+  ctx.arc(0, 0, WORLD_R, 0, Math.PI * 2, true);
+  ctx.fillStyle = 'rgba(52,10,16,.55)';
+  ctx.fill('evenodd');
+  ctx.clip('evenodd');
+  ctx.strokeStyle = 'rgba(255,107,107,.07)';
+  ctx.lineWidth = 3;
+  var hs = 46;
+  ctx.beginPath();
+  for (var hx = -WORLD_R * 2; hx <= WORLD_R * 2; hx += hs) {
+    ctx.moveTo(hx, -WORLD_R * 2);
+    ctx.lineTo(hx + WORLD_R * 4, WORLD_R * 2);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  /* rim */
+  ctx.beginPath();
+  ctx.arc(0, 0, WORLD_R, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,107,107,.5)';
+  ctx.lineWidth = 7;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 0, WORLD_R - 7, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,107,107,.16)';
+  ctx.lineWidth = 22;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawFood(vx0, vy0, vx1, vy1) {
+  for (var i = 0; i < G.food.length; i++) {
+    var f = G.food[i];
+    if (f.x < vx0 || f.x > vx1 || f.y < vy0 || f.y > vy1) continue;
+    var pulse = 1 + Math.sin(G.t * 3 + f.ph) * 0.12;
+    var col = f.c || (f.v >= 3 ? '#ff8a5c' : (f.v >= 2 ? '#ffc857' : '#8ff0c8'));
+    ctx.globalAlpha = 0.22;
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r * 2.5 * pulse, 0, Math.PI * 2);
+    ctx.fillStyle = col; ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r * pulse, 0, Math.PI * 2);
+    ctx.fillStyle = col; ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawSnake(s) {
+  if (!s.alive) return;
+  var pts = s.path;
+  var n = Math.min(pts.length, pathPointsFor(s));
+  if (n < 2) return;
+
+  var blink = s.invuln > 0 && (Math.floor(G.t * 12) % 2 === 0);
+  var baseAlpha = blink ? 0.5 : 1;
+  var headR = BODY_W * 0.5;
+  var step = SEG_GAP;
+  var maxSeg = Math.max(3, Math.floor(s.length / step));
+
+  var acc = 0, count = 0, segs = [];
+  for (var i = 1; i < n && count < maxSeg; i++) {
+    var ax = pts[i - 1].x, ay = pts[i - 1].y;
+    var dx = pts[i].x - ax, dy = pts[i].y - ay;
+    var d = Math.sqrt(dx * dx + dy * dy) || 0.0001;
+    var walked = 0;
+    while (acc + (d - walked) >= step && count < maxSeg) {
+      walked += step - acc;
+      acc = 0;
+      count++;
+      segs.push([ax + dx * (walked / d), ay + dy * (walked / d), count / maxSeg]);
+    }
+    acc += d - walked;
+  }
+
+  ctx.globalAlpha = baseAlpha * 0.15;
+  ctx.fillStyle = s.color;
+  for (var g = 0; g < segs.length; g++) {
+    var gr = headR * (1 - 0.40 * segs[g][2]) + 7;
+    ctx.beginPath();
+    ctx.arc(segs[g][0], segs[g][1], gr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.globalAlpha = baseAlpha;
+  for (var k = segs.length - 1; k >= 0; k--) {
+    var sx = segs[k][0], sy = segs[k][1], tail = segs[k][2];
+    var r = headR * (1 - 0.40 * tail);
+    ctx.beginPath();
+    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+    ctx.fillStyle = s.color;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(sx, sy, r * 0.97, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(4,26,22,.28)';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(sx - r * 0.26, sy - r * 0.30, r * 0.42, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,.16)';
+    ctx.fill();
+  }
+
+  var hx = s.x, hy = s.y;
+  ctx.globalAlpha = baseAlpha;
+  ctx.beginPath();
+  ctx.arc(hx, hy, HEAD_R, 0, Math.PI * 2);
+  ctx.fillStyle = s.color;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(hx, hy, HEAD_R * 0.98, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(4,26,22,.30)';
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+
+  var ex = Math.cos(s.ang), ey = Math.sin(s.ang);
+  var px = -ey, py = ex;
+  for (var e = -1; e <= 1; e += 2) {
+    var wx = hx + px * 6.6 * e + ex * 4.2;
+    var wy = hy + py * 6.6 * e + ey * 4.2;
+    ctx.beginPath(); ctx.arc(wx, wy, 5.4, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.beginPath(); ctx.arc(wx + ex * 1.9, wy + ey * 1.9, 2.7, 0, Math.PI * 2);
+    ctx.fillStyle = '#06231d'; ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* the body a snake leaves behind for a moment when it dies */
+function drawGhosts() {
+  for (var g = 0; g < G.ghosts.length; g++) {
+    var gh = G.ghosts[g];
+    var a = Math.max(0, gh.life / gh.max);
+    ctx.globalAlpha = a * 0.9;
+    for (var i = 0; i < gh.segs.length; i += 2) {
+      var sg = gh.segs[i];
+      ctx.beginPath();
+      ctx.arc(sg[0], sg[1], BODY_W * 0.44, 0, Math.PI * 2);
+      ctx.fillStyle = a > 0.55 ? '#ffffff' : gh.c;
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function render() {
+  if (gradFor !== W + H) makeGrads();
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  var sh = G.shake;
+  var ox = sh ? rnd(-sh, sh) : 0, oy = sh ? rnd(-sh, sh) : 0;
+
+  ctx.save();
+  ctx.translate(W / 2 + ox, H / 2 + oy);
+  ctx.scale(G.camS, G.camS);
+  ctx.translate(-G.camX, -G.camY);
+
+  drawArena();
+
+  var halfW = (W / 2) / G.camS + 40, halfH = (H / 2) / G.camS + 40;
+  var vx0 = G.camX - halfW, vx1 = G.camX + halfW;
+  var vy0 = G.camY - halfH, vy1 = G.camY + halfH;
+
+  drawFood(vx0, vy0, vx1, vy1);
+
+  drawGhosts();
+  for (var i = 0; i < G.snakes.length; i++) drawSnake(G.snakes[i]);
+
+  for (var ri = 0; ri < G.rings.length; ri++) {
+    var rr = G.rings[ri];
+    var ra = Math.max(0, rr.life / rr.max);
+    ctx.globalAlpha = ra * 0.75;
+    ctx.beginPath();
+    ctx.arc(rr.x, rr.y, rr.r, 0, Math.PI * 2);
+    ctx.strokeStyle = rr.c;
+    ctx.lineWidth = 6 * ra + 1;
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  /* particles */
+  for (var j = 0; j < G.parts.length; j++) {
+    var pt = G.parts[j];
+    ctx.globalAlpha = Math.max(0, pt.life / pt.max);
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+    ctx.fillStyle = pt.c; ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  /* floating words */
+  for (var m = 0; m < G.pops.length; m++) {
+    var pp = G.pops[m];
+    var a = Math.max(0, pp.life / pp.max);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = pp.c;
+    ctx.font = '900 22px "Segoe UI", Tahoma, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(pp.t, pp.x, pp.y - (1 - a) * 42);
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  /* edge warning: the rim kills, so say it before it happens */
+  if (G.mode === 'play' && G.player) {
+    var r = Math.sqrt(G.player.x * G.player.x + G.player.y * G.player.y);
+    var near = (r - (WORLD_R - 260)) / 260;
+    if (near > 0) {
+      var grd = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.28, W / 2, H / 2, Math.max(W, H) * 0.62);
+      grd.addColorStop(0, 'rgba(255,60,60,0)');
+      grd.addColorStop(1, 'rgba(255,50,50,' + (0.42 * Math.min(1, near)).toFixed(3) + ')');
+      ctx.fillStyle = grd;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  if (G.flash > 0) {
+    ctx.fillStyle = 'rgba(255,90,90,' + (G.flash * 0.35).toFixed(3) + ')';
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+
+
+/* -------------------------------------------------------------------- stages */
+/* One objective per stage. The first ones are reachable by someone who is not
+   good at this yet: grow, then survive, and only then kill. */
+var STAGES = [
+  { t: 'length', n: 200, s: [250, 320] },
+  { t: 'length', n: 300, s: [380, 480] },
+  { t: 'time',   n: 45,  s: [60, 80] },
+  { t: 'kills',  n: 1,   s: [2, 3] },
+  { t: 'length', n: 450, s: [560, 700] },
+  { t: 'time',   n: 75,  s: [95, 120] },
+  { t: 'kills',  n: 2,   s: [3, 4] },
+  { t: 'top3',   n: 3,   s: [2, 1] },
+  { t: 'length', n: 600, s: [740, 900] },
+  { t: 'kills',  n: 3,   s: [4, 5] },
+  { t: 'time',   n: 120, s: [150, 190] },
+  { t: 'top3',   n: 1,   s: [2, 1] }
+];
+
+var KEY_STAGES = 'celiaSnake.stages';
+var stageStars = (function () {
+  try {
+    var raw = window.localStorage.getItem(KEY_STAGES);
+    var arr = raw ? JSON.parse(raw) : [];
+    return (arr && arr.length) ? arr : [];
+  } catch (e) { return []; }
+})();
+
+function saveStages() {
+  try { window.localStorage.setItem(KEY_STAGES, JSON.stringify(stageStars)); } catch (e) {}
+}
+function stageUnlocked(i) { return i === 0 || (stageStars[i - 1] || 0) > 0; }
+
+function objText(st) {
+  if (st.t === 'length') return celiaF('obj.length', { n: st.n });
+  if (st.t === 'kills') return celiaF(st.n === 1 ? 'obj.kills1' : 'obj.kills', { n: st.n });
+  if (st.t === 'time') return celiaF('obj.time', { n: st.n });
+  return celiaT('obj.top3');
+}
+function objProgress(st) {
+  var p = G.player;
+  if (!p) return 0;
+  if (st.t === 'length') return p.length / st.n;
+  if (st.t === 'kills') return p.kills / st.n;
+  if (st.t === 'time') return G.t / st.n;
+  return 0;
+}
+function stageStarsFor(st, win) {
+  if (!win) return 0;
+  var v;
+  if (st.t === 'length') v = G.player.length;
+  else if (st.t === 'kills') v = G.player.kills;
+  else if (st.t === 'time') v = G.t;
+  else {
+    var r = G.rank;
+    return r <= 1 ? 3 : (r <= 2 ? 2 : 1);
+  }
+  return v >= st.s[1] ? 3 : (v >= st.s[0] ? 2 : 1);
+}
+
+function checkStage() {
+  if (G.stage < 0 || G.mode !== 'play') return;
+  var st = STAGES[G.stage];
+  if (st.t === 'top3') return;   /* only judged when the run ends */
+  if (objProgress(st) >= 1) {
+    G.stageWin = true;
+    onPlayerDeath(false);
+  }
+}
+
+/* ----------------------------------------------------------------------- ui */
+function $(id) { return document.getElementById(id); }
+function show(id) { var e = $(id); if (e) e.classList.remove('hide'); }
+function hide(id) { var e = $(id); if (e) e.classList.add('hide'); }
+
+var elToast = $('toast'), toastTimer = 0;
+function toast(msg) {
+  if (!elToast) return;
+  elToast.textContent = msg;
+  elToast.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { elToast.classList.remove('on'); }, 2200);
+}
+
+function bumpPill(id) {
+  var e = $(id);
+  if (!e) return;
+  e.classList.add('bump');
+  setTimeout(function () { e.classList.remove('bump'); }, 150);
+}
+
+function updateHud() {
+  var p = G.player;
+  if (!p) return;
+  var es = $('pScore').getElementsByTagName('span')[0];
+  var ek = $('pKill').getElementsByTagName('span')[0];
+  var er = $('pRank').getElementsByTagName('span')[0];
+  var eo = $('pRank').getElementsByTagName('span')[1];
+  if (es.textContent !== String(p.score)) es.textContent = String(p.score);
+  if (ek.textContent !== String(p.kills)) ek.textContent = String(p.kills);
+  if (er.textContent !== String(G.rank)) er.textContent = String(G.rank);
+  var tot = String(Math.max(G.field || G.snakes.length, 1));
+  if (eo.textContent !== '/' + tot) eo.textContent = '/' + tot;
+}
+
+function updateObjBar(force) {
+  var bar = $('objBar');
+  if (!bar) return;
+  if (G.stage < 0 || G.mode !== 'play') { bar.classList.remove('on'); return; }
+  bar.classList.add('on');
+  var st = STAGES[G.stage];
+  var txt = objText(st);
+  if ($('objTxt').textContent !== txt) $('objTxt').textContent = txt;
+  var p = clamp(objProgress(st), 0, 1);
+  $('objFill').style.width = (p * 100).toFixed(1) + '%';
+}
+
+function updateMenu() {
+  $('vBest').textContent = String(best);
+  $('vCoins').textContent = String(coins);
+  var lv = $('magLvl').getElementsByTagName('i');
+  for (var i = 0; i < lv.length; i++) {
+    if (i < magnetLvl) lv[i].className = 'on'; else lv[i].className = '';
+  }
+  var b = $('btnMagnet');
+  if (magnetLvl >= 3) {
+    b.textContent = celiaT('menu.maxed');
+    b.className = 'no';
+    b.disabled = true;
+  } else {
+    var cost = MAGNET_COST[magnetLvl + 1];
+    b.textContent = String(cost);
+    b.disabled = false;
+    b.className = coins >= cost ? '' : 'no';
+  }
+  var spk = soundOn
+    ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9h3l5-4v14l-5-4H4z" fill="#2ee6a8"/><path d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" stroke="#2ee6a8" stroke-width="1.9" stroke-linecap="round"/></svg>'
+    : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9h3l5-4v14l-5-4H4z" fill="#8fb0b6"/><path d="M17 9.5l5 5M22 9.5l-5 5" stroke="#8fb0b6" stroke-width="1.9" stroke-linecap="round"/></svg>';
+  $('btnSound').innerHTML = spk + '<span data-i18n="menu.sound">' + celiaT('menu.sound') + '</span>';
+  $('btnLang').textContent = celiaT('menu.lang');
+}
+
+function starSvg(on, size) {
+  var z = size || 16;
+  return '<svg width="' + z + '" height="' + z + '" viewBox="0 0 24 24" aria-hidden="true">'
+    + '<path d="M12 3.4l2.6 5.3 5.8.85-4.2 4.1 1 5.8-5.2-2.75-5.2 2.75 1-5.8-4.2-4.1 5.8-.85z" fill="'
+    + (on ? '#ffc857' : 'rgba(255,255,255,.20)') + '"/></svg>';
+}
+
+function lockSvg() {
+  return '<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">'
+    + '<path d="M7 10V8a5 5 0 0 1 10 0v2" stroke="rgba(255,255,255,.45)" stroke-width="2.2" fill="none" stroke-linecap="round"/>'
+    + '<rect x="4.6" y="10" width="14.8" height="10.4" rx="2.6" fill="rgba(255,255,255,.35)"/></svg>';
+}
+
+function renderStages() {
+  var grid = $('stageGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  for (var i = 0; i < STAGES.length; i++) {
+    var cell = document.createElement('button');
+    cell.className = 'stageCell';
+    var open = stageUnlocked(i);
+    if (!open) cell.className += ' locked';
+    if ((stageStars[i] || 0) > 0) cell.className += ' done';
+    var num = document.createElement('span');
+    num.className = 'num';
+    num.textContent = String(i + 1);
+    cell.appendChild(num);
+    if (!open) {
+      var lk = document.createElement('span');
+      lk.className = 'lk';
+      lk.innerHTML = lockSvg();
+      cell.appendChild(lk);
+    }
+    var st = document.createElement('span');
+    st.className = 'st';
+    var n = stageStars[i] || 0;
+    var stars = '';
+    for (var k = 0; k < 3; k++) stars += starSvg(open && k < n, 9);
+    st.innerHTML = open ? stars : '';
+    cell.appendChild(st);
+    if (open) {
+      (function (idx) {
+        cell.addEventListener('click', function () { sTap(); startRun(idx); });
+      })(i);
+    } else {
+      cell.disabled = true;
+    }
+    grid.appendChild(cell);
+  }
+}
+
+function showResult() {
+  var p = G.player;
+  var isStage = G.stage >= 0;
+  var won = isStage && G.stageWin;
+
+  var title = $('overTitle');
+  title.textContent = isStage ? celiaT(won ? 'over.win' : 'over.lose') : celiaT('over.title');
+  title.style.color = isStage ? (won ? 'var(--mint)' : 'var(--red)') : 'var(--red)';
+
+  var starRow = $('overStars');
+  if (isStage) {
+    var stars = stageStarsFor(STAGES[G.stage], won);
+    if (stars > (stageStars[G.stage] || 0)) { stageStars[G.stage] = stars; saveStages(); }
+    var spans = starRow.getElementsByTagName('span');
+    for (var i = 0; i < spans.length; i++) spans[i].innerHTML = starSvg(i < stars, 30);
+    starRow.classList.add('on');
+  } else {
+    starRow.classList.remove('on');
+  }
+
+  $('cvScore').textContent = String(p.score);
+  $('cvKills').textContent = String(p.kills);
+  $('cvRank').textContent = String(G.rank) + ' / ' + String(G.field || G.snakes.length);
+  $('cvCoins').textContent = String(G.runCoins);
+  var nb = $('newBest');
+  if (G.bestBeaten) nb.classList.add('on'); else nb.classList.remove('on');
+
+  var rb = $('btnRevive');
+  if (G.reviveUsed || won || !bridgeCanReward()) {
+    rb.style.display = 'none';
+  } else {
+    rb.style.display = 'flex';
+    rb.textContent = celiaT('over.revive');
+    rb.disabled = false;
+  }
+  var xb = $('btnX4');
+  if (G.x4Used || !bridgeCanReward()) {
+    xb.style.display = 'none';
+  } else {
+    xb.style.display = 'flex';
+    xb.textContent = celiaT('over.x4');
+    xb.disabled = false;
+  }
+  var again = $('btnAgain');
+  if (isStage) {
+    var hasNext = won && (G.stage + 1) < STAGES.length;
+    again.textContent = celiaT(hasNext ? 'over.next' : 'over.retry');
+  } else {
+    again.textContent = celiaT('over.again');
+  }
+
+  hide('hud');
+  show('sOver');
+}
+
+function bridgeCanReward() {
+  var b = celiaBridge();
+  return !!(b && typeof b.showRewardedAd === 'function');
+}
+
+function startRun(stageIdx) {
+  audio();
+  sTap();
+  G.stage = (typeof stageIdx === 'number') ? stageIdx : -1;
+  G.stageWin = false;
+  G.respawnAt = [];
+  G.reviveUsed = false; G.revivePending = false;
+  G.x4Used = false; G.x4Pending = false;
+  G.runCoins = 0; G.bestBeaten = false;
+  resetWorld();
+  var p = G.player;
+  G.camX = p.x; G.camY = p.y;
+  G.camS = clamp(H / 820, 0.46, 1.3);
+  G.mode = 'play';
+  hide('sMenu'); hide('sOver'); hide('sStages');
+  show('hud');
+  updateHud();
+  updateObjBar(true);
+  bridge('onGameOpen');
+}
+
+function goMenu() {
+  G.mode = 'menu';
+  resetWorld();
+  G.camX = 0; G.camY = 0;
+  G.camS = clamp(H / 700, 0.4, 1.1);
+  hide('sOver'); hide('hud'); hide('sStages');
+  $('objBar').classList.remove('on');
+  G.stage = -1; G.stageWin = false;
+  show('sMenu');
+  updateMenu();
+}
+
+/* ------------------------------------------------------------------- rewards */
+function askRewarded(kind) {
+  var b = celiaBridge();
+  if (!b || typeof b.showRewardedAd !== 'function') { toast(celiaT('ad.none')); return; }
+  if (kind === 'revive') {
+    if (G.revivePending || G.reviveUsed) return;
+    G.revivePending = true;
+    $('btnRevive').textContent = celiaT('ad.loading');
+    $('btnRevive').disabled = true;
+  } else {
+    if (G.x4Pending || G.x4Used) return;
+    G.x4Pending = true;
+    $('btnX4').textContent = celiaT('ad.loading');
+    $('btnX4').disabled = true;
+  }
+  try { b.showRewardedAd(); } catch (e) {
+    G.revivePending = false; G.x4Pending = false;
+    showResult();
+  }
+}
+
+/* the shell calls these only when the network reports the ad was watched */
+window.onRewardedAdCompleted = function () {
+  if (G.revivePending) {
+    G.revivePending = false;
+    G.reviveUsed = true;
+    reviveRun();
+    return;
+  }
+  if (G.x4Pending) {
+    G.x4Pending = false;
+    G.x4Used = true;
+    var extra = G.runCoins * 3;
+    coins += extra;
+    saveInt(KEY_COINS, coins);
+    G.runCoins += extra;
+    $('cvCoins').textContent = String(G.runCoins);
+    var xb = $('btnX4');
+    xb.style.display = 'none';
+    xb.textContent = celiaT('over.x4done');
+    toast(celiaT('over.x4done'));
+  }
+};
+window.onRewardedAdFailed = function () {
+  if (G.revivePending) {
+    G.revivePending = false;
+    var rb = $('btnRevive');
+    rb.textContent = celiaT('over.revive');
+    rb.disabled = false;
+  }
+  if (G.x4Pending) {
+    G.x4Pending = false;
+    var xb = $('btnX4');
+    xb.textContent = celiaT('over.x4');
+    xb.disabled = false;
+  }
+};
+
+/* --------------------------------------------------------------------- share */
+function shareResult() {
+  var p = G.player;
+  var body = celiaF('share.text', { score: p.score, rank: G.rank }) + celiaT('share.suffix');
+  var sent = bridge('shareGame', body);
+  if (sent === null) {
+    if (navigator.share) {
+      try { navigator.share({ text: body }); return; } catch (e) {}
+    }
+    toast(body);
+  }
+}
+
+/* -------------------------------------------------------------------- wiring */
+$('btnPlay').addEventListener('click', function () { startRun(); });
+$('btnStages').addEventListener('click', function () {
+  sTap(); renderStages(); hide('sMenu'); show('sStages');
+});
+$('btnStagesBack').addEventListener('click', function () {
+  sTap(); hide('sStages'); show('sMenu'); updateMenu();
+});
+$('btnAgain').addEventListener('click', function () {
+  if (G.stage >= 0) {
+    var next = G.stageWin && (G.stage + 1) < STAGES.length ? G.stage + 1 : G.stage;
+    startRun(next);
+  } else {
+    startRun();
+  }
+});
+$('btnHome').addEventListener('click', function () { sTap(); goMenu(); });
+$('btnRevive').addEventListener('click', function () { askRewarded('revive'); });
+$('btnX4').addEventListener('click', function () { askRewarded('x4'); });
+$('btnShare').addEventListener('click', function () { sTap(); shareResult(); });
+
+$('btnSound').addEventListener('click', function () {
+  soundOn = !soundOn;
+  muted = !soundOn;
+  saveInt(KEY_SND, soundOn ? 1 : 0);
+  if (soundOn) { audio(); sTap(); }
+  updateMenu();
+});
+
+$('btnLang').addEventListener('click', function () {
+  celiaSetLang(celiaLang() === 'ar' ? 'en' : 'ar');
+});
+
+$('btnMagnet').addEventListener('click', function () {
+  if (magnetLvl >= 3) return;
+  var cost = MAGNET_COST[magnetLvl + 1];
+  if (coins < cost) { toast(celiaT('menu.notEnough')); return; }
+  coins -= cost;
+  magnetLvl += 1;
+  saveInt(KEY_COINS, coins);
+  saveInt(KEY_MAG, magnetLvl);
+  sTap();
+  updateMenu();
+});
+
+window.celiaOnLangChange = function () {
+  updateMenu();
+  renderStages();
+  if (G.mode === 'over') showResult();
+};
+
+/* --------------------------------------------------------------- background */
+function setPaused(v) {
+  G.paused = v;
+  G.last = 0;
+}
+document.addEventListener('visibilitychange', function () {
+  setPaused(!!document.hidden);
+});
+window.addEventListener('pagehide', function () { setPaused(true); });
+window.addEventListener('pageshow', function () { setPaused(false); });
+
+/* --------------------------------------------------------------------- loop */
+function loop(ts) {
+  requestAnimationFrame(loop);
+  if (G.paused) { G.last = 0; return; }
+  if (!G.last) G.last = ts;
+  var dt = (ts - G.last) / 1000;
+  G.last = ts;
+  if (dt > 0.05) dt = 0.05;
+  if (dt < 0) dt = 0;
+  update(dt);
+  render();
+}
+
+/* --------------------------------------------------------------------- boot */
+G.respawnAt = [];
+resize();
+celiaApplyLang();
+G.player = makeSnake(true, '#3cf0b4', 'you');
+G.snakes = [G.player];
+for (var bi = 0; bi < BOT_COUNT; bi++) G.snakes.push(makeSnake(false, COLORS[bi % COLORS.length], ''));
+G.field = G.snakes.length;
+spawnFood(FOOD_COUNT);
+G.camX = 0; G.camY = 0;
+G.camS = clamp(H / 700, 0.4, 1.1);
+updateMenu();
+requestAnimationFrame(loop);
+
+/* headless smoke test hook: ?debug=1 starts a run on load */
+if (location.search.indexOf('debug') > -1 && !/sim=/.test(location.search)) {
+  setTimeout(startRun, 60);
+}
+if (location.search.indexOf('lang=ar') > -1) { celiaSetLang('ar'); }
+if (location.search.indexOf('lang=en') > -1) { celiaSetLang('en'); }
+if (location.search.indexOf('debug=over') > -1) {
+  setTimeout(function () { if (G.mode === 'play') { G.player.kills = 3; G.player.score = 218; onPlayerDeath(false); } }, 2200);
+}
+window.__snake = G;
+window.__start = startRun;
+
+/* the shell asks before it closes: true means the page handled the back press */
+window.celiaBack = function () {
+  if (G.mode === 'play') { onPlayerDeath(false); return true; }
+  if (G.mode === 'over') { goMenu(); return true; }
+  return false;
+};
+
+if (location.search.indexOf('bridge') > -1) {
+  window.AndroidInterface = {
+    showRewardedAd: function () {
+      setTimeout(function () { if (window.onRewardedAdCompleted) window.onRewardedAdCompleted(); }, 400);
+    },
+    shareGame: function (t) { window.__shared = t; return true; },
+    onGameOpen: function () {},
+    onGameClose: function () {},
+    isOnline: function () { return true; }
+  };
+}
+/* QA harness: ?flow=revive|x4 drives the rewarded path end to end.
+   It only runs when the page is opened with that parameter; the app
+   itself never uses it. */
+if (/[?&]flow=/.test(location.search)) {
+  var flowKind = /[?&]flow=(\w+)/.exec(location.search)[1];
+  setTimeout(function () {
+    startRun();
+    setTimeout(function () {
+      G.player.score = 240; G.player.kills = 4;
+      onPlayerDeath(false);
+      setTimeout(function () {
+        if (flowKind === 'x4') { askRewarded('x4'); }
+        else { askRewarded('revive'); }
+        setTimeout(function () {
+          var ok = flowKind === 'x4'
+            ? (G.x4Used && G.runCoins > 0)
+            : (G.mode === 'play' && G.player.alive && G.reviveUsed);
+          document.title = 'FLOW ' + flowKind + ' ok=' + ok + ' mode=' + G.mode +
+            ' coins=' + G.runCoins + ' reviveUsed=' + G.reviveUsed + ' x4Used=' + G.x4Used +
+            ' err=' + (window.__errors || 0);
+        }, 900);
+      }, 250);
+    }, 400);
+  }, 120);
+}
+/* QA harness: ?over=1 lands on the result screen from a clean, repeatable run
+   (no debug overlay, no random death). */
+if (/over=1/.test(location.search)) {
+  startRun();
+  G.player.invuln = 999; G.harness = true;
+  for (var oi = 0; oi < 900; oi++) {
+    if (G.mode !== 'play') break;
+    var opr = Math.sqrt(G.player.x * G.player.x + G.player.y * G.player.y);
+    if (opr > 600) G.player.target = Math.atan2(-G.player.y, -G.player.x);
+    else botThink(G.player, 0.016);
+    update(0.016);
+  }
+  G.player.score = 268; G.player.kills = 3;
+  onPlayerDeath(false);
+  render();
+}
+var stageM = /stage=(\d+)/.exec(location.search);
+if (stageM && !/sim=/.test(location.search)) { setTimeout(function () { startRun(parseInt(stageM[1], 10)); }, 80); }
+if (/screen=stages/.test(location.search)) { setTimeout(function () { renderStages(); hide('sMenu'); show('sStages'); }, 80); }
+var simM = /sim=(\d+)/.exec(location.search);
+/* QA: ?counts=1 prints the numbers the screens divide by, so a capture can be
+   checked against the data instead of against a picture. */
+if (/counts=1/.test(location.search)) {
+  setTimeout(function () {
+    document.title = 'COUNTS stages=' + STAGES.length +
+      ' tiles=' + (document.getElementById('stageGrid') ? document.getElementById('stageGrid').children.length : -1) +
+      ' field=' + G.field + ' snakes=' + G.snakes.length +
+      ' bots=' + BOT_COUNT + ' rank=' + G.rank + ' alive=' + aliveCount() +
+      ' hudTot=' + (document.getElementById('pRank').getElementsByTagName('span')[1] || {}).textContent +
+      ' overTot=' + document.getElementById('cvRank').textContent;
+  }, 1200);
+}
+if (location.search.indexOf('probe') > -1) { document.title = 'SEARCH=' + location.search + ' sim=' + (simM ? simM[1] : 'none'); }
+if (simM) {
+  startRun(stageM ? parseInt(stageM[1], 10) : undefined);
+  G.player.invuln = 999;   /* the QA harness never wants a random death mid-capture */
+  G.harness = true;
+  var simN = parseInt(simM[1], 10);
+  for (var si = 0; si < simN; si++) {
+    if (G.mode !== 'play') break;
+    var pr = Math.sqrt(G.player.x * G.player.x + G.player.y * G.player.y);
+    if (pr > 520) G.player.target = Math.atan2(-G.player.y, -G.player.x);
+    else botThink(G.player, 0.016);
+    update(0.016);
+    /* keep the subject mid-arena, so a capture never frames the rim by accident */
+    var pr2 = Math.sqrt(G.player.x * G.player.x + G.player.y * G.player.y);
+    if (pr2 > 620) {
+      G.player.x *= 620 / pr2; G.player.y *= 620 / pr2;
+      G.player.target = Math.atan2(-G.player.y, -G.player.x);
+    }
+  }
+  render();
+}
+/* QA harness: ?far=1 parks the player at the rim so the boundary can be inspected */
+if (/far=1/.test(location.search)) {
+  startRun();
+  G.harness = true; G.player.invuln = 999;
+  G.player.x = 0; G.player.y = -(WORLD_R - 150);
+  G.player.ang = -Math.PI / 2; G.player.target = -Math.PI / 2;
+  G.camX = G.player.x; G.camY = G.player.y;
+  render();
+}
+if (location.search.indexOf('debug') > -1) {
+  var dbg = document.createElement('div');
+  dbg.id = 'dbg';
+  dbg.style.cssText = 'position:fixed;bottom:0;left:0;z-index:99;font:11px monospace;color:#9fe;background:rgba(0,0,0,.6);padding:3px 6px;direction:ltr';
+  document.body.appendChild(dbg);
+  window.__errors = 0;
+  window.onerror = function (m) { window.__errors++; dbg.textContent = 'ERR ' + m; return false; };
+  setInterval(function () {
+    dbg.textContent = 't=' + G.t.toFixed(1) + ' mode=' + G.mode + ' alive=' + aliveCount() +
+      ' score=' + G.player.score + ' len=' + Math.round(G.player.length) +
+      ' food=' + G.food.length + ' err=' + window.__errors + ' died=' + (G.lastDeath || '-');
+    document.title = dbg.textContent;
+  }, 400);
+}
+
+})();
+</script>
+<script>
+/* سياسة الخصوصية: رابط داخل التطبيق، يفتح في المتصفح. كل تطبيق له صفحته. */
+(function(){
+  var URL='https://sherif2026.github.io/apps/snakearena/privacy.html';
+  function add(){
+    var host=document.getElementById('s-start')||document.getElementById('sMenu')||document.getElementById('guideModal');
+    if(!host||document.getElementById('btn-privacy'))return;
+    var b=document.createElement('button');
+    b.type='button'; b.id='btn-privacy';
+    b.textContent=(window.celiaT?celiaT('menu.privacy'):(window.L?L('menu.privacy'):'سياسة الخصوصية'));
+    b.style.cssText='position:fixed;left:50%;bottom:6px;transform:translateX(-50%);background:transparent;border:0;color:inherit;opacity:.72;font:inherit;font-size:13px;text-decoration:underline;padding:6px 10px;cursor:pointer;z-index:5';
+    b.addEventListener('click',function(e){e.stopPropagation();location.href=URL;});
+    host.appendChild(b);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();
+})();
+</script>
+
 </body>
 </html>

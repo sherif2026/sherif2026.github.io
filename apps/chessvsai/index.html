@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366f1'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23fbbf24'/%3E%3C/svg%3E">
+<title>شطرنج ضد الكمبيوتر</title>
+
+<script src="vendor/chess.min.js"></script>
+
+<style>
+body{
+margin:0;
+background:radial-gradient(#0f172a,#020617);
+font-family:Arial;
+text-align:center;
+color:white;
+}
+
+h1{
+margin:10px 0;
+font-size:28px;
+color:#00ffd5;
+text-shadow:0 0 10px rgba(0,255,213,0.5);
+}
+
+.board{
+width:480px;
+height:480px;
+margin:10px auto;
+display:grid;
+grid-template-columns:repeat(8,1fr);
+grid-template-rows:repeat(8,1fr);
+border-radius:10px;
+overflow:hidden;
+box-shadow:0 0 25px rgba(0,255,213,0.25);
+}
+
+.cell{
+display:flex;
+align-items:center;
+justify-content:center;
+cursor:pointer;
+}
+
+.white{background:#f0d9b5;}
+.black{background:#b58863;}
+
+.cell .pc{
+width:55px;
+height:55px;
+font-size:44px;
+line-height:55px;
+text-align:center;
+font-family:"Segoe UI Symbol","Apple Symbols","Noto Sans Symbols2","DejaVu Sans",serif;
+filter: drop-shadow(0 3px 3px rgba(0,0,0,0.5));
+transition:0.1s;
+}
+
+.cell .pc.pcw{color:#fff;-webkit-text-stroke:1.6px #3f2d1a;}
+.cell .pc.pcb{color:#1c1c1c;-webkit-text-stroke:1.6px #000;}
+
+.cell:hover .pc{
+transform:scale(1.05);
+}
+
+#rewardBtn{
+padding:12px 20px;
+font-size:16px;
+background:#00ffd5;
+color:#000;
+border:none;
+border-radius:8px;
+cursor:pointer;
+margin:10px;
+font-weight:bold;
+}
+
+#rewardBtn:hover{
+background:#00c2a8;
+}
+</style>
+<script src="sound.js"></script>
+
+<script>
+var CELIA_AR = (navigator.language || 'ar').toLowerCase().indexOf('ar') === 0;
+var CELIA_STR = { ar:{ title:'شطرنج ضد الكمبيوتر', restart:'ابدأ من جديد' },
+                  en:{ title:'Chess Vs AI', restart:'Restart Game' } };
+function T(k){ var d=CELIA_STR[CELIA_AR?'ar':'en']; return d[k]||k; }
+(function(){
+  function apply(){
+    document.documentElement.lang = CELIA_AR ? 'ar' : 'en';
+    document.documentElement.dir = CELIA_AR ? 'rtl' : 'ltr';
+    document.title = T('title');
+    var t=document.getElementById('appTitle'); if(t) t.textContent='♟ '+T('title');
+    var r=document.getElementById('restartLbl'); if(r) r.textContent=T('restart');
+  }
+  if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',apply); else apply();
+})();
+</script>
+</head>
+
+<body>
+
+<h1 id="appTitle">♟ Chess Vs AI</h1>
+
+<div id="board" class="board"></div>
+
+<!-- 🎁 Reward Button -->
+<button id="rewardBtn">🎁 <span id="restartLbl">Restart Game</span></button>
+
+<script>
+
+const game = new Chess();
+const board = document.getElementById("board");
+
+let selected = null;
+
+function pieceGlyph(p){
+const map={k:"\u265A",q:"\u265B",r:"\u265C",b:"\u265D",n:"\u265E",p:"\u265F"};
+return map[p.type];
+}
+
+function draw(){
+board.innerHTML="";
+const state = game.board();
+
+for(let r=0;r<8;r++){
+for(let c=0;c<8;c++){
+
+const cell=document.createElement("div");
+cell.className="cell "+((r+c)%2===0?"white":"black");
+
+const p=state[r][c];
+
+if(p){
+const el=document.createElement("span");
+el.className="pc "+(p.color==="w"?"pcw":"pcb");
+el.textContent=pieceGlyph(p);
+cell.appendChild(el);
+}
+
+const square=String.fromCharCode(97+c)+(8-r);
+cell.onclick=()=>click(square);
+
+board.appendChild(cell);
+}
+}
+}
+
+function click(square){
+try{CeliaSound.play('move')}catch(e){}
+
+if(game.game_over()) return;
+
+if(selected){
+
+const move = game.move({
+from:selected,
+to:square,
+promotion:"q"
+});
+
+selected=null;
+
+if(move){
+update();
+setTimeout(aiMove,500);
+}else draw();
+
+}else{
+
+const p=game.get(square);
+if(p && p.color==="w") selected=square;
+}
+
+draw();
+}
+
+function aiMove(){
+try{CeliaSound.play('move')}catch(e){}
+if(game.game_over()) return;
+
+setTimeout(()=>{
+
+const moves = game.moves({verbose:true});
+const caps = moves.filter(m=>m.captured);
+
+const move = caps.length
+? caps[Math.floor(Math.random()*caps.length)]
+: moves[Math.floor(Math.random()*moves.length)];
+
+game.move(move);
+draw();
+
+},400);
+}
+
+function update(){
+draw();
+}
+
+// 🎁 زر إعادة تشغيل (بدون إعلانات مزعجة)
+document.getElementById("rewardBtn").onclick = function(){
+
+    game.reset();
+    update();
+    alert("🎉 Game Restarted!");
+
+};
+
+update();
+
+</script>
+
+<script>/* Celia shell bridge */</script>
+<script>
+(function(){
+  function shell(){ return window.AndroidInterface || window.Android || window.CeliaShell; }
+  function call(m){ var b = shell(); if (!b) return; try { if (typeof b[m] === 'function') b[m](); } catch(e){} }
+  window.celiaShell = call;
+  call('onGameOpen');
+  document.addEventListener('visibilitychange', function(){ document.hidden ? call('onGameClose') : call('onGameOpen'); });
+  window.addEventListener('pagehide', function(){ call('onGameClose'); });
+})();
+</script>
+</body>
+</html>

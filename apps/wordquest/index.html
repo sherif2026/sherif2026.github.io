@@ -114,6 +114,19 @@
             color: #1e293b;
         }
 
+        .ctrl-group { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+
+        .btn-lang {
+            margin-top: 18px;
+            padding: 8px 18px;
+            font-size: 15px;
+            background: rgba(255,255,255,0.12);
+            border: 1px solid rgba(255,255,255,0.35);
+            border-radius: 999px;
+            color: white;
+            cursor: pointer;
+        }
+
         .pause-btn {
             cursor: pointer; 
             font-size: 22px; 
@@ -196,7 +209,7 @@
         }
 
         .grid-container.paused::after {
-            content: "GAME PAUSED";
+            content: attr(data-pause);
             position: absolute;
             top: 0; left: 0; width: 100%; height: 100%;
             background: rgba(255, 255, 255, 0.85);
@@ -228,22 +241,58 @@
             background-color: var(--accent-color);
             color: #ffffff;
         }
+
+        .letter-cell.found {
+            background-color: #fbbf24;
+            color: #1e293b;
+            transform: scale(1.08);
+        }
+
+        .game-banner {
+            position: fixed;
+            left: 50%;
+            top: 42%;
+            transform: translate(-50%, -50%) scale(0.9);
+            background: rgba(15, 23, 42, 0.95);
+            color: #f8fafc;
+            padding: 18px 26px;
+            border-radius: 18px;
+            font-size: 20px;
+            font-weight: bold;
+            text-align: center;
+            max-width: 82%;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .18s ease, transform .18s ease;
+            z-index: 50;
+            box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+        }
+        .game-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        .game-banner.good { border: 2px solid #fbbf24; }
+        .game-banner.bad { border: 2px solid #f87171; }
     </style>
 <script src="sound.js"></script>
 
 <script>
 /* Arabic and English, chosen from the device language the same way the other Celia apps do it. */
-var CELIA_AR = (navigator.language || 'ar').toLowerCase().indexOf('ar') === 0;
+var CELIA_AR;
+(function(){
+  var stored = null;
+  try { stored = localStorage.getItem('wq-lang'); } catch (e) {}
+  CELIA_AR = stored ? (stored === 'ar') : ((navigator.language || 'ar').toLowerCase().indexOf('ar') === 0);
+})();
 var CELIA_STR = {
   ar: { title:'ورد كويست', sub:'نسخة الألغاز الكبرى', start:'ابدأ اللعب',
-        win:'رائع! لقد وجدت الكلمة الصحيحة:', timeup:'انتهى الوقت! حاول مجدداً في هذه المرحلة.' },
+        win:'رائع! وجدت الكلمة', timeup:'انتهى الوقت، حاول تاني', paused:'اللعبة متوقفة',
+        lang:'EN', help:'وصّل الحروف بالكلمة المطلوبة' },
   en: { title:'Word Quest', sub:'Puzzle Mega Edition', start:'Start Playing',
-        win:'Great! You found the word:', timeup:"Time's up. Try this level again." }
+        win:'Great! You found the word', timeup:"Time's up, try again", paused:'GAME PAUSED',
+        lang:'عربي', help:'Tap the letters of the target word' }
 };
 function T(k){ var d = CELIA_STR[CELIA_AR ? 'ar' : 'en']; return d[k] || k; }
 var CELIA_LVL = {
   EGYPT:'أرض الفراعنة', BRAZIL:'السامبا وكرة القدم', FRANCE:'برج إيفل', JAPAN:'بلاد الشمس المشرقة',
-  MESSI:'الأرجنتيني الأعظم', RONALDO:'CR7 الآلة', SALAH:'الملك المصري', MBAPPE:'الرصاصة الفرنسية',
+  CAMEL:'سفينة الصحراء', PYRAMID:'أهرامات الجيزة', OASIS:'واحة في الصحراء', DESERT:'الصحراء الكبرى',
   LION:'ملك الغابة', TIGER:'المفترس الأول', ELEPHANT:'العملاق الودود', MONKEY:'ذكي ومرح'
 };
 function LC(lvl, k){
@@ -251,12 +300,13 @@ function LC(lvl, k){
   if (k === 'mode') return CELIA_LVL[lvl.target] || lvl.mode;
   var m = /Stage (\d+): (\w+)/.exec(lvl.name);
   if (!m) return lvl.name;
-  var kind = { Country:'وضع الدول', Legend:'وضع الأساطير', Animal:'وضع الحيوانات' }[m[2]] || m[2];
+  var kind = { Country:'وضع الدول', Wonder:'وضع العجائب', Animal:'وضع الحيوانات' }[m[2]] || m[2];
   return 'المرحلة ' + m[1] + ': ' + kind;
 }
 
 (function(){
   function apply(){
+    if (window.applyLang) { window.applyLang(); return; }
     document.documentElement.lang = CELIA_AR ? 'ar' : 'en';
     document.documentElement.dir = CELIA_AR ? 'rtl' : 'ltr';
     document.title = T('title');
@@ -273,14 +323,20 @@ function LC(lvl, k){
     <div id="start-overlay">
         <h1 id="appTitle">Word Quest</h1>
         <p id="appSub">Puzzle Mega Edition</p>
+        <p id="startHelp" style="margin:0 0 22px 0;font-size:15px;color:#cbd5e1;">Tap the letters of the target word</p>
         <button class="btn-start" id="startBtn" data-i18n="start">ابدأ اللعب</button>
+        <button class="btn-lang" id="langBtnStart" onclick="setLang(!CELIA_AR)">عربي</button>
     </div>
+    <div class="game-banner" id="gameBanner"></div>
 
     <div id="actual-game">
         <div class="game-header" id="gameHeader">
             <div class="top-controls">
                 <select class="level-select" id="levelSelector"></select>
-                <button class="pause-btn" id="pauseBtn">⏸</button>
+                <span class="ctrl-group">
+                    <button class="pause-btn" id="langBtn" onclick="setLang(!CELIA_AR)" aria-label="language">عربي</button>
+                    <button class="pause-btn" id="pauseBtn">⏸</button>
+                </span>
             </div>
             
             <div class="target-word" id="targetWord">---</div>
@@ -325,24 +381,24 @@ function LC(lvl, k){
                 letters: ['J','A','P','A','N','W','U','S','B','O','X','I','N','G','A','V','R','U','G','B','Y','7','S','C','O','B','P','T','O','C','L','Q','W','O','O','D','A','U','U','A']
             },
             {
-                name: "Stage 5: Legend Mode", target: "MESSI", mode: "PLAYER: The Argentinian GOAT",
+                name: "Stage 5: Wonder Mode", target: "CAMEL", mode: "WONDER: Ship of the Desert",
                 headerBg: "#6366f1", accentColor: "#4ade80", timeLimit: 35,
-                letters: ['M','E','S','S','I','D','B','X','L','R','B','E','Z','Z','W','A','E','U','H','I','S','C','W','I','T','K','O','G','N','O','C','R','H','H','S','I','F','C','P','E']
+                letters: ['C','A','M','E','L','D','B','X','L','R','B','E','Z','Z','W','A','E','U','H','I','S','C','W','I','T','K','O','G','N','O','C','R','H','H','S','I','F','C','P','E']
             },
             {
-                name: "Stage 6: Legend Mode", target: "RONALDO", mode: "PLAYER: CR7 The Machine",
+                name: "Stage 6: Wonder Mode", target: "PYRAMID", mode: "WONDER: Wonder of Giza",
                 headerBg: "#334155", accentColor: "#2dd4bf", timeLimit: 50,
-                letters: ['P','A','A','I','P','K','D','S','R','O','N','A','L','D','O','A','C','A','S','P','E','R','K','M','J','L','F','F','K','Q','A','I','Q','N','X','X','A','L','K','O']
+                letters: ['P','A','A','I','P','K','D','S','P','Y','R','A','M','I','D','A','C','A','S','P','E','R','K','M','J','L','F','F','K','Q','A','I','Q','N','X','X','A','L','K','O']
             },
             {
-                name: "Stage 7: Legend Mode", target: "SALAH", mode: "PLAYER: The Egyptian King",
+                name: "Stage 7: Wonder Mode", target: "OASIS", mode: "WONDER: Water in the Sand",
                 headerBg: "#1e293b", accentColor: "#f97316", timeLimit: 35,
-                letters: ['Z','M','M','U','G','E','N','H','K','W','H','X','U','N','Y','I','S','A','L','A','H','G','F','S','W','K','I','K','D','L','N','O','T','H','I','S','O','K','A','K']
+                letters: ['Z','M','M','U','G','E','N','H','K','W','H','X','U','N','Y','I','O','A','S','I','S','G','F','S','W','K','I','K','D','L','N','O','T','H','I','S','O','K','A','K']
             },
             {
-                name: "Stage 8: Legend Mode", target: "MBAPPE", mode: "PLAYER: French Speed Bullet",
+                name: "Stage 8: Wonder Mode", target: "DESERT", mode: "WONDER: The Great Sands",
                 headerBg: "#4ade80", accentColor: "#3b82f6", timeLimit: 45,
-                letters: ['M','B','A','P','P','E','U','S','B','O','X','I','N','G','A','V','R','U','G','B','Y','7','S','C','O','B','P','T','O','C','L','Q','W','O','O','D','A','U','U','A']
+                letters: ['D','E','S','E','R','T','U','S','B','O','X','I','N','G','A','V','R','U','G','B','Y','7','S','C','O','B','P','T','O','C','L','Q','W','O','O','D','A','U','U','A']
             },
             {
                 name: "Stage 9: Animal Mode", target: "LION", mode: "ANIMAL: King of the Jungle",
@@ -365,6 +421,43 @@ function LC(lvl, k){
                 letters: ['M','O','N','K','E','Y','U','S','B','O','X','I','N','G','A','V','R','U','G','B','Y','7','S','C','O','B','P','T','O','C','L','Q','W','O','O','D','A','U','U','A']
             }
         ];
+
+        function showBanner(text, good){
+            var b = document.getElementById('gameBanner');
+            if (!b) return;
+            b.textContent = text;
+            b.className = 'game-banner show ' + (good ? 'good' : 'bad');
+        }
+        function hideBanner(){
+            var b = document.getElementById('gameBanner');
+            if (b) b.className = 'game-banner';
+        }
+        function setLang(ar){
+            CELIA_AR = !!ar;
+            try { localStorage.setItem('wq-lang', CELIA_AR ? 'ar' : 'en'); } catch (e) {}
+            applyLang();
+        }
+        function applyLang(){
+            document.documentElement.lang = CELIA_AR ? 'ar' : 'en';
+            document.documentElement.dir = CELIA_AR ? 'rtl' : 'ltr';
+            document.title = T('title');
+            var t = document.getElementById('appTitle'); if (t) t.textContent = T('title');
+            var s2 = document.getElementById('appSub'); if (s2) s2.textContent = T('sub');
+            var b2 = document.getElementById('startBtn'); if (b2) b2.textContent = T('start');
+            var h = document.getElementById('startHelp'); if (h) h.textContent = T('help');
+            var lb = document.getElementById('langBtn'); if (lb) lb.textContent = T('lang');
+            var lb2 = document.getElementById('langBtnStart'); if (lb2) lb2.textContent = T('lang');
+            var grid2 = document.getElementById('gridContainer');
+            if (grid2) grid2.setAttribute('data-pause', T('paused'));
+            if (typeof levels !== 'undefined' && levels.length && document.getElementById('levelSelector').options.length){
+                var keep = currentLevelIdx;
+                buildSelector();
+                document.getElementById('levelSelector').value = keep;
+                document.getElementById('modeLabel').innerText = LC(levels[keep], 'mode');
+            }
+        }
+        window.applyLang = applyLang;
+        window.setLang = setLang;
 
         let currentLevelIdx = 0;
         let selectedWord = "";
@@ -439,12 +532,14 @@ try{CeliaSound.play('tap')}catch(e){}
                             let winPromise = winSound.play();
                             if (winPromise !== undefined) { winPromise.catch(e => {}); }
                             
-                            alert(T("win") + " " + lvl.target);
-                            
+                            document.querySelectorAll('.letter-cell.selected').forEach(c => c.classList.add('found'));
+                            showBanner(T("win") + ' · ' + lvl.target, true);
+
                             setTimeout(() => {
+                                hideBanner();
                                 let nextIdx = (currentLevelIdx + 1) % levels.length;
                                 loadLevel(nextIdx);
-                            }, 800);
+                            }, 1400);
                         }
                     } else {
                         this.classList.remove('selected');
@@ -477,8 +572,8 @@ try{CeliaSound.play('tap')}catch(e){}
                     let failPromise = failSound.play();
                     if (failPromise !== undefined) { failPromise.catch(e => {}); }
                     
-                    alert(T("timeup"));
-                    loadLevel(currentLevelIdx);
+                    showBanner(T("timeup"), false);
+                    setTimeout(() => { hideBanner(); loadLevel(currentLevelIdx); }, 1400);
                 }
             }, 1000);
         }
@@ -502,6 +597,17 @@ try{CeliaSound.play('tap')}catch(e){}
         function resetTimerBar() {
             document.getElementById('timerBar').style.strokeDashoffset = 0;
         }
+
+        function placeMute(){
+            var mb = document.getElementById('celia-mute');
+            var group = document.querySelector('.ctrl-group');
+            if (!mb || !group || mb.dataset.placed) return;
+            mb.style.cssText = 'width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,0.4);background:rgba(255,255,255,0.2);color:#fff;font-size:16px;line-height:1;cursor:pointer;';
+            group.insertBefore(mb, group.firstChild);
+            mb.dataset.placed = '1';
+        }
+        document.addEventListener('DOMContentLoaded', function(){ setTimeout(placeMute, 0); });
+        setTimeout(placeMute, 0);
 
         // تهيئة اللعبة عند الضغط على زر البداية
         document.getElementById('startBtn').addEventListener('click', () => {

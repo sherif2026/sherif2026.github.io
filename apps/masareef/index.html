@@ -1,80 +1,1063 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>مصاريفي — سيليا جيمز | Masareefi</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>مصاريفي</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'unsafe-inline'; img-src data: file:; media-src 'self' file:; connect-src 'none'; frame-src 'none'; object-src 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230E7C66'/%3E%3Crect x='8' y='7' width='16' height='19' rx='3' fill='%23fff'/%3E%3Crect x='11' y='12' width='10' height='2' rx='1' fill='%230E7C66'/%3E%3Crect x='11' y='17' width='7' height='2' rx='1' fill='%230E7C66'/%3E%3C/svg%3E">
 <style>
-  :root{--bg:#0b0f1a;--card:#151b2b;--text:#eef2ff;--muted:#9aa5bd;--gold:#fbbf24}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic",system-ui,sans-serif;line-height:1.8}
-  .wrap{max-width:760px;margin:0 auto;padding:26px 16px 60px}
-  .head{display:flex;gap:16px;align-items:center;margin-bottom:8px}
-  .head img{width:88px;height:88px;border-radius:22px;flex:0 0 88px}
-  h1{font-size:1.5rem;margin:0 0 2px}
-  .en-line{color:#c7d2fe;font-size:.9rem;margin:0}
-  .lead{color:var(--muted);margin:14px 0 18px}
-  .cta{display:block;text-align:center;background:linear-gradient(180deg,#fde68a,#f59e0b);color:#2a1503;
-       text-decoration:none;font-weight:800;padding:14px;border-radius:14px;margin:16px 0 10px}
-  .fine{color:var(--muted);font-size:.82rem;margin:0 0 6px}
-  .shots{display:flex;flex-direction:column;gap:14px;margin:22px 0}
-  .shots figure{margin:0}
-  .shots img{width:100%;height:auto;border-radius:16px;display:block;border:1px solid rgba(255,255,255,.08)}
-  .shots figcaption{color:var(--muted);font-size:.8rem;text-align:center;margin-top:6px}
-  h2{font-size:1.05rem;margin:26px 0 8px;color:#c7d2fe}
-  ul{padding-inline-start:22px}
-  a{color:var(--gold)}
-  .en{direction:ltr;text-align:left;border-top:1px solid rgba(255,255,255,.08);margin-top:34px;padding-top:20px}
-  footer{color:var(--muted);font-size:.8rem;margin-top:30px;text-align:center}
+:root{--brand:#0E7C66;--brand2:#13A38C;--gold:#F59E0B;--ink:#0F172A;--muted:#64748B;--bg:#F5F6FA;--card:#FFFFFF;--line:#E6E9F0;--danger:#DC2626;--ok:#0E7C66;--shadow:0 10px 26px rgba(15,23,42,.08);--radius:20px}
+body[data-theme="dark"]{--bg:#0B1220;--card:#141D30;--ink:#E8EEF9;--muted:#93A1B8;--line:#22304A;--brand:#12A594;--brand2:#0E7C66;--shadow:0 10px 26px rgba(0,0,0,.45);--ok:#34D399}
+body[data-theme="sand"]{--bg:#FAF5EC;--card:#FFFFFF;--ink:#3B2F1E;--muted:#8A7A63;--line:#EADFCB;--brand:#B45309;--brand2:#D97706;--gold:#B45309;--shadow:0 10px 26px rgba(120,80,20,.12);--ok:#B45309}
+body[data-theme="night"]{--bg:#0A0F1F;--card:#111A31;--ink:#E6EDFF;--muted:#8FA0C4;--line:#1E2B4A;--brand:#6366F1;--brand2:#8B5CF6;--shadow:0 10px 26px rgba(0,0,0,.5);--ok:#818CF8}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Kufi Arabic","Noto Sans Arabic","Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.5;overscroll-behavior:none}
+button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input{font-family:inherit}
+.hidden{display:none !important}
+
+/* ---------- shell ---------- */
+#app{min-height:100%;display:flex;flex-direction:column;padding-bottom:76px}
+.view{display:none;padding:0 14px 18px}
+.view.active{display:block}
+
+/* ---------- header ---------- */
+.hd{background:linear-gradient(150deg,var(--brand),var(--brand2));color:#fff;padding:10px 16px 56px;padding:calc(10px + env(safe-area-inset-top)) 16px 56px;border-radius:0 0 26px 26px;position:relative;overflow:hidden}
+.hd:after{content:"";position:absolute;top:auto;right:-40px;bottom:-70px;left:auto;inset:auto -40px -70px auto;width:190px;height:190px;border-radius:50%;background:rgba(255,255,255,.08)}
+.hd-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hd-brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px}
+.hd-brand .mark{width:26px;height:26px;border-radius:9px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:14px}
+.hd-tools{display:flex;align-items:center;gap:8px}
+.ei{width:1em;height:1em;display:inline-block;vertical-align:-.15em}
+.pill{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.22);padding:5px 10px;border-radius:999px;font-size:12.5px;font-weight:700;backdrop-filter:blur(4px)}
+.pill .n{font-variant-numeric:tabular-nums}
+.icon-btn{width:34px;height:34px;border-radius:12px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:16px}
+.hd-greet{margin-top:16px;font-size:13px;opacity:.9}
+.hd-title{margin:2px 0 0;font-size:22px;font-weight:800;letter-spacing:-.2px}
+
+/* ---------- summary card ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.summary{margin:-44px 14px 14px;padding:16px 16px 14px;position:relative;z-index:2}
+.sum-label{font-size:12.5px;color:var(--muted);display:flex;align-items:center;justify-content:space-between}
+.month-nav{display:flex;align-items:center;gap:6px}
+.month-nav button{width:26px;height:26px;border-radius:9px;background:var(--bg);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--muted)}
+.month-nav button:disabled{opacity:.35}
+.sum-amount{font-size:34px;font-weight:800;letter-spacing:-1px;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.sum-amount small{font-size:15px;font-weight:700;color:var(--muted);margin-right:6px;margin-inline-start:6px;letter-spacing:0}
+html[dir="ltr"] .sum-amount small{margin-left:6px;margin-right:0}
+.sum-row{display:flex;gap:8px;margin-top:12px}
+.sum-cell{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:9px 11px}
+.sum-cell .k{font-size:11.5px;color:var(--muted)}
+.sum-cell .v{font-size:16px;font-weight:800;margin-top:1px;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* ---------- quick actions ---------- */
+.quick{display:flex;gap:10px;margin:0 14px 16px}
+.btn-primary{flex:1;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-radius:16px;padding:14px;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 8px 18px rgba(14,124,102,.28)}
+.btn-primary:active{transform:scale(.985)}
+.btn-ghost{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-weight:700;font-size:14px;color:var(--ink);box-shadow:var(--shadow)}
+
+/* ---------- lists ---------- */
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 8px}
+.sec-head h2{font-size:14.5px;margin:0;font-weight:800}
+.sec-head .link{font-size:12.5px;color:var(--brand);font-weight:700}
+.day-group{margin-bottom:12px}
+.day-head{font-size:12px;color:var(--muted);margin:0 4px 6px;display:flex;justify-content:space-between}
+.expense{display:flex;align-items:center;gap:11px;padding:11px 12px;background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:8px;box-shadow:var(--shadow)}
+.expense .ico{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:19px;background:var(--bg);flex:none}
+.expense .mid{flex:1;min-width:0}
+.expense .t{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.expense .s{font-size:11.5px;color:var(--muted)}
+.expense .amt{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.expense .del{width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;background:var(--bg);flex:none}
+.empty{text-align:center;padding:34px 16px;color:var(--muted)}
+.empty .big{font-size:40px;margin-bottom:8px}
+.empty p{margin:4px 0;font-size:13px}
+
+/* ---------- reports ---------- */
+.rp-card{padding:16px;margin-bottom:12px}
+.rp-total{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:2px}
+.rp-total .v{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.rp-meta{display:flex;gap:8px;margin:10px 0 2px}
+.cat-row{margin:12px 0}
+.cat-top{display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:6px}
+.cat-top .ico{font-size:15px}
+.cat-top .name{flex:1;font-weight:700}
+.cat-top .val{font-variant-numeric:tabular-nums;font-weight:800}
+.cat-top .pct{color:var(--muted);font-size:11.5px;width:38px;text-align:start}
+.bar{height:9px;border-radius:99px;background:var(--bg);overflow:hidden}
+.bar > i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--brand2),var(--brand))}
+.week{display:flex;align-items:flex-end;gap:6px;height:78px;margin-top:14px}
+.week .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;height:100%}
+.week .b{width:100%;border-radius:7px 7px 4px 4px;background:var(--brand2);opacity:.85;min-height:3px}
+.week .d{font-size:10.5px;color:var(--muted)}
+.week .col.today .b{background:var(--gold);opacity:1}
+.locked{padding:30px 18px;text-align:center}
+.locked .big{font-size:38px}
+.locked h3{margin:10px 0 6px;font-size:16px}
+.locked p{margin:0 0 14px;color:var(--muted);font-size:13px}
+
+/* ---------- shop ---------- */
+.shop-item{display:flex;align-items:center;gap:12px;padding:14px;margin-bottom:10px}
+.shop-item .ico{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;background:var(--bg);flex:none}
+.shop-item .mid{flex:1}
+.shop-item .t{font-weight:800;font-size:14.5px}
+.shop-item .s{font-size:11.5px;color:var(--muted)}
+.buy{background:var(--brand);color:#fff;border-radius:12px;padding:9px 13px;font-weight:800;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.buy.owned{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.buy:disabled{opacity:.55}
+.streak-card{padding:16px}
+.streak-dots{display:flex;gap:6px;margin-top:12px}
+.streak-dots .d{flex:1;text-align:center}
+.streak-dots .dot{width:100%;aspect-ratio:1;border-radius:12px;background:var(--bg);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:15px;margin-bottom:4px}
+.streak-dots .dot.on{background:linear-gradient(135deg,var(--gold),#D97706);border-color:transparent;color:#fff}
+.streak-dots .lbl{font-size:10px;color:var(--muted)}
+.note{font-size:11.5px;color:var(--muted);text-align:center;padding:6px 10px 0}
+
+/* ---------- tabs ---------- */
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 8px 6px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:30}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;color:var(--muted);font-size:11px;font-weight:700;border-radius:12px}
+.tab .ti{font-size:19px;line-height:1}
+.tab.active{color:var(--brand)}
+.tab.active .ti{transform:translateY(-1px)}
+
+/* ---------- sheets ---------- */
+.sheet-wrap{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;background:rgba(6,12,24,.5);z-index:60;display:none;align-items:flex-end}
+.sheet-wrap.open{display:flex;animation:fade .18s ease-out}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet{width:100%;background:var(--card);border-radius:24px 24px 0 0;padding:8px 14px 12px;padding:8px 14px calc(12px + env(safe-area-inset-bottom));max-height:94%;overflow:auto;animation:up .22s cubic-bezier(.2,.9,.2,1)}
+@keyframes up{from{transform:translateY(40px)}to{transform:translateY(0)}}
+.sheet-grab{width:40px;height:4px;border-radius:99px;background:var(--line);margin:0 auto 8px}
+.sheet h3{margin:0 0 8px;font-size:15px;text-align:center}
+
+/* amount display */
+.amount-box{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:7px 14px;margin-bottom:7px;text-align:center}
+.amount-box .cur{font-size:12px;color:var(--muted)}
+.amount-box .val{font-size:30px;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums;min-height:44px;direction:ltr}
+.amount-box .val .caret{display:inline-block;width:2px;height:24px;background:var(--brand);vertical-align:-4px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:5px;padding:8px 12px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:13px;font-weight:700;color:var(--ink)}
+.chip.on{background:var(--brand);border-color:transparent;color:#fff}
+.keypad{display:flex;flex-wrap:wrap;margin-top:2px}
+.keypad > *{width:calc((100% - 12px)/3);box-sizing:border-box;flex:0 0 auto}
+.keypad > *:not(:nth-child(3n+1)){margin-right:6px}
+html[dir="ltr"] .keypad > *:not(:nth-child(3n+1)){margin-right:0;margin-left:6px}
+.keypad > *:not(:nth-last-child(-n+3)){margin-bottom:6px}
+.key{background:var(--bg);border:1px solid var(--line);border-radius:13px;padding:7px 0;font-size:18px;font-weight:800;color:var(--ink)}
+.key:active{background:var(--line)}
+.key.fn{font-size:16px;color:var(--muted)}
+.key.ok{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border:0}
+.row2{display:flex;gap:8px;margin-top:8px}
+.field{flex:1;display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.field input{flex:1;border:0;background:none;font-size:14px;color:var(--ink);outline:none;min-width:0}
+.field .lab{font-size:12px;color:var(--muted);white-space:nowrap}
+.daypick{display:flex;gap:6px;margin-top:7px}
+.daypick button{flex:1;padding:9px 0;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--muted)}
+.daypick button.on{background:var(--brand);color:#fff;border-color:transparent}
+
+/* settings */
+.set-row{display:flex;align-items:center;gap:10px;padding:13px 4px;border-bottom:1px solid var(--line);font-size:14px}
+.set-row:last-child{border-bottom:0}
+.set-row .grow{flex:1;font-weight:700}
+.set-row .hint{font-size:11.5px;color:var(--muted)}
+.themes{display:flex;gap:8px;margin:8px 0 4px}
+.theme-dot{width:38px;height:38px;border-radius:12px;border:2px solid transparent;position:relative}
+.theme-dot.on{border-color:var(--brand)}
+.theme-dot span{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px}
+
+/* toast */
+#toast{position:fixed;left:0;right:0;bottom:96px;display:flex;justify-content:center;z-index:90;pointer-events:none}
+#toast .t{background:#0F172A;color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:700;opacity:0;transform:translateY(8px);transition:.22s}
+#toast .t.show{opacity:1;transform:translateY(0)}
+
+/* compact header on the inner tabs */
+body[data-tab="reports"] .hd,body[data-tab="shop"] .hd{padding-bottom:20px;border-radius:0 0 20px 20px}
+body[data-tab="reports"] .hd-greet,body[data-tab="shop"] .hd-greet,
+body[data-tab="reports"] .hd-title,body[data-tab="shop"] .hd-title{display:none}
+
+/* flex gap fallback for engines older than Chromium 84 */
+@supports not (gap:1px){
+.hd-top > *{margin-right:8px}
+.hd-top > :first-child{margin-right:0}
+html[dir="ltr"] .hd-top > *{margin-right:0;margin-left:8px}
+html[dir="ltr"] .hd-top > :first-child{margin-left:0}
+.hd-brand > *{margin-right:8px}
+.hd-brand > :first-child{margin-right:0}
+html[dir="ltr"] .hd-brand > *{margin-right:0;margin-left:8px}
+html[dir="ltr"] .hd-brand > :first-child{margin-left:0}
+.hd-tools > *{margin-right:8px}
+.hd-tools > :first-child{margin-right:0}
+html[dir="ltr"] .hd-tools > *{margin-right:0;margin-left:8px}
+html[dir="ltr"] .hd-tools > :first-child{margin-left:0}
+.pill > *{margin-right:5px}
+.pill > :first-child{margin-right:0}
+html[dir="ltr"] .pill > *{margin-right:0;margin-left:5px}
+html[dir="ltr"] .pill > :first-child{margin-left:0}
+.month-nav > *{margin-right:6px}
+.month-nav > :first-child{margin-right:0}
+html[dir="ltr"] .month-nav > *{margin-right:0;margin-left:6px}
+html[dir="ltr"] .month-nav > :first-child{margin-left:0}
+.sum-row > *{margin-right:8px}
+.sum-row > :first-child{margin-right:0}
+html[dir="ltr"] .sum-row > *{margin-right:0;margin-left:8px}
+html[dir="ltr"] .sum-row > :first-child{margin-left:0}
+.quick > *{margin-right:10px}
+.quick > :first-child{margin-right:0}
+html[dir="ltr"] .quick > *{margin-right:0;margin-left:10px}
+html[dir="ltr"] .quick > :first-child{margin-left:0}
+.btn-primary > *{margin-right:8px}
+.btn-primary > :first-child{margin-right:0}
+html[dir="ltr"] .btn-primary > *{margin-right:0;margin-left:8px}
+html[dir="ltr"] .btn-primary > :first-child{margin-left:0}
+.expense > *{margin-right:11px}
+.expense > :first-child{margin-right:0}
+html[dir="ltr"] .expense > *{margin-right:0;margin-left:11px}
+html[dir="ltr"] .expense > :first-child{margin-left:0}
+.rp-meta > *{margin-right:8px}
+.rp-meta > :first-child{margin-right:0}
+html[dir="ltr"] .rp-meta > *{margin-right:0;margin-left:8px}
+html[dir="ltr"] .rp-meta > :first-child{margin-left:0}
+.cat-top > *{margin-right:8px}
+.cat-top > :first-child{margin-right:0}
+html[dir="ltr"] .cat-top > *{margin-right:0;margin-left:8px}
+html[dir="ltr"] .cat-top > :first-child{margin-left:0}
+.week > *{margin-right:6px}
+.week > :first-child{margin-right:0}
+html[dir="ltr"] .week > *{margin-right:0;margin-left:6px}
+html[dir="ltr"] .week > :first-child{margin-left:0}
+.week .col > *{margin-top:5px}
+.week .col > :first-child{margin-top:0}
+.shop-item > *{margin-right:12px}
+.shop-item > :first-child{margin-right:0}
+html[dir="ltr"] .shop-item > *{margin-right:0;margin-left:12px}
+html[dir="ltr"] .shop-item > :first-child{margin-left:0}
+.streak-dots > *{margin-right:6px}
+.streak-dots > :first-child{margin-right:0}
+html[dir="ltr"] .streak-dots > *{margin-right:0;margin-left:6px}
+html[dir="ltr"] .streak-dots > :first-child{margin-left:0}
+.tab > *{margin-top:2px}
+.tab > :first-child{margin-top:0}
+.chips > *{margin-right:7px}
+.chips > :first-child{margin-right:0}
+html[dir="ltr"] .chips > *{margin-right:0;margin-left:7px}
+html[dir="ltr"] .chips > :first-child{margin-left:0}
+.chip > *{margin-right:5px}
+.chip > :first-child{margin-right:0}
+html[dir="ltr"] .chip > *{margin-right:0;margin-left:5px}
+html[dir="ltr"] .chip > :first-child{margin-left:0}
+.row2 > *{margin-right:8px}
+.row2 > :first-child{margin-right:0}
+html[dir="ltr"] .row2 > *{margin-right:0;margin-left:8px}
+html[dir="ltr"] .row2 > :first-child{margin-left:0}
+.field > *{margin-right:8px}
+.field > :first-child{margin-right:0}
+html[dir="ltr"] .field > *{margin-right:0;margin-left:8px}
+html[dir="ltr"] .field > :first-child{margin-left:0}
+.daypick > *{margin-right:6px}
+.daypick > :first-child{margin-right:0}
+html[dir="ltr"] .daypick > *{margin-right:0;margin-left:6px}
+html[dir="ltr"] .daypick > :first-child{margin-left:0}
+.set-row > *{margin-right:10px}
+.set-row > :first-child{margin-right:0}
+html[dir="ltr"] .set-row > *{margin-right:0;margin-left:10px}
+html[dir="ltr"] .set-row > :first-child{margin-left:0}
+.themes > *{margin-right:8px}
+.themes > :first-child{margin-right:0}
+html[dir="ltr"] .themes > *{margin-right:0;margin-left:8px}
+html[dir="ltr"] .themes > :first-child{margin-left:0}
+}
+
+/* square streak dots on engines without aspect-ratio (Chromium <88) */
+@supports not (aspect-ratio:1){
+.streak-dots .dot{height:calc((100vw - 96px)/7)}
+}
 </style>
 </head>
-<body>
-<div class="wrap">
-  <div class="head">
-    <img src="../icons/masareef.png" alt="">
-    <div>
-      <h1>مصاريفي</h1>
-      <p class="en-line" dir="ltr">Masareefi</p>
+<body data-theme="light">
+<div id="app">
+
+  <header class="hd">
+    <div class="hd-top">
+      <div class="hd-brand"><span class="mark"><svg class="ei" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v20l-3-2-2 2-2-2-2 2-3-2z" fill="currentColor"/></svg></span><span>مصاريفي</span></div>
+      <div class="hd-tools">
+        <span class="pill" id="streakPill"><span>🔥</span> <span class="n" id="streakNum">0</span></span>
+        <span class="pill" id="coinPill"><svg class="ei" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#F59E0B"/><circle cx="12" cy="12" r="6.4" fill="none" stroke="#B45309" stroke-width="2.2"/></svg> <span class="n" id="coinNum">0</span></span>
+        <button class="icon-btn" id="btnSettings" aria-label="الإعدادات" style="font-size:19px;line-height:1">⋯</button>
+      </div>
+    </div>
+    <div class="hd-greet" id="greeting">أهلاً بك</div>
+    <h1 class="hd-title" id="todayLabel">اليوم</h1>
+  </header>
+
+  <!-- ================= HOME ================= -->
+  <main class="view active" id="view-home">
+    <section class="card summary">
+      <div class="sum-label">
+        <span>مصروف الشهر</span>
+        <span class="month-nav">
+          <button id="monthPrev" aria-label="الشهر السابق">›</button>
+          <span id="monthName">—</span>
+          <button id="monthNext" aria-label="الشهر التالي">‹</button>
+        </span>
+      </div>
+      <div class="sum-amount"><span id="monthTotal">0</span><small>ج.م</small></div>
+      <div class="sum-row">
+        <div class="sum-cell"><div class="k">مصروف اليوم</div><div class="v"><span id="todayTotal">0</span> <span style="font-size:11px;color:var(--muted)">ج.م</span></div></div>
+        <div class="sum-cell"><div class="k">عدد المصاريف</div><div class="v" id="monthCount">0</div></div>
+        <div class="sum-cell"><div class="k">أكبر مصروف</div><div class="v"><span id="monthMax">0</span> <span style="font-size:11px;color:var(--muted)">ج.م</span></div></div>
+      </div>
+    </section>
+
+    <div class="quick">
+      <button class="btn-primary" id="btnAdd">＋ سجّل مصروف</button>
+      <button class="btn-ghost" id="btnGoReport"><svg class="ei" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="13" width="4.2" height="8" rx="1" fill="currentColor"/><rect x="9.9" y="8" width="4.2" height="13" rx="1" fill="currentColor"/><rect x="16.8" y="3" width="4.2" height="18" rx="1" fill="currentColor"/></svg> التقرير</button>
+    </div>
+
+    <div class="sec-head"><h2>آخر المصاريف</h2><span class="link" id="seeAll">كل الشهر</span></div>
+    <div id="recentList"></div>
+  </main>
+
+  <!-- ================= REPORTS ================= -->
+  <main class="view" id="view-reports">
+    <div class="sec-head" style="margin-top:6px">
+      <h2>تقرير الشهر</h2>
+      <span class="month-nav">
+        <button id="rpPrev" aria-label="الشهر السابق">›</button>
+        <span id="rpMonth">—</span>
+        <button id="rpNext" aria-label="الشهر التالي">‹</button>
+      </span>
+    </div>
+
+    <div id="rpLocked" class="card locked hidden">
+      <div class="big">🔒</div>
+      <h3>التقارير التفصيلية مقفولة</h3>
+      <p>افتحها بالكوينز لتشوف فين راح فلوسك: تصنيفات، نسب، وأعلى أيام الصرف.</p>
+      <button class="btn-primary" id="btnUnlockReports" style="display:inline-flex;padding:12px 22px"><span>افتح التقارير ·</span> <span id="rpPrice">25</span> <svg class="ei" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#F59E0B"/><circle cx="12" cy="12" r="6.4" fill="none" stroke="#B45309" stroke-width="2.2"/></svg></button>
+    </div>
+
+    <div id="rpBody">
+      <div class="card rp-card">
+        <div class="rp-total"><span style="color:var(--muted);font-size:12.5px">إجمالي الشهر</span><span class="v"><span id="rpTotal">0</span> <span style="font-size:13px;color:var(--muted)">ج.م</span></span></div>
+        <div class="rp-meta">
+          <div class="sum-cell"><div class="k">عدد المصاريف</div><div class="v" id="rpCount">0</div></div>
+          <div class="sum-cell"><div class="k">متوسط اليوم</div><div class="v"><span id="rpAvg">0</span> <span style="font-size:11px;color:var(--muted)">ج.م</span></div></div>
+          <div class="sum-cell"><div class="k">أعلى يوم</div><div class="v"><span id="rpPeak">0</span> <span style="font-size:11px;color:var(--muted)">ج.م</span></div></div>
+        </div>
+        <div class="week" id="weekChart"></div>
+      </div>
+
+      <div class="card rp-card">
+        <div class="sec-head" style="margin:0 0 4px"><h2>فين راحت الفلوس</h2></div>
+        <div id="catList"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ================= SHOP ================= -->
+  <main class="view" id="view-shop">
+    <div class="card streak-card" style="margin:6px 0 12px">
+      <div class="sec-head" style="margin:0">
+        <h2>🔥 ستريك التسجيل</h2>
+        <span style="font-size:12px;color:var(--muted)">أطول ستريك: <b id="bestStreak">0</b> يوم</span>
+      </div>
+      <div class="streak-dots" id="streakDots"></div>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:10px" id="streakHint">سجّل مصروف كل يوم لتزيد الستريك وتاخد كوينز.</div>
+      <button class="btn-primary" id="btnDouble" style="margin-top:12px;padding:11px;font-size:14px">🎬 ضاعف مكافأة اليوم بإعلان</button>
+    </div>
+
+    <div class="sec-head"><h2>متجر الكوينز</h2><span style="font-size:12.5px;color:var(--muted)"><svg class="ei" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#F59E0B"/><circle cx="12" cy="12" r="6.4" fill="none" stroke="#B45309" stroke-width="2.2"/></svg> <b id="coinNum2">0</b></span></div>
+    <div id="shopList"></div>
+    <div class="note">الكوينز داخل التطبيق فقط: تفتح أشكال وتصنيفات وتقارير، ولا تُحوَّل إلى نقود ولا تُصرف خارج التطبيق.</div>
+  </main>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="home"><span class="ti">🏠</span><span>الرئيسية</span></button>
+    <button class="tab" data-tab="reports"><span class="ti"><svg class="ei" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="13" width="4.2" height="8" rx="1" fill="currentColor"/><rect x="9.9" y="8" width="4.2" height="13" rx="1" fill="currentColor"/><rect x="16.8" y="3" width="4.2" height="18" rx="1" fill="currentColor"/></svg></span><span>التقارير</span></button>
+    <button class="tab" data-tab="shop"><span class="ti">🎁</span><span>المكافآت</span></button>
+  </nav>
+</div>
+
+<!-- ============ ADD EXPENSE SHEET ============ -->
+<div class="sheet-wrap" id="sheetAdd">
+  <div class="sheet">
+    <div class="sheet-grab"></div>
+    <h3>مصروف جديد</h3>
+    <div class="amount-box">
+      <div class="cur">المبلغ بالجنيه</div>
+      <div class="val" id="amountVal">0<span class="caret"></span></div>
+    </div>
+    <div class="chips" id="catChips"></div>
+    <div class="keypad" id="keypad">
+      <button class="key" data-k="1">1</button><button class="key" data-k="2">2</button><button class="key" data-k="3">3</button>
+      <button class="key" data-k="4">4</button><button class="key" data-k="5">5</button><button class="key" data-k="6">6</button>
+      <button class="key" data-k="7">7</button><button class="key" data-k="8">8</button><button class="key" data-k="9">9</button>
+      <button class="key fn" data-k=".">.</button><button class="key" data-k="0">0</button><button class="key fn" data-k="del">مسح</button>
+    </div>
+    <div class="row2">
+      <label class="field"><span class="lab">ملاحظة</span><input id="noteInput" type="text" maxlength="40" placeholder="مثلاً: فطار الشغل"></label>
+    </div>
+    <div class="daypick" id="dayPick">
+      <button data-day="today" class="on">اليوم</button>
+      <button data-day="yesterday">أمس</button>
+      <button data-day="other">تاريخ تاني</button>
+    </div>
+    <input id="otherDate" type="date" class="hidden" style="width:100%;margin-top:8px;padding:11px 12px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:14px">
+    <button class="btn-primary" id="btnSave" style="width:100%;margin-top:10px">حفظ المصروف</button>
+  </div>
+</div>
+
+<!-- ============ SETTINGS SHEET ============ -->
+<div class="sheet-wrap" id="sheetSettings">
+  <div class="sheet">
+    <div class="sheet-grab"></div>
+    <h3>الإعدادات</h3>
+    <div class="set-row" style="display:block">
+      <div class="grow" style="margin-bottom:8px">شكل التطبيق</div>
+      <div class="themes" id="themeList"></div>
+    </div>
+    <div class="set-row">
+      <div class="grow">سياسة الخصوصية<div class="hint">تفتح في المتصفح</div></div>
+      <button class="btn-ghost" style="padding:9px 14px;font-size:13px" id="btnPrivacy">فتح</button>
+    </div>
+    <div class="set-row">
+      <div class="grow">نسخة احتياطية<div class="hint">انسخ بياناتك كنص</div></div>
+      <button class="btn-ghost" style="padding:9px 14px;font-size:13px" id="btnBackup">نسخ</button>
+    </div>
+    <div class="set-row">
+      <div class="grow">حذف كل البيانات<div class="hint">المصاريف والكوينز والستريك</div></div>
+      <button class="btn-ghost" style="padding:9px 14px;font-size:13px;color:var(--danger)" id="btnWipe">حذف</button>
+    </div>
+    <div class="set-row" style="border-bottom:0">
+      <div class="grow">الإصدار<div class="hint">مصاريفي 1.0.0 · بدون حساب · بياناتك على جهازك</div></div>
+      <span style="font-size:12px;color:var(--muted)">1.0.0</span>
+    </div>
+    <button class="btn-primary" id="btnCloseSettings" style="width:100%;margin-top:6px">تم</button>
+  </div>
+</div>
+
+<!-- ============ CONFIRM SHEET ============ -->
+<div class="sheet-wrap" id="sheetConfirm">
+  <div class="sheet">
+    <div class="sheet-grab"></div>
+    <h3 id="cfTitle">تأكيد</h3>
+    <p id="cfBody" style="text-align:center;color:var(--muted);font-size:13px;margin:0 6px 14px"></p>
+    <div class="row2">
+      <button class="btn-ghost" style="flex:1" id="cfNo">إلغاء</button>
+      <button class="btn-primary" style="flex:1" id="cfYes">تأكيد</button>
     </div>
   </div>
-  <p class="lead">دفتر مصاريف بالعربي: سجّل مصروفك في ثواني وشوف فلوسك راحت فين</p>
-
-  <a class="cta" href="https://github.com/sherif2026/celia-games-apks/releases/download/masareef-1.0.0-vc7/celiagames-masareef-1.0.0-vc7-dual.apk">ثبّت الآن · Install</a>
-  <p class="fine">ده تثبيت مباشر لملف APK، بيتخطى المتجر: التطبيق مش بيحدّث نفسه، والمتجر هو الطريق العادي. لو التطبيق متاح على متجر، الأفضل تثبّته من هناك.</p>
-  <p class="fine">Direct APK install: it bypasses the store, the app will not update itself, and the store is the normal route.</p>
-
-  <div class="shots">
-  <figure><img src="shot1.png" alt=""><figcaption>الرئيسية</figcaption></figure>
-  <figure><img src="shot2.png" alt=""><figcaption>تسجيل مصروف</figcaption></figure>
-  <figure><img src="shot3.png" alt=""><figcaption>التقارير</figcaption></figure>
-  <figure><img src="shot4.png" alt=""><figcaption>الوضع الليلي</figcaption></figure>
 </div>
 
-  <h2>عن التطبيق</h2>
-  <p>مصاريفي دفتر مصاريف بسيط بالعربي، مصمّم للاستخدام اليومي السريع: تفتح التطبيق، تكتب المبلغ، تختار التصنيف، وتخلص في أقل من عشر ثواني.</p>
-<ul>
-  <li>تسجيل سريع: لوحة أرقام كبيرة، وتصنيفات عربية جاهزة (أكل، مواصلات، فواتير، تسوق، صحة، تعليم، ترفيه، أخرى)، وملاحظة قصيرة لو حبيت.</li>
-  <li>إجمالي الشهر قدامك على الرئيسية، مع مصروف اليوم وعدد المصاريف وأكبر مصروف.</li>
-  <li>تقارير واضحة: فين راحت الفلوس، نسبة كل تصنيف، متوسط اليوم، وأعلى يوم صرف، ورسم لآخر سبعة أيام.</li>
-  <li>ستريك يومي ومتجر كوينز: أشكال للتطبيق وتصنيفات إضافية وتقارير مفصّلة. الكوينز من استخدامك اليومي، من غير أي دفع.</li>
-  <li>شغّال بدون إنترنت، وبدون حساب أو تسجيل دخول. كل مصاريفك على جهازك وحده.</li>
-</ul>
-  <p><a href="privacy.html">سياسة الخصوصية</a></p>
+<div id="toast"><div class="t" id="toastText"></div></div>
+<script src="lang.js"></script>
+<script>
+(function () {
+  'use strict';
 
-  <div class="en">
-    <p class="lead">Arabic-first expense book: log a purchase in seconds, see where it went</p>
-    <h2>About</h2>
-    <p>Masareefi is a simple Arabic-first expense book built for fast daily use: open the app, type the amount, pick a category, done in under ten seconds.</p>
-<ul>
-  <li>Fast entry: a large keypad, ready-made Arabic categories, and an optional short note.</li>
-  <li>This month's total on the home screen, with today's spend, the number of entries and your largest expense.</li>
-  <li>Clear reports: where the money went, each category's share, the daily average, your biggest day, and a seven-day chart.</li>
-  <li>A daily streak and a coin shop: themes, extra categories and detailed reports. Coins come from daily use, never from paying.</li>
-  <li>Works offline, with no account and no sign-in. Every expense stays on your own device.</li>
-</ul>
-    <p><a href="privacy.html">Privacy policy</a> · <a href="../">All apps</a></p>
-  </div>
-  <footer>Celia Games · <a href="../">كل التطبيقات</a></footer>
-</div>
+  /* ------------------------------------------------------------------ data */
+  var KEY = 'masareef.v1';
+  var PRICE = { reports: 25, pack: 40, dark: 25, sand: 35, night: 45 };
+  var WELCOME = 10;
+
+  var BASE_CATS = [
+    { id: 'food',    name: celiaT('أكل وشرب'),  icon: '🍞' },
+    { id: 'ride',    name: celiaT('مواصلات'),   icon: '🚌' },
+    { id: 'bills',   name: celiaT('فواتير'),    icon: '💡' },
+    { id: 'shop',    name: celiaT('تسوق'),      icon: '🛍️' },
+    { id: 'health',  name: celiaT('صحة'),       icon: '💊' },
+    { id: 'study',   name: celiaT('تعليم'),     icon: '📚' },
+    { id: 'fun',     name: celiaT('ترفيه'),     icon: '🎮' },
+    { id: 'other',   name: celiaT('أخرى'),      icon: '📦' }
+  ];
+  var PACK_CATS = [
+    { id: 'coffee',  name: celiaT('قهوة'),      icon: '☕' },
+    { id: 'home',    name: celiaT('البيت'),     icon: '🏠' },
+    { id: 'gift',    name: celiaT('هدايا'),     icon: '🎁' },
+    { id: 'subs',    name: celiaT('اشتراكات'),  icon: '📱' },
+    { id: 'car',     name: celiaT('صيانة'),     icon: '🔧' },
+    { id: 'travel',  name: celiaT('سفر'),       icon: '✈️' }
+  ];
+  var THEMES = [
+    { id: 'light', name: celiaT('فاتح'),   price: 0,  swatch: '#F5F6FA' },
+    { id: 'dark',  name: celiaT('داكن'),   price: 25, swatch: '#141D30' },
+    { id: 'sand',  name: celiaT('رملي'),   price: 35, swatch: '#FAF5EC' },
+    { id: 'night', name: celiaT('ليلي'),   price: 45, swatch: '#111A31' }
+  ];
+  var MONTHS = [celiaT('يناير'),celiaT('فبراير'),celiaT('مارس'),celiaT('أبريل'),celiaT('مايو'),celiaT('يونيو'),celiaT('يوليو'),celiaT('أغسطس'),celiaT('سبتمبر'),celiaT('أكتوبر'),celiaT('نوفمبر'),celiaT('ديسمبر')];
+  var DAYS = [celiaT('الأحد'),celiaT('الاتنين'),celiaT('الثلاثاء'),celiaT('الأربعاء'),celiaT('الخميس'),celiaT('الجمعة'),celiaT('السبت')];
+
+  var state = null;
+
+  function fresh() {
+    return {
+      v: 1,
+      expenses: [],
+      coins: WELCOME,
+      streak: { last: '', count: 0, best: 0, milestones: [] },
+      unlocks: { themes: [], pack: false, reports: false },
+      theme: 'light',
+      today: { date: '', coins: 0, doubled: false }
+    };
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) { state = fresh(); save(); return; }
+      var s = JSON.parse(raw);
+      state = s && typeof s === 'object' ? s : fresh();
+      if (!state.expenses) state.expenses = [];
+      if (!state.streak) state.streak = fresh().streak;
+      if (!state.unlocks) state.unlocks = fresh().unlocks;
+      if (!state.unlocks.themes) state.unlocks.themes = [];
+      if (!state.today) state.today = fresh().today;
+      if (typeof state.coins !== 'number') state.coins = WELCOME;
+    } catch (e) { state = fresh(); }
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  /* --------------------------------------------------------------- helpers */
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function keyOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function todayKey() { return keyOf(new Date()); }
+  function monthKey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+  function parseKey(k) { var p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function daysInMonth(y, m) { return new Date(y, m + 1, 0).getDate(); }
+
+  function money(n) {
+    var v = Math.round(n * 100) / 100;
+    var s = v % 1 === 0 ? String(v) : v.toFixed(2);
+    var parts = s.split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return parts.join('.');
+  }
+  function uid() { return 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+
+  function allCats() { return state.unlocks.pack ? BASE_CATS.concat(PACK_CATS) : BASE_CATS.slice(); }
+  function catOf(id) {
+    var all = BASE_CATS.concat(PACK_CATS);
+    for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+    return BASE_CATS[BASE_CATS.length - 1];
+  }
+
+  function monthExpenses(ym) {
+    return state.expenses.filter(function (e) { return e.date.slice(0, 7) === ym; });
+  }
+  function sumOf(list) { var t = 0; for (var i = 0; i < list.length; i++) t += list[i].amount; return t; }
+
+  function toast(msg) {
+    var t = $('toastText');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove('show'); }, 2200);
+  }
+
+  function native(name, arg) {
+    try {
+      var api = window.AndroidInterface || window.Android || window.CeliaShell;
+      if (!api) return false;
+      if (typeof api[name] !== 'function') return false;
+      if (arg === undefined) api[name](); else api[name](arg);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* --------------------------------------------------------------- streaks */
+  function dayBefore(k) {
+    var d = parseKey(k);
+    d.setDate(d.getDate() - 1);
+    return keyOf(d);
+  }
+
+  /** Coins for a day's first entry: 2, plus a milestone bonus when the run reaches it. */
+  function awardForDay(dateKey) {
+    var st = state.streak;
+    if (st.last === dateKey) return 0;
+    var continued = st.last && st.last === dayBefore(dateKey);
+    st.count = continued ? st.count + 1 : 1;
+    st.last = dateKey;
+    if (st.count > (st.best || 0)) st.best = st.count;
+    var earned = 2;
+    var bonus = 0;
+    if (st.count === 3) bonus = 3;
+    else if (st.count === 7) bonus = 5;
+    else if (st.count === 14) bonus = 10;
+    else if (st.count === 30) bonus = 20;
+    if (bonus) earned += bonus;
+    state.coins += earned;
+    if (state.today.date !== dateKey) state.today = { date: dateKey, coins: 0, doubled: false };
+    state.today.coins += earned;
+    return earned;
+  }
+
+  /** The streak as it stands today: a missed yesterday means the run is over. */
+  function liveStreak() {
+    var st = state.streak;
+    if (!st.last) return 0;
+    var t = todayKey();
+    if (st.last === t || st.last === dayBefore(t)) return st.count;
+    return 0;
+  }
+
+  /* ----------------------------------------------------------------- views */
+  var viewMonth = monthKey(new Date());
+  var selCat = BASE_CATS[0].id;
+  var amount = '';
+  var selDay = 'today';
+  var savesSinceAd = 0;
+
+  function greeting() {
+    var h = new Date().getHours();
+    if (h < 12) return celiaT('صباح الخير ☀️');
+    if (h < 17) return celiaT('نهارك سعيد 🌤️');
+    return celiaT('مساء الخير 🌙');
+  }
+
+  function monthLabel(ym) {
+    var y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1;
+    return MONTHS[m] + ' ' + y;
+  }
+
+  function renderChrome() {
+    document.body.dataset.theme = state.theme;
+    $('coinNum').textContent = state.coins;
+    $('coinNum2').textContent = state.coins;
+    $('streakNum').textContent = liveStreak();
+    $('greeting').textContent = greeting();
+    var d = new Date();
+    $('todayLabel').textContent = DAYS[d.getDay()] + ' · ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
+    $('monthName').textContent = monthLabel(viewMonth);
+    $('rpMonth').textContent = monthLabel(viewMonth);
+  }
+
+  function expenseRow(e) {
+    var c = catOf(e.cat);
+    var title = e.note ? e.note : c.name;
+    var sub = e.note ? c.name : '';
+    return '<div class="expense" data-id="' + e.id + '">'
+      + '<div class="ico">' + c.icon + '</div>'
+      + '<div class="mid"><div class="t">' + esc(title) + '</div>'
+      + (sub ? '<div class="s">' + esc(sub) + '</div>' : '')
+      + '</div>'
+      + '<div class="amt">' + money(e.amount) + celiaT(' <span style="font-size:11px;color:var(--muted)">ج.م</span></div>')
+      + '<button class="del" data-del="' + e.id + '" aria-label=celiaT("حذف")>✕</button>'
+      + '</div>';
+  }
+
+  function renderHome() {
+    var list = monthExpenses(viewMonth);
+    var today = todayKey();
+    var todayList = state.expenses.filter(function (e) { return e.date === today; });
+    $('monthTotal').textContent = money(sumOf(list));
+    $('todayTotal').textContent = money(sumOf(todayList));
+    $('monthCount').textContent = list.length;
+    var max = 0;
+    for (var i = 0; i < list.length; i++) if (list[i].amount > max) max = list[i].amount;
+    $('monthMax').textContent = money(max);
+
+    var sorted = list.slice().sort(function (a, b) {
+      if (a.date === b.date) return b.ts - a.ts;
+      return a.date < b.date ? 1 : -1;
+    }).slice(0, 20);
+
+    if (!sorted.length) {
+      $('recentList').innerHTML = '<div class="empty"><div class="big"><svg class="ei" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v20l-3-2-2 2-2-2-2 2-3-2z" fill="currentColor"/></svg></div>'
+        + celiaT('<p>مفيش مصاريف مسجلة الشهر ده.</p>')
+        + celiaT('<p>ابدأ بمصروف واحد صغير، وسجّله كل يوم تاخد كوينز.</p></div>');
+      return;
+    }
+    var html = '', curDay = '';
+    for (var j = 0; j < sorted.length; j++) {
+      var e = sorted[j];
+      if (e.date !== curDay) {
+        if (curDay) html += '</div>';
+        curDay = e.date;
+        var dayTotal = sumOf(list.filter(function (x) { return x.date === curDay; }));
+        html += '<div class="day-group"><div class="day-head"><span>' + dayLabel(curDay) + '</span><span>' + money(dayTotal) + celiaT(' ج.م</span></div>');
+      }
+      html += expenseRow(e);
+    }
+    html += '</div>';
+    $('recentList').innerHTML = html;
+  }
+
+  function dayLabel(k) {
+    var t = todayKey();
+    if (k === t) return celiaT('اليوم');
+    if (k === dayBefore(t)) return celiaT('أمس');
+    var d = parseKey(k);
+    return DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
+  }
+
+  function renderReports() {
+    var unlocked = !!state.unlocks.reports;
+    $('rpLocked').classList.toggle('hidden', unlocked);
+    $('rpBody').classList.toggle('hidden', !unlocked);
+    $('rpPrice').textContent = PRICE.reports;
+    if (!unlocked) return;
+
+    var list = monthExpenses(viewMonth);
+    var total = sumOf(list);
+    $('rpTotal').textContent = money(total);
+    $('rpCount').textContent = list.length;
+
+    var d = new Date();
+    var isCurrent = monthKey(d) === viewMonth;
+    var days = isCurrent ? d.getDate() : daysInMonth(+viewMonth.slice(0, 4), +viewMonth.slice(5, 7) - 1);
+    $('rpAvg').textContent = money(days ? Math.round(total / days) : 0);
+
+    var byDay = {};
+    for (var i = 0; i < list.length; i++) byDay[list[i].date] = (byDay[list[i].date] || 0) + list[i].amount;
+    var peak = 0;
+    for (var k in byDay) if (byDay[k] > peak) peak = byDay[k];
+    $('rpPeak').textContent = money(peak);
+
+    // last seven days, ending today
+    var week = '', labels = [celiaT('ح'),celiaT('ن'),celiaT('ث'),celiaT('ر'),celiaT('خ'),celiaT('ج'),celiaT('س')];
+    for (var off = 6; off >= 0; off--) {
+      var dd = new Date(); dd.setDate(dd.getDate() - off);
+      var kk = keyOf(dd);
+      var val = byDay[kk] || 0;
+      var h = peak ? Math.max(3, Math.round(val / peak * 60)) : 3;
+      week += '<div class="col' + (off === 0 ? ' today' : '') + '">'
+        + '<div class="b" style="height:' + h + 'px"></div>'
+        + '<div class="d">' + labels[dd.getDay()] + '</div></div>';
+    }
+    $('weekChart').innerHTML = week;
+
+    var cats = {};
+    for (var j = 0; j < list.length; j++) cats[list[j].cat] = (cats[list[j].cat] || 0) + list[j].amount;
+    var rows = Object.keys(cats).map(function (id) { return { id: id, v: cats[id] }; })
+      .sort(function (a, b) { return b.v - a.v; });
+    if (!rows.length) {
+      $('catList').innerHTML = celiaT('<div class="empty"><p>مفيش بيانات الشهر ده.</p></div>');
+      return;
+    }
+    var top = rows[0].v, out = '';
+    for (var r = 0; r < rows.length; r++) {
+      var c = catOf(rows[r].id);
+      var pct = total ? Math.round(rows[r].v / total * 100) : 0;
+      out += '<div class="cat-row"><div class="cat-top"><span class="ico">' + c.icon + '</span>'
+        + '<span class="name">' + esc(c.name) + '</span>'
+        + '<span class="pct">' + pct + '%</span>'
+        + '<span class="val">' + money(rows[r].v) + '</span></div>'
+        + '<div class="bar"><i style="width:' + Math.max(3, pct) + '%"></i></div></div>';
+    }
+    $('catList').innerHTML = out;
+  }
+
+  function renderShop() {
+    $('bestStreak').textContent = state.streak.best || 0;
+    var t = todayKey(), html = '';
+    for (var off = 6; off >= 0; off--) {
+      var d = new Date(); d.setDate(d.getDate() - off);
+      var k = keyOf(d);
+      var has = state.expenses.some(function (e) { return e.date === k; });
+      html += '<div class="d"><div class="dot' + (has ? ' on' : '') + '">' + (has ? '✓' : d.getDate()) + '</div>'
+        + '<div class="lbl">' + (CELIA_AR ? DAYS[d.getDay()].replace('ال', '') : ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]) + '</div></div>';
+    }
+    $('streakDots').innerHTML = html;
+
+    var st = liveStreak();
+    var next = st < 3 ? 3 : st < 7 ? 7 : st < 14 ? 14 : st < 30 ? 30 : 0;
+    $('streakHint').textContent = st
+      ? (celiaT('ستريكك الحالي ') + st + celiaT(' يوم') + (next ? celiaT(' — فاضل ') + (next - st) + celiaT(' يوم لمكافأة الـ') + next + celiaT(' يوم.') : celiaT(' — كمل كده!')))
+      : celiaT('سجّل مصروف النهارده وابدأ ستريك جديد.');
+
+    var items = [];
+    if (!state.unlocks.reports) items.push({ id: 'reports', icon: '<svg class="ei" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="13" width="4.2" height="8" rx="1" fill="currentColor"/><rect x="9.9" y="8" width="4.2" height="13" rx="1" fill="currentColor"/><rect x="16.8" y="3" width="4.2" height="18" rx="1" fill="currentColor"/></svg>', t: celiaT('التقارير التفصيلية'), s: celiaT('تصنيفات ونسب وأعلى أيام الصرف'), price: PRICE.reports });
+    if (!state.unlocks.pack) items.push({ id: 'pack', icon: '🗂️', t: celiaT('6 تصنيفات إضافية'), s: celiaT('قهوة، البيت، هدايا، اشتراكات، صيانة، سفر'), price: PRICE.pack });
+    for (var i = 0; i < THEMES.length; i++) {
+      var th = THEMES[i];
+      if (th.price && state.unlocks.themes.indexOf(th.id) < 0) {
+        items.push({ id: 'theme:' + th.id, icon: '🎨', t: celiaT('شكل ') + th.name, s: celiaT('غيّر شكل التطبيق'), price: th.price });
+      }
+    }
+
+    if (!items.length) {
+      $('shopList').innerHTML = '<div class="card shop-item"><div class="ico">✅</div><div class="mid">'
+        + celiaT('<div class="t">كل حاجة مفتوحة</div><div class="s">كمّل ستريكك واجمع كوينز للجديد.</div></div></div>');
+      return;
+    }
+    var out = '';
+    for (var j = 0; j < items.length; j++) {
+      var it = items[j];
+      var can = state.coins >= it.price;
+      out += '<div class="card shop-item"><div class="ico">' + it.icon + '</div>'
+        + '<div class="mid"><div class="t">' + esc(it.t) + '</div><div class="s">' + esc(it.s) + '</div></div>'
+        + '<button class="buy' + (can ? '' : '') + '" data-buy="' + it.id + '"' + (can ? '' : ' disabled') + '>' + it.price + ' <svg class="ei" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#F59E0B"/><circle cx="12" cy="12" r="6.4" fill="none" stroke="#B45309" stroke-width="2.2"/></svg></button></div>';
+    }
+    $('shopList').innerHTML = out;
+  }
+
+  function renderThemes() {
+    var html = '';
+    for (var i = 0; i < THEMES.length; i++) {
+      var t = THEMES[i];
+      var owned = !t.price || state.unlocks.themes.indexOf(t.id) >= 0;
+      var on = state.theme === t.id;
+      html += '<button class="theme-dot' + (on ? ' on' : '') + '" data-theme-pick="' + t.id + '" '
+        + 'style="background:' + t.swatch + ';border-color:' + (on ? 'var(--brand)' : 'var(--line)') + '" '
+        + 'title="' + t.name + '">' + (owned ? '' : '<span>🔒</span>') + '</button>';
+    }
+    $('themeList').innerHTML = html;
+  }
+
+  function renderAll() { renderChrome(); renderHome(); renderReports(); renderShop(); renderThemes(); langRefresh(); }
+  function langRefresh() { try { if (window.CeliaLang) window.CeliaLang.refresh(); } catch (e) {} }
+
+  /* ---------------------------------------------------------------- sheets */
+  function openSheet(id) { $(id).classList.add('open'); langRefresh(); }
+  function closeSheet(id) { $(id).classList.remove('open'); }
+  function anySheetOpen() {
+    var ids = ['sheetAdd', 'sheetSettings', 'sheetConfirm'];
+    for (var i = 0; i < ids.length; i++) if ($(ids[i]).classList.contains('open')) return ids[i];
+    return null;
+  }
+
+  function renderChips() {
+    var cats = allCats(), html = '';
+    for (var i = 0; i < cats.length; i++) {
+      html += '<button class="chip' + (cats[i].id === selCat ? ' on' : '') + '" data-cat="' + cats[i].id + '">'
+        + cats[i].icon + ' ' + cats[i].name + '</button>';
+    }
+    $('catChips').innerHTML = html;
+  }
+
+  function renderAmount() {
+    var v = amount || '0';
+    $('amountVal').innerHTML = v + '<span class="caret"></span>';
+  }
+
+  function openAdd() {
+    amount = ''; selCat = BASE_CATS[0].id; selDay = 'today';
+    $('noteInput').value = '';
+    $('otherDate').value = todayKey();
+    $('otherDate').classList.add('hidden');
+    var dp = $('dayPick').children;
+    for (var i = 0; i < dp.length; i++) dp[i].classList.toggle('on', dp[i].getAttribute('data-day') === 'today');
+    renderChips(); renderAmount(); openSheet('sheetAdd');
+  }
+
+  function chosenDate() {
+    if (selDay === 'today') return todayKey();
+    if (selDay === 'yesterday') return dayBefore(todayKey());
+    var v = $('otherDate').value;
+    return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : todayKey();
+  }
+
+  function saveExpense() {
+    var val = parseFloat(amount);
+    if (!val || val <= 0) { toast(celiaT('اكتب المبلغ الأول')); return; }
+    if (val > 1000000) { toast(celiaT('المبلغ كبير أوي')); return; }
+    var date = chosenDate();
+    state.expenses.push({ id: uid(), amount: Math.round(val * 100) / 100, cat: selCat, note: ($('noteInput').value || '').trim(), date: date, ts: Date.now() });
+    var earned = awardForDay(date);
+    save();
+    closeSheet('sheetAdd');
+    viewMonth = date.slice(0, 7);
+    renderAll();
+    toast(earned ? (celiaT('تم الحفظ · +') + earned + celiaT(' كوينز')) : celiaT('تم الحفظ'));
+    savesSinceAd++;
+    if (savesSinceAd % 3 === 0) native('onGameClose');
+  }
+
+  /* ---------------------------------------------------------------- actions */
+  function buy(id) {
+    if (id === 'reports') {
+      if (state.coins < PRICE.reports) return toast(celiaT('كوينزك مش كفاية'));
+      state.coins -= PRICE.reports; state.unlocks.reports = true;
+      save(); renderAll(); toast(celiaT('التقارير اتفتحت 🎉'));
+      switchTab('reports');
+      return;
+    }
+    if (id === 'pack') {
+      if (state.coins < PRICE.pack) return toast(celiaT('كوينزك مش كفاية'));
+      state.coins -= PRICE.pack; state.unlocks.pack = true;
+      save(); renderAll(); toast(celiaT('6 تصنيفات جديدة اتفتحت'));
+      return;
+    }
+    if (id.indexOf('theme:') === 0) {
+      var tid = id.slice(6);
+      var th = null;
+      for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === tid) th = THEMES[i];
+      if (!th) return;
+      if (state.coins < th.price) return toast(celiaT('كوينزك مش كفاية'));
+      state.coins -= th.price;
+      state.unlocks.themes.push(tid);
+      state.theme = tid;
+      save(); renderAll(); toast(celiaT('شكل ') + th.name + celiaT(' اتفتح'));
+    }
+  }
+
+  function switchTab(name) {
+    document.body.setAttribute('data-tab', name);
+    var views = ['home', 'reports', 'shop'];
+    for (var i = 0; i < views.length; i++) {
+      $('view-' + views[i]).classList.toggle('active', views[i] === name);
+    }
+    var tabs = document.querySelectorAll('.tab');
+    for (var j = 0; j < tabs.length; j++) tabs[j].classList.toggle('active', tabs[j].getAttribute('data-tab') === name);
+    window.scrollTo(0, 0);
+    langRefresh();
+  }
+
+  function confirmThen(title, body, yes) {
+    $('cfTitle').textContent = title;
+    $('cfBody').textContent = body;
+    openSheet('sheetConfirm');
+    $('cfYes').onclick = function () { closeSheet('sheetConfirm'); yes(); };
+  }
+
+  /* ------------------------------------------------------------------ wire */
+  function wire() {
+    var tabs = document.querySelectorAll('.tab');
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].onclick = function () { switchTab(this.getAttribute('data-tab')); };
+    }
+    $('btnAdd').onclick = openAdd;
+    $('btnGoReport').onclick = function () { switchTab('reports'); };
+    $('seeAll').onclick = function () { switchTab('reports'); };
+    $('btnSettings').onclick = function () { renderThemes(); openSheet('sheetSettings'); };
+    $('btnCloseSettings').onclick = function () { closeSheet('sheetSettings'); };
+
+    $('keypad').onclick = function (ev) {
+      var k = ev.target.getAttribute('data-k');
+      if (!k) return;
+      if (k === 'del') amount = amount.slice(0, -1);
+      else if (k === '.') { if (amount.indexOf('.') < 0) amount = (amount || '0') + '.'; }
+      else if (amount.length < 9) amount += k;
+      if (amount.charAt(0) === '0' && amount.length > 1 && amount.charAt(1) !== '.') amount = amount.slice(1);
+      renderAmount();
+    };
+    $('catChips').onclick = function (ev) {
+      var id = ev.target.getAttribute('data-cat');
+      if (!id) return;
+      selCat = id; renderChips();
+    };
+    $('dayPick').onclick = function (ev) {
+      var d = ev.target.getAttribute('data-day');
+      if (!d) return;
+      selDay = d;
+      var kids = this.children;
+      for (var i = 0; i < kids.length; i++) kids[i].classList.toggle('on', kids[i].getAttribute('data-day') === d);
+      $('otherDate').classList.toggle('hidden', d !== 'other');
+      if (d === 'other') $('otherDate').focus();
+    };
+    $('btnSave').onclick = saveExpense;
+
+    $('recentList').onclick = function (ev) {
+      var id = ev.target.getAttribute('data-del');
+      if (!id) return;
+      confirmThen(celiaT('حذف المصروف؟'), celiaT('هيتشال من الحساب والشهر.'), function () {
+        state.expenses = state.expenses.filter(function (e) { return e.id !== id; });
+        save(); renderAll(); toast(celiaT('اتحذف'));
+      });
+    };
+
+    $('shopList').onclick = function (ev) {
+      var id = ev.target.getAttribute('data-buy');
+      if (id) buy(id);
+    };
+    $('btnUnlockReports').onclick = function () { buy('reports'); };
+    $('themeList').onclick = function (ev) {
+      var t = ev.target.getAttribute('data-theme-pick') || (ev.target.parentNode && ev.target.parentNode.getAttribute('data-theme-pick'));
+      if (!t) return;
+      var th = null;
+      for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === t) th = THEMES[i];
+      if (!th) return;
+      if (th.price && state.unlocks.themes.indexOf(t) < 0) { toast(celiaT('الشكل ده في المتجر بـ ') + th.price + celiaT(' كوينز')); return; }
+      state.theme = t; save(); renderAll();
+    };
+
+    $('btnPrivacy').onclick = function () {
+      location.href = 'https://sherif2026.github.io/apps/masareef/privacy.html';
+    };
+    $('btnBackup').onclick = function () {
+      var text = JSON.stringify(state);
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      toast(ok ? celiaT('البيانات اتنسخت') : celiaT('النسخ مش متاح على الجهاز ده'));
+    };
+    $('btnWipe').onclick = function () {
+      confirmThen(celiaT('حذف كل البيانات؟'), celiaT('المصاريف والكوينز والستريك هيتمسحوا نهائياً.'), function () {
+        state = fresh(); save(); closeSheet('sheetSettings'); viewMonth = monthKey(new Date()); renderAll(); toast(celiaT('اتمسح كله'));
+      });
+    };
+    $('btnDouble').onclick = function () {
+      if (state.today.doubled) { toast(celiaT('خدت مكافأة النهارده خلاص')); return; }
+      if (!native('showRewardedAd')) toast(celiaT('الإعلان مش متاح دلوقتي'));
+    };
+
+    var monthBtns = [['monthPrev', -1], ['monthNext', 1], ['rpPrev', -1], ['rpNext', 1]];
+    for (var m = 0; m < monthBtns.length; m++) {
+      (function (id, delta) {
+        $(id).onclick = function () {
+          var y = +viewMonth.slice(0, 4), mo = +viewMonth.slice(5, 7) - 1 + delta;
+          var d = new Date(y, mo, 1);
+          viewMonth = monthKey(d);
+          var now = monthKey(new Date());
+          $('monthNext').disabled = viewMonth >= now;
+          $('rpNext').disabled = viewMonth >= now;
+          renderAll();
+        };
+      })(monthBtns[m][0], monthBtns[m][1]);
+    }
+
+    var wraps = document.querySelectorAll('.sheet-wrap');
+    for (var w = 0; w < wraps.length; w++) {
+      wraps[w].addEventListener('click', function (ev) {
+        if (ev.target === this) this.classList.remove('open');
+      });
+    }
+
+    // native reward hooks
+    window.onRewardedAdCompleted = function () {
+      if (state.today.doubled) return;
+      if (!state.today.coins) {
+        /* no expense logged yet today: the ad still pays, so watching is never wasted */
+        state.coins += 10;
+        save(); renderAll();
+        toast(celiaT('مكافأة الإعلان · +١٠ كوينز'));
+        return;
+      }
+      state.coins += state.today.coins;
+      state.today.doubled = true;
+      save(); renderAll();
+      toast(celiaT('اتضاعفت مكافأة اليوم · +') + state.today.coins + celiaT(' كوينز'));
+    };
+    window.onRewardedAdFailed = function () { toast(celiaT('الإعلان مش متاح دلوقتي')); };
+    window.celiaBack = function () {
+      var open = anySheetOpen();
+      if (open) { closeSheet(open); return 'closed'; }
+      return 'none';
+    };
+  }
+
+  /* ------------------------------------------------------------------ boot */
+  load();
+  $('monthNext').disabled = true;
+  $('rpNext').disabled = true;
+  wire();
+  renderAll();
+  langRefresh();
+  if (window.addEventListener) window.addEventListener('load', langRefresh);
+  setTimeout(langRefresh, 60);
+  setTimeout(langRefresh, 400);
+  setTimeout(langRefresh, 1200);
+})();
+</script>
 </body>
 </html>

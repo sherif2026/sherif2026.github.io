@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>الذهب والدولار</title>
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'unsafe-inline'; img-src data: file:; media-src 'self' file:; connect-src 'none'; frame-src 'none'; object-src 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2314213D'/%3E%3Ccircle cx='16' cy='16' r='7.5' fill='none' stroke='%23E3B341' stroke-width='2.2'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#F4F6FA; --card:#FFFFFF; --ink:#0F172A; --muted:#64748B; --line:#E6E9F0;
+  --navy:#14213D; --navy2:#1F3A5F; --gold:#B8860B; --gold2:#E3B341;
+  --up:#0E7C66; --down:#C2410C; --warn:#B45309; --warnbg:#FEF3E2;
+  --radius:20px; --shadow:0 10px 26px rgba(15,23,42,.08);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Noto Kufi Arabic","Noto Sans Arabic","Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;
+  font-size:15px;line-height:1.5;overscroll-behavior:none;
+}
+button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer}
+a{color:var(--gold);text-decoration:none}
+.num{font-variant-numeric:tabular-nums}
+.hidden{display:none !important}
+
+#app{min-height:100%;display:flex;flex-direction:column;padding-bottom:86px}
+.view{display:none;padding:0 14px 10px}
+.view.active{display:block}
+
+/* header */
+.hd{background:linear-gradient(150deg,var(--navy),var(--navy2));color:#fff;
+  padding:12px 16px 58px;padding:calc(12px + env(safe-area-inset-top)) 16px 58px;border-radius:0 0 26px 26px;position:relative;overflow:hidden}
+.hd:after{content:"";position:absolute;top:auto;right:-50px;bottom:-80px;left:auto;width:200px;height:200px;border-radius:50%;background:rgba(227,179,65,.10)}
+.hd-top{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:2}
+.hd-top > * + *{margin-right:10px}
+.hd-brand{display:flex;align-items:center;font-weight:800;font-size:17px}
+.hd-brand > * + *{margin-right:9px}
+.hd-brand .mark{width:28px;height:28px;border-radius:10px;background:rgba(227,179,65,.18);border:1px solid rgba(227,179,65,.5);
+  display:flex;align-items:center;justify-content:center;color:var(--gold2);font-size:15px}
+.icon-btn{width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:17px;color:#fff}
+.icon-btn.busy{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hd-sub{margin-top:14px;font-size:12.5px;opacity:.82;position:relative;z-index:2}
+
+/* banners */
+#banners{padding:0 14px}
+.banner{margin-top:10px;border-radius:14px;padding:10px 12px;font-size:12.5px;line-height:1.55;
+  background:var(--warnbg);color:#7C2D12;border:1px solid #F6D7AE;display:flex;align-items:center}
+.banner > * + *{margin-right:10px}
+.banner.bad{background:#FDECEC;color:#991B1B;border-color:#F6C9C9}
+.banner .bt{flex:1;min-width:0}
+.banner b{font-weight:800}
+.retry{flex:none;display:inline-flex;align-items:center;height:30px;background:var(--navy);color:#fff;border-radius:10px;padding:0 13px;font-weight:800;font-size:12.5px;line-height:1}
+/* A banner pushes the cards down: the first card only overlaps the header when nothing is above it. */
+body.has-banner .hero,body.has-banner .usd-card.first,body.has-banner .about,body.has-banner .empty{margin-top:14px}
+
+/* cards */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.stale{opacity:.55}
+
+/* hero (21k) */
+.hero{margin-top:-44px;padding:16px 16px 12px;position:relative;z-index:3}
+.hero-top{display:flex;align-items:center;justify-content:space-between}
+.hero-k{font-size:13px;font-weight:800;color:var(--gold);letter-spacing:.2px}
+.hero-tools{display:flex;align-items:center}
+.hero-tools > * + *{margin-right:8px}
+.share-btn{display:inline-flex;align-items:center;height:28px;padding:0 11px;border-radius:999px;
+  background:rgba(184,134,11,.10);border:1px solid rgba(184,134,11,.35);color:var(--gold);font-size:12px;font-weight:800}
+.badge{display:inline-flex;align-items:center;font-size:11.5px;font-weight:800;padding:4px 9px;border-radius:999px;
+  background:#EEF2F7;color:var(--muted)}
+.badge.open{background:#E7F5F0;color:var(--up)}
+.badge.closed{background:#F1F5F9;color:var(--muted)}
+.badge .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.badge > * + *{margin-right:5px}
+.hero-grid{display:flex;align-items:stretch;margin-top:12px}
+.hero-grid > * + *{margin-right:10px}
+.hp{flex:1;min-width:0}
+.hp-k{font-size:12.5px;color:var(--muted);font-weight:700}
+.hp-v{font-size:31px;font-weight:800;letter-spacing:-1px;line-height:1.15;margin-top:2px;white-space:nowrap}
+.hp-v small{font-size:13px;font-weight:700;color:var(--muted);margin-right:4px;margin-inline-start:4px;letter-spacing:0}
+html[dir="ltr"] .hp-v small{margin-right:0;margin-left:4px}
+.hp-s{font-size:11px;color:var(--muted);margin-top:2px;min-height:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hero-foot > * + *{margin-right:8px}
+.hero-foot{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.chg{font-size:13px;font-weight:800;white-space:nowrap}
+.chg.up{color:var(--up)}
+.chg.down{color:var(--down)}
+.chg.flat{color:var(--muted)}
+.upd{font-size:11.5px;color:var(--muted);white-space:nowrap}
+
+/* rows */
+.rows{margin-top:12px}
+.row{display:flex;align-items:center;padding:12px 13px;margin-bottom:8px}
+.row > * + *{margin-right:8px}
+.row-k{width:100px;flex:none;font-size:13px;font-weight:800;line-height:1.35}
+.row-p{flex:1;min-width:0}
+.row-p .pk{display:block;font-size:10.5px;color:var(--muted)}
+.row-p .pv{display:block;font-size:15px;font-weight:800;white-space:nowrap}
+.row-c{width:62px;flex:none;text-align:end;font-size:12px;font-weight:800}
+
+/* dollar */
+.usd-card{padding:16px;margin-bottom:10px}
+.usd-card.first{margin-top:-44px;position:relative;z-index:3}
+.usd-head{display:flex;align-items:center;justify-content:space-between}
+.usd-head > * + *{margin-right:8px}
+.usd-head span:first-child{font-size:13.5px;font-weight:800}
+.usd-note{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
+
+/* source line */
+.srcline{text-align:center;font-size:11.5px;color:var(--muted);padding:10px 6px 4px}
+.srcline a{font-weight:800}
+
+/* calculator */
+.calc{padding:14px}
+.fl{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin:10px 0 5px}
+.calc input{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:10px 14px;
+  font-size:16.5px;font-weight:800;color:var(--ink);direction:ltr;text-align:end}
+.calc input:focus{outline:none;border-color:var(--gold2)}
+.two{display:flex}
+.two > *{flex:1;min-width:0}
+.two > * + *{margin-right:8px}
+.chips{display:flex;flex-wrap:wrap}
+.chips > *{margin:0 0 7px 7px}
+.chip{padding:8px 13px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:13px;font-weight:800;color:var(--muted)}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.hint{font-size:11px;color:var(--muted);margin-top:6px}
+.calc-out{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.co-row{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:4px}
+.co-row b{color:var(--ink);font-weight:800}
+.co-total{display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.co-total span{font-size:14px;font-weight:800}
+.co-total b{font-size:23px;font-weight:800;color:var(--gold);letter-spacing:-.5px}
+.note{font-size:11px;color:var(--muted);text-align:center;margin-top:8px}
+
+/* about */
+.about{padding:16px;margin-top:-44px;position:relative;z-index:3}
+.about h2{font-size:15px;margin:0 0 6px}
+.about p{font-size:13px;color:var(--ink);margin:0 0 10px;line-height:1.7}
+.about .muted{color:var(--muted);font-size:12px}
+.about .sec{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.about ul{margin:0;padding-right:18px;padding-inline-start:18px;font-size:12.5px;color:var(--ink);line-height:1.8}
+html[dir="ltr"] .about ul{padding-right:0;padding-left:18px}
+
+/* empty */
+.empty{text-align:center;padding:34px 20px;color:var(--muted);margin-top:-44px;position:relative;z-index:3}
+.empty .big{font-size:38px;margin-bottom:8px}
+.empty p{margin:4px 0;font-size:13px}
+
+/* tabs */
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);
+  padding:6px 8px 6px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:30}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;padding:6px 0;color:var(--muted);font-size:11px;font-weight:700;border-radius:12px}
+.tab > * + *{margin-top:2px}
+.tab .ti{font-size:19px;line-height:1}
+.tab.active{color:var(--navy)}
+.tab.active .ti{color:var(--gold)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="hd">
+    <div class="hd-top">
+      <div class="hd-brand"><span class="mark">◎</span><span>الذهب والدولار</span></div>
+      <button class="icon-btn" id="btnShare" aria-label="مشاركة">↗</button>
+      <button class="icon-btn" id="btnRefresh" aria-label="تحديث">⟳</button>
+    </div>
+    <div class="hd-sub" id="hdSub">أسعار مصر اليوم</div>
+  </header>
+
+  <div id="banners"></div>
+
+  <main>
+    <section class="view active" id="view-gold">
+      <div class="card hero" id="hero">
+        <div class="hero-top">
+          <span class="hero-k">عيار 21</span>
+          <span class="hero-tools">
+            <span class="badge" id="mkt"><span class="dot"></span><span id="mktTxt">—</span></span>
+          </span>
+        </div>
+        <div class="hero-grid">
+          <div class="hp">
+            <div class="hp-k">بتشتري الجرام بـ</div>
+            <div class="hp-v"><span class="num" id="g21buy">—</span><small>ج.م</small></div>
+            <div class="hp-s" id="g21buySrc"></div>
+          </div>
+          <div class="hp">
+            <div class="hp-k">بتبيع الجرام بـ</div>
+            <div class="hp-v"><span class="num" id="g21sell">—</span><small>ج.م</small></div>
+            <div class="hp-s" id="g21sellSrc"></div>
+          </div>
+        </div>
+        <div class="hero-foot">
+          <span class="chg flat" id="g21chg">—</span>
+          <span class="upd" id="g21upd">—</span>
+        </div>
+      </div>
+      <div class="rows" id="goldRows"></div>
+      <div class="card empty hidden" id="goldEmpty">
+        <div class="big">◎</div>
+        <p>مفيش أسعار محفوظة لحد دلوقتي.</p>
+        <p>اتأكد من الاتصال بالنت واضغط تحديث.</p>
+        <button class="retry" id="goldRetry">حدّث</button>
+      </div>
+      <div class="srcline">المصدر: <a href="https://getdaleelak.com/" target="_blank" rel="noopener">دليلَك · getdaleelak.com</a></div>
+    </section>
+
+    <section class="view" id="view-usd">
+      <div class="card usd-card first">
+        <div class="usd-head">
+          <span>البنك المركزي المصري</span>
+        </div>
+        <div class="hero-grid">
+          <div class="hp">
+            <div class="hp-k">لو بتشتري دولار</div>
+            <div class="hp-v"><span class="num" id="usdOffBuy">—</span><small>ج.م</small></div>
+          </div>
+          <div class="hp">
+            <div class="hp-k">لو بتبيع دولار</div>
+            <div class="hp-v"><span class="num" id="usdOffSell">—</span><small>ج.م</small></div>
+          </div>
+        </div>
+        <div class="hero-foot">
+          <span class="chg flat" id="usdOffChg">—</span>
+          <span class="upd" id="usdOffUpd">—</span>
+        </div>
+      </div>
+
+      <div class="card usd-card">
+        <div class="usd-head"><span>متوسط أسعار البنوك</span><span class="upd" id="usdMedCount"></span></div>
+        <div class="hero-grid">
+          <div class="hp">
+            <div class="hp-k">لو بتشتري دولار</div>
+            <div class="hp-v"><span class="num" id="usdBestBuy">—</span><small>ج.م</small></div>
+          </div>
+          <div class="hp">
+            <div class="hp-k">لو بتبيع دولار</div>
+            <div class="hp-v"><span class="num" id="usdBestSell">—</span><small>ج.م</small></div>
+          </div>
+        </div>
+        <div class="usd-note">المتوسط محسوب من أسعار البنوك المرخّصة، والسعر الفعلي بيختلف من بنك لبنك. البنك المركزي هو المرجع.</div>
+      </div>
+      <div class="srcline">المصدر: <a href="https://getdaleelak.com/" target="_blank" rel="noopener">دليلَك · getdaleelak.com</a></div>
+    </section>
+
+    <section class="view" id="view-calc">
+      <div class="card calc">
+        <label class="fl" for="cw">الوزن بالجرام</label>
+        <input id="cw" type="number" inputmode="decimal" step="0.1" min="0" placeholder="0">
+
+        <label class="fl">العيار</label>
+        <div class="chips" id="ck"></div>
+
+        <div class="two">
+          <div>
+            <label class="fl" for="cp">سعر الجرام</label>
+            <input id="cp" type="number" inputmode="decimal" step="1" min="0" placeholder="0">
+          </div>
+          <div>
+            <label class="fl" for="cm">المصنعية للجرام</label>
+            <input id="cm" type="number" inputmode="decimal" step="1" min="0" placeholder="0">
+          </div>
+        </div>
+        <div class="hint" id="cph">بيتحدد من سعر السوق، وتقدر تعدله.</div>
+
+        <div class="calc-out">
+          <div class="co-row"><span>قيمة الذهب</span><b class="num" id="coGold">—</b></div>
+          <div class="co-row"><span>المصنعية</span><b class="num" id="coMake">—</b></div>
+          <div class="co-total"><span>الإجمالي التقديري</span><b class="num" id="coTotal">—</b></div>
+        </div>
+        <div class="note">حساب تقديري فقط، والسعر النهائي عند البائع.</div>
+      </div>
+    </section>
+
+    <section class="view" id="view-about">
+      <div class="card about">
+        <h2>عن التطبيق</h2>
+        <p>التطبيق بيعرض سعر جرام الذهب في مصر بعيارات 21 و24 و18 والجنيه الذهب، وسعر الدولار مقابل الجنيه من البنك المركزي وأفضل سعر في البنوك.</p>
+        <div class="sec">
+          <h2>مصدر الأسعار</h2>
+          <p>الأسعار من <a href="https://getdaleelak.com/" target="_blank" rel="noopener">دليلَك (getdaleelak.com)</a>، وهو بيجمع أسعار التجار والبنوك المرخّصة في مصر. البيانات بتتحدّث عند المصدر كل ساعة تقريبًا، والتطبيق بيقرأها كل ما تفتحه وكل 5 دقايق وهو شغال.</p>
+          <p class="muted" id="aboutGen">—</p>
+        </div>
+        <div class="sec">
+          <h2>إزاي بنقرأ السعرين</h2>
+          <ul>
+            <li><b>بتشتري:</b> السعر اللي بتدفعه انت لما تشتري الجرام.</li>
+            <li><b>بتبيع:</b> السعر اللي بتقبضه انت لما تبيع الجرام.</li>
+            <li>الأرقام من جدول البائعين نفسه، ومفيش أي حساب من السعر العالمي، لأن سوق الذهب في مصر ليه فرق سعري خاص بيه.</li>
+          </ul>
+        </div>
+        <div class="sec">
+          <h2>التغيّر اليومي</h2>
+          <p class="muted">التغيّر محسوب من منتصف نطاق أسعار اليوم عند المصدر مقابل اليوم اللي قبله، وبيظهر جنب كل عيار.</p>
+        </div>
+        <div class="sec">
+          <h2>شارة السوق</h2>
+          <p class="muted">السوق بيتحسب «مفتوح» لما آخر تحديث من المصدر يكون خلال 90 دقيقة. برة المدة دي بيتحسب «مغلق»، والتطبيق بيعرض وقت آخر تحديث مع كل سعر.</p>
+        </div>
+        <div class="sec">
+          <h2>تنبيه</h2>
+          <p class="muted">الأسعار استرشادية للاستعلام فقط، وليست نصيحة مالية أو استثمارية. أكد السعر مع البائع قبل أي تعامل.</p>
+        </div>
+        <div class="sec">
+          <h2>الإعلانات</h2>
+          <p class="muted">التطبيق مجاني ومدعوم بإعلانات من Unity Ads و Petal Ads.</p>
+        </div>
+        <div class="sec">
+          <p class="muted" id="aboutVer">الإصدار 1.0.0</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabs">
+    <button class="tab active" data-view="gold"><span class="ti">◎</span><span>الذهب</span></button>
+    <button class="tab" data-view="usd"><span class="ti">$</span><span>الدولار</span></button>
+    <button class="tab" data-view="calc"><span class="ti">٪</span><span>الحاسبة</span></button>
+    <button class="tab" data-view="about"><span class="ti">؟</span><span>عن التطبيق</span></button>
+  </nav>
+</div>
+<script src="lang.js"></script>
+<script src="prices.js"></script>
+<script src="app.js"></script>
+<script src="ads.js"></script>
+</body>
+</html>
