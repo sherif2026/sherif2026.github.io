@@ -2921,7 +2921,7 @@ function artHouse(ctx, x, y, w, h, o) {
     lantern.got = false;
     spawnTimer = { apple: 0, wood: 0, water: 0, flower: 0 };
     addPickup('apple', 660, 806); addPickup('apple', 1180, 802);
-    addPickup('wood', 1040, 1000); addPickup('water', 906, 992);
+    addPickup('wood', 1040, 1000); addPickup('water', well.x, well.y + 34);
     shellOpen();
     updateHud();
   }
@@ -3001,10 +3001,10 @@ function artHouse(ctx, x, y, w, h, o) {
     player.y = clamp(player.y, 60, WORLD_H - 60);
     player.x = clamp(player.x, 40, WORLD_W - 60);
     if (!G.gateA) {
-      if (player.x > 985 && player.x < 1015 && !(player.y > 745 && player.y < 895)) player.x = 985 - (player.x - 985);
+      if (player.x > 985 && player.x < 1015) player.x = 985 - (player.x - 985);
     }
     if (!G.gateB) {
-      if (player.x > 1885 && player.x < 1915 && !(player.y > 700 && player.y < 940)) player.x = 1885 - (player.x - 1885);
+      if (player.x > 1885 && player.x < 1915) player.x = 1885 - (player.x - 1885);
     }
 
     /* camera */
@@ -3502,7 +3502,7 @@ function artHouse(ctx, x, y, w, h, o) {
   function drawGate(x, y, open) {
     if (open) {
       ctx.save();
-      ctx.translate(x, y - 40);
+      ctx.translate(x, y - 40 - cam.y);
       ctx.rotate(-0.6);
       ctx.fillStyle = '#a9752f';
       rr(ctx, -6, 0, 12, 88, 5); ctx.fill();
@@ -3626,7 +3626,7 @@ function artHouse(ctx, x, y, w, h, o) {
     lantern.got = false;
     spawnTimer = { apple: 0, wood: 0, water: 0, flower: 0 };
     addPickup('apple', 660, 806); addPickup('apple', 1180, 802);
-    addPickup('wood', 1040, 1000); addPickup('water', 906, 992);
+    addPickup('wood', 1040, 1000); addPickup('water', well.x, well.y + 34);
     shellOpen();
     updateHud();
   }
@@ -3706,10 +3706,10 @@ function artHouse(ctx, x, y, w, h, o) {
     player.y = clamp(player.y, 60, WORLD_H - 60);
     player.x = clamp(player.x, 40, WORLD_W - 60);
     if (!G.gateA) {
-      if (player.x > 985 && player.x < 1015 && !(player.y > 745 && player.y < 895)) player.x = 985 - (player.x - 985);
+      if (player.x > 985 && player.x < 1015) player.x = 985 - (player.x - 985);
     }
     if (!G.gateB) {
-      if (player.x > 1885 && player.x < 1915 && !(player.y > 700 && player.y < 940)) player.x = 1885 - (player.x - 1885);
+      if (player.x > 1885 && player.x < 1915) player.x = 1885 - (player.x - 1885);
     }
 
     /* camera */
@@ -4364,7 +4364,7 @@ function artHouse(ctx, x, y, w, h, o) {
   function drawGate(x, y, open) {
     if (open) {
       ctx.save();
-      ctx.translate(x, y - 40);
+      ctx.translate(x, y - 40 - cam.y);
       ctx.rotate(-0.6);
       ctx.fillStyle = '#a9752f';
       rr(ctx, -6, 0, 12, 88, 5); ctx.fill();
