@@ -134,7 +134,16 @@ return maplibregl$1;
 
   #hero { position:fixed; inset:0; z-index:100;
     background: radial-gradient(ellipse at 60% 40%, #1a0533 0%, #0a0a0f 70%);
-    display:flex; align-items:center; justify-content:center; flex-direction:column; text-align:center; padding:20px; }
+    display:flex; align-items:center; justify-content:center; flex-direction:column; text-align:center; padding:16px 18px 18px; overflow-y:auto; overflow-x:hidden; }
+  @media (max-height:700px){
+    .hero-icon{font-size:54px !important;margin-bottom:6px !important}
+    .hero-title{font-size:1.6rem !important;margin:0 0 6px !important}
+    .hero-sub{font-size:0.78rem !important;line-height:1.45 !important;margin:0 auto 8px !important;max-width:320px}
+    .cov{font-size:10.5px !important;line-height:1.75 !important;margin:0 auto 10px !important}
+    .badges{gap:5px !important;margin-bottom:10px !important}
+    .badge{font-size:10px !important;padding:4px 8px !important}
+    .start-btn{font-size:0.95rem !important;padding:10px 22px !important}
+  }
   .hero-bg { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
   .star { position:absolute; border-radius:50%; background:white; animation:twinkle 3s infinite; }
   @keyframes twinkle { 0%,100%{opacity:0.2} 50%{opacity:1} }
@@ -201,15 +210,15 @@ return maplibregl$1;
   .panel-head span { font-size:0.72rem; color:rgba(255,255,255,0.4); }
   .close-x { background:none; border:none; color:rgba(255,255,255,0.4); font-size:18px; cursor:pointer; padding:2px 6px; border-radius:4px; }
   .close-x:hover { color:white; }
-  .panel-body { overflow-y:auto; padding:10px; flex:1; }
+  .panel-body { overflow-y:auto; padding:10px 10px 62px; flex:1; }
   .scard { background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);
-    border-radius:10px; padding:11px; margin-bottom:7px; cursor:pointer; transition:all 0.2s; }
+    border-radius:10px; padding:6px 9px; margin-bottom:4px; cursor:pointer; transition:all 0.2s; }
   .scard:hover { background:rgba(124,58,237,0.15); border-color:rgba(124,58,237,0.4); transform:translateX(3px); }
-  .scard-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:5px; gap:6px; }
-  .scard-name { font-size:0.82rem; font-weight:700; color:#fff; line-height:1.3; flex:1; }
+  .scard-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:2px; gap:6px; }
+  .scard-name { font-size:0.8rem; font-weight:700; color:#fff; line-height:1.22; flex:1; }
   .scard-emoji { font-size:1.1rem; }
-  .scard-loc { font-size:0.72rem; color:rgba(255,255,255,0.4); margin-bottom:5px; }
-  .scard-tag { display:inline-block; padding:2px 7px; border-radius:4px; font-size:0.68rem; font-weight:600; margin-bottom:7px; }
+  .scard-loc { font-size:0.7rem; color:rgba(255,255,255,0.4); margin-bottom:2px; line-height:1.25; }
+  .scard-tag { display:inline-block; padding:1px 6px; border-radius:4px; font-size:0.64rem; font-weight:600; margin-bottom:2px; }
   .tag-hotel{background:rgba(124,58,237,0.3);color:#c084fc}.tag-tour{background:rgba(236,72,153,0.3);color:#f9a8d4}
   .tag-cruise{background:rgba(20,184,166,0.3);color:#5eead4}.tag-beach{background:rgba(245,158,11,0.3);color:#fcd34d}
   .tag-flight{background:rgba(96,165,250,0.3);color:#93c5fd}.tag-train{background:rgba(248,113,113,0.3);color:#fca5a5}
@@ -417,7 +426,7 @@ body:not(.light) #qbox{color:#eef1f5;}
 #qbox::-webkit-search-cancel-button{display:none;}
 #searchicon{font-size:0.9rem;opacity:0.75;}
 #qclear{border:0;background:transparent;font-size:0.95rem;color:#8a93a6;cursor:pointer;display:none;padding:2px 4px;}
-.filterbar{top:132px !important;}
+.filterbar{top:132px !important;-webkit-mask-image:linear-gradient(to right,transparent 0,rgba(0,0,0,0.15) 14px,#000 42px,#000 calc(100% - 42px),rgba(0,0,0,0.15) calc(100% - 14px),transparent 100%);mask-image:linear-gradient(to right,transparent 0,rgba(0,0,0,0.15) 14px,#000 42px,#000 calc(100% - 42px),rgba(0,0,0,0.15) calc(100% - 14px),transparent 100%);}
 body.light .filterbar .fbtn.active{background:linear-gradient(135deg,#7c3aed,#c026d3) !important;color:#fff !important;border-color:transparent !important;}
 body.light .filterbar .fbtn{color:#1c2433 !important;}
 .chipfade{position:absolute;z-index:36;pointer-events:none;opacity:0;transition:opacity 0.15s;height:auto;}
@@ -438,8 +447,8 @@ body:not(.light) .icon-marker .icx img.em{filter:drop-shadow(0 0 2px rgba(0,0,0,
 .icon-marker .icx{color:#14181f;display:flex;align-items:center;justify-content:center;line-height:0;}
 body:not(.light) .icon-marker .icx{color:#eef1f5;}
 .fbtn img.em.chip-ic{margin-inline-end:4px;vertical-align:-3px;display:inline-block;}
-.scard-acts{display:flex;gap:6px;margin-top:6px;}
-.act{width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:#eef1f5;color:#14181f;border:0;cursor:pointer;text-decoration:none;}
+.scard-acts{display:flex;gap:6px;margin-top:3px;}
+.act{width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:#eef1f5;color:#14181f;border:0;cursor:pointer;text-decoration:none;}
 .act:hover{background:#e2e6ef;}
 body:not(.light) .act{background:#1d2030;color:#eef1f5;}
 body:not(.light) .act:hover{background:#262a3d;}
@@ -752,9 +761,24 @@ var LANG='ar'; try{ if(localStorage.getItem('lang')==='en') LANG='en'; }catch(e)
 var STR={en:{explore:'Explore',world:'the World',hero:'Explore the World',sub:'250,272 places in 10 countries. Search, call and directions work offline; maps need a connection.',exploreNow:'Explore Now',back:'← Back',reset:'⟳ Reset',on3d:'3D On',off3d:'3D Off',rotate:'🔄 Rotate',dash:'📊 Dashboard',services:'Available Services',results:'result',directions:'Directions',call:'Call',share:'Share',dist:'from map centre',all:'All',cov:'Turkey 107,450 · Iraq 57,583 · Saudi Arabia 24,419 · UAE 21,396 · Egypt 14,948 · Oman 6,749 · Jordan 5,438 · Kuwait 5,394 · Qatar 4,188 · Bahrain 2,707',netnote:'Map tiles need a connection - places, call and directions still work offline'},
 ar:{explore:'اكتشف',world:'العالم',hero:'اكتشف العالم',sub:'250,272 مكان في 10 دول. البحث والاتصال والاتجاهات بتشتغل بدون نت، الخرايط محتاجة نت.',exploreNow:'اكتشف الآن',back:'← رجوع',reset:'⟳ إعادة',on3d:'ثلاثي الأبعاد',off3d:'مسطح',rotate:'🔄 دوران',dash:'📊 لوحة',services:'الخدمات المتاحة',results:'نتيجة',directions:'الاتجاهات',call:'اتصال',share:'مشاركة',dist:'من مركز الخريطة',all:'الكل',cov:'تركيا 107,450 · العراق 57,583 · السعودية 24,419 · الإمارات 21,396 · مصر 14,948 · عُمان 6,749 · الأردن 5,438 · الكويت 5,394 · قطر 4,188 · البحرين 2,707',netnote:'الخريطة تحتاج اتصالاً - الأماكن والاتصال والاتجاهات تعمل بدون إنترنت'}};
 var CATAR={"pharm":"صيدليات","hosp":"مستشفيات","clinic":"عيادات","atm":"ماكينات صرف","bank":"بنوك","fuel":"بنزين","police":"شرطة","super":"سوبرماركت","bus":"مواقف باصات","train":"قطارات ومترو","airport":"مطارات","hotel":"فنادق","rest":"مطاعم","cafe":"مقاهي","attr":"معالم وسياحة","hist":"آثار ومبانٍ تاريخية","fun":"ترفيه","beach":"شواطئ","mall":"مولات","market":"أسواق","mosque":"مساجد","park":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 4.2c2.2 0 4 1.6 4 3.6 0 .5-.1.9-.3 1.3 1.6.4 2.8 1.7 2.8 3.2 0 1.8-1.6 3.2-3.7 3.2H9.2c-2.1 0-3.7-1.4-3.7-3.2 0-1.5 1.2-2.8 2.8-3.2-.2-.4-.3-.8-.3-1.3 0-2 1.8-3.6 4-3.6z\"/><path d=\"M12 15.5v5.2\"/></svg>","marina":"مارينا","car":"تأجير سيارات","workshop":"خدمة سيارات","delivery":"توصيل"};
-var CNAR={"Egypt":"مصر","Saudi Arabia":"السعودية","UAE":"الإمارات","Kuwait":"الكويت","Qatar":"قطر","Bahrain":"البحرين","Oman":"عمان","Jordan":"الأردن","Turkey":"تركيا"};
+var CNAR={"Iraq":"العراق","Egypt":"مصر","Saudi Arabia":"السعودية","UAE":"الإمارات","Kuwait":"الكويت","Qatar":"قطر","Bahrain":"البحرين","Oman":"عمان","Jordan":"الأردن","Turkey":"تركيا"};
 function catLabel(k){ return LANG==='ar' ? (CATAR[k]||(CATMAP[k]?CATMAP[k][2]:k)) : (CATMAP[k]?CATMAP[k][2]:k); }
 function countryLabel(c){ return LANG==='ar' ? (CNAR[c]||c) : c; }
+var ARDAY={Mo:'الاثنين',Tu:'الثلاثاء',We:'الأربعاء',Th:'الخميس',Fr:'الجمعة',Sa:'السبت',Su:'الأحد'};
+function hoursLabel(h){
+  if(!h) return '';
+  var out=String(h);
+  if(LANG!=='ar') return out;
+  try{
+    out=out.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su)\b/g, function(m){ return ARDAY[m]||m; });
+    out=out.replace(/\b(off|closed)\b/gi, 'مغلق');
+    out=out.replace(/\bPH\b/g, 'العطلات الرسمية');
+    out=out.replace(/24\s*\/\s*7/g, '24 ساعة');
+    out=out.replace(/\s*,\s*/g, '، ');
+    out=out.replace(/(\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2})|(\d{1,2}:\d{2})/g, function(m){ return '\u2066'+m+'\u2069'; });
+  }catch(e){}
+  return out;
+}
 function buildLegend(){
   var ttl=document.getElementById('legendTitle');
   if(ttl) ttl.textContent = LANG==='ar' ? 'أنواع الأماكن' : 'Place types';
@@ -917,6 +941,7 @@ var _lastPanel=null;
 function openPanel(title, list){
   _lastPanel={title:title,list:list};
   document.getElementById('panel').classList.add('show');
+  try{ var _lb=document.getElementById('legendBtn'); if(_lb) _lb.style.display='none'; }catch(e){}
   document.getElementById('panelLoc').innerHTML = '<bdi>'+resCount(list.length)+'</bdi> \u00b7 <bdi>'+title+'</bdi>';
   const body = document.getElementById('panelBody');
   body.innerHTML = list.map((s)=>{
@@ -930,7 +955,7 @@ function openPanel(title, list){
         </div>
         <div class="scard-loc">📍 ${s.addr ? s.addr + ', ' : ''}${(LANG==='ar' ? (s.cityAr||s.city) : (s.city||s.cityAr)) ? (LANG==='ar' ? (s.cityAr||s.city) : (s.city||s.cityAr)) + '، ' : ''}${countryLabel(s.country)}</div>
         <span class="scard-tag ${typeTagClass[s.type]||''}">${catLabel(s.type)}</span>
-        ${s.hours ? `<div class="scard-loc">🕒 ${s.hours}</div>` : ''}
+        ${s.hours ? `<div class="scard-loc">🕒 ${hoursLabel(s.hours)}</div>` : ''}
         ${s.dist ? `<div class="scard-loc">📏 ${distText(s.dist)}</div>` : ''}
         <div class="scard-acts">
           <a class="act" title="${t('directions')}" href="${s.mo?MO_LINK:('https://www.google.com/maps/dir/?api=1&destination='+s.lat+','+s.lng)}" target="_blank" rel="noopener">${iconSvg('_dir',16)}</a>
@@ -940,7 +965,7 @@ function openPanel(title, list){
       </div>`;
   }).join('');
 }
-function closePanel(){ document.getElementById('panel').classList.remove('show'); }
+function closePanel(){ document.getElementById('panel').classList.remove('show'); try{ var _lb=document.getElementById('legendBtn'); if(_lb) _lb.style.display=''; }catch(e){} }
 function sharePlaceIdx(n){ const l=(_lastPanel&&_lastPanel.list)||[]; const s=l[n]; if(s) sharePlaceObj(s); }
 function sharePlace(i){ const s=SERVICES[i]; if(s) sharePlaceObj(s); }
 function sharePlaceObj(s){
@@ -1037,6 +1062,8 @@ function searchQuery(q){
   var nq=normAr(q);
   if(!nq){ clearSearch(); return; }
   var idx=buildSearchIndex(), toks=nq.split(' ').filter(Boolean), hits=[];
+  var cen=null; try{ cen=map.getCenter(); }catch(e){}
+  var near=[], far=[];
   var stems=function(tok){
     var out=[tok];
     if(/^[a-z]/.test(tok)){ out.push(tok.replace(/(ies|es|s)$/,'')); out.push(tok.replace(/y$/,'')); }
@@ -1050,10 +1077,16 @@ function searchQuery(q){
     var ok=true;
     for(var k=1;k<toks.length;k++){ if(!matchTok(hay,toks[k])){ ok=false; break; } }
     if(!ok) continue;
-    hits.push(i); if(hits.length>=500) break;
+    if(cen){
+      var pla=PDATA.places[i][3]/1e5, plo=PDATA.places[i][4]/1e5;
+      if(Math.abs(pla-cen.lat)<1.6 && Math.abs(plo-cen.lng)<1.6){ near.push(i); if(near.length>=400 && far.length>=150) break; }
+      else if(far.length<150){ far.push(i); }
+    } else { hits.push(i); if(hits.length>=500) break; }
   }
+  if(cen){ hits=near.concat(far); }
   var rank=function(i){ var nm=normAr(PDATA.places[i][0]); var at=nm.indexOf(nq); return at===0?0:(at>0?1:2); };
-  hits.sort(function(a,b){ return rank(a)-rank(b); });
+  var dist2=function(i){ if(!cen) return 0; var dla=PDATA.places[i][3]/1e5-cen.lat, dlo=(PDATA.places[i][4]/1e5-cen.lng)*Math.cos(cen.lat*Math.PI/180); return dla*dla+dlo*dlo; };
+  hits.sort(function(a,b){ var d=dist2(a)-dist2(b); if(d>1e-12) return 1; if(d<-1e-12) return -1; return rank(a)-rank(b); });
   var top=hits.slice(0,60).map(placeFromIdx);
   __sres=top;
   openPanel((LANG==='ar'?'نتائج البحث':'Search results'), top.length?top:[{name:(LANG==='ar'?'لا نتائج':'No results'),country:'',city:'',type:'',lng:0,lat:0,emoji:'🔍',phone:'',addr:'',hours:'',cityAr:'',i:-1}]);
