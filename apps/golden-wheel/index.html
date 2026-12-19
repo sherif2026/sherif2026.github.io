@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366f1'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23fbbf24'/%3E%3C/svg%3E">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>عجلة الحظ</title>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'unsafe-inline'; media-src 'self' file:; img-src data: file:; connect-src 'none'; frame-src 'none'; object-src 'none'">
+    <style>
+        :root { --primary: #6366f1; --accent: #fbbf24; --gold: #ffd700; --neon: #00f2ff; }
+        body { 
+            margin: 0; background: radial-gradient(circle at center, #1e1b4b, #020617);
+            color: white; font-family: 'Segoe UI', Roboto, sans-serif; 
+            display: flex; flex-direction: column; align-items: center; justify-content: flex-start; 
+            min-height: 100vh; overflow-x: hidden; transition: 1s; padding-bottom: 30px;
+        }
+
+        body.mega-win { background: radial-gradient(circle at center, #422006, #b45309); }
+
+        .lucky-banner { background: rgba(0,242,255,0.1); color: var(--neon); width: 100%; text-align: center; padding: 9px 0 7px; font-size: 12px; line-height: 1.5; font-weight: bold; border-bottom: 1px solid var(--neon); }
+        .top-bar { width: 95%; display: flex; justify-content: space-between; padding: 10px 0; z-index: 100; }
+        .nav-btn { background: rgba(255,255,255,0.1); border: 1px solid var(--accent); color: white; padding: 6px 12px; border-radius: 10px; font-size: 11px; cursor: pointer; font-weight: bold; }
+        .nav-btn.active { background: var(--accent); color: #422006; }
+
+        /* Tabs Navigation */
+        .ar-en { display: flex; gap: 5px; }
+        .tab-navigation { display: flex; gap: 10px; width: 90%; margin: 10px 0; justify-content: center; }
+        .tab-panel { display: none; width: 100%; flex-direction: column; align-items: center; }
+        .tab-panel.active { display: flex; }
+
+        .points-frame { border: 2px solid var(--accent); padding: 10px 25px; border-radius: 50px; background: rgba(0,0,0,0.6); display: flex; align-items: center; gap: 10px; margin: 10px 0; box-shadow: 0 0 20px rgba(251,191,36,0.3); }
+        #points { font-size: 32px; font-weight: 900; color: var(--gold); }
+
+        /* Wheel Styles */
+        .wheel-container { position: relative; width: 280px; height: 280px; margin-top: 10px; }
+        #canvas { width: 280px; height: 280px; direction:ltr; visibility: hidden; transition: 4s cubic-bezier(0.1, 0, 0.2, 1); }
+        #wheelSvg { position: absolute; top: 0; left: 0; width: 280px; height: 280px; display: block; transform-origin: 50% 50%; transition: 4s cubic-bezier(0.1, 0, 0.2, 1); }
+        .pointer { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); border-left: 15px solid transparent; border-right: 15px solid transparent; border-top: 30px solid #ef4444; z-index: 10; }
+
+        .spin-btn { margin-top: 20px; background: linear-gradient(135deg, #fbbf24, #d97706); color: #422006; border: none; padding: 15px 60px; border-radius: 50px; font-size: 22px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 15px rgba(251,191,36,0.4); }
+        .share-btn { margin-top: 10px; background: #25d366; color: white; border: none; padding: 8px 20px; border-radius: 20px; font-size: 12px; font-weight: bold; cursor: pointer; }
+
+        /* Mini Game / Scratch Card Styles */
+        .scratch-container { background: rgba(255,255,255,0.05); border: 2px dashed var(--neon); padding: 20px; border-radius: 20px; text-align: center; width: 85%; max-width: 320px; margin-top: 15px; }
+        .scratch-box { position: relative; width: 260px; height: 130px; margin: 15px auto; background: #22c55e; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; color: white; overflow: hidden; box-shadow: inset 0 0 20px rgba(0,0,0,0.4); }
+        .scratch-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #64748b, #334155); color: #cbd5e1; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.5s; }
+        .scratch-overlay.scratched { transform: translateY(-100%); }
+
+        /* Daily Rewards Styles */
+        .daily-container { width: 90%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 15px; margin-top: 15px; text-align: center; }
+        .grid-days { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+        .day-box { background: rgba(0,0,0,0.4); border: 1px solid #334155; padding: 8px; border-radius: 10px; font-size: 11px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+        .day-box.claimed { border-color: var(--accent); background: rgba(251,191,36,0.2); color: var(--accent); }
+
+        .leaderboard { width: 90%; background: rgba(255,255,255,0.05); border-radius: 20px; padding: 15px; margin-top: 25px; border: 1px solid rgba(255,255,255,0.1); }
+        .lb-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 13px; }
+
+        .modal { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.95); z-index:2000; display:flex; align-items:center; justify-content:center; }
+        .modal-content { background: #1e293b; padding:25px; border-radius:30px; width:80%; max-width:300px; border:2px solid var(--accent); text-align:center; }
+
+        #shopOpen { margin-top: 10px; min-height: 40px; border-color: #ad7b36; color: #ffe5a8; }
+        #shopModal .modal-content { text-align:start; padding:19px; box-sizing:border-box; width:calc(100% - 24px); max-width:350px; max-height:calc(100% - 20px); overflow:auto; }
+        .shop-title { margin:0 0 8px; color:#fbbf24; font-size:24px; }
+        .shop-balance { margin:0 0 14px; color:#ebd9ab; font-size:13px; }
+        .shop-sub { margin:16px 0 6px; font-size:14px; color:#fff2cc; }
+        .shop-row { width:100%; min-height:46px; display:grid; grid-template-columns:29px 1fr auto; align-items:center; gap:9px; text-align:start; }
+        .shop-row small { color:inherit; }
+        .shop-row[aria-pressed=true] { border-color:#fbbf24; background:#2d2153; }
+        .shop-row + .shop-row { margin-top:6px; }
+        .swatch { width:25px; height:25px; display:block; border:1px solid #fff7; border-radius:50%; }
+        .s-classic { background: conic-gradient(#fbbf24 0 25%, #6366f1 0 50%, #1e1b4b 0 75%, #4f46e5 0); }
+        .s-reef { background: conic-gradient(#bef264 0 25%, #0e7490 0 50%, #155e75 0 75%, #086760 0); }
+        .s-ember { background: conic-gradient(#fed7aa 0 25%, #c2410c 0 50%, #7f1d1d 0 75%, #9f1239 0); }
+        .shop-extra { min-height:44px; width:100%; margin:6px 0 0; text-align:start; }
+        .shop-status { min-height:19px; margin:10px 0 5px; font-size:12px; color:#fde68a; }
+        #shopClose { min-height:44px; width:100%; }
+        #confettiCanvas { position: fixed; top: 0; left: 0; pointer-events: none; width: 100%; height: 100%; z-index: -1; display: none; }
+    
+        /* fallbacks for engines without grid and without flex gap */
+        @supports not (display:grid){
+            .grid-days { display: flex; flex-wrap: wrap; }
+            .grid-days > * { width: calc((100% - 24px)/4); box-sizing: border-box; margin-bottom: 8px; }
+            .grid-days > *:not(:nth-child(4n+1)) { margin-right: 8px; }
+            html[dir="ltr"] .grid-days > *:not(:nth-child(4n+1)) { margin-right: 0; margin-left: 8px; }
+            .shop-row { display: flex; align-items: center; }
+            .shop-row > *:nth-child(1) { width: 29px; flex: 0 0 auto; }
+            .shop-row > *:nth-child(2) { flex: 1 1 auto; min-width: 0; }
+            .shop-row > *:nth-child(3) { flex: 0 0 auto; }
+            .shop-row > *:not(:first-child) { margin-right: 9px; }
+            html[dir="ltr"] .shop-row > *:not(:first-child) { margin-right: 0; margin-left: 9px; }
+        }
+        @supports not (gap:1px){
+            .tab-navigation > * { margin-right: 10px; }
+            .tab-navigation > :first-child { margin-right: 0; }
+            html[dir="ltr"] .tab-navigation > * { margin-right: 0; margin-left: 10px; }
+            html[dir="ltr"] .tab-navigation > :first-child { margin-left: 0; }
+            .ar-en > * { margin-right: 5px; }
+            .ar-en > :first-child { margin-right: 0; }
+            html[dir="ltr"] .ar-en > * { margin-right: 0; margin-left: 5px; }
+            html[dir="ltr"] .ar-en > :first-child { margin-left: 0; }
+        }
+</style>
+<script src="sound.js">
+</script>
+</head>
+<body>
+
+    <canvas id="confettiCanvas"></canvas>
+    <div class="lucky-banner" id="luckyBanner">✨ جارٍ تحميل الفائزين المحظوظين…</div>
+
+    <div class="top-bar">
+        <button class="nav-btn" id="guideBtn" onclick="showModal('guideModal')">طريقة اللعب</button>
+        <span id="soundSlot"></span>
+        <div class="ar-en">
+            <button class="nav-btn" onclick="setLang('ar')">AR</button>
+            <button class="nav-btn" onclick="setLang('en')">EN</button>
+        </div>
+    </div>
+
+    <!-- Global Score Frame Shared Across Features -->
+    <div class="points-frame">
+        <div style="width:20px; height:20px; background:var(--gold); border-radius:50%; border:2px solid #b8860b;"></div>
+        <span id="points">0</span>
+    </div>
+
+    <!-- Feature Navigation Tabs (Breaks Single Feature Rejection) -->
+    <div class="tab-navigation">
+        <button id="tab1" class="nav-btn active" onclick="switchTab('wheel')">🎡 العجلة</button>
+        <button id="tab2" class="nav-btn" onclick="switchTab('scratch')">💎 الخدش</button>
+        <button id="tab3" class="nav-btn" onclick="switchTab('daily')">🎁 يومي</button>
+    </div>
+
+    <!-- TAB 1: Lucky Wheel Panel -->
+    <div id="panel-wheel" class="tab-panel active">
+        <div class="wheel-container">
+            <div class="pointer"></div>
+            <canvas id="canvas" width="500" height="500"></canvas>
+            <svg id="wheelSvg" viewBox="0 0 500 500" width="280" height="280" aria-hidden="true" focusable="false"><g id="wheelGroup"></g></svg>
+        </div>
+        <button id="spinBtn" class="spin-btn" onclick="handleSpin()">دوّر العجلة!</button>
+        <button id="adSpinsWheel" class="nav-btn shop-extra" type="button" onclick="requestBonusAd()" style="margin-top:8px">شاهد إعلاناً لتحصل على 5 لفات</button>
+        <button id="shareBtn" class="share-btn" onclick="shareGame()">📲 مشاركة</button>
+        <div style="margin-top:10px; font-size:12px; color:#64748b; text-align:center;">
+            <span id="spinsLabel">اللفات المتبقية:</span> <span id="spinsLeft" style="color:white; font-weight:bold;">3</span>
+        </div>
+        <button id="shopOpen" class="nav-btn" type="button" onclick="openShop()">المتجر</button>
+    </div>
+
+    <!-- TAB 2: Scratch Card Mini-Game Panel (Brand New Feature) -->
+    <div id="panel-scratch" class="tab-panel">
+        <div class="scratch-container">
+            <h3 id="scrTitle" style="color:var(--neon); margin:0;">كروت الخدش الحماسية</h3>
+            <p id="scrSub" style="font-size:12px; color:#cbd5e1; margin:5px 0;">امسح الطبقة السحرية بالأسفل لتكشف عن نقاطك الافتراضية!</p>
+            <div class="scratch-box">
+                <span id="scratchPrize">250 نقطة</span>
+                <div id="scratchOverlay" class="scratch-overlay" onclick="revealScratch()">اضغط لخدش الكارت</div>
+            </div>
+            <button id="resetScratchBtn" class="nav-btn" onclick="resetScratchCard()" style="margin-top:5px; display:none; padding:8px 20px;">احصل على كارت جديد</button>
+        </div>
+    </div>
+
+    <!-- TAB 3: Daily Reward Panel (Brand New Feature) -->
+    <div id="panel-daily" class="tab-panel">
+        <div class="daily-container">
+            <h3 id="dailyTitle" style="color:var(--accent); margin:0;">جدول المكافآت اليومية</h3>
+            <p id="dailySub" style="font-size:12px; color:#cbd5e1; margin:5px 0;">سجّل دخولك يومياً واحصَد جوائزك الذهبية المجانية!</p>
+            <div class="grid-days">
+                <div class="day-box claimed" id="d1" onclick="claimDay(1, 100)"><span>اليوم 1</span><strong>+100</strong></div>
+                <div class="day-box" id="d2" onclick="claimDay(2, 200)"><span>اليوم 2</span><strong>+200</strong></div>
+                <div class="day-box" id="d3" onclick="claimDay(3, 300)"><span>اليوم 3</span><strong>+300</strong></div>
+                <div class="day-box" id="d4" onclick="claimDay(4, 500)"><span>اليوم 4</span><strong>+500</strong></div>
+                <div class="day-box" id="d5" onclick="claimDay(5, 600)"><span>اليوم 5</span><strong>+600</strong></div>
+                <div class="day-box" id="d6" onclick="claimDay(6, 800)"><span>اليوم 6</span><strong>+800</strong></div>
+                <div class="day-box" id="d7" onclick="claimDay(7, 1000)"><span>اليوم 7</span><strong>+1000</strong></div>
+                <div class="day-box" id="d8" onclick="claimDay(8, 2000)"><span>اليوم 8</span><strong>2 ألف 🔥</strong></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Personal records saved on this device. -->
+    <div class="leaderboard">
+        <div style="color:var(--accent); font-weight:bold; margin-bottom:10px; font-size:14px;" id="rankingTitle">🏆 أفضل لفّاتك</div>
+        <div id="lbContent"></div>
+    </div>
+
+    <!-- Guide Modal -->
+    <div id="guideModal" class="modal">
+        <div class="modal-content">
+            <h2 id="gTitle" style="color:var(--accent);">أهلاً بك يا صائد الحظ!</h2>
+            <p id="gBody" style="font-size:14px; color:#cbd5e1; line-height:1.6;"></p>
+            <button class="spin-btn" style="width:100%; padding:10px; margin-top:10px;" id="startBtn" onclick="closeModal('guideModal')">ابدأ</button>
+        </div>
+    </div>
+
+    <div id="shopModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="shopTitle" style="display:none;">
+        <div class="modal-content">
+            <h2 id="shopTitle" class="shop-title">متجر العجلة</h2>
+            <p id="shopBalance" class="shop-balance"></p>
+            <h3 id="shopThemes" class="shop-sub">ألوان العجلة</h3>
+            <div id="themeList"></div>
+            <h3 id="shopSpins" class="shop-sub">لفات إضافية</h3>
+            <button id="buySpins" class="nav-btn shop-extra" type="button" onclick="buyExtraSpins()"></button>
+            <button id="adSpins" class="nav-btn shop-extra" type="button" onclick="requestBonusAd()"></button>
+            <p id="shopStatus" class="shop-status" role="status"></p>
+            <button id="shopClose" class="nav-btn" type="button" onclick="closeModal('shopModal');document.getElementById('shopOpen').focus();">إغلاق</button>
+        </div>
+    </div>
+
+    <audio id="spinSound" src="sfx/2014-preview.mp3"></audio>
+    <audio id="winSound" src="sfx/1435-win.mp3"></audio>
+    <audio id="megaWinSound" src="sfx/2019-preview.mp3"></audio>
+
+    <script src="lang.js"></script>
+<script>
+/* ===== جسر الإعلانات: البانر يختفي أثناء اللعب، والبيني بعد نهاية الجولة ===== */
+function celiaShell(name){
+  try{
+    var b = window.AndroidInterface || window.Android || window.CeliaShell;
+    if (b && typeof b[name] === 'function') { b[name](); return true; }
+  }catch(e){}
+  return false;
+}
+
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const confettiCanvas = document.getElementById('confettiCanvas');
+        const cctx = confettiCanvas.getContext('2d');
+        const spinSound = document.getElementById('spinSound');
+        const winSound = document.getElementById('winSound');
+        const megaWinSound = document.getElementById('megaWinSound');
+
+        const economyKey = 'lucky_wheel_economy_v1';
+        function localDay() {
+            const t = new Date();
+            return `${t.getFullYear()}-${t.getMonth() + 1}-${t.getDate()}`;
+        }
+        function safeInt(value, fallback) {
+            return Number.isSafeInteger(value) && value >= 0 ? value : fallback;
+        }
+        let savedEconomy = {}, oldPoints = 0;
+        try {
+            savedEconomy = JSON.parse(localStorage.getItem(economyKey) || '{}') || {};
+            oldPoints = safeInt(parseInt(localStorage.getItem('user_pts'), 10), 0);
+        } catch (_) {}
+        let points = safeInt(savedEconomy.points, oldPoints);
+        let allowanceDate = localDay();
+        let scratchDay = savedEconomy.scratchDay || '';
+        let bestPoints = safeInt(savedEconomy.bestPoints, points);
+        let dailySpins = savedEconomy.day === allowanceDate ? Math.min(3, safeInt(savedEconomy.daily, 3)) : 3;
+        let extraSpins = safeInt(savedEconomy.extra, 0);
+        let ownedThemes = ['classic'];
+        if (Array.isArray(savedEconomy.owned)) ['reef','ember'].forEach(id => { if (savedEconomy.owned.includes(id)) ownedThemes.push(id); });
+        let activeTheme = ownedThemes.includes(savedEconomy.theme) ? savedEconomy.theme : 'classic';
+        function saveEconomy() {
+            try {
+                if (points > bestPoints) bestPoints = points;
+                localStorage.setItem(economyKey, JSON.stringify({points, day:allowanceDate, daily:dailySpins, extra:extraSpins, owned:ownedThemes, theme:activeTheme, scratchDay:scratchDay, bestPoints:bestPoints}));
+            } catch (_) {}
+        }
+        function rolloverSpins() {
+            if (localDay() === allowanceDate) return;
+            allowanceDate = localDay();
+            dailySpins = 3;
+            saveEconomy();
+        }
+        const bestSpinsKey = 'lucky_wheel_best_spins_v1';
+        let bestSpins = [];
+        try {
+            const saved = JSON.parse(localStorage.getItem(bestSpinsKey) || '[]');
+            if (Array.isArray(saved)) bestSpins = saved.filter(v => Number.isInteger(v) && v >= 0 && v <= 500).sort((a, b) => b - a).slice(0, 5);
+        } catch (_) {}
+        let angle = 0;
+        let currentLang = /^ar/i.test(navigator.language || navigator.userLanguage || '') ? 'ar' : 'en';
+        let confettiParticles = [];
+        let scratchActivePrize = 250;
+
+        const content = {
+            en: { 
+                guideT: "How to Play", 
+                guideB: "1. Spin the golden wheel.<br>2. Play Scratch Cards mini-games.<br>3. Collect Daily Rewards.<br>4. Reach 50,000 points for Golden status!", 
+                lucky: "Lucky Winner: ", 
+                share: "Check out Lucky Wheel! I'm winning gold now!",
+                scrT: "Lucky Scratch Card", scrS: "Rub the secret layer below to reveal your prize!", scrBtn: "TAP TO SCRATCH", scrReset: "Get New Card",
+                dTitle: "Daily Rewards Calendar", dSub: "Claim your fortune reward every single day!"
+            },
+            ar: { 
+                guideT: "طريقة اللعب", 
+                guideB: "١. لف العجلة الذهبية الفريدة.<br>٢. العب ألعاب كروت الخدش الفرعية.<br>٣. اجمع مكافآتك اليومية بانتظام.<br>٤. اجمع ٥٠,٠٠٠ نقطة للفوز باللقب الذهبي!", 
+                lucky: "سعيد الحظ اليوم: ", 
+                share: "شوف لعبة Lucky Wheel الرهيبة! أنا بجمع ذهب الآن!",
+                scrT: "كروت الخدش الحماسية", scrS: "امسح الطبقة السحرية بالأسفل لتكشف عن نقاطك الافتراضية!", scrBtn: "اضغط لخدش الكارت", scrReset: "احصل على كارت جديد",
+                dTitle: "جدول المكافآت اليومية", dSub: "سجّل دخولك يومياً واحصَد جوائزك الذهبية المجانية!"
+            }
+        };
+
+        const sectors = [
+            { label: "100", color: "#1e1b4b" }, { label: "10", color: "#312e81" },
+            { label: "50", color: "#3730a3" }, { label: "500", color: "#fbbf24" },
+            { label: "20", color: "#4338ca" }, { label: "200", color: "#4f46e5" },
+            { label: "0", color: "#0f172a" }, { label: "30", color: "#6366f1" }
+        ];
+
+        const themes = [
+            {id:'classic', ar:'ذهبي كلاسيكي', en:'Classic Gold', price:0, pointer:'#ef4444'},
+            {id:'reef', ar:'أزرق بحري', en:'Ocean Reef', price:800, pointer:'#22d3ee', colors:['#064e3b','#0e7490','#155e75','#bef264','#0f766e','#0369a1','#042f2e','#065f46']},
+            {id:'ember', ar:'أحمر ناري', en:'Ember Glow', price:1800, pointer:'#fed7aa', colors:['#701a2f','#9f1239','#7f1d1d','#fed7aa','#b91c1c','#c2410c','#431407','#9a3412']}
+        ];
+        const costExtra = 250;
+        function setLang(l) { currentLang = l; updateUI(); }
+        function showModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab-navigation .nav-btn').forEach(b => b.classList.remove('active'));
+            
+            document.getElementById(`panel-${tabId}`).classList.add('active');
+            if(tabId === 'wheel') document.getElementById('tab1').classList.add('active');
+            if(tabId === 'scratch') document.getElementById('tab2').classList.add('active');
+            if(tabId === 'daily') document.getElementById('tab3').classList.add('active');
+        }
+
+        function updateUI() {
+            const ar = currentLang === 'ar';
+            document.documentElement.lang = currentLang;
+            document.documentElement.dir = ar ? 'rtl' : 'ltr';
+            document.title = ar ? 'عجلة الحظ' : 'Lucky Wheel';
+            const labels = ar ? {
+                guideBtn: 'طريقة اللعب', tab1: 'العجلة', tab2: 'الخدش', tab3: 'يومي',
+                spinBtn: 'دوّر العجلة!', shareBtn: 'مشاركة', spinsLabel: 'اللفات المتبقية:',
+                rankingTitle: '🏆 أفضل لفّاتك', startBtn: 'ابدأ'
+            } : {
+                guideBtn: 'GUIDE', tab1: '🎡 WHEEL', tab2: '💎 SCRATCH', tab3: '🎁 DAILY',
+                spinBtn: 'SPIN NOW!', shareBtn: '📲 Share', spinsLabel: 'Spins Left:',
+                rankingTitle: '🏆 Your best spins', startBtn: 'START'
+            };
+            Object.keys(labels).forEach(id => document.getElementById(id).innerText = labels[id]);
+            document.querySelectorAll('.day-box > span').forEach((el, i) => el.innerText = (ar ? 'اليوم ' : 'Day ') + (i + 1));
+            document.getElementById('luckyBanner').innerText = ar ? 'عجلة الحظ' : 'Lucky Wheel';
+            document.getElementById('gTitle').innerText = content[currentLang].guideT;
+            document.getElementById('gBody').innerHTML = content[currentLang].guideB;
+            
+            document.getElementById('scrTitle').innerText = content[currentLang].scrT;
+            document.getElementById('scrSub').innerText = content[currentLang].scrS;
+            if(!document.getElementById('scratchOverlay').classList.contains('scratched')) {
+                document.getElementById('scratchOverlay').innerText = content[currentLang].scrBtn;
+            }
+            document.getElementById('resetScratchBtn').innerText = content[currentLang].scrReset;
+            document.getElementById('scratchPrize').innerText = ar ? `${scratchActivePrize} نقطة` : `+${scratchActivePrize} Pts`;
+            document.getElementById('dailyTitle').innerText = content[currentLang].dTitle;
+            document.getElementById('dailySub').innerText = content[currentLang].dSub;
+            
+            renderBestSpins();
+            draw();
+            updateSpins();
+            renderShop();
+        }
+
+        function renderBestSpins() {
+            const el = document.getElementById('lbContent');
+            const ar = currentLang === 'ar';
+            while (el.firstChild) el.removeChild(el.firstChild);
+            if (!bestSpins.length) {
+                const empty = document.createElement('div');
+                empty.className = 'lb-row';
+                empty.textContent = ar ? 'دوّر العجلة لتسجيل أول نتيجة على هذا الجهاز.' : 'Spin the wheel to save your first score on this device.';
+                el.appendChild(empty);
+                return;
+            }
+            bestSpins.forEach((score, i) => {
+                const row = document.createElement('div');
+                row.className = 'lb-row';
+                const rank = document.createElement('span');
+                rank.textContent = `#${i + 1}`;
+                const amount = document.createElement('span');
+                amount.textContent = ar ? `${score} نقطة` : `${score} pts`;
+                row.appendChild(rank); row.appendChild(amount);
+                el.appendChild(row);
+            });
+        }
+        function recordSpin(score) {
+            bestSpins.push(score);
+            bestSpins.sort((a, b) => b - a);
+            bestSpins = bestSpins.slice(0, 5);
+            try { localStorage.setItem(bestSpinsKey, JSON.stringify(bestSpins)); } catch (_) {}
+            renderBestSpins();
+        }
+
+        function draw() {
+            try { drawWheel(); }
+            catch (e) {
+                try {
+                    var box = document.getElementById('drawError');
+                    if (!box) {
+                        box = document.createElement('div');
+                        box.id = 'drawError';
+                        box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#7f1d1d;color:#fff;font:12px monospace;padding:6px;border-radius:6px;white-space:pre-wrap';
+                        document.body.appendChild(box);
+                    }
+                    box.textContent = 'wheel draw failed: ' + (e && e.message ? e.message : e);
+                } catch (_) {}
+            }
+        }
+
+        function drawWheel() {
+            const arc = (Math.PI * 2) / sectors.length;
+            const palette = themes.find(t => t.id === activeTheme);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            document.querySelector('.pointer').style.borderTopColor = palette.pointer;
+            sectors.forEach((s, i) => {
+                const ang = arc * i;
+                ctx.beginPath(); ctx.fillStyle = palette.colors ? palette.colors[i] : s.color; ctx.moveTo(250, 250); ctx.arc(250, 250, 240, ang, ang + arc); ctx.fill();
+                ctx.save(); ctx.translate(250, 250); const midC = ang + arc/2; const flipC = (midC > Math.PI/2 && midC < Math.PI*1.5); ctx.rotate(flipC ? midC + Math.PI : midC);
+                ctx.fillStyle = i === 3 ? "#17101b" : "#fff";
+                ctx.font = "bold 30px Arial"; ctx.direction = "ltr"; ctx.textAlign = "center"; ctx.fillText(s.label, flipC ? -130 : 130, flipC ? -10 : 10); ctx.restore();
+            });
+            renderWheelSvg(palette);
+        }
+
+        /* The wheel as inline SVG. Same eight segments, same geometry, no canvas:
+           a WebView that refuses to composite the canvas still draws this. */
+        function renderWheelSvg(palette) {
+            const group = document.getElementById('wheelGroup');
+            if (!group) return;
+            const arc = (Math.PI * 2) / sectors.length;
+            const cx = 250, cy = 250, r = 240;
+            let out = '';
+            for (let i = 0; i < sectors.length; i++) {
+                const s = sectors[i];
+                const a0 = arc * i, a1 = a0 + arc;
+                const x0 = (cx + r * Math.cos(a0)).toFixed(2), y0 = (cy + r * Math.sin(a0)).toFixed(2);
+                const x1 = (cx + r * Math.cos(a1)).toFixed(2), y1 = (cy + r * Math.sin(a1)).toFixed(2);
+                const fill = palette.colors ? palette.colors[i] : s.color;
+                out += '<path d="M' + cx + ',' + cy + ' L' + x0 + ',' + y0 + ' A' + r + ',' + r + ' 0 0 1 ' + x1 + ',' + y1 + ' Z" fill="' + fill + '"></path>';
+                const mid = a0 + arc / 2;
+                const flip = (mid > Math.PI / 2 && mid < Math.PI * 1.5);
+                const deg = ((flip ? mid + Math.PI : mid) * 180 / Math.PI).toFixed(2);
+                const tx = flip ? -130 : 130, ty = flip ? -10 : 10;
+                out += '<text x="' + tx + '" y="' + ty + '" transform="translate(' + cx + ',' + cy + ') rotate(' + deg + ')" fill="' + (i === 3 ? '#17101b' : '#fff') + '" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="bold" text-anchor="middle" direction="ltr" unicode-bidi="isolate" style="direction:ltr;unicode-bidi:isolate">' + s.label + '</text>';
+            }
+            group.innerHTML = out;
+        }
+
+        let rewardPending = false;
+        function sendAppMessage(type) {
+            if (window.AndroidInterface && window.AndroidInterface.showAd) window.AndroidInterface.showAd(type);
+        }
+        function updateSpins() {
+            rolloverSpins();
+            document.getElementById('spinsLeft').innerText = dailySpins + extraSpins;
+        }
+        function renderShop() {
+            const ar = currentLang === 'ar';
+            document.getElementById('shopOpen').textContent = ar ? 'المتجر' : 'Shop';
+            document.getElementById('shopTitle').textContent = ar ? 'متجر العجلة' : 'Wheel Shop';
+            document.getElementById('shopBalance').textContent = ar ? `رصيدك: ${points} عملة افتراضية` : `Balance: ${points} virtual coins`;
+            document.getElementById('shopThemes').textContent = ar ? 'ألوان العجلة' : 'Wheel themes';
+            document.getElementById('shopSpins').textContent = ar ? 'لفات إضافية' : 'Extra spins';
+            document.getElementById('shopClose').textContent = ar ? 'إغلاق' : 'Close';
+            document.getElementById('buySpins').textContent = ar ? `٣ لفات إضافية مقابل ${costExtra} عملة` : `3 extra spins for ${costExtra} coins`;
+            const ad = document.getElementById('adSpins');
+            ad.hidden = false;
+            updateAdButtons();
+            const list = document.getElementById('themeList');
+            while (list.firstChild) list.removeChild(list.firstChild);
+            themes.forEach(theme => {
+                const button = document.createElement('button');
+                button.id = 'theme-' + theme.id;
+                button.type = 'button';
+                button.className = 'nav-btn shop-row';
+                button.setAttribute('aria-pressed', String(activeTheme === theme.id));
+                const swatch = document.createElement('span');
+                swatch.className = 'swatch s-' + theme.id;
+                swatch.setAttribute('aria-hidden','true');
+                const title = document.createElement('span');
+                title.textContent = ar ? theme.ar : theme.en;
+                const state = document.createElement('small');
+                state.textContent = activeTheme === theme.id ? (ar ? 'مستخدم' : 'Active') : ownedThemes.includes(theme.id) ? (ar ? 'اختيار' : 'Use') : (ar ? `${theme.price} عملة` : `${theme.price} coins`);
+                button.appendChild(swatch); button.appendChild(title); button.appendChild(state);
+                button.addEventListener('click', () => chooseTheme(theme));
+                list.appendChild(button);
+            });
+        }
+        function tellShop(ar, en) { document.getElementById('shopStatus').textContent = currentLang === 'ar' ? ar : en; }
+        function openShop() { tellShop('', ''); renderShop(); showModal('shopModal'); document.getElementById('shopClose').focus(); }
+        function chooseTheme(theme) {
+            if (!ownedThemes.includes(theme.id)) {
+                if (points < theme.price) { tellShop('رصيدك لا يكفي. اجمع عملات باللعب.', 'Not enough coins. Play to earn more.'); return; }
+                points -= theme.price;
+                ownedThemes.push(theme.id);
+                tellShop('تم فتح اللون واختياره.', 'Theme unlocked and selected.');
+            } else { tellShop('تم اختيار اللون.', 'Theme selected.'); }
+            activeTheme = theme.id;
+            saveEconomy();
+            refreshBalance();
+            draw();
+            document.getElementById('theme-' + theme.id).focus();
+        }
+        function buyExtraSpins() {
+            if (points < costExtra) { tellShop('رصيدك لا يكفي. اجمع عملات باللعب.', 'Not enough coins. Play to earn more.'); return; }
+            points -= costExtra;
+            extraSpins += 3;
+            saveEconomy();
+            updateSpins();
+            refreshBalance();
+            tellShop('أضفت ٣ لفات لرصيدك.', '3 spins added.');
+        }
+        function updateAdButtons() {
+            const ar = currentLang === 'ar';
+            const label = ar ? 'شاهد إعلاناً لتحصل على 5 لفات' : 'Watch an ad for 5 spins';
+            const shop = document.getElementById('adSpins');
+            if (shop) { shop.textContent = label; shop.disabled = rewardPending; }
+            const wheel = document.getElementById('adSpinsWheel');
+            if (wheel) { wheel.textContent = label; wheel.disabled = rewardPending; }
+        }
+
+        function requestBonusAd() {
+            if (rewardPending) return;
+            rewardPending = true;
+            updateAdButtons();
+            sendAppMessage('REWARDED_VIDEO');
+        }
+        window.onRewardedAdCompleted = function() {
+            if (!rewardPending) return;
+            rewardPending = false;
+            extraSpins += 5;
+            saveEconomy();
+            updateSpins();
+            renderShop();
+            updateAdButtons();
+            tellShop('أضفت 5 لفات لرصيدك.', '5 spins added.');
+        };
+        window.onRewardedAdFailed = function() {
+            rewardPending = false;
+            renderShop();
+            updateAdButtons();
+            tellShop('الإعلان غير متاح الآن.', 'Ad unavailable right now.');
+        };
+        function handleSpin() {
+            if (rewardPending) return;
+            rolloverSpins();
+            if (dailySpins + extraSpins === 0) { openShop(); return; }
+            if (dailySpins > 0) dailySpins--; else extraSpins--;
+            saveEconomy();
+            updateSpins();
+            spin();
+        }
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) updateSpins(); });
+
+        function spin() {
+try{CeliaSound.spin(2200)}catch(e){}
+            document.getElementById('spinBtn').disabled = true;
+            celiaShell('onGameOpen');
+            spinSound.play().catch(e=>{});
+            const idx = Math.floor(Math.random() * sectors.length);
+            const sectorCenter = (idx + 0.5) * 360 / sectors.length;
+            const stopRotation = (270 - sectorCenter + 360) % 360;
+            const clockwiseDelta = (stopRotation - (angle % 360) + 360) % 360;
+            // The pointer sits at 12 o’clock. Stop at the center, never on a divider.
+            angle += 3600 + clockwiseDelta;
+            canvas.style.transform = `rotate(${angle}deg)`;
+            var wheelSvgEl = document.getElementById('wheelSvg');
+            if (wheelSvgEl) wheelSvgEl.style.transform = `rotate(${angle}deg)`;
+            setTimeout(() => {
+                const won = Number(sectors[idx].label);
+                addPoints(won);
+                recordSpin(won);
+                winSound.play().catch(e=>{});
+                document.getElementById('spinBtn').disabled = false;
+                
+                if (won >= 200) triggerConfetti(30);
+                celiaShell('onGameClose');
+            }, 4000);
+        }
+
+        function revealScratch() {
+            const overlay = document.getElementById('scratchOverlay');
+            if(!overlay.classList.contains('scratched')) {
+                overlay.classList.add('scratched');
+                winSound.play().catch(e=>{});
+                addPoints(scratchActivePrize);
+                triggerConfetti(20);
+                document.getElementById('resetScratchBtn').style.display = (scratchDay === localDay()) ? 'none' : 'inline-block';
+            }
+        }
+
+        function resetScratchCard() {
+            /* كارت جديد واحد في اليوم، نفس نموذج المكافأة اليومية. لا لفات ولا خصم نقاط. */
+            if (scratchDay === localDay()) {
+                alert(currentLang === 'ar' ? 'خدت كارت النهارده. كارت جديد بكرة.' : 'You took today\'s card. A new one tomorrow.');
+                return;
+            }
+            scratchDay = localDay();
+            saveEconomy();
+            const prizes = [150, 250, 400, 600, 1000];
+            scratchActivePrize = prizes[Math.floor(Math.random() * prizes.length)];
+            document.getElementById('scratchPrize').innerText = currentLang === 'ar' ? `${scratchActivePrize} نقطة` : `+${scratchActivePrize} Pts`;
+            
+            const overlay = document.getElementById('scratchOverlay');
+            overlay.classList.remove('scratched');
+            overlay.innerText = content[currentLang].scrBtn;
+            document.getElementById('resetScratchBtn').style.display = 'none';
+        }
+
+        function claimDay(dayNum, prizeValue) {
+try{CeliaSound.play('win')}catch(e){}
+            const box = document.getElementById('d' + dayNum);
+            if(box && !box.classList.contains('claimed')) {
+                box.classList.add('claimed');
+                addPoints(prizeValue);
+                winSound.play().catch(e=>{});
+                triggerConfetti(25);
+                alert(currentLang === 'ar' ? `تم استلام مكافأة اليوم ${dayNum}: +${prizeValue} نقطة` : `Day ${dayNum} claimed: +${prizeValue} points`);
+            }
+        }
+
+        function refreshBalance() {
+            document.getElementById('points').innerText = points;
+            renderShop();
+        }
+        function addPoints(val) {
+            const before = points;
+            points += val;
+            saveEconomy();
+            refreshBalance();
+            if(before < 50000 && points >= 50000) triggerMegaWin();
+        }
+
+        function triggerMegaWin() {
+try{CeliaSound.play('win')}catch(e){}
+            document.body.classList.add('mega-win');
+            megaWinSound.play().catch(e=>{});
+            triggerConfetti(150);
+            alert(currentLang === 'ar' ? "مبروك! وصلت للمستوى الذهبي!" : "Congratulations! You reached Golden status!");
+        }
+
+        /* البطاقة: تُرسم هنا في الصفحة، والتطبيق يحوّلها إلى صورة ويرسلها. */
+        function drawShareCard() {
+            var ar = currentLang === 'ar';
+            var W = 600, k = W / 900; /* drawn at 600: a third off the bridge, same design */
+            var c = document.createElement('canvas');
+            c.width = W; c.height = W;
+            var x = c.getContext('2d');
+            x.scale(k, k); /* everything below is in 900-space */
+            var g = x.createLinearGradient(0, 0, 900, 900);
+            g.addColorStop(0, '#1b0b3a'); g.addColorStop(0.55, '#2d1560'); g.addColorStop(1, '#120626');
+            x.fillStyle = g; x.fillRect(0, 0, 900, 900);
+            /* بلا رقم تتوسّط الكتلة كلها بدل أن تترك فراغًا في الثلث الأخير */
+            var hasNum = bestPoints > 0;
+            var cyBase = hasNum ? 330 : 430;
+            var footY = hasNum ? 836 : 742;
+            var rg = x.createRadialGradient(450, cyBase, 50, 450, cyBase, 400);
+            rg.addColorStop(0, 'rgba(251,191,36,.30)'); rg.addColorStop(1, 'rgba(251,191,36,0)');
+            x.fillStyle = rg; x.fillRect(0, 0, 900, 900);
+            /* العجلة */
+            var cx = 450, cy = cyBase, R = 175;
+            var cols = ['#fbbf24', '#a855f7', '#22d3ee', '#34d399', '#f472b6', '#fbbf24', '#818cf8', '#fb7185'];
+            for (var i = 0; i < 8; i++) {
+                var a0 = (Math.PI * 2 / 8) * i - Math.PI / 2, a1 = a0 + Math.PI * 2 / 8;
+                x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, R, a0, a1); x.closePath();
+                x.fillStyle = cols[i]; x.fill();
+                x.strokeStyle = 'rgba(18,6,38,.85)'; x.lineWidth = 6; x.stroke();
+            }
+            x.beginPath(); x.arc(cx, cy, R * 0.34, 0, Math.PI * 2);
+            x.fillStyle = '#120626'; x.fill();
+            x.strokeStyle = '#fbbf24'; x.lineWidth = 8; x.stroke();
+            x.fillStyle = '#fbbf24'; x.font = 'bold 38px sans-serif';
+            x.textAlign = 'center'; x.textBaseline = 'middle';
+            x.fillText(ar ? 'الحظ' : 'SPIN', cx, cy);
+            /* العنوان */
+            x.fillStyle = '#ffffff'; x.font = 'bold 52px sans-serif';
+            x.fillText(ar ? 'عجلة الحظ الذهبية' : 'Golden Wheel of Fortune', 450, hasNum ? 108 : 168);
+            /* أفضل نتيجة، لا الرصيد الحالي. صفر لا يُطبع. */
+            if (hasNum) {
+                x.fillStyle = '#fbbf24'; x.font = 'bold 118px sans-serif';
+                x.fillText(String(bestPoints), 450, 600);
+                x.fillStyle = 'rgba(255,255,255,.85)'; x.font = '32px sans-serif';
+                x.fillText(ar ? 'أفضل نتيجة' : 'best score', 450, 672);
+            }
+            x.fillStyle = 'rgba(255,255,255,.55)'; x.font = '28px sans-serif';
+            x.fillText('Celia Games', 450, footY);
+            return c.toDataURL('image/png');
+        }
+
+        function shareGame() {
+            var caption = content[currentLang].share;
+            try {
+                if (window.AndroidInterface && window.AndroidInterface.shareCard) {
+                    window.AndroidInterface.shareCard(drawShareCard(), caption);
+                    return;
+                }
+            } catch (e) {}
+            try {
+                if (window.AndroidInterface && window.AndroidInterface.shareGame) { window.AndroidInterface.shareGame(); return; }
+            } catch (e) {}
+            if (navigator.share) navigator.share({ title: document.title, text: caption }).catch(() => {});
+        }
+
+        function triggerConfetti(num) {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+            confettiCanvas.style.display = 'block';
+            for (let i = 0; i < num; i++) {
+                confettiParticles.push({
+                    x: Math.random() * confettiCanvas.width,
+                    y: -20,
+                    r: Math.random() * 6 + 2,
+                    color: `hsl(${Math.random() * 360}, 100%, 50%)`,
+                    vy: Math.random() * 3 + 2,
+                    vx: Math.random() * 2 - 1,
+                    tilt: Math.random() * 10 - 5
+                });
+            }
+            if (confettiParticles.length > 0) requestAnimationFrame(drawConfetti);
+        }
+
+        function drawConfetti() {
+            cctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            confettiParticles.forEach((p, i) => {
+                p.y += p.vy; p.x += p.vx; p.tilt += 0.1;
+                cctx.beginPath();
+                cctx.lineWidth = p.r;
+                cctx.strokeStyle = p.color;
+                cctx.moveTo(p.x + p.tilt + p.r / 2, p.y);
+                cctx.lineTo(p.x + p.tilt, p.y + p.r / 2);
+                cctx.stroke();
+                if (p.y > confettiCanvas.height) confettiParticles.splice(i, 1);
+            });
+            if (confettiParticles.length > 0) requestAnimationFrame(drawConfetti);
+            else confettiCanvas.style.display = 'none';
+        }
+
+        updateUI();
+        document.getElementById('points').innerText = points;
+    </script>
+<script>
+/* سياسة الخصوصية: رابط داخل التطبيق، يفتح في المتصفح. كل تطبيق له صفحته. */
+(function(){
+  var URL='https://sherif2026.github.io/apps/golden-wheel/privacy.html';
+  function add(){
+    var host=document.getElementById('s-start')||document.getElementById('sMenu')||document.getElementById('guideModal');
+    if(!host||document.getElementById('btn-privacy'))return;
+    var b=document.createElement('button');
+    b.type='button'; b.id='btn-privacy';
+    b.textContent=(window.celiaT?celiaT('سياسة الخصوصية'):(window.L?L('سياسة الخصوصية'):'سياسة الخصوصية'));
+    b.style.cssText='display:block;margin:12px auto 0;background:transparent;border:0;color:inherit;opacity:.72;font:inherit;font-size:13px;text-decoration:underline;padding:8px 10px;cursor:pointer';
+    b.addEventListener('click',function(e){e.stopPropagation();location.href=URL;});
+    host.appendChild(b);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();
+})();
+</script>
+
+</body>
+</html>
