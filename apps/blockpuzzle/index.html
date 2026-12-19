@@ -1369,10 +1369,10 @@ function canRescue() {
   if (!B.rescueShape(S.grid)) return false;
   var b = celiaBridge();
   if (!b || typeof b.showRewardedAd !== 'function') return false;
-  /* بلا اتصال لا يوجد إعلان، فلا نعرض زرًا لا يفعل شيئًا */
-  if (typeof b.isOnline === 'function') {
-    try { if (!b.isOnline()) return false; } catch (e) {}
-  }
+  /* بلا اتصال لا يوجد إعلان، فلا نعرض زرًا لا يفعل شيئًا.
+     isOnline() في الجسر تعني «الإعلانات مسموحة»، لا «هناك شبكة»:
+     لا تُستخدم هنا. الشبكة تُقرأ من المتصفح نفسه. */
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
   return true;
 }
 function updateRescue() {
@@ -1409,6 +1409,8 @@ window.onRewardedAdCompleted = function () {
 window.onRewardedAdFailed = function () {
   if (!S.rescuePending) return;
   S.rescuePending = false;
+  /* سبب ظاهر: اللاعب ضغط ورأى «جاري التحميل»، فلازم يعرف أن الإعلان لم يأتِ */
+  rescueNotice();
   /* لا يوجد إعلان الآن: الزر يرجع لحالته، والجولة تبقى منتهية،
      و«من جديد» و«القائمة» تعملان كما هما. لا شيء يعلّق اللاعب. */
   if (elRescue) {
@@ -1416,6 +1418,23 @@ window.onRewardedAdFailed = function () {
     elRescue.style.display = canRescue() ? '' : 'none';
   }
 };
+
+/* سبب ظاهر بدل زر يعود صامتًا: رسالة قصيرة تحت الزر */
+function rescueNotice() {
+  if (!elRescue || !elRescue.parentNode) return;
+  var n = document.getElementById('rescueNotice');
+  if (!n) {
+    n = document.createElement('div');
+    n.id = 'rescueNotice';
+    n.setAttribute('role', 'status');
+    n.style.cssText = 'margin:8px auto 0;max-width:320px;text-align:center;font-size:13px;line-height:1.4;color:#fca5a5;opacity:0;transition:opacity .2s ease';
+    elRescue.parentNode.insertBefore(n, elRescue.nextSibling);
+  }
+  n.textContent = L('الإعلان مش جاهز دلوقتي. جرّب تاني بعد شوية.');
+  n.style.opacity = '1';
+  clearTimeout(n.__t);
+  n.__t = setTimeout(function () { n.style.opacity = '0'; }, 3500);
+}
 
 /* ======================= بطاقة النتيجة ======================= */
 var CARD_W = 1080, CARD_H = 1350;
