@@ -322,7 +322,12 @@ body.light .filterbar{background:#eef1f5 !important;}
 .filterbar .fbtn{background:#14141f !important;}
 body.light .filterbar .fbtn{background:#ffffff !important;}
 @media (max-width:380px){
-  .topbar-btns .tbtn{padding:4px 6px !important;font-size:10px !important;}
+  .topbar-btns{gap:4px !important;}
+  .topbar-btns .tbtn{padding:4px 5px !important;font-size:10px !important;}
+}
+@media (max-width:340px){
+  .topbar-btns{gap:3px !important;}
+  .topbar-btns .tbtn{padding:3px 4px !important;font-size:10px !important;}
 }
 </style>
 </head>
@@ -830,8 +835,10 @@ body.light .chipfade.left{background:linear-gradient(to left, rgba(238,241,245,0
     const L=el('fadeL','left'), R=el('fadeR','right');
     const r=fb.getBoundingClientRect(); const h=fb.offsetHeight||r.height;
     if(!h){ sync(); return; }
+    const FW=(window.innerWidth<=350)?28:46;
     L.style.top=R.style.top=r.top+'px'; L.style.height=R.style.height=h+'px';
-    L.style.left=r.left+'px'; R.style.left=(r.right-46)+'px';
+    L.style.width=R.style.width=FW+'px';
+    L.style.left=r.left+'px'; R.style.left=(r.right-FW)+'px';
     sync();
   }
   window.__chipFade=place;
