@@ -1224,6 +1224,26 @@ function artVillager(ctx, x, y, o) {
     ctx.beginPath(); ctx.moveTo(-1.6 * k, waistY + 0.4 * k); ctx.quadraticCurveTo(-2.2 * k, hipY, -2.9 * k, hemY + 0.4 * k); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,.55)';
     ctx.beginPath(); ctx.moveTo(1.2 * k, waistY + 0.6 * k); ctx.quadraticCurveTo(1.6 * k, hipY, 2.1 * k, hemY + 0.3 * k); ctx.stroke();
+    /* folds that follow the fall of the cloth, not straight lines */
+    ctx.strokeStyle = 'rgba(96,116,148,.26)'; ctx.lineWidth = 0.5 * k; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-shW * 0.62, chestY + 0.6 * k);
+    ctx.quadraticCurveTo(-hiW * 0.82, hipY, -heW * 0.78 + hemSway, hemY - 0.3 * k);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(shW * 0.58, chestY + 0.9 * k);
+    ctx.quadraticCurveTo(hiW * 0.74, hipY + 0.4 * k, heW * 0.66 + hemSway, hemY - 0.4 * k);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.34)'; ctx.lineWidth = 0.45 * k;
+    ctx.beginPath();
+    ctx.moveTo(-waW * 0.5, waistY + 1.0 * k);
+    ctx.quadraticCurveTo(-hiW * 0.5, hipY, -heW * 0.34 + hemSway, hemY - 0.6 * k);
+    ctx.stroke();
+    /* a soft shadow under the sash, so the cloth hangs from it */
+    var ug = ctx.createLinearGradient(0, waistY + 1.2 * k, 0, waistY + 5.5 * k);
+    ug.addColorStop(0, 'rgba(60,74,96,.22)'); ug.addColorStop(1, 'rgba(60,74,96,0)');
+    ctx.fillStyle = ug;
+    ctx.fillRect(-hiW * 0.92, waistY + 1.2 * k, hiW * 1.84, 4.3 * k);
     /* collar */
     ctx.strokeStyle = 'rgba(120,140,170,.55)'; ctx.lineWidth = 0.6 * k; ctx.lineCap = 'round';
     ctx.beginPath();
@@ -1662,7 +1682,7 @@ function artPal(o) { var r = {}; for (var q in PAL) r[q] = PAL[q]; for (var q2 i
 var ARTCAST = [
   { id: 'boy', name: 'الولد',
     pal: artPal({ skinL: '#e8b183', skinM: '#cf9159', skinD: '#a86e40' }),
-    build: { H: 28, jawK: 1.0 },
+    build: { H: 28, jawK: 1.0, limb: 1.28, shK: 1.06, hiK: 1.04 },
     hair: 'short', outfit: 'galabeya',
     face: { eyeW: 1.0, eyeH: 1.0, gap: 1.0, browW: 1.0, noseLen: 0.95, noseW: 1.0, mouthW: 1.05, mouthC: 0.08 },
     props: { satchel: 1 } },
@@ -3971,8 +3991,14 @@ function artHouse(ctx, x, y, w, h, o) {
       ctx.lineTo(dx + 4.4, dy - 69); ctx.closePath(); ctx.fill();
       ctx.restore();
       ctx.font = 'bold 13px system-ui,sans-serif'; ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(20,30,20,.75)';
-      ctx.fillText(T('ادخل'), dx, dy - 80);
+      var lbl = T('ادخل');
+      var lw2 = ctx.measureText(lbl).width + 16;
+      ctx.fillStyle = 'rgba(253,243,220,.94)';
+      rr(ctx, dx - lw2 / 2, dy - 92, lw2, 18, 9); ctx.fill();
+      ctx.strokeStyle = 'rgba(74,50,20,.80)'; ctx.lineWidth = 1.3;
+      rr(ctx, dx - lw2 / 2, dy - 92, lw2, 18, 9); ctx.stroke();
+      ctx.fillStyle = '#3c2607';
+      ctx.fillText(lbl, dx, dy - 79);
       ctx.textAlign = 'left';
     }
   }
