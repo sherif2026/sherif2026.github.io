@@ -202,11 +202,14 @@
         }
 
         .grid-container {
-            width: 90%;
-            max-width: 360px;
+            width: 94%;
+            max-width: 400px;
             background: #ffffff;
-            margin-top: 20px;
-            margin-bottom: 20px;
+            /* the board is square and width-bound, so on a tall phone it cannot
+               fill the height. Centring it in the space under the header keeps
+               the empty area balanced instead of leaving the bottom half blank. */
+            margin-top: auto;
+            margin-bottom: auto;
             border-radius: 15px;
             padding: 15px;
             box-shadow: 0 10px 25px rgba(0,0,0,0.05);
@@ -260,8 +263,9 @@
         .game-banner {
             position: fixed;
             left: 50%;
-            top: 42%;
-            transform: translate(-50%, -50%) scale(0.9);
+            bottom: calc(8px + env(safe-area-inset-bottom));
+            top: auto;
+            transform: translate(-50%, 0) scale(0.9);
             background: rgba(15, 23, 42, 0.95);
             color: #f8fafc;
             padding: 18px 26px;
@@ -276,8 +280,12 @@
             z-index: 50;
             box-shadow: 0 18px 40px rgba(0,0,0,0.35);
         }
-        .game-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        .game-banner.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
         html[dir="rtl"] #start-overlay h1, html[dir="rtl"] .grid-container.paused::after { letter-spacing: normal; }
+        /* on a short screen the banner has to stay clear of the board */
+        @media (max-width: 380px) {
+            .game-banner { font-size: 15px; padding: 10px 14px; border-radius: 14px; max-width: 88%; }
+        }
         .game-banner.good { border: 2px solid #fbbf24; }
         .game-banner.bad { border: 2px solid #f87171; }
     </style>
