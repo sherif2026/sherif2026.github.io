@@ -30,7 +30,7 @@ html, body {
 /* ---------- scoreboard ---------- */
 #scorebar {
   position: absolute; top: 6px; left: 10px; right: 10px;
-  background: rgba(6,10,8,0.55); border: 1px solid rgba(255,255,255,0.09);
+  background: rgba(5,9,7,0.88); border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 6px 18px rgba(0,0,0,0.45);
   border-radius: 10px; padding: 5px 10px 6px 10px;
   pointer-events: none; z-index: 5;
 }
@@ -129,6 +129,9 @@ html[dir="ltr"] .rules { padding: 0 0 0 18px; }
 .opts-2 .opt { flex: 1 1 46%; }
 .opts-3 .opt { flex: 1 1 29%; min-width: 29%; font-size: 14px; }
 .opts-4 .opt { flex: 1 1 46%; }
+/* any count of options still lays out in rows of at most three, never one column */
+.opts-5 .opt, .opts-6 .opt { flex: 1 1 29%; min-width: 29%; font-size: 14px; }
+@supports not (flex-wrap: wrap) { .opts .opt { float: right; width: 46%; } }
 
 /* ---------- verdict ---------- */
 .verdict { border-top-width: 2px; }
@@ -936,8 +939,8 @@ function drawStands(ctx, t, cheer, st, light) {
       var jump = cheer * (2.2 + (seed % 5) * 0.7) * Math.abs(Math.sin(t * 6 + seed * 0.7));
       var bob = Math.sin(t * 1.3 + seed) * 0.5;
       var sec = st.crowd[(blk + (r > rows * 0.55 ? 2 : 0)) % st.crowd.length];
-      ctx.globalAlpha = (0.30 + f * 0.55) * (0.85 + depthK * 0.15);
-      ctx.fillStyle = shadeHex(sec, -0.50 + f * 0.50);
+      ctx.globalAlpha = (0.42 + f * 0.58) * (0.85 + depthK * 0.15);
+      ctx.fillStyle = shadeHex(sec, -0.42 + f * 0.52);
       ctx.beginPath();
       ctx.arc(px, baseY + bob - jump, rad, 0, Math.PI * 2);
       ctx.fill();
@@ -959,13 +962,37 @@ function drawStands(ctx, t, cheer, st, light) {
   ctx.fillStyle = night ? '#1d2523' : '#8b9691';
   ctx.fillRect(0, hy0, W, hh);
   var panels = ['#2f6b4a', '#b8452f', '#c9a53a', '#2f5f86', '#7a4a86'];
-  var pW = 58;
-  for (var pi = 0; pi * pW < W + pW; pi++) {
-    var col = panels[pi % panels.length];
-    ctx.globalAlpha = night ? 0.55 : 0.85;
-    ctx.fillStyle = col;
-    ctx.fillRect(pi * pW + 3, hy0 + 2.5, pW - 6, hh - 6);
+  var widths = [64, 46, 54, 40, 58];
+  var bx = -((Cam.x * 0.35) % 262) - 64;
+  var bi = 0;
+  while (bx < W + 64) {
+    var col = panels[bi % panels.length];
+    var bw = widths[bi % widths.length];
+    var py0 = hy0 + 1.6, ph = hh - 3.2;
+    var pg = ctx.createLinearGradient(0, py0, 0, py0 + ph);
+    pg.addColorStop(0, shadeHex(col, night ? 0.16 : 0.26));
+    pg.addColorStop(0.55, col);
+    pg.addColorStop(1, shadeHex(col, night ? -0.34 : -0.24));
+    ctx.globalAlpha = night ? 0.78 : 0.95;
+    ctx.fillStyle = pg;
+    ctx.fillRect(bx, py0, bw, ph);
+    /* a small brand mark so the boards read as adverts, not placeholders */
+    ctx.fillStyle = 'rgba(255,255,255,' + (night ? 0.30 : 0.42) + ')';
+    var my = py0 + ph * 0.5;
+    if (bi % 2 === 0) {
+      ctx.beginPath(); ctx.arc(bx + ph * 0.95, my, ph * 0.26, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(bx + ph * 1.6, my - ph * 0.20, bw * 0.42, ph * 0.16);
+      ctx.fillRect(bx + ph * 1.6, my + ph * 0.08, bw * 0.26, ph * 0.14);
+    } else {
+      ctx.fillRect(bx + ph * 0.9, my - ph * 0.24, bw * 0.44, ph * 0.15);
+      ctx.fillRect(bx + ph * 0.9, my + ph * 0.06, bw * 0.30, ph * 0.15);
+      ctx.beginPath(); ctx.arc(bx + bw - ph * 0.8, my, ph * 0.22, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,' + (night ? 0.16 : 0.30) + ')';
+    ctx.fillRect(bx, py0, bw, 0.9);
     ctx.globalAlpha = 1;
+    bx += bw + 3;
+    bi++;
   }
   ctx.fillStyle = night ? 'rgba(160,205,180,0.35)' : 'rgba(255,255,255,0.6)';
   ctx.fillRect(0, hy0, W, 1.4);
@@ -1084,11 +1111,21 @@ function drawPitch(ctx, t, night, st) {
     ctx.fillRect(0, 0, rw, rh);
     ctx.restore();
   }
-  // mow lines across the pitch
+  // mown bands: alternating cuts locked to world coords, so they travel
+  // with the camera instead of crawling across the screen
+  var MW = 6;
+  var yTop = sy(inY0), yBot = sy(inY1);
+  for (var gx = Math.floor(inX0 / MW) * MW; gx < inX1; gx += MW) {
+    if (Math.round(gx / MW) % 2 !== 0) continue;
+    ctx.globalAlpha = 0.15;
+    ctx.fillStyle = '#0a3a1b';
+    ctx.fillRect(sx(gx), yTop, MW * Cam.zoom, Math.abs(yBot - yTop));
+  }
   ctx.globalAlpha = 0.07;
-  ctx.fillStyle = '#0d3a1d';
-  for (var gx = Math.floor(inX0 / 3) * 3; gx < inX1; gx += 3) {
-    ctx.fillRect(sx(gx), sy(inY0), Math.max(1, Cam.zoom * 0.06), Math.abs(sy(inY1) - sy(inY0)));
+  ctx.fillStyle = '#d8ffe0';
+  for (var gx2 = Math.floor(inX0 / MW) * MW + MW; gx2 < inX1; gx2 += MW) {
+    if (Math.round(gx2 / MW) % 2 !== 0) continue;
+    ctx.fillRect(sx(gx2), yTop, MW * Cam.zoom, Math.abs(yBot - yTop));
   }
   ctx.globalAlpha = 1;
 
@@ -1129,7 +1166,7 @@ function line(ctx, x0, y0, x1, y1, w) {
     var wx = x0 + (x1 - x0) * u, wy = y0 + (y1 - y0) * u;
     if (i === 0) ctx.moveTo(sx(wx), sy(wy)); else ctx.lineTo(sx(wx), sy(wy));
   }
-  ctx.lineWidth = w || Math.max(1.2, Cam.zoom * 0.10);
+  ctx.lineWidth = w || Math.min(3.2, Math.max(1.2, Cam.zoom * 0.10));
   ctx.stroke();
 }
 
@@ -1141,7 +1178,7 @@ function arcW(ctx, cx, cy, r, a0, a1) {
     var wx = cx + Math.cos(a) * r, wy = cy + Math.sin(a) * r;
     if (i === 0) ctx.moveTo(sx(wx), sy(wy)); else ctx.lineTo(sx(wx), sy(wy));
   }
-  ctx.lineWidth = Math.max(1.2, Cam.zoom * 0.10);
+  ctx.lineWidth = Math.min(3.2, Math.max(1.2, Cam.zoom * 0.10));
   ctx.stroke();
 }
 
@@ -1194,12 +1231,23 @@ function drawMarkings(ctx, x0, x1, y0, y1) {
         var wx = Math.cos(a) * 9.15, wy = spotY + Math.sin(a) * 9.15;
         if (i === 0) ctx.moveTo(sx(wx), sy(wy)); else ctx.lineTo(sx(wx), sy(wy));
       }
-      ctx.lineWidth = Math.max(1.2, Cam.zoom * 0.10);
+      ctx.lineWidth = Math.min(3.2, Math.max(1.2, Cam.zoom * 0.10));
       ctx.stroke();
       ctx.restore();
       drawGoal(ctx, sgn, gl);
     }
   }
+
+  /* a thin band of stadium haze sits on the far touchline: it separates the
+     pitch from the stand without hiding either */
+  var fgB = (typeof B === 'number') ? B : View.band;
+  var fgW = (typeof W === 'number') ? W : View.W;
+  var fg2 = ctx.createLinearGradient(0, fgB, 0, fgB + 86);
+  fg2.addColorStop(0, 'rgba(198,224,246,0.22)');
+  fg2.addColorStop(0.45, 'rgba(198,224,246,0.09)');
+  fg2.addColorStop(1, 'rgba(198,224,246,0)');
+  ctx.fillStyle = fg2;
+  ctx.fillRect(0, fgB, fgW, 86);
 }
 
 /* advertising boards, wall and crowd behind the goal line:
@@ -1365,7 +1413,7 @@ function drawGoal(ctx, sgn, gl) {
   }
   // posts
   ctx.strokeStyle = '#f7fbf8';
-  ctx.lineWidth = Math.max(1.6, Cam.zoom * 0.13);
+  ctx.lineWidth = Math.min(4.2, Math.max(1.6, Cam.zoom * 0.13));
   ctx.beginPath();
   ctx.moveTo(sx(-half), sy(gl));
   ctx.lineTo(sx(-half), sy(gl + depth));
@@ -1539,24 +1587,24 @@ function drawPlayer(ctx, a, t, night) {
 
   ctx.save();
   if (night) {
-    ctx.globalAlpha = 0.22;
+    ctx.globalAlpha = 0.34;
     ctx.fillStyle = '#04140a';
     ctx.beginPath();
     if (ctx.ellipse) ctx.ellipse(px + size * 0.03, py + size * 0.012, size * 0.20, size * 0.062, 0, 0, Math.PI * 2);
     else ctx.arc(px, py, size * 0.16, 0, Math.PI * 2);
     ctx.fill();
-    ctx.globalAlpha = 0.13;
+    ctx.globalAlpha = 0.22;
     ctx.beginPath();
     if (ctx.ellipse) ctx.ellipse(px + size * 0.04, py + size * 0.02, size * 0.15, size * 0.042, 0, 0, Math.PI * 2);
     ctx.fill();
   } else {
-    ctx.globalAlpha = 0.20;
+    ctx.globalAlpha = 0.34;
     ctx.fillStyle = '#0a2a12';
     ctx.beginPath();
     if (ctx.ellipse) ctx.ellipse(px + size * 0.10, py + size * 0.024, size * 0.21, size * 0.068, 0, 0, Math.PI * 2);
     else ctx.arc(px, py, size * 0.17, 0, Math.PI * 2);
     ctx.fill();
-    ctx.globalAlpha = 0.12;
+    ctx.globalAlpha = 0.22;
     ctx.beginPath();
     if (ctx.ellipse) ctx.ellipse(px + size * 0.12, py + size * 0.034, size * 0.16, size * 0.046, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -3246,7 +3294,7 @@ var DIVS = [
 
 var CLUBS = [
   { ar: 'نسور المدينة', en: 'City Eagles', c: 0 },
-  { ar: 'أسود الصعيد', en: 'Saeed Lions', c: 1 },
+  { ar: 'أسود الصعيد', en: 'Upper Egypt Lions', c: 1 },
   { ar: 'نادي الميناء', en: 'Port Club', c: 2 },
   { ar: 'شباب الترعة', en: 'Canal Youth', c: 3 },
   { ar: 'اتحاد الشمال', en: 'North Union', c: 4 },
