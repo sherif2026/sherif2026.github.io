@@ -51,6 +51,8 @@
         .grid-days { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
         .day-box { background: rgba(0,0,0,0.4); border: 1px solid #334155; padding: 8px; border-radius: 10px; font-size: 11px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
         .day-box.claimed { border-color: var(--accent); background: rgba(251,191,36,0.2); color: var(--accent); }
+        .toast-msg{position:fixed;left:50%;transform:translateX(-50%) translateY(10px);bottom:96px;z-index:90;background:linear-gradient(180deg,#fde68a,#f59e0b);color:#2a1503;font-weight:900;font-size:13.5px;padding:10px 18px;border-radius:999px;box-shadow:0 10px 26px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .22s ease, transform .22s ease;max-width:calc(100% - 32px);text-align:center}
+        .toast-msg.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
         .leaderboard { width: 90%; background: rgba(255,255,255,0.05); border-radius: 20px; padding: 15px; margin-top: 25px; border: 1px solid rgba(255,255,255,0.1); }
         .lb-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 13px; }
@@ -165,7 +167,7 @@
             <h3 id="dailyTitle" style="color:var(--accent); margin:0;">جدول المكافآت اليومية</h3>
             <p id="dailySub" style="font-size:12px; color:#cbd5e1; margin:5px 0;">سجّل دخولك يومياً واحصَد جوائزك الذهبية المجانية!</p>
             <div class="grid-days">
-                <div class="day-box claimed" id="d1" onclick="claimDay(1, 100)"><span>اليوم 1</span><strong>+100</strong></div>
+                <div class="day-box" id="d1" onclick="claimDay(1, 100)"><span>اليوم 1</span><strong>+100</strong></div>
                 <div class="day-box" id="d2" onclick="claimDay(2, 200)"><span>اليوم 2</span><strong>+200</strong></div>
                 <div class="day-box" id="d3" onclick="claimDay(3, 300)"><span>اليوم 3</span><strong>+300</strong></div>
                 <div class="day-box" id="d4" onclick="claimDay(4, 500)"><span>اليوم 4</span><strong>+500</strong></div>
@@ -246,6 +248,8 @@ function celiaShell(name){
         let points = safeInt(savedEconomy.points, oldPoints);
         let allowanceDate = localDay();
         let scratchDay = savedEconomy.scratchDay || '';
+        /* which daily-bonus days were already paid: without this a reload paid them again */
+        let claimedDays = Array.isArray(savedEconomy.claimedDays) ? savedEconomy.claimedDays.slice(0, 8) : [];
         let bestPoints = safeInt(savedEconomy.bestPoints, points);
         let dailySpins = savedEconomy.day === allowanceDate ? Math.min(3, safeInt(savedEconomy.daily, 3)) : 3;
         let extraSpins = safeInt(savedEconomy.extra, 0);
@@ -255,7 +259,7 @@ function celiaShell(name){
         function saveEconomy() {
             try {
                 if (points > bestPoints) bestPoints = points;
-                localStorage.setItem(economyKey, JSON.stringify({points, day:allowanceDate, daily:dailySpins, extra:extraSpins, owned:ownedThemes, theme:activeTheme, scratchDay:scratchDay, bestPoints:bestPoints}));
+                localStorage.setItem(economyKey, JSON.stringify({points, day:allowanceDate, daily:dailySpins, extra:extraSpins, owned:ownedThemes, theme:activeTheme, scratchDay:scratchDay, bestPoints:bestPoints, claimedDays:claimedDays}));
             } catch (_) {}
         }
         function rolloverSpins() {
@@ -617,13 +621,21 @@ try{CeliaSound.spin(2200)}catch(e){}
         function claimDay(dayNum, prizeValue) {
 try{CeliaSound.play('win')}catch(e){}
             const box = document.getElementById('d' + dayNum);
-            if(box && !box.classList.contains('claimed')) {
-                box.classList.add('claimed');
-                addPoints(prizeValue);
-                winSound.play().catch(e=>{});
-                triggerConfetti(25);
-                alert(currentLang === 'ar' ? `تم استلام مكافأة اليوم ${dayNum}: +${prizeValue} نقطة` : `Day ${dayNum} claimed: +${prizeValue} points`);
-            }
+            if(!box || claimedDays.indexOf(dayNum) !== -1) return;
+            box.classList.add('claimed');
+            claimedDays.push(dayNum);
+            addPoints(prizeValue);
+            saveEconomy();
+            winSound.play().catch(e=>{});
+            triggerConfetti(25);
+            /* an in-app toast, not the browser's alert() */
+            const msg = currentLang === 'ar' ? `تم استلام مكافأة اليوم ${dayNum}: +${prizeValue} نقطة` : `Day ${dayNum} claimed: +${prizeValue} points`;
+            const t = document.getElementById('toastMsg');
+            if (t) { t.textContent = msg; t.classList.add('show'); clearTimeout(window.__toastT); window.__toastT = setTimeout(()=>t.classList.remove('show'), 2200); }
+        }
+
+        function paintClaimedDays() {
+            claimedDays.forEach(function(d){ var b = document.getElementById('d' + d); if (b) b.classList.add('claimed'); });
         }
 
         function refreshBalance() {
@@ -763,5 +775,7 @@ try{CeliaSound.play('win')}catch(e){}
 })();
 </script>
 
+<div id="toastMsg" class="toast-msg"></div>
+<script>try{ if (typeof paintClaimedDays === 'function') paintClaimedDays(); }catch(e){}</script>
 </body>
 </html>
