@@ -174,6 +174,8 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
   }
   /* the end card is kept short on purpose: a whole house, roof and both
      windows, has to sit clear below it in the store frame */
+  body:not(.playing) #hud{opacity:0;pointer-events:none}
+  #hud{transition:opacity .28s ease}
   #s-start .appicon{display:block;width:76px;height:76px;margin:0 auto 8px;border-radius:18px;
     box-shadow:0 6px 18px rgba(0,0,0,.35),0 1px 0 rgba(255,255,255,.18) inset}
   #s-end .card{padding:9px 16px 9px;border-radius:18px;transform:translateY(-34px)}
@@ -3042,6 +3044,7 @@ function artHouse(ctx, x, y, w, h, o) {
   function startRun() {
     hideScreen('s-start'); hideScreen('s-end');
     G.mode = 'play'; G.time = 0;
+    document.body.classList.add('playing');
     G.apples = 0; G.wood = 0; G.water = 0; G.flowers = 0;
     G.stars = 0; G.score = 0; G.gateA = false; G.gateB = false;
     player.x = 430; player.y = 800; player.vx = 0; player.vy = 0;
@@ -3057,11 +3060,20 @@ function artHouse(ctx, x, y, w, h, o) {
 
   function win() {
     G.mode = 'won';
+    document.body.classList.remove('playing');
     G.score += 100 + G.stars * 25;
     CeliaSound.duck(true);
     CeliaSound.play('fanfare');
     shellClose();
-    $('end-stars').textContent = String(G.stars);
+    /* the payoff: the stars land one by one and the lantern throws gold */
+    $('end-stars').textContent = '0';
+    (function countStars(n) {
+      if (n > G.stars) return;
+      $('end-stars').textContent = String(n);
+      CeliaSound.play('star');
+      if (n < G.stars) setTimeout(function () { countStars(n + 1); }, 240);
+    })(0);
+    for (var sp = 0; sp < 3; sp++) burst(lantern.x + (sp - 1) * 34, lantern.y - 26 - sp * 18, 16, '#ffd34d');
     $('end-score').textContent = String(G.score);
     $('end-best').textContent = String(Math.max(bestGet('village'), G.score));
     bestSet('village', G.score);
