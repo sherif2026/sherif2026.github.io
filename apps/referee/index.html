@@ -3451,13 +3451,28 @@ function uiScreenDecide() {
   ui(h);
 }
 
+function ratingLine(delta) {
+  if (delta !== 0) return '';
+  return T('تقييمك ما اتغيّرش — محتاج دقة أعلى من 62%');
+}
+
 function decisionSummary(inc) {
   var parts = [];
+  var incIdx = (Game.match && Game.match.incidents) ? Game.match.incidents.indexOf(inc) : -1;
   for (var i = 0; i < inc.steps.length; i++) {
     var st = inc.steps[i];
-    for (var j = 0; j < st.opts.length; j++) {
-      if (st.opts[j].v === st.correct) parts.push(L(st.opts[j]));
+    var pickedV = null, rightV = st.correct;
+    for (var k = Game.answers.length - 1; k >= 0; k--) {
+      var a = Game.answers[k];
+      if (a.incIdx === incIdx && a.step === i) { pickedV = a.v; break; }
     }
+    var picked = null, right = null;
+    for (var j = 0; j < st.opts.length; j++) {
+      if (pickedV !== null && st.opts[j].v === pickedV) picked = L(st.opts[j]);
+      if (st.opts[j].v === rightV) right = L(st.opts[j]);
+    }
+    if (picked) parts.push(picked);
+    if (picked && right && picked !== right) parts.push('→ ' + right);
   }
   return parts.join(' · ');
 }
@@ -3498,6 +3513,7 @@ function uiScreenReport() {
     '<div class="rs-stats"><div><span>' + acc + '%</span><small>' + T('accuracy') + '</small></div>' +
     '<div><span class="' + (delta >= 0 ? 'up' : 'down') + '">' + (delta >= 0 ? '+' : '') + delta + '</span><small>' + T('change') + '</small></div>' +
     '<div><span>' + Math.round(m.ratingAfter) + '</span><small>' + T('yourRating') + '</small></div></div>' +
+    (delta === 0 ? '<p class="rs-note">' + esc(T('تقييمك ما اتغيّرش — محتاج دقة أعلى من 62%')) + '</p>' : '') +
     '<div class="rlist">' + rows + '</div>' +
     (m.news ? '<div class="news">' + esc(m.news) + '</div>' : '') +
     '<button class="btn btn-primary" data-act="afterReport">' + T('continue') + '</button></div>';
@@ -3648,7 +3664,7 @@ function answerStep(v) {
   var inc = m.incidents[m.idx];
   var step = inc.steps[Game.stepIdx];
   var ok = (v === step.correct);
-  Game.answers.push({ step: Game.stepIdx, v: v, ok: ok });
+  Game.answers.push({ incIdx: m.idx, step: Game.stepIdx, v: v, ok: ok });
   Sound.click();
 
   if (!ok && Game.stepIdx === 0) {
