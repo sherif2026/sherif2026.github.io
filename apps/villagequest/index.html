@@ -2232,11 +2232,94 @@ function artHouse(ctx, x, y, w, h, o) {
   var pickups = [];
   var spawnTimer = { apple: 0, wood: 0, water: 0, flower: 0 };
 
-  function addPickup(kind, x, y) {
+  /* ---- obstacles: everything the player must not walk through ----
+     Built once from the same data that draws the world, so the collision and the
+     picture can never drift apart. Rectangles first, then circles (well, jars,
+     palms, tree trunks). */
+  var solids = [], roundSolids = [];
+  (function () {
+    var i;
+    /* the houses themselves: the wall box, so he stops at the wall and not in it */
+    for (i = 0; i < houses.length; i++)
+      solids.push({ x: houses[i].x, y: houses[i].y, w: houses[i].w, h: houses[i].h });
+    for (i = 0; i < wallsRun.length; i++)
+      solids.push({ x: wallsRun[i].x0, y: wallsRun[i].y, w: wallsRun[i].x1 - wallsRun[i].x0, h: wallsRun[i].h });
+    for (i = 0; i < pens.length; i++)
+      solids.push({ x: pens[i].x, y: pens[i].y - pens[i].h, w: pens[i].w, h: pens[i].h });
+    for (i = 0; i < crates.length; i++)
+      solids.push({ x: crates[i].x - 11, y: crates[i].y - 19, w: 22, h: 19 });
+    solids.push({ x: stall.x - 34, y: stall.y - 40, w: 68, h: 40 });
+    solids.push({ x: woodpile.x - 36, y: woodpile.y - 26, w: 72, h: 38 });
+    roundSolids.push({ x: well.x, y: well.y - 4, r: 34 });
+    for (i = 0; i < jars.length; i++) roundSolids.push({ x: jars[i].x, y: jars[i].y - 8, r: 9 });
+    for (i = 0; i < palms.length; i++) roundSolids.push({ x: palms[i].x, y: palms[i].y, r: 12 });
+    for (i = 0; i < trees.length; i++) roundSolids.push({ x: trees[i].x, y: trees[i].y, r: 24 });
+  })();
+
+  var PLAYER_R = 11;
+
+  /* the two closed gate lines are barriers too, and a pickup dropped in that
+     band is one you can see and never reach */
+  function inGateBand(x, y) {
+    if (!G.gateA && x > 985 && x < 1015 && !(y > 745 && y < 895)) return true;
+    if (!G.gateB && x > 1885 && x < 1915 && !(y > 700 && y < 940)) return true;
+    return false;
+  }
+
+  function inSolid(x, y, pad) {
+    var i, s;
+    pad = pad || 0;
+    for (i = 0; i < solids.length; i++) {
+      s = solids[i];
+      if (x > s.x - pad && x < s.x + s.w + pad && y > s.y - pad && y < s.y + s.h + pad) return true;
+    }
+    for (i = 0; i < roundSolids.length; i++) {
+      s = roundSolids[i];
+      var dx = x - s.x, dy = y - s.y;
+      if (dx * dx + dy * dy < (s.r + pad) * (s.r + pad)) return true;
+    }
+    return false;
+  }
+
+  /* push the player out of whatever he has walked into, on the axis he is
+     least inside. Doing it for two passes settles corners. */
+  function resolveSolids() {
+    var i, s, pass;
+    for (pass = 0; pass < 2; pass++) {
+      for (i = 0; i < solids.length; i++) {
+        s = solids[i];
+        var x0 = s.x - PLAYER_R, x1 = s.x + s.w + PLAYER_R;
+        var y0 = s.y - PLAYER_R, y1 = s.y + s.h + PLAYER_R;
+        if (player.x <= x0 || player.x >= x1 || player.y <= y0 || player.y >= y1) continue;
+        var l = player.x - x0, r = x1 - player.x, t = player.y - y0, b = y1 - player.y;
+        var pen = Math.min(l, r, t, b);
+        if (pen === l) player.x = x0;
+        else if (pen === r) player.x = x1;
+        else if (pen === t) player.y = y0;
+        else player.y = y1;
+      }
+      for (i = 0; i < roundSolids.length; i++) {
+        s = roundSolids[i];
+        var dx = player.x - s.x, dy = player.y - s.y;
+        var d = Math.sqrt(dx * dx + dy * dy), min = s.r + PLAYER_R;
+        if (d < min) {
+          if (d < 0.001) { dx = 0; dy = 1; d = 1; }
+          player.x = s.x + dx / d * min;
+          player.y = s.y + dy / d * min;
+        }
+      }
+    }
+  }
+
+  function addPickup(kind, x, y, exact) {
     for (var i = 0; i < pickups.length; i++) {
       if (pickups[i].kind === kind && Math.abs(pickups[i].x - x) < 70 && Math.abs(pickups[i].y - y) < 70) return;
     }
-    pickups.push({ kind: kind, x: x + rand(-26, 26), y: y + rand(14, 40), t: 0, life: 0 });
+    /* the jitter must never drop a pickup inside a wall, a crate or the well,
+       or it becomes an item you can see and cannot reach */
+    var jx = x + rand(-26, 26), jy = y + rand(14, 40);
+    if (exact || inSolid(jx, jy, 4) || inGateBand(jx, jy)) { jx = x; jy = y; }
+    pickups.push({ kind: kind, x: jx, y: jy, t: 0, life: 0 });
   }
 
   function countKind(kind) {
@@ -2921,7 +3004,7 @@ function artHouse(ctx, x, y, w, h, o) {
     lantern.got = false;
     spawnTimer = { apple: 0, wood: 0, water: 0, flower: 0 };
     addPickup('apple', 660, 806); addPickup('apple', 1180, 802);
-    addPickup('wood', 1040, 1000); addPickup('water', well.x, well.y + 34);
+    addPickup('wood', 1040, 1000); addPickup('water', well.x - 52, well.y + 30, true);
     shellOpen();
     updateHud();
   }
@@ -3001,10 +3084,10 @@ function artHouse(ctx, x, y, w, h, o) {
     player.y = clamp(player.y, 60, WORLD_H - 60);
     player.x = clamp(player.x, 40, WORLD_W - 60);
     if (!G.gateA) {
-      if (player.x > 985 && player.x < 1015) player.x = 985 - (player.x - 985);
+      if (player.x > 985 && player.x < 1015 && !(player.y > 745 && player.y < 895)) player.x = 985 - (player.x - 985);
     }
     if (!G.gateB) {
-      if (player.x > 1885 && player.x < 1915) player.x = 1885 - (player.x - 1885);
+      if (player.x > 1885 && player.x < 1915 && !(player.y > 700 && player.y < 940)) player.x = 1885 - (player.x - 1885);
     }
 
     /* camera */
@@ -3022,8 +3105,8 @@ function artHouse(ctx, x, y, w, h, o) {
       var at = pick('apple' === 'apple' ? trees.filter(function (t) { return t.kind === 'apple'; }) : trees);
       addPickup('apple', at.x + (artHash2(at.x, at.y) - 0.5) * 70, at.y + 52);
     }
-    if (spawnTimer.wood > 5.0 && countKind('wood') < 3) { spawnTimer.wood = 0; addPickup('wood', woodpile.x, woodpile.y + 20); }
-    if (spawnTimer.water > 3.2 && countKind('water') < 3) { spawnTimer.water = 0; addPickup('water', well.x, well.y + 34); }
+    if (spawnTimer.wood > 5.0 && countKind('wood') < 3) { spawnTimer.wood = 0; addPickup('wood', woodpile.x, woodpile.y + 20, true); }
+    if (spawnTimer.water > 3.2 && countKind('water') < 3) { spawnTimer.water = 0; addPickup('water', well.x - 52, well.y + 30, true); }
     if (spawnTimer.flower > 3.4 && countKind('flower') < 6 && G.gateA) {
       spawnTimer.flower = 0;
       addPickup('flower', rand(1100, 1820), rand(300, 1300));
@@ -3502,7 +3585,7 @@ function artHouse(ctx, x, y, w, h, o) {
   function drawGate(x, y, open) {
     if (open) {
       ctx.save();
-      ctx.translate(x, y - 40 - cam.y);
+      ctx.translate(x, y - 40);
       ctx.rotate(-0.6);
       ctx.fillStyle = '#a9752f';
       rr(ctx, -6, 0, 12, 88, 5); ctx.fill();
@@ -3626,7 +3709,7 @@ function artHouse(ctx, x, y, w, h, o) {
     lantern.got = false;
     spawnTimer = { apple: 0, wood: 0, water: 0, flower: 0 };
     addPickup('apple', 660, 806); addPickup('apple', 1180, 802);
-    addPickup('wood', 1040, 1000); addPickup('water', well.x, well.y + 34);
+    addPickup('wood', 1040, 1000); addPickup('water', well.x - 52, well.y + 30, true);
     shellOpen();
     updateHud();
   }
@@ -3675,6 +3758,7 @@ function artHouse(ctx, x, y, w, h, o) {
 
     var speed = 276;   /* 46px character: 1.64x the old 28px stride, same step cadence */
     player.vx = mx * speed; player.vy = my * speed;
+    var px0 = player.x, py0 = player.y;
     player.x += player.vx * dt;
     player.y += player.vy * dt;
     if (mx || my) {
@@ -3684,32 +3768,23 @@ function artHouse(ctx, x, y, w, h, o) {
     if (mx || my) { player.walk += dt * 9; if (Math.abs(mx) > 0.05) player.face = mx > 0 ? 1 : -1; }
     else player.walk *= 0.9;
 
-    /* keep out of houses; slide along the wall on the axis that is free */
-    for (var i = 0; i < houses.length; i++) {
-      var h = houses[i];
-      if (player.x > h.x - 8 && player.x < h.x + h.w + 8 && player.y > h.y - 4 && player.y < h.y + h.h + 8) {
-        var px2 = player.x - player.vx * dt, py2 = player.y - player.vy * dt;
-        var freeX = !(px2 > h.x - 8 && px2 < h.x + h.w + 8 && player.y > h.y - 4 && player.y < h.y + h.h + 8);
-        var freeY = !(player.x > h.x - 8 && player.x < h.x + h.w + 8 && py2 > h.y - 4 && py2 < h.y + h.h + 8);
-        if (freeX) player.y = py2;
-        else if (freeY) player.x = px2;
-        else { player.x = px2; player.y = py2; }
-      }
-    }
-    for (i = 0; i < trees.length; i++) {
-      var tr = trees[i];
-      var d = Math.sqrt((player.x - tr.x) * (player.x - tr.x) + (player.y - tr.y) * (player.y - tr.y));
-      if (d < 24) { player.x -= player.vx * dt; player.y -= player.vy * dt; }
-    }
+    /* obstacles: houses, street walls, pens, crates, the stall, the woodpile,
+       the well, jars, palms and tree trunks all stop him, and he slides along
+       whatever he is pressed against */
+    var i;
+    resolveSolids();
 
     /* fences: vertical barrier at x=1000 (gate A) and x=1900 (gate B) */
     player.y = clamp(player.y, 60, WORLD_H - 60);
     player.x = clamp(player.x, 40, WORLD_W - 60);
+    /* a closed gate is a wall you slide along, not a spring that throws you back */
     if (!G.gateA) {
-      if (player.x > 985 && player.x < 1015) player.x = 985 - (player.x - 985);
+      if (player.x > 985 && player.x < 1015 && !(player.y > 745 && player.y < 895))
+        player.x = px0 <= 985 ? 985 : 1015;
     }
     if (!G.gateB) {
-      if (player.x > 1885 && player.x < 1915) player.x = 1885 - (player.x - 1885);
+      if (player.x > 1885 && player.x < 1915 && !(player.y > 700 && player.y < 940))
+        player.x = px0 <= 1885 ? 1885 : 1915;
     }
 
     /* camera */
@@ -3724,11 +3799,16 @@ function artHouse(ctx, x, y, w, h, o) {
     spawnTimer.flower += dt;
     if (spawnTimer.apple > 3.6 && countKind('apple') < 6) {
       spawnTimer.apple = 0;
-      var at = pick('apple' === 'apple' ? trees.filter(function (t) { return t.kind === 'apple'; }) : trees);
-      addPickup('apple', at.x + (artHash2(at.x, at.y) - 0.5) * 70, at.y + 52);
+      var at = pick(trees.filter(function (t) { return t.kind === 'apple'; }));
+      /* land it in the open ring around the trunk, never inside a wall or a crate */
+      for (var tryI = 0; tryI < 8; tryI++) {
+        var ax = at.x + (artHash2(at.x + tryI * 7, at.y) - 0.5) * 110;
+        var ay = at.y + 46 + (artHash2(at.y, at.x + tryI * 13)) * 34;
+        if (!inSolid(ax, ay, 6)) { addPickup('apple', ax, ay); break; }
+      }
     }
-    if (spawnTimer.wood > 5.0 && countKind('wood') < 3) { spawnTimer.wood = 0; addPickup('wood', woodpile.x, woodpile.y + 20); }
-    if (spawnTimer.water > 3.2 && countKind('water') < 3) { spawnTimer.water = 0; addPickup('water', well.x, well.y + 34); }
+    if (spawnTimer.wood > 5.0 && countKind('wood') < 3) { spawnTimer.wood = 0; addPickup('wood', woodpile.x, woodpile.y + 20, true); }
+    if (spawnTimer.water > 3.2 && countKind('water') < 3) { spawnTimer.water = 0; addPickup('water', well.x - 52, well.y + 30, true); }
     if (spawnTimer.flower > 3.4 && countKind('flower') < 6 && G.gateA) {
       spawnTimer.flower = 0;
       addPickup('flower', rand(1100, 1820), rand(300, 1300));
@@ -3739,7 +3819,10 @@ function artHouse(ctx, x, y, w, h, o) {
       var p = pickups[i];
       p.t += dt;
       var pd = Math.sqrt((player.x - p.x) * (player.x - p.x) + (player.y - p.y) * (player.y - p.y));
-      if (pd < 30) {
+      /* an apple sits under a tree and the trunk keeps you at arm's length, so its
+         reach is wider: if you are at the tree you get the apple, from any side */
+      var reach = p.kind === 'apple' ? 54 : (p.kind === 'wood' ? 38 : 36);
+      if (pd < reach) {
         G[p.kind === 'apple' ? 'apples' : (p.kind === 'flower' ? 'flowers' : p.kind)] += 1;
         G.score += 5;
         CeliaSound.play(p.kind === 'water' ? 'water' : (p.kind === 'bread' ? 'bread' : 'coin'));
@@ -4364,7 +4447,7 @@ function artHouse(ctx, x, y, w, h, o) {
   function drawGate(x, y, open) {
     if (open) {
       ctx.save();
-      ctx.translate(x, y - 40 - cam.y);
+      ctx.translate(x, y - 40);
       ctx.rotate(-0.6);
       ctx.fillStyle = '#a9752f';
       rr(ctx, -6, 0, 12, 88, 5); ctx.fill();
