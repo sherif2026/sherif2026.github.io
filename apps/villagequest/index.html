@@ -2292,10 +2292,13 @@ function artHouse(ctx, x, y, w, h, o) {
   /* palms: the tall landmarks at the street ends */
   var palms = [
     { x: 470, y: 560, h: 150 }, { x: 860, y: 560, h: 140 },
-    { x: 380, y: 1110, h: 146 }, { x: 980, y: 1080, h: 132 },
-    { x: 180, y: 1080, h: 158 }, { x: 1020, y: 640, h: 150 },
-    { x: 1180, y: 560, h: 146 }, { x: 1460, y: 560, h: 140 },
-    { x: 1260, y: 1090, h: 150 }
+    { x: 1020, y: 640, h: 150 }, { x: 1180, y: 560, h: 146 },
+    { x: 1460, y: 560, h: 140 },
+    /* the ones at the south end sit clear of the house row: their crowns used to
+       grow through the roofs of row B */
+    { x: 120, y: 1210, h: 150 }, { x: 420, y: 1240, h: 146 },
+    { x: 700, y: 1210, h: 132 }, { x: 1030, y: 1240, h: 150 },
+    { x: 1330, y: 1215, h: 146 }
   ];
 
   var rocks = [
