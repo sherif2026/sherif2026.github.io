@@ -3459,14 +3459,17 @@ function ratingLine(delta) {
   return T('تقييمك ما اتغيّرش — محتاج دقة أعلى من 62%');
 }
 
-function decisionSummary(inc) {
+function decisionSummary(inc, answers) {
+  /* التقرير بيمرّر إجابات الحادثة نفسها: Game.answers بيتفضّى مع كل حادثة جديدة،
+     فكان بيوصل التقرير فاضي إلا آخر حادثة. */
+  var list = answers || Game.answers;
   var parts = [];
   var incIdx = (Game.match && Game.match.incidents) ? Game.match.incidents.indexOf(inc) : -1;
   for (var i = 0; i < inc.steps.length; i++) {
     var st = inc.steps[i];
     var pickedV = null, rightV = st.correct;
-    for (var k = Game.answers.length - 1; k >= 0; k--) {
-      var a = Game.answers[k];
+    for (var k = list.length - 1; k >= 0; k--) {
+      var a = list[k];
       if (a.incIdx === incIdx && a.step === i) { pickedV = a.v; break; }
     }
     var picked = null, right = null;
@@ -3506,7 +3509,7 @@ function uiScreenReport() {
     var a = m.results[i];
     rows += '<div class="rrow"><span class="rmark ' + (a.score === 1 ? 'g' : (a.score > 0 ? 'h' : 'b')) + '">' +
       (a.score === 1 ? '✓' : (a.score > 0 ? '≈' : '✕')) + '</span>' +
-      '<span class="rtext">' + esc(decisionSummary(inc)) + '</span></div>';
+      '<span class="rtext">' + esc(decisionSummary(inc, a.answers)) + '</span></div>';
   }
   var acc = Math.round(m.accuracy * 100);
   var delta = m.delta;
