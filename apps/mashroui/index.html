@@ -161,7 +161,7 @@ table.pnl tr.sep td{border-bottom:0;height:6px;padding:0}
 /* three-zone screen: header / scrolling content / fixed footer. Only .content scrolls. */
 .app{height:100dvh;display:flex;flex-direction:column;min-height:0}
 .screen{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden}
-.screen > .content{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.screen > .content{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:16px}
 .screen > .footer{flex:0 0 auto;padding-top:6px}
 
 /* ---------- tabs ---------- */
@@ -191,7 +191,8 @@ html[data-q="low"] .chart{background:rgba(0,0,0,.25)}
 
 /* ---------- misc ---------- */
 .divider{height:1px;background:var(--line);margin:12px 0}
-.kv{display:flex;justify-content:space-between;font-size:13.5px;padding:4px 0;gap:10px;align-items:baseline}
+.kv{display:flex;justify-content:space-between;font-size:13.5px;padding:4px 0;gap:10px;align-items:baseline;flex-wrap:wrap}
+.kv .k{flex:0 0 auto}
 .kv .num{min-width:0;overflow-wrap:anywhere;text-align:end}
 .kv .k{color:var(--muted)}
 .stagebar{display:flex;gap:4px;margin-top:6px}
