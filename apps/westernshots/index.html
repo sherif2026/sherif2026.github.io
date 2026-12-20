@@ -3983,6 +3983,28 @@ function drawHearts() {
     updateHud();
   }
 
+  /* one tap, one shot. pointerdown covers mouse, finger and pen; the old
+     touch/mouse pair is only for engines that have no PointerEvent, and even
+     then the aim listener above runs first so the shot lands where you tapped. */
+  (function () {
+    var last = 0;
+    function fire(e) {
+      var now = Date.now();
+      if (now - last < 90) return;      /* a stray double event from one tap */
+      last = now;
+      onShoot(e);
+    }
+    if (window.PointerEvent) {
+      canvas.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        fire(e);
+      }, false);
+    } else {
+      canvas.addEventListener('touchstart', fire, { passive: false });
+      canvas.addEventListener('mousedown', fire, false);
+    }
+  })();
+
   /* returns the target that took the hit, or null */
   function resolveShot(p, chain) {
     var best = null, bd = 9999, i, d, t;
