@@ -2251,6 +2251,20 @@ function artHouse(ctx, x, y, w, h, o) {
     { id: 'bustan', x: 1300, y: 812, name: 'البستاني', color: '#4fa86a', need: 'flowers', want: 4, stars: 1, done: false, line: 'الحديقة محتاجة زهور ملوّنة.' }
   ];
 
+  /* each request belongs to a house: the nearest front-row house to the villager
+     who asks for it, so a finished request can light that house's window */
+  (function () {
+    for (var i = 0; i < npcs.length; i++) {
+      var best = null, bd = 1e9;
+      for (var j = 0; j < houses.length; j++) {
+        if (houses[j].row !== 'A') continue;
+        var d = Math.abs(houses[j].x + houses[j].w / 2 - npcs[i].x);
+        if (d < bd) { bd = d; best = houses[j]; }
+      }
+      npcs[i].home = best;
+    }
+  })();
+
   /* pickups lying in the world */
   var pickups = [];
   var spawnTimer = { apple: 0, wood: 0, water: 0, flower: 0 };
@@ -4045,6 +4059,24 @@ function artHouse(ctx, x, y, w, h, o) {
     for (i = 0; i < houses.length; i++) {
       var h = houses[i];
       if (h.x - 40 - cam.x < V.w && h.x + h.w + 40 - cam.x > 0 && h.y - 40 - cam.y < V.h && h.y + h.h + 40 - cam.y > 0) drawHouse(h);
+    }
+    /* a house whose request has been met lights its window: the village answers
+       back, and you can see from the street which houses you have helped */
+    for (i = 0; i < npcs.length; i++) {
+      if (!npcs[i].done || !npcs[i].home) continue;
+      var hn = npcs[i].home;
+      var lx = hn.x + hn.w * 0.5 - cam.x, ly = hn.y + hn.h * 0.42 - cam.y;
+      if (lx < -50 || lx > V.w + 50 || ly < -50 || ly > V.h + 50) continue;
+      var lg = ctx.createRadialGradient(lx, ly, 2, lx, ly, 48);
+      lg.addColorStop(0, 'rgba(255,216,126,.95)');
+      lg.addColorStop(0.45, 'rgba(255,196,90,.50)');
+      lg.addColorStop(1, 'rgba(255,180,70,0)');
+      ctx.fillStyle = lg;
+      ctx.beginPath(); ctx.arc(lx, ly, 48, 0, 6.3); ctx.fill();
+      ctx.fillStyle = 'rgba(255,238,186,.95)';
+      rr(ctx, lx - 10, ly - 12, 20, 24, 3); ctx.fill();
+      ctx.strokeStyle = 'rgba(120,78,30,.55)'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(lx, ly - 12); ctx.lineTo(lx, ly + 12); ctx.stroke();
     }
     drawStreetWalls();
     drawFences();
