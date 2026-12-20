@@ -419,9 +419,9 @@ function celiaShell(name){
             sectors.forEach((s, i) => {
                 const ang = arc * i;
                 ctx.beginPath(); ctx.fillStyle = palette.colors ? palette.colors[i] : s.color; ctx.moveTo(250, 250); ctx.arc(250, 250, 240, ang, ang + arc); ctx.fill();
-                ctx.save(); ctx.translate(250, 250); const midC = ang + arc/2; const flipC = (midC > Math.PI/2 && midC < Math.PI*1.5); ctx.rotate(flipC ? midC + Math.PI : midC);
+                ctx.save(); ctx.translate(250, 250); const midC = ang + arc/2; const degC = (((midC*180/Math.PI)%360)+360)%360; const flipC = (degC > 90 && degC < 270); ctx.rotate(midC + (flipC ? Math.PI : 0));
                 ctx.fillStyle = i === 3 ? "#17101b" : "#fff";
-                ctx.font = "bold 30px Arial"; ctx.direction = "ltr"; ctx.textAlign = "center"; ctx.fillText(s.label, flipC ? -130 : 130, flipC ? -10 : 10); ctx.restore();
+                ctx.font = "bold 30px Arial"; ctx.direction = "ltr"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(s.label, 130, 0); ctx.restore();
             });
             renderWheelSvg(palette);
         }
@@ -442,10 +442,9 @@ function celiaShell(name){
                 const fill = palette.colors ? palette.colors[i] : s.color;
                 out += '<path d="M' + cx + ',' + cy + ' L' + x0 + ',' + y0 + ' A' + r + ',' + r + ' 0 0 1 ' + x1 + ',' + y1 + ' Z" fill="' + fill + '"></path>';
                 const mid = a0 + arc / 2;
-                const flip = (mid > Math.PI / 2 && mid < Math.PI * 1.5);
-                const deg = ((flip ? mid + Math.PI : mid) * 180 / Math.PI).toFixed(2);
-                const tx = flip ? -130 : 130, ty = flip ? -10 : 10;
-                out += '<text x="' + tx + '" y="' + ty + '" transform="translate(' + cx + ',' + cy + ') rotate(' + deg + ')" fill="' + (i === 3 ? '#17101b' : '#fff') + '" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="bold" text-anchor="middle" direction="ltr" unicode-bidi="isolate" style="direction:ltr;unicode-bidi:isolate">' + s.label + '</text>';
+                const tx = (cx + Math.cos(mid) * 145).toFixed(2);
+                const ty = (cy + Math.sin(mid) * 145).toFixed(2);
+                out += '<text x="' + tx + '" y="' + ty + '" fill="' + (i === 3 ? '#17101b' : '#fff') + '" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="bold" text-anchor="middle" dominant-baseline="middle" direction="ltr" unicode-bidi="isolate" style="direction:ltr;unicode-bidi:isolate">' + s.label + '</text>';
             }
             group.innerHTML = out;
         }
