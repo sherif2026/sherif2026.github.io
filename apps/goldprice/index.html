@@ -101,7 +101,10 @@ body.has-banner .hero,body.has-banner .usd-card.first,body.has-banner .about,bod
 .row-k{width:72px;flex:none;font-size:13px;font-weight:800;line-height:1.35}
 .row-p{flex:1;min-width:0;padding-inline-end:8px}
 .row-p .pk{display:block;font-size:10.5px;color:var(--muted)}
-.row-p .pv{display:block;font-size:14px;font-weight:800;white-space:nowrap}
+.row-p .pv{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:4px;font-size:14px;font-weight:800;white-space:normal}
+/* كل رقم في التطبيق جنبه عملته: صفوف عيار 24 و18 والجنيه الذهب كانت أرقام عريانة */
+.row-p .pv .cur{font-size:.72em;font-weight:700;color:var(--muted);margin-inline-start:0;
+  unicode-bidi:isolate;white-space:nowrap}
 .row-c{width:70px;flex:none;text-align:end;font-size:12px;font-weight:800}
 
 /* dollar */
@@ -163,6 +166,13 @@ html[dir="ltr"] .about ul{padding-right:0;padding-left:18px}
 .tab .ti{font-size:19px;line-height:1}
 .tab.active{color:var(--navy)}
 .tab.active .ti{color:var(--gold)}
+
+/* الشاشات الضيقة: الأرقام الطويلة كانت بتطلع بره عمودها وتدخل في العمود اللي جنبه */
+@media (max-width: 345px){
+  .row-k{width:62px}
+  .row-p .pv{font-size:12.5px}
+  .row-c{width:58px;font-size:11.5px}
+}
 </style>
 </head>
 <body>
