@@ -354,15 +354,16 @@ function syncMute(){
 /* ======================= العوالم ======================= */
 var ENV_SPAN = 95;                 /* كل كم متر يتغير العالم */
 var baseA = 1;
+var DAY = false;
 function A(a){ ctx.globalAlpha = Math.max(0, Math.min(1, a * baseA)); }
 
 var ENVS = [
-  { name:celiaT('ليل المدينة'),
-    sky:['#150d2a','#4b2159','#a8495f','#f0a06a'], stars:1,
-    orb:{x:0.30, y:0.055, r:0.30, c:'255,225,170', core:0.045},
-    gnd:['#241736','#1a1028'], road:['#4a3a58','#3d3049','#57425f'],
-    lane:'rgba(255,235,200,.20)', dash:'rgba(255,236,196,.55)',
-    haze:'rgba(255,150,110,0)', far:'city', prop:'lamp', gap:16 },
+  { name:celiaT('نهار المدينة'),
+    sky:['#4aa8e0','#7cc8f2','#b9e4fb','#ffe6b8'], stars:0,
+    orb:{x:0.79, y:0.15, r:0.26, c:'255,244,196', core:0.050},
+    gnd:['#9ecb7c','#7cab62'], road:['#9aa6b4','#7d8794','#aeb9c6'],
+    lane:'rgba(255,255,255,.55)', dash:'rgba(255,255,255,.88)',
+    haze:'rgba(255,246,214,.20)', far:'city', prop:'lamp', gap:16, day:true },
 
   { name:celiaT('طريق الصحراء'),
     sky:['#2a1b46','#7d3f5a','#d9714a','#f7c67e'], stars:0.35,
@@ -389,10 +390,10 @@ var ENVS = [
 var skyFar = [], skyNear = [], stars = [];
 /* لوحات ألوان الواجهات القريبة: جدار، جدار، حافة داكنة، كورنيش، مظلّة */
 var NEAR_PALS = [
-  ['#3a2a4e', '#2c1f3d', '#241a33', '#4a3762', '#8c4a58'],
-  ['#33283f', '#271f33', '#1e1828', '#42345a', '#3f6b7a'],
-  ['#3d2b45', '#2e2136', '#251a2c', '#513b5c', '#a05a44'],
-  ['#2f2a48', '#252039', '#1c182c', '#3e3960', '#6b5a8c']
+  ['#e0654f', '#c9503f', '#a83f32', '#f6c46a', '#2f8f9d'],
+  ['#f2b04a', '#d99a36', '#b8812a', '#e0654f', '#3f7f8c'],
+  ['#46bdb4', '#33a29a', '#2a877f', '#f2b04a', '#d9564a'],
+  ['#e88b3c', '#cf7530', '#ad5f26', '#46bdb4', '#c94a42']
 ];
 
 function buildScene(){
@@ -489,15 +490,17 @@ function skyLayer(list, driftF, fill, winFill, detailed){
       for (var xx = bx + 6; xx < bx + bd.w - 9; xx += wcell + 5){
         var lit = rn(xx * 0.7 + yy * 1.3) > 0.52;
         A(1);
-        if (lit){
+        if (DAY){
+          /* نهارًا: زجاج بارد يعكس السما، وبعضه أغمق */
+          ctx.fillStyle = lit ? 'rgba(176,222,245,.92)' : 'rgba(74,102,124,.92)';
+        } else if (lit){
           var warm = rn(xx * 2.1 + yy * 0.4);
           ctx.fillStyle = warm > 0.6 ? 'rgba(255,214,140,.92)' : 'rgba(255,186,104,.80)';
         } else {
           ctx.fillStyle = 'rgba(20,14,34,.85)';
         }
         ctx.fillRect(xx, yy, wcell - 3, hcell - 3);
-        if (lit){
-          /* هالة صغيرة حول الشباك المضيء */
+        if (lit && !DAY){
           A(0.16); ctx.fillStyle = 'rgba(255,205,130,1)';
           ctx.fillRect(xx - 2, yy - 2, wcell + 1, hcell + 1);
         }
@@ -507,12 +510,12 @@ function skyLayer(list, driftF, fill, winFill, detailed){
     /* كورنيش أعلى المبنى + ظلّه */
     A(1); ctx.fillStyle = bd.cornice;
     ctx.fillRect(bx - 3, topY - 6, bd.w + 6, 7);
-    A(0.45); ctx.fillStyle = '#000';
+    A(DAY ? 0.30 : 0.45); ctx.fillStyle = '#000';
     ctx.fillRect(bx - 3, topY + 1, bd.w + 6, 4);
 
     /* الأرضي: واجهة محلّات بفتحات مضيئة ومظلّات */
     var gy = horizon - 26;
-    A(1); ctx.fillStyle = 'rgba(12,8,22,.75)';
+    A(1); ctx.fillStyle = DAY ? 'rgba(255,255,255,.30)' : 'rgba(12,8,22,.75)';
     ctx.fillRect(bx, gy, bd.w, 26);
     var shops = Math.max(1, Math.floor(bd.w / 34));
     for (var si = 0; si < shops; si++){
@@ -520,7 +523,9 @@ function skyLayer(list, driftF, fill, winFill, detailed){
       var sw2 = (bd.w - 8) / shops - 5;
       if (sw2 < 6) continue;
       A(0.85);
-      ctx.fillStyle = rn(si + seedB) > 0.45 ? 'rgba(255,206,138,.55)' : 'rgba(120,150,220,.30)';
+      ctx.fillStyle = DAY
+        ? (rn(si + seedB) > 0.45 ? 'rgba(58,92,116,.55)' : 'rgba(120,160,190,.45)')
+        : (rn(si + seedB) > 0.45 ? 'rgba(255,206,138,.55)' : 'rgba(120,150,220,.30)');
       ctx.fillRect(sx, gy + 8, sw2, 16);
       A(1); ctx.fillStyle = bd.awning;
       ctx.fillRect(sx - 1, gy + 2, sw2 + 2, 6);
@@ -530,8 +535,13 @@ function skyLayer(list, driftF, fill, winFill, detailed){
 
 /* طبقتان: الأفق البعيد يزحف ببطء والصف القريب أسرع، فيتكوّن العمق */
 function farCity(){
-  skyLayer(skyFar,  0.13, '#241a35', 'rgba(255,205,130,.18)', false);
-  skyLayer(skyNear, 0.52, '#2a1a3d', 'rgba(255,205,130,.50)', true);
+  if (DAY){
+    skyLayer(skyFar,  0.13, '#9dbfd8', 'rgba(255,255,255,.35)', false);
+    skyLayer(skyNear, 0.52, '#7fa8c9', 'rgba(255,255,255,.45)', true);
+  } else {
+    skyLayer(skyFar,  0.13, '#241a35', 'rgba(255,205,130,.18)', false);
+    skyLayer(skyNear, 0.52, '#2a1a3d', 'rgba(255,205,130,.50)', true);
+  }
 }
 
 function duneWave(yBase, amp, period, phase, fill){
@@ -609,15 +619,17 @@ function propLamp(fz, X){
   if (base.s < 2) return;
   var h = 2.6 * base.s;
   A(Math.max(0, Math.min(1, 1 - fz / 190)));
-  ctx.strokeStyle = '#241a33';
+  ctx.strokeStyle = DAY ? '#5c6b7a' : '#241a33';
   ctx.lineWidth = Math.max(1.5, base.s * 0.035);
   ctx.beginPath(); ctx.moveTo(base.x, base.y); ctx.lineTo(base.x, base.y - h); ctx.stroke();
-  var glow = ctx.createRadialGradient(base.x, base.y - h, 1, base.x, base.y - h, base.s * 0.55);
-  glow.addColorStop(0, 'rgba(255,214,150,.85)');
-  glow.addColorStop(1, 'rgba(255,180,110,0)');
-  ctx.fillStyle = glow;
-  ctx.beginPath(); ctx.arc(base.x, base.y - h, base.s * 0.55, 0, 6.2832); ctx.fill();
-  ctx.fillStyle = '#ffe6b8';
+  if (!DAY){
+    var glow = ctx.createRadialGradient(base.x, base.y - h, 1, base.x, base.y - h, base.s * 0.55);
+    glow.addColorStop(0, 'rgba(255,214,150,.85)');
+    glow.addColorStop(1, 'rgba(255,180,110,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(base.x, base.y - h, base.s * 0.55, 0, 6.2832); ctx.fill();
+  }
+  ctx.fillStyle = DAY ? '#f4f7fb' : '#ffe6b8';
   ctx.beginPath(); ctx.arc(base.x, base.y - h, Math.max(1.5, base.s * 0.055), 0, 6.2832); ctx.fill();
   A(1);
 }
@@ -690,6 +702,7 @@ function quad(a, b, c, d, fill){
 
 /* ---------- رسم عالم كامل ---------- */
 function paintEnv(e){
+  DAY = !!e.day;
   /* السماء */
   A(1); ctx.fillStyle = e._sky; ctx.fillRect(0, 0, W, horizon + 42);
 
