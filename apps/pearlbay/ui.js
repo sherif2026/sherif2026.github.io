@@ -1020,7 +1020,12 @@
         else { G.introSeen = true; G.save(); G.scene = 'play'; }
         break;
       case 'storySkip': G.introSeen = true; G.save(); G.scene = 'play'; break;
-      case 'lang': G.lang = G.lang === 'ar' ? 'en' : 'ar'; G.save(); break;
+      case 'lang': G.lang = G.lang === 'ar' ? 'en' : 'ar'; G.save();
+        /* the page itself has to follow the game language: screen readers and
+           the browser's own direction handling read <html>, not the canvas */
+        document.documentElement.lang = G.lang;
+        document.documentElement.dir = (G.lang === 'ar') ? 'rtl' : 'ltr';
+        break;
       case 'sound': G.sound = !G.sound; G.save(); if (window.AUD) window.AUD.setMuted(!G.sound); break;
       case 'throw':
         if (G.round === 'idle') G.startCast();
@@ -1042,7 +1047,10 @@
       case 'closePearls': G.scene = 'play'; break;
       case 'settings': G.scene = 'settings'; break;
       case 'sound2': G.sound = !G.sound; G.save(); if (window.AUD) window.AUD.setMuted(!G.sound); break;
-      case 'lang2': G.lang = G.lang === 'ar' ? 'en' : 'ar'; G.save(); break;
+      case 'lang2': G.lang = G.lang === 'ar' ? 'en' : 'ar'; G.save();
+        document.documentElement.lang = G.lang;
+        document.documentElement.dir = (G.lang === 'ar') ? 'rtl' : 'ltr';
+        break;
       case 'closeSettings': G.scene = 'play'; break;
       case 'reset':
         G.money = 0; G.best = 0; G.totalItems = 0; G.pearls = 0; G.cardsSeen = [];

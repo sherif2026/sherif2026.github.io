@@ -23,5 +23,19 @@
 <script src="scene.js"></script>
 <script src="ui.js"></script>
 <script src="ads.js"></script>
+<script>
+/* the page language follows the saved game language from the first paint */
+(function () {
+  function sync() {
+    try {
+      var l = (window.G && window.G.lang) || 'ar';
+      document.documentElement.lang = l;
+      document.documentElement.dir = (l === 'ar') ? 'rtl' : 'ltr';
+    } catch (e) {}
+  }
+  sync();
+  window.addEventListener('load', sync);
+})();
+</script>
 </body>
 </html>
