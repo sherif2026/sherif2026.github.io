@@ -33,6 +33,30 @@ html[data-q="high"] body{
 body.ingame .app{padding-bottom:0}
 /* the page scrolls on the document, so the clearance above the fixed tab bar has to sit on the body too */
 body.ingame{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+/* The game screen is one viewport tall: the header stays put, the decisions scroll
+   inside their pane, and the two month actions sit above the tab bar so they are
+   always reachable without scrolling the page. */
+body.ingame{height:100dvh;overflow:hidden;padding-bottom:0}
+body.ingame .app{position:fixed;inset:0;padding:0}
+/* the game column ends exactly where the tab bar starts, so its footer actions never hide behind it */
+#v-game{height:calc(100dvh - 72px - env(safe-area-inset-bottom));display:flex;flex-direction:column;overflow:hidden}
+#v-game > div[id^="pane-"]{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+#pane-dec .pane-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+/* the two month actions are the pane footer: always on screen, never over the cards */
+#v-game #btn-endmonth{flex:0 0 auto;margin:8px 0 6px}
+#v-game #btn-consult{flex:0 0 auto;width:100%;margin-bottom:4px}
+/* short phones: tighter spacing instead of a taller page */
+@media (max-height: 760px){
+  body{font-size:15px;line-height:1.42}
+  .card{padding:12px 13px;margin-bottom:10px}
+  .card h3{font-size:14.5px;margin-bottom:6px}
+  .hint{font-size:11.5px}
+  .btn{padding:11px 14px;font-size:15px}
+  .btn.sm{padding:8px 10px;font-size:13px}
+  .stat{padding:8px 9px}
+  .kv{font-size:12.5px;padding:3px 0}
+}
+
 h1,h2,h3{margin:0;font-weight:800;letter-spacing:0}
 p{margin:0}
 .hidden{display:none!important}
@@ -213,6 +237,7 @@ html[data-q="high"] .stagebar i.on{box-shadow:0 0 10px rgba(245,185,66,.5)}
       <p class="hint" id="t-lang-hint"></p>
     </div>
 
+    
     <button class="btn primary" id="btn-new" style="margin-bottom:10px"></button>
     <button class="btn" id="btn-continue" style="margin-bottom:10px"></button>
     <button class="btn ghost sm" id="btn-src-start" style="width:100%"></button>
@@ -257,6 +282,7 @@ html[data-q="high"] .stagebar i.on{box-shadow:0 0 10px rgba(245,185,66,.5)}
 
     <!-- decisions -->
     <div id="pane-dec">
+      <div class="pane-scroll">
       <div class="card">
         <div class="row"><h3 id="t-dec-h"></h3><span class="badge y" id="stage-badge"></span></div>
         <p class="hint" id="t-dec-hint"></p>
@@ -314,6 +340,7 @@ html[data-q="high"] .stagebar i.on{box-shadow:0 0 10px rgba(245,185,66,.5)}
         <div id="action-list" class="gap"></div>
       </div>
 
+      </div>
       <button class="btn primary" id="btn-endmonth" style="margin-bottom:8px"></button>
       <button class="btn ghost sm" id="btn-consult" style="width:100%"></button>
     </div>
