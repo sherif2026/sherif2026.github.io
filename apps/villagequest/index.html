@@ -3225,8 +3225,8 @@ function artHouse(ctx, x, y, w, h, o) {
     document.body.classList.remove('playing');
     CeliaSound.duck(true);
     shellClose();
-    $('end-title').textContent = 'خلص النهار';
-    $('end-sub').textContent = 'الشمس غابت قبل ما توصل للفانوس. جرّب تاني وابدأ بالطلبات القريبة منك.';
+    $('end-title').textContent = celiaT('خلص النهار', 'The day is over');
+    $('end-sub').textContent = celiaT('الشمس غابت قبل ما توصل للفانوس. جرّب تاني وابدأ بالطلبات القريبة منك.', 'The sun set before you reached the lantern. Try again, starting with the requests closest to you.');
     $('end-stars').textContent = String(G.stars);
     $('end-score').textContent = String(G.score);
     $('end-best').textContent = String(Math.max(bestGet('village'), G.score));
@@ -3237,8 +3237,8 @@ function artHouse(ctx, x, y, w, h, o) {
 
   function win() {
     G.mode = 'won';
-    $('end-title').textContent = 'وصلت للفانوس الذهبي';
-    $('end-sub').textContent = 'القرية كلها بتنوّر بفضلك.';
+    $('end-title').textContent = celiaT('وصلت للفانوس الذهبي', 'You reached the golden lantern');
+    $('end-sub').textContent = celiaT('القرية كلها بتنوّر بفضلك.', 'The whole village is glowing because of you.');
     document.body.classList.remove('playing');
     G.score += 100 + G.stars * 25 + Math.round(G.dayLeft * 3);
     CeliaSound.duck(true);
