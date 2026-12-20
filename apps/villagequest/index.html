@@ -204,6 +204,15 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
     #daypill.lowday .n{color:#fff}
     .iconbtn{width:30px;height:30px;min-width:30px;margin-inline-start:4px}
   }
+  /* 320-wide phones: the whole bar has to fit, nothing clipped and nothing
+     squeezed between two neighbours */
+  @media (max-width: 340px){
+    #hud{padding-inline:4px}
+    .pill{padding:1px 4px;font-size:10px;min-height:24px;margin-inline-end:2px}
+    .pill .ic{width:9px;height:9px;margin-inline-end:2px}
+    .iconbtn{width:26px;height:26px;min-width:26px;margin-inline-start:2px}
+    .pill .n{letter-spacing:-0.2px}
+  }
 </style>
 <div id="app">
   <canvas id="game"></canvas>
@@ -1848,11 +1857,13 @@ function artHouse(ctx, x, y, w, h, o) {
       bx2 += bw2;
     }
   }
-  /* corners catch the light on one side and fall away on the other */
-  ctx.fillStyle = 'rgba(255,250,232,.24)';
-  ctx.fillRect(x + 1, top, 2.4, h);
-  ctx.fillStyle = 'rgba(118,94,66,.22)';
-  ctx.fillRect(x + w - 3.2, top, 2.6, h);
+  /* corners catch the light on one side and fall away on the other: kept to the
+     wall itself and faint, so they never read as a line drawn over the house */
+  var wl = y - top;
+  ctx.fillStyle = 'rgba(255,250,232,.14)';
+  ctx.fillRect(x + 1, top + 4, 2, wl - 8);
+  ctx.fillStyle = 'rgba(118,94,66,.12)';
+  ctx.fillRect(x + w - 2.6, top + 4, 2, wl - 8);
   /* grime: a hairline crack running down from the corner, a faint damp patch
      where water sits, and dust gathering at the foot of the wall */
   ctx.strokeStyle = 'rgba(112,92,66,.30)';
@@ -2163,7 +2174,7 @@ function artHouse(ctx, x, y, w, h, o) {
 
   var NPCCAST = { umm: 1, saleem: 2, layla: 3, bustan: 4, hassan: 5, elder: 8, kid: 6, girl: 7, boy: 0 };
 
-  var WORLD_W = 1080, WORLD_H = 1440;
+  var WORLD_W = 1600, WORLD_H = 1440;
 
   var G = {
     mode: 'ready',           /* ready | play | won */
@@ -2189,17 +2200,17 @@ function artHouse(ctx, x, y, w, h, o) {
   var ROW_A = 600, ROW_B = 880;
   var houses = [];
   (function () {
-    var i, xsA = [20, 232, 444, 656, 868];
-    var xsB = [36, 248, 460, 672, 884];
-    var kits = ['bench', 'shop', null, 'bench', null];
-    var wins = ['two', 'one', 'two', 'three', 'two'];
-    var roofs = ['#d2643f', '#c2503c', '#cf6b45', '#b8563f', '#d2643f'];
+    var i, xsA = [20, 232, 444, 656, 868, 1080, 1292];
+    var xsB = [36, 248, 460, 672, 884, 1096, 1308];
+    var kits = ['bench', 'shop', null, 'bench', null, 'shop', 'bench'];
+    var wins = ['two', 'one', 'two', 'three', 'two', 'one', 'two'];
+    var roofs = ['#d2643f', '#c2503c', '#cf6b45', '#b8563f', '#d2643f', '#c2503c', '#cf6b45'];
     /* painted doors: the one strong colour a village street actually has */
     var DOORS = [
       ['#2f6f6a', '#22524e'], ['#8a5a3b', '#6b432a'], ['#3f5f7d', '#2e475d'],
       ['#8c3b34', '#6b2a25'], ['#c08a3e', '#96682c'], ['#4a6b45', '#375232']
     ];
-    var walls = ['#f6e3c5', '#f3ddbd', '#f7e8cf', '#f5e2c3', '#f6e3c5'];
+    var walls = ['#f6e3c5', '#f3ddbd', '#f7e8cf', '#f5e2c3', '#f6e3c5', '#f3ddbd', '#f7e8cf'];
     for (i = 0; i < xsA.length; i++) {
       houses.push({
         x: xsA[i], y: ROW_A - 165, w: 176, h: 165, roof: roofs[i], wall: walls[i],
@@ -2214,11 +2225,11 @@ function artHouse(ctx, x, y, w, h, o) {
     }
     for (i = 0; i < xsB.length; i++) {
       houses.push({
-        x: xsB[i], y: ROW_B, w: 176, h: 165, roof: roofs[(i + 3) % 5], wall: walls[(i + 5) % 5],
+        x: xsB[i], y: ROW_B, w: 176, h: 165, roof: roofs[(i + 3) % 7], wall: walls[(i + 5) % 7],
         door: DOORS[(i + 3) % DOORS.length][0], doorD: DOORS[(i + 3) % DOORS.length][1],
         rug: (i % 4 === 2) ? (i + 2) % 6 : -1,
         laundry: (i % 5 === 1),
-        kit: kits[(i + 2) % 5], win: wins[(i + 4) % 5], row: 'B',
+        kit: kits[(i + 2) % 7], win: wins[(i + 4) % 7], row: 'B',
         roofStyle: i % 4 === 1 ? 'flat' : null,
         pitch: (i % 4 === 2) ? 14 : 0,
         roofRoom: (i % 4 === 1)
@@ -2267,20 +2278,30 @@ function artHouse(ctx, x, y, w, h, o) {
     { x: 1030, y: 1250, s: 1.0, kind: 'plain' },
     { x: 150, y: 1360, s: 0.95, kind: 'plain' },
     { x: 560, y: 1340, s: 1.0, kind: 'apple' },
-    { x: 830, y: 1350, s: 0.9, kind: 'plain' }
+    { x: 830, y: 1350, s: 0.9, kind: 'plain' },
+    { x: 1180, y: 320, s: 1.0, kind: 'apple' },
+    { x: 1420, y: 300, s: 0.95, kind: 'plain' },
+    { x: 1560, y: 420, s: 0.9, kind: 'apple' },
+    { x: 1240, y: 640, s: 0.95, kind: 'apple' },
+    { x: 1500, y: 660, s: 0.9, kind: 'plain' },
+    { x: 1180, y: 1120, s: 1.0, kind: 'apple' },
+    { x: 1400, y: 1180, s: 0.95, kind: 'plain' },
+    { x: 1560, y: 1100, s: 0.9, kind: 'apple' }
   ];
 
   /* palms: the tall landmarks at the street ends */
   var palms = [
     { x: 470, y: 560, h: 150 }, { x: 860, y: 560, h: 140 },
     { x: 380, y: 1110, h: 146 }, { x: 980, y: 1080, h: 132 },
-    { x: 180, y: 1080, h: 158 }, { x: 1020, y: 640, h: 150 }
+    { x: 180, y: 1080, h: 158 }, { x: 1020, y: 640, h: 150 },
+    { x: 1180, y: 560, h: 146 }, { x: 1460, y: 560, h: 140 },
+    { x: 1260, y: 1090, h: 150 }
   ];
 
   var rocks = [
     { x: 200, y: 420, s: 0.8 }, { x: 620, y: 400, s: 0.9 },
     { x: 780, y: 1060, s: 0.85 }, { x: 340, y: 1300, s: 0.8 },
-    { x: 960, y: 1360, s: 0.8 }
+    { x: 960, y: 1360, s: 0.8 }, { x: 1240, y: 1300, s: 0.85 }, { x: 1480, y: 1360, s: 0.8 }
   ];
 
   /* bushes are dense on purpose: they fill the ground the eye would otherwise
@@ -2303,24 +2324,25 @@ function artHouse(ctx, x, y, w, h, o) {
   var yards = [
     { x: 210, y: 610, w: 90, h: 40 }, { x: 640, y: 610, w: 90, h: 40 },
     { x: 430, y: 850, w: 90, h: 40 }, { x: 880, y: 850, w: 90, h: 40 },
-    { x: 250, y: 300, w: 90, h: 44 }, { x: 700, y: 300, w: 90, h: 44 }
+    { x: 250, y: 300, w: 90, h: 44 }, { x: 700, y: 300, w: 90, h: 44 },
+    { x: 1120, y: 610, w: 90, h: 40 }, { x: 1380, y: 850, w: 90, h: 40 }
   ];
-  var crates = [{ x: 236, y: 646 }, { x: 252, y: 654 }, { x: 596, y: 852 }, { x: 906, y: 700 }];
-  var jars = [{ x: 348, y: 846 }, { x: 520, y: 640 }, { x: 704, y: 846 }, { x: 962, y: 640 }];
+  var crates = [{ x: 236, y: 646 }, { x: 252, y: 654 }, { x: 596, y: 852 }, { x: 906, y: 700 }, { x: 1266, y: 646 }, { x: 1426, y: 852 }];
+  var jars = [{ x: 348, y: 846 }, { x: 520, y: 640 }, { x: 704, y: 846 }, { x: 962, y: 640 }, { x: 1210, y: 846 }, { x: 1460, y: 640 }];
   var pens = [{ x: 100, y: 1210, w: 120, h: 56 }, { x: 700, y: 1160, w: 130, h: 56 }];
 
   var well = { x: 300, y: 720, r: 44 };
   var stall = { x: 60, y: 690 };
   var woodpile = { x: 330, y: 830 };
-  var lantern = { x: 1030, y: 1290, got: false };
+  var lantern = { x: 1520, y: 1290, got: false };
 
   var npcs = [
-    { id: 'umm', x: 170, y: 700, name: 'أم سعيد', color: '#e2855f', need: 'apples', want: 4, stars: 1, done: false, line: 'عندك تفاح؟ عايزة أعمل حلويات لأطفال القرية.' },
-    { id: 'saleem', x: 300, y: 800, name: 'النجار سليم', color: '#5f8ce2', need: 'wood', want: 4, stars: 1, done: false, line: 'محتاج حطب عشان أصلّح سور الحديقة.' },
-    { id: 'layla', x: 450, y: 700, name: 'ليلى', color: '#b06fdc', need: 'water', want: 3, stars: 1, done: false, line: 'الزرع عطشان! جيبلي ميه من البير.' },
-    { id: 'bustan', x: 620, y: 800, name: 'البستاني', color: '#4fa86a', need: 'flowers', want: 4, stars: 1, done: false, line: 'الحديقة محتاجة زهور ملوّنة.' },
-    { id: 'hassan', x: 820, y: 700, name: 'عم حسن', color: '#c98a4b', need: 'apples', want: 4, stars: 1, done: false, line: 'التفاح خلص من عندي، جيبلي شوية.' },
-    { id: 'elder', x: 960, y: 800, name: 'الشيخ', color: '#8a6a45', need: 'wood', want: 4, stars: 1, done: false, line: 'الكانون محتاج حطب، الجو برد.' }
+    { id: 'umm', x: 170, y: 700, name: 'أم سعيد', color: '#e2855f', need: 'apples', want: 6, stars: 1, done: false, line: 'عندك تفاح؟ عايزة أعمل حلويات لأطفال القرية.' },
+    { id: 'saleem', x: 400, y: 800, name: 'النجار سليم', color: '#5f8ce2', need: 'wood', want: 6, stars: 1, done: false, line: 'محتاج حطب عشان أصلّح سور الحديقة.' },
+    { id: 'layla', x: 660, y: 700, name: 'ليلى', color: '#b06fdc', need: 'water', want: 5, stars: 1, done: false, line: 'الزرع عطشان! جيبلي ميه من البير.' },
+    { id: 'bustan', x: 820, y: 800, name: 'البستاني', color: '#4fa86a', need: 'flowers', want: 6, stars: 1, done: false, line: 'الحديقة محتاجة زهور ملوّنة.' },
+    { id: 'hassan', x: 1200, y: 700, name: 'عم حسن', color: '#c98a4b', need: 'apples', want: 6, stars: 1, done: false, line: 'التفاح خلص من عندي، جيبلي شوية.' },
+    { id: 'elder', x: 1400, y: 800, name: 'الشيخ', color: '#8a6a45', need: 'wood', want: 6, stars: 1, done: false, line: 'الكانون محتاج حطب، الجو برد.' }
   ];
 
   /* every villager keeps a post but does not stand frozen on it: they shift a
@@ -2399,8 +2421,8 @@ function artHouse(ctx, x, y, w, h, o) {
   /* the two closed gate lines are barriers too, and a pickup dropped in that
      band is one you can see and never reach */
   function inGateBand(x, y) {
-    if (!G.gateA && x > 365 && x < 395 && !(y > 600 && y < 880)) return true;
-    if (!G.gateB && x > 725 && x < 755 && !(y > 600 && y < 880)) return true;
+    if (!G.gateA && x > 545 && x < 575 && !(y > 600 && y < 880)) return true;
+    if (!G.gateB && x > 1105 && x < 1135 && !(y > 600 && y < 880)) return true;
     return false;
   }
 
@@ -3130,8 +3152,8 @@ function artHouse(ctx, x, y, w, h, o) {
         x1: tr ? tr.left + tr.width / 2 : 60, y1: tr ? tr.top + tr.height / 2 : 40
       });
       toast(T('مهمة تمت! نجمة جديدة'));
-      if (G.stars >= 2 && !G.gateA) { G.gateA = true; CeliaSound.play('gate'); burst(380, 740, 22, '#8ef0b0'); }
-      if (G.stars >= 4 && !G.gateB) { G.gateB = true; CeliaSound.play('gate'); burst(740, 740, 22, '#8ef0b0'); }
+      if (G.stars >= 2 && !G.gateA) { G.gateA = true; CeliaSound.play('gate'); burst(560, 740, 22, '#8ef0b0'); }
+      if (G.stars >= 4 && !G.gateB) { G.gateB = true; CeliaSound.play('gate'); burst(1120, 740, 22, '#8ef0b0'); }
       /* the counter ticks when the star lands, not before it leaves the hand */
     } else {
       bubble = { n: n, until: G.time + 2.6 };
@@ -3261,13 +3283,13 @@ function artHouse(ctx, x, y, w, h, o) {
     /* the fence blocks along its whole length; the gap is the gate, and the gate
        only lets you through when it is open. A closed gate stops you where you
        stand instead of throwing you back the way a bounce did. */
-    if (player.x > 365 && player.x < 395) {
+    if (player.x > 545 && player.x < 575) {
       var inGapA = player.y > 600 && player.y < 880;
-      if (!inGapA || !G.gateA) player.x = px0 <= 365 ? 365 : 395;
+      if (!inGapA || !G.gateA) player.x = px0 <= 545 ? 545 : 575;
     }
-    if (player.x > 725 && player.x < 755) {
+    if (player.x > 1105 && player.x < 1135) {
       var inGapB = player.y > 600 && player.y < 880;
-      if (!inGapB || !G.gateB) player.x = px0 <= 725 ? 725 : 755;
+      if (!inGapB || !G.gateB) player.x = px0 <= 1105 ? 1105 : 1135;
     }
 
     /* camera */
@@ -3359,7 +3381,7 @@ function artHouse(ctx, x, y, w, h, o) {
     if (spawnTimer.water > 3.2 && countKind('water') < 3) { spawnTimer.water = 0; addPickup('water', well.x, well.y + 62, true); }
     if (spawnTimer.flower > 3.4 && countKind('flower') < 6 && G.gateA) {
       spawnTimer.flower = 0;
-      addPickup('flower', rand(420, 1050), rand(200, 1300));
+      addPickup('flower', rand(600, 1560), rand(200, 1300));
     }
 
     /* pick up */
@@ -4053,13 +4075,13 @@ function artHouse(ctx, x, y, w, h, o) {
   }
 
   function drawFences() {
-    var xa = 380 - cam.x;
+    var xa = 560 - cam.x;
     if (xa > -40 && xa < V.w + 40) {
       drawFenceLine(xa, 0, 600, G.gateA);
       drawFenceLine(xa, 880, WORLD_H, G.gateA);
       drawGate(xa, 740, G.gateA);
     }
-    var xb = 740 - cam.x;
+    var xb = 1120 - cam.x;
     if (xb > -40 && xb < V.w + 40) {
       drawFenceLine(xb, 0, 600, G.gateB);
       drawFenceLine(xb, 880, WORLD_H, G.gateB);
