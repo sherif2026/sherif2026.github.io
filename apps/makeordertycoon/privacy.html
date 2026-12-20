@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>سياسة الخصوصية — Make Order Tycoon</title>
+<link rel="stylesheet" href="fonts/cairo.css">
+<style>
+  :root{--or:#f99c00;--or2:#fe6e00;--ink:#101820;--mut:#5b6570;--line:#e6e8ec;--bg:#fff}
+  *{box-sizing:border-box}
+  body{margin:0;background:#f6f7f9;color:var(--ink);font-family:'Cairo',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;line-height:1.85}
+  .wrap{max-width:720px;margin:0 auto;padding:18px 16px 40px}
+  header{background:linear-gradient(135deg,var(--or),var(--or2));color:#fff;border-radius:18px;padding:18px 18px 16px;box-shadow:0 8px 24px rgba(254,110,0,.25)}
+  header h1{margin:0;font-size:21px;font-weight:900;line-height:1.35}
+  .brand{display:inline-block;unicode-bidi:isolate;white-space:nowrap;font-size:19px;opacity:.97}
+  header p{margin:6px 0 0;font-size:13px;font-weight:700;opacity:.95}
+  .langs{display:flex;gap:8px;margin:14px 0 4px}
+  .langs button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:7px 16px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+  .langs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  section{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:16px 16px 6px;margin-top:14px}
+  h2{font-size:15px;margin:14px 0 6px;font-weight:900}
+  h2:first-child{margin-top:2px}
+  p,li{font-size:13.5px;color:#243040;margin:6px 0}
+  ul{padding-inline-start:20px;margin:6px 0}
+  .note{background:#fff8ec;border:1px solid #ffe0b2;border-radius:12px;padding:10px 12px;font-size:12.5px;color:#6b4a00;font-weight:700}
+  footer{margin-top:16px;text-align:center;font-size:12px;color:var(--mut)}
+  .hidden{display:none}
+  [dir="rtl"] .en, [dir="ltr"] .ar{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="ar">سياسة الخصوصية</span><span class="en">Privacy Policy</span><br><span class="brand" dir="ltr">Make Order Tycoon</span></h1>
+    <p><span class="ar">لعبة محاكاة للتوصيل. مفيش حسابات ولا تسجيل دخول، وتقدمك محفوظ على جهازك.</span><span class="en">A delivery simulation game. No accounts, no sign-in; your progress stays on your device.</span></p>
+  </header>
+
+  <div class="langs">
+    <button id="b-ar" class="on" type="button">عربي</button>
+    <button id="b-en" type="button">English</button>
+  </div>
+
+  <!-- ARABIC -->
+  <div class="ar" id="sec-ar">
+    <section>
+      <h2>١. مين إحنا</h2>
+      <p>«Make Order Tycoon» لعبة محاكاة للتوصيل، من تطوير CELIA Games. اللعبة بتشتغل على جهازك بالكامل ومش متصلة بأي سيرفر بتاعنا، ومفيش فيها تسجيل دخول ولا حساب مستخدم.</p>
+
+      <h2>٢. إيه اللي مش بنجمعه</h2>
+      <ul>
+        <li>مفيش اسم ولا رقم تليفون ولا إيميل ولا أي بيانات تعريف.</li>
+        <li>مفيش كلمة سر ولا حساب — اللعبة مش بتطلبهم أصلاً.</li>
+        <li>مفيش وصول لجهات الاتصال أو الصور أو الميكروفون أو الكاميرا.</li>
+        <li>مفيش بيانات دفع. الأرصدة في اللعبة <b>عملات داخل اللعبة (كوينز)</b> مش فلوس: مفيش شراء حقيقي، ولا سحب، ولا تحويل، ومفيش أي بيانات دفع بتتطلب أصلاً.</li>
+      </ul>
+
+      <h2>٣. البيانات اللي بتتخزن على جهازك</h2>
+      <p>اللعبة بتحفظ تقدمك (اسم اللاعب، الدور، المركبة، الرصيد، الإعدادات، اللغة) في ذاكرة التطبيق المحلية على جهازك بس. البيانات دي مابتطلعش من الجهاز، وبتتمسح لما تمسح التطبيق أو بياناته.</p>
+
+      <h2>٤. الخريطة — إيه اللي بيطلع من الجهاز</h2>
+      <p>وضع العميل بيرسم الخريطة بمكتبة <b>Leaflet</b> (مضمّنة جوه التطبيق، مش بتحمّل كود من النت). بلاطات الخريطة نفسها بتتجاب من سيرفر <b>OpenStreetMap</b> على <code dir="ltr">tile.openstreetmap.org</code>، وبياناتها مفتوحة بترخيص ODbL.</p>
+      <p>كل مرة الخريطة بتتحرك، التطبيق بيطلب بلاطات من السيرفر ده. الطلب بيوصّل للسيرفر: <b>عنوان IP بتاعك</b>، و<b>إحداثيات البلاطة المطلوبة</b> (رقم البلاطة ومستوى التقريب)، و<b>نوع التطبيق اللي بيطلب</b>. ده ضروري تقنيًا لعرض الخريطة، ومفيش أي حاجة تانية بتتبعت.</p>
+      <p>اللعبة <b>مش</b> بتقرا موقعك الحقيقي، ومش بتطلب إذن الموقع، ومش بتبعت موقعك لأي حد. كل الأماكن والمسارات في اللعبة بيانات ثابتة جوه الكود.</p>
+
+      <h2>٥. الإعلانات — الأطراف التالتة بالاسم</h2>
+      <p>النسخة دي فيها إعلانات من شبكتين، والاتنين هما الأطراف التالتة الوحيدة في التطبيق:</p>
+      <ul>
+        <li><b>Unity Ads</b> — شبكة إعلانات Unity Technologies.</li>
+        <li><b>Petal Ads</b> — شبكة إعلانات هواوي (Huawei)، وبتشتغل على أجهزة هواوي.</li>
+      </ul>
+      <p>الشبكتين ممكن تجمعوا <b>معرّف الإعلانات</b> للجهاز وبيانات تقنية عن الجهاز والاتصال عشان يعرضوا إعلانات ويقيسوا أداءها، وده حسب سياسة كل شبكة. التطبيق نفسه مش بيبعتلنا إحنا أي بيانات، ومفيش عندنا سيرفر بيستقبل حاجة عنك.</p>
+      <p>تقدر توقف الإعلانات المخصصة من إعدادات أندرويد: <b>الإعدادات ← الخصوصية ← الإعلانات</b>، وتقدر تصفّر معرّف الإعلانات من نفس المكان.</p>
+
+      <h2>٦. أطفال</h2>
+      <p>اللعبة مش موجهة للأطفال أقل من ١٣ سنة، ومش بتجمع بيانات من أي حد بأي سن.</p>
+
+      <h2>٧. تغييرات</h2>
+      <p>لو السياسة دي اتغيرت، هيتحدث تاريخ آخر تعديل تحت، والنسخة الجديدة هتظهر مع تحديث التطبيق.</p>
+
+      <h2>٨. تواصل</h2>
+      <p>أي سؤال عن الخصوصية: <b>support@celiagames.com</b></p>
+
+      <div class="note">اللعبة مش تطبيق توصيل حقيقي: مفيش طلبات حقيقية، مفيش فلوس حقيقية، ومفيش مطاعم بتستلم حاجة.</div>
+    </section>
+  </div>
+
+  <!-- ENGLISH -->
+  <div class="en hidden" id="sec-en">
+    <section>
+      <h2>1. Who we are</h2>
+      <p>Make Order Tycoon is a delivery simulation game by CELIA Games. The game runs entirely on your device. It does not connect to any server we operate, and it has no login and no user accounts.</p>
+
+      <h2>2. What we do not collect</h2>
+      <ul>
+        <li>No name, phone number, email or any identifying data.</li>
+        <li>No passwords and no accounts. The game never asks for them.</li>
+        <li>No access to contacts, photos, microphone or camera.</li>
+        <li>No payment data. Balances in the game are <b>in-game coins</b>, not money: no real purchase, no withdrawal, no transfer, and no payment details are ever requested.</li>
+      </ul>
+
+      <h2>3. Data stored on your device</h2>
+      <p>The game saves your progress (player name, role, vehicle, balance, settings, language) in local app storage on your device only. It never leaves the device, and it is removed when you clear the app data or uninstall the game.</p>
+
+      <h2>4. Maps — what leaves the device</h2>
+      <p>Customer mode draws the map with <b>Leaflet</b>, bundled inside the app (it loads no code from the network). The tiles come from the <b>OpenStreetMap</b> tile server at <code dir="ltr">tile.openstreetmap.org</code>; that data is open under ODbL.</p>
+      <p>Each time the map moves, the app requests tiles from that server. That request carries your <b>IP address</b>, the <b>tile coordinates requested</b> (tile number and zoom level) and the <b>app user agent</b>. This is technically required to show a map, and nothing else is sent.</p>
+      <p>The game does <b>not</b> read your real location, does not request location permission, and does not send your location anywhere. Every place and route is fixed data inside the code.</p>
+
+      <h2>5. Ads — the third parties, by name</h2>
+      <p>This build shows ads from two networks, and they are the only third parties in the app:</p>
+      <ul>
+        <li><b>Unity Ads</b> — Unity Technologies' advertising network.</li>
+        <li><b>Petal Ads</b> — Huawei's advertising network, active on Huawei devices.</li>
+      </ul>
+      <p>Both may collect the device <b>advertising identifier</b> and technical data about the device and connection in order to serve and measure ads, under each network's own policy. The app sends us nothing; we run no server that receives data about you.</p>
+      <p>You can turn off personalised ads in Android: <b>Settings → Privacy → Ads</b>, where you can also reset the advertising ID.</p>
+
+      <h2>6. Children</h2>
+      <p>The game is not directed to children under 13, and it collects no data from anyone of any age.</p>
+
+      <h2>7. Changes</h2>
+      <p>If this policy changes, the date below is updated and the new version ships with the app update.</p>
+
+      <h2>8. Contact</h2>
+      <p>Privacy questions: <b>support@celiagames.com</b></p>
+
+      <div class="note">This is not a real delivery app: no real orders, no real money, and no restaurant receives anything.</div>
+    </section>
+  </div>
+
+  <footer><span class="ar">آخر تعديل: ٢٠ ديسمبر ٢٠٢٦</span><span class="en">Last updated: 20 December 2026</span></footer>
+</div>
+<script>
+(function(){
+  var ar = document.getElementById('b-ar'), en = document.getElementById('b-en');
+  function set(l){
+    document.documentElement.lang = l;
+    document.documentElement.dir = (l === 'ar') ? 'rtl' : 'ltr';
+    document.getElementById('sec-ar').className = (l === 'ar') ? 'ar' : 'ar hidden';
+    document.getElementById('sec-en').className = (l === 'en') ? 'en' : 'en hidden';
+    ar.className = (l === 'ar') ? 'on' : '';
+    en.className = (l === 'en') ? 'on' : '';
+  }
+  ar.onclick = function(){ set('ar'); };
+  en.onclick = function(){ set('en'); };
+  var saved = 'ar';
+  try { saved = localStorage.getItem('mo_lang') || 'ar'; } catch(e){}
+  set(saved === 'en' ? 'en' : 'ar');
+})();
+</script>
+</body>
+</html>
