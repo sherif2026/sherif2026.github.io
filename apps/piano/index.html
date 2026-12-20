@@ -33,13 +33,18 @@ html[dir="ltr"] #hud > :first-child{margin-left:0}
 .pill > :first-child{margin-right:0}
 html[dir="ltr"] .pill > *{margin-right:0;margin-left:6px}
 html[dir="ltr"] .pill > :first-child{margin-left:0}
+@media (max-width:360px){
+  #hud > *{margin-right:5px}
+  #hud > :first-child{margin-right:0}
+  html[dir="ltr"] #hud > *{margin-left:5px}
+  html[dir="ltr"] #hud > :first-child{margin-left:0}
+  #hud .ico{min-width:33px;height:33px;padding:0 6px;font-size:14px}
+  #hud .pill{padding:5px 8px;font-size:12px}
+  #hud .pill b{font-size:14px}
+}
 #spacer{flex:1 1 auto}
   .ico{pointer-events:auto;border:1px solid rgba(255,255,255,.18);background:rgba(11,15,26,.72);color:#fff;border-radius:999px;min-width:38px;height:38px;padding:0 9px;font-size:15px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;font-family:inherit;font-weight:700;backdrop-filter:blur(8px)}
   .ico:active{transform:scale(.94)}
-  @media (max-width:400px){ #songName{font-size:11px;padding:4px 7px;white-space:nowrap;max-width:96px;flex:0 0 auto;overflow:hidden;text-overflow:ellipsis} #bar{padding:0 6px} .ico{min-width:30px;height:32px;padding:0 5px;font-size:12.5px} #hud > *{margin-right:4px} #hud{padding-left:6px;padding-right:6px} .pill{padding:5px 8px;font-size:12px} .pill b{font-size:13px} }
-  /* under 345 the song title gets its own row above the buttons, so nothing
-     is truncated and no button is pushed off the edge */
-  @media (max-width:345px){ #bar{flex-wrap:wrap;row-gap:6px} #songName{flex:1 0 100%;text-align:center;max-width:none} #bar .grow{display:none} #bar .ico{min-width:28px;padding:0 4px} #bar{padding:0 4px} #bar > *{margin-right:3px} }
   #btnMute .cross{display:none}
   #btnMute.muted .wave{display:none}
   #btnMute.muted .cross{display:inline}
@@ -133,7 +138,7 @@ html[dir="ltr"] #instRow > :first-child{margin-left:0}
   .modal .big{max-width:none}
   .modal .tiny{margin-top:10px;font-size:11.5px;color:#7c8aa5}
 
-  #toast{position:fixed;z-index:60;left:50%;bottom:calc(0px + 14px);bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translate(-50%,14px);opacity:0;pointer-events:none;background:linear-gradient(180deg,#fde68a,#f59e0b);color:#2a1503;font-weight:900;font-size:13.5px;padding:9px 18px;border-radius:999px;box-shadow:0 10px 26px rgba(0,0,0,.4);transition:opacity .22s ease, transform .22s ease;white-space:nowrap}
+  #toast{position:fixed;z-index:60;left:50%;bottom:calc(var(--keyH) + 80px);max-width:calc(100% - 24px);white-space:normal;text-align:center;line-height:1.25;transform:translate(-50%,14px);opacity:0;pointer-events:none;background:linear-gradient(180deg,#fde68a,#f59e0b);color:#2a1503;font-weight:900;font-size:13.5px;padding:9px 18px;border-radius:999px;box-shadow:0 10px 26px rgba(0,0,0,.4);transition:opacity .22s ease, transform .22s ease;white-space:nowrap}
   #toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* flex gap fallback for engines older than Chromium 84 */
@@ -154,7 +159,7 @@ html[dir="ltr"] .ico > :first-child{margin-left:0}
   <div id="spacer"></div>
   <button class="ico" id="btnZoomOut" type="button" aria-label="تصغير المفاتيح">−</button>
   <button class="ico" id="btnZoomIn" type="button" aria-label="تكبير المفاتيح">+</button>
-  <button class="ico" id="btnLang" type="button" aria-label="English">EN</button>
+  <button class="ico" id="btnLang" type="button" aria-label="اللغة" onclick="celiaSetLang(celiaLang()==='ar'?'en':'ar')">EN</button>
   <button class="ico" id="btnMute" type="button" aria-label="الصوت"><svg class="ic-snd" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4 9h3l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/><path class="wave" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" stroke-linecap="round"/><path class="cross" d="M16.5 9.5l5 5M21.5 9.5l-5 5" stroke-linecap="round"/></svg></button>
 </div>
 
@@ -170,7 +175,6 @@ html[dir="ltr"] .ico > :first-child{margin-left:0}
 
 <!-- ===== الشاشة الرئيسية ===== -->
 <div class="screen" id="s-start">
-  <button class="ico" id="btnLangStart" type="button" aria-label="English" style="position:absolute;top:calc(10px + env(safe-area-inset-top));inset-inline-start:10px">EN</button>
   <div class="icon"><svg viewBox="0 0 48 48" width="54" height="54" aria-hidden="true"><rect x="4" y="12" width="40" height="26" rx="5" fill="#f8fafc"/><g fill="#0b0f1a"><rect x="10.5" y="12" width="5" height="15" rx="1.6"/><rect x="21" y="12" width="5" height="15" rx="1.6"/><rect x="31.5" y="12" width="5" height="15" rx="1.6"/></g></svg></div>
   <h1>بيانو سيليا</h1>
   <p class="sub">٨٨ مفتاحاً كاملة على شاشتك. اعزف كما تشاء، أو تعلّم لحناً معروفاً بالنوتات الساقطة.</p>
@@ -226,21 +230,21 @@ html[dir="ltr"] .ico > :first-child{margin-left:0}
   </div>
 </div>
 
+<!-- ===== نافذة الإعلان ===== -->
+<div class="modal" id="m-ad">
+  <div class="box">
+    <h2>إعلان مكافأة</h2>
+    <div class="adBox" id="adBox">جارٍ تحميل الإعلان…</div>
+    <p id="adTimer">سيظهر زر المكافأة بعد ٣ ثوانٍ.</p>
+    <button class="big" id="btnAdClaim" type="button" disabled style="opacity:.5">استلام المكافأة</button>
+    <p class="tiny">إعلانات Unity — تُشاهد فقط باختيارك.</p>
+  </div>
+</div>
+
 <div id="toast"></div>
 <script src="lang.js"></script>
 <script>
 /* ===== جسر الإعلانات: البانر يختفي أثناء اللعب، والبيني بعد نهاية الجولة ===== */
-/* هل يوجد جسر إعلانات أصلي؟ بلا جسر لا يوجد إعلان، فلا نعرض زراً لا يفعل شيئاً. */
-function celiaHasAds(){
-  try{
-    if (window.Android && typeof window.Android.showRewardedAd === 'function') return true;
-    if (window.AndroidInterface && typeof window.AndroidInterface.showAd === 'function') return true;
-    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.AndroidInterface) return true;
-  }catch(e){}
-  return false;
-}
-var CELIA_HAS_ADS = celiaHasAds();
-
 function celiaShell(name){
   try{
     var b = window.AndroidInterface || window.Android || window.CeliaShell;
@@ -506,9 +510,7 @@ function resize(){
   document.documentElement.style.setProperty('--keyH', keyH + 'px');
   /* the bar sits above the keyboard; anchor it in px so no var()/calc() has to resolve on old engines */
   var __bar = document.getElementById('bar');
-  /* the octave track is drawn on the canvas 16px above the keys; the bar has to
-     clear it, or the buttons sit on top of the track and hide it */
-  if (__bar) __bar.style.bottom = Math.round(keyH + 34) + 'px';
+  if (__bar) __bar.style.bottom = Math.round(keyH + 6) + 'px';
   pnLog('resize', 'W=' + W + ' H=' + H + ' keyH=' + Math.round(keyH) + ' barTop=' + (__bar ? Math.round(__bar.getBoundingClientRect().top) : 'none') + ' hudTop=' + (document.getElementById('hud') ? Math.round(document.getElementById('hud').getBoundingClientRect().top) : 'none'));
   keysTop = H - keyH;
   if (!userZoom) whiteW = clamp(Math.min(W / 9.5, keyH * 0.28), 24, 96);
@@ -1022,11 +1024,9 @@ function closeModal(id){ document.getElementById(id).classList.remove('open'); }
 function openUnlock(kind, id, name, price){
   pendingUnlock = { kind: kind, id: id, price: price };
   document.getElementById('unlockTitle').textContent = celiaT('فتح: ') + name;
-  document.getElementById('unlockText').textContent = CELIA_HAS_ADS ?
-    (kind === 'song' ? celiaT('هذا اللحن مقفل. افتحه بمشاهدة إعلان قصير، أو بكوينز جمعتها من عزفك.') :
-                       celiaT('هذه الآلة مقفلة. افتحها بمشاهدة إعلان قصير، أو بكوينز جمعتها من عزفك.')) :
-    (kind === 'song' ? celiaT('هذا اللحن مقفل. افتحه بكوينز جمعتها من عزفك.') :
-                       celiaT('هذه الآلة مقفلة. افتحها بكوينز جمعتها من عزفك.'));
+  document.getElementById('unlockText').textContent =
+    kind === 'song' ? celiaT('هذا اللحن مقفل. افتحه بمشاهدة إعلان قصير، أو بكوينز جمعتها من عزفك.') :
+                      celiaT('هذه الآلة مقفلة. افتحها بمشاهدة إعلان قصير، أو بكوينز جمعتها من عزفك.');
   document.getElementById('unlockPrice').textContent = price;
   openModal('m-unlock');
 }
@@ -1057,23 +1057,49 @@ window.celiaReward = function(){ grantReward(); };
    successful ad fired that stale callback instead of the one the player just asked for. */
 window.onRewardedAdFailed = function(){
   rewardCb = null;
+  clearInterval(adTimer);
+  var btn = document.getElementById('btnAdClaim');
+  if (btn){ btn.disabled = true; btn.style.opacity = '.5'; }
+  var lab = document.getElementById('adTimer');
+  if (lab) lab.textContent = celiaT('الإعلان مش متاح دلوقتي');
+  closeModal('m-ad');
   toast(celiaT('الإعلان مش متاح دلوقتي'));
   /* put the choice back in front of the player: coins, another ad, or cancel */
   if (pendingUnlock) openModal('m-unlock');
 };
 
 function watchRewarded(cb){
+  rewardCb = cb;
   AU.resume();
   try{
-    if (window.Android && typeof window.Android.showRewardedAd === 'function'){ rewardCb = cb; window.Android.showRewardedAd(); return; }
-    if (window.AndroidInterface && typeof window.AndroidInterface.showAd === 'function'){ rewardCb = cb; window.AndroidInterface.showAd('REWARDED_VIDEO'); return; }
+    if (window.Android && typeof window.Android.showRewardedAd === 'function'){ window.Android.showRewardedAd(); return; }
+    if (window.AndroidInterface && typeof window.AndroidInterface.showAd === 'function'){ window.AndroidInterface.showAd('REWARDED_VIDEO'); return; }
     if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.AndroidInterface){
-      rewardCb = cb; window.webkit.messageHandlers.AndroidInterface.postMessage('REWARDED_VIDEO'); return;
+      window.webkit.messageHandlers.AndroidInterface.postMessage('REWARDED_VIDEO'); return;
     }
   }catch(e){}
-  /* بلا جسر أصلي لا يوجد إعلان. لا نحاكي إعلاناً في المتصفح ولا ندفع كوينز مقابله:
-     نقولها بصراحة ونرجع اللاعب لخياراته. */
-  window.onRewardedAdFailed();
+  simAd();
+}
+
+/* محاكاة الإعلان في المتصفح فقط — نفس مدة ومكافأة إعلان التطبيق */
+var adTimer = null;
+function simAd(){
+  openModal('m-ad');
+  var box = document.getElementById('adBox');
+  var btn = document.getElementById('btnAdClaim');
+  var lab = document.getElementById('adTimer');
+  btn.disabled = true; btn.style.opacity = '.5';
+  box.textContent = celiaT('وحدة إعلان مكافأة (Unity)');
+  var left = 3;
+  lab.textContent = celiaT('سيظهر زر المكافأة بعد ') + left + celiaT(' ثوانٍ.');
+  clearInterval(adTimer);
+  adTimer = setInterval(function(){
+    left--;
+    if (left > 0){ lab.textContent = celiaT('سيظهر زر المكافأة بعد ') + left + celiaT(' ثوانٍ.'); return; }
+    clearInterval(adTimer);
+    lab.textContent = celiaT('اكتمل الإعلان — اضغط لاستلام المكافأة.');
+    btn.disabled = false; btn.style.opacity = '1';
+  }, 1000);
 }
 
 function addCoins(n){
@@ -1147,17 +1173,9 @@ document.getElementById('btnUnlockCoins').addEventListener('click', function(){
 document.getElementById('btnUnlockCancel').addEventListener('click', function(){
   pendingUnlock = null; closeModal('m-unlock');
 });
-
-/* بلا جسر إعلانات: لا زر إعلان في أي شاشة، ولا سطر يوعد بإعلان */
-(function(){
-  if (CELIA_HAS_ADS) return;
-  var ua = document.getElementById('btnUnlockAd');
-  if (ua) ua.style.display = 'none';
-  var tiny = document.querySelector('#m-unlock .tiny');
-  if (tiny) tiny.style.display = 'none';
-  var rb = document.querySelectorAll('[data-reward-coins]');
-  for (var i = 0; i < rb.length; i++) rb[i].style.display = 'none';
-})();
+document.getElementById('btnAdClaim').addEventListener('click', function(){
+  closeModal('m-ad'); grantReward();
+});
 
 /* أزرار إعلان الكوينز */
 var adBtns = document.querySelectorAll('[data-reward-coins]');
@@ -1233,5 +1251,12 @@ if (Store.get('cp_wel', '0') !== '1'){
 })();
 </script>
 
+<script>
+(function(){
+  function sync(){ var b=document.getElementById('btnLang'); if(!b) return; var cur=document.documentElement.getAttribute('lang')|| (window.celiaLang&&celiaLang()) || 'ar'; b.textContent = (cur==='ar') ? 'EN' : 'عربي'; }
+  document.addEventListener('celia-lang', sync);
+  window.addEventListener('load', sync); sync();
+})();
+</script>
 </body>
 </html>

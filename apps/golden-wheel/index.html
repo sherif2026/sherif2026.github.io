@@ -17,7 +17,7 @@
 
         body.mega-win { background: radial-gradient(circle at center, #422006, #b45309); }
 
-        .lucky-banner { background: rgba(0,242,255,0.1); color: var(--neon); width: 100%; text-align: center; padding: 9px 0 7px; font-size: 12px; line-height: 1.5; font-weight: bold; border-bottom: 1px solid var(--neon); }
+        .lucky-banner { background: rgba(0,242,255,0.1); color: var(--neon); width: 100%; text-align: center; padding: 16px 0 9px; font-size: 12px; line-height: 1.7; font-weight: bold; border-bottom: 1px solid var(--neon); }
         .top-bar { width: 95%; display: flex; justify-content: space-between; padding: 10px 0; z-index: 100; }
         .nav-btn { background: rgba(255,255,255,0.1); border: 1px solid var(--accent); color: white; padding: 6px 12px; border-radius: 10px; font-size: 11px; cursor: pointer; font-weight: bold; }
         .nav-btn.active { background: var(--accent); color: #422006; }
@@ -55,9 +55,6 @@
         .leaderboard { width: 90%; background: rgba(255,255,255,0.05); border-radius: 20px; padding: 15px; margin-top: 25px; border: 1px solid rgba(255,255,255,0.1); }
         .lb-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 13px; }
 
-        /* one language switch, reachable on every screen: the welcome guide
-           covers the whole page on first load, so the switch sits above it */
-        #btnLang{position:fixed;top:10px;inset-inline-start:10px;z-index:3000;min-width:52px;font-weight:800;}
         .modal { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.95); z-index:2000; display:flex; align-items:center; justify-content:center; }
         .modal-content { background: #1e293b; padding:25px; border-radius:30px; width:80%; max-width:300px; border:2px solid var(--accent); text-align:center; }
 
@@ -107,7 +104,6 @@
 </script>
 </head>
 <body>
-    <button class="nav-btn" id="btnLang" type="button" onclick="celiaSwitchLang()">EN</button>
 
     <canvas id="confettiCanvas"></canvas>
     <div class="lucky-banner" id="luckyBanner">✨ جارٍ تحميل الفائزين المحظوظين…</div>
@@ -115,6 +111,10 @@
     <div class="top-bar">
         <button class="nav-btn" id="guideBtn" onclick="showModal('guideModal')">طريقة اللعب</button>
         <span id="soundSlot"></span>
+        <div class="ar-en">
+            <button class="nav-btn" data-celia-lang-btn="ar" onclick="setLang('ar')">عربي</button>
+            <button class="nav-btn" data-celia-lang-btn="en" onclick="setLang('en')">EN</button>
+        </div>
     </div>
 
     <!-- Global Score Frame Shared Across Features -->
@@ -209,8 +209,9 @@
     <audio id="spinSound" src="sfx/2014-preview.mp3"></audio>
     <audio id="winSound" src="sfx/1435-win.mp3"></audio>
     <audio id="megaWinSound" src="sfx/2019-preview.mp3"></audio>
-
+    <script>window.CELIA_OWN_I18N = true;</script>
     <script src="lang.js"></script>
+
 <script>
 /* ===== جسر الإعلانات: البانر يختفي أثناء اللعب، والبيني بعد نهاية الجولة ===== */
 function celiaShell(name){
@@ -270,19 +271,8 @@ function celiaShell(name){
             if (Array.isArray(saved)) bestSpins = saved.filter(v => Number.isInteger(v) && v >= 0 && v <= 500).sort((a, b) => b - a).slice(0, 5);
         } catch (_) {}
         let angle = 0;
-        /* Arabic on every device in every locale; English only through the switch */
-        function celiaStoredLang() {
-            try { var v = localStorage.getItem('celia-lang'); if (v === 'en' || v === 'ar') return v; } catch (e) {}
-            return 'ar';
-        }
-        let currentLang = celiaStoredLang();
-        function celiaSwitchLang() {
-            var next = currentLang === 'ar' ? 'en' : 'ar';
-            try { localStorage.setItem('celia-lang', next); } catch (e) {}
-            try { localStorage.setItem('lucky_wheel_lang', next); } catch (e) {}
-            var u = location.href.split('#')[0].split('?')[0];
-            location.replace(u);
-        }
+        function celiaStored(){ try { var v = localStorage.getItem('celia-lang'); return (v === 'ar' || v === 'en') ? v : null; } catch (e) { return null; } }
+        let currentLang = celiaStored() || (/^ar/i.test(navigator.language || navigator.userLanguage || '') ? 'ar' : 'en');
         let confettiParticles = [];
         let scratchActivePrize = 250;
 
@@ -318,7 +308,13 @@ function celiaShell(name){
             {id:'ember', ar:'أحمر ناري', en:'Ember Glow', price:1800, pointer:'#fed7aa', colors:['#701a2f','#9f1239','#7f1d1d','#fed7aa','#b91c1c','#c2410c','#431407','#9a3412']}
         ];
         const costExtra = 250;
-        function setLang(l) { currentLang = l; updateUI(); }
+        function setLang(l) {
+            currentLang = (l === 'ar') ? 'ar' : 'en';
+            try { localStorage.setItem('celia-lang', currentLang); } catch (e) {}
+            updateUI();
+            document.querySelectorAll('[data-celia-lang-btn]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-celia-lang-btn') === currentLang); });
+        }
+        window.setLang = setLang;
         function showModal(id) { document.getElementById(id).style.display = 'flex'; }
         function closeModal(id) { document.getElementById(id).style.display = 'none'; }
 
@@ -337,8 +333,6 @@ function celiaShell(name){
             document.documentElement.lang = currentLang;
             document.documentElement.dir = ar ? 'rtl' : 'ltr';
             document.title = ar ? 'عجلة الحظ' : 'Lucky Wheel';
-            var sw = document.getElementById('btnLang');
-            if (sw) sw.textContent = ar ? 'EN' : 'العربية';
             const labels = ar ? {
                 guideBtn: 'طريقة اللعب', tab1: 'العجلة', tab2: 'الخدش', tab3: 'يومي',
                 spinBtn: 'دوّر العجلة!', shareBtn: 'مشاركة', spinsLabel: 'اللفات المتبقية:',
@@ -350,6 +344,7 @@ function celiaShell(name){
             };
             Object.keys(labels).forEach(id => document.getElementById(id).innerText = labels[id]);
             document.querySelectorAll('.day-box > span').forEach((el, i) => el.innerText = (ar ? 'اليوم ' : 'Day ') + (i + 1));
+            var d8s = document.querySelector('#d8 > strong'); if (d8s) d8s.innerText = ar ? '2 ألف 🔥' : '2,000 🔥';
             document.getElementById('luckyBanner').innerText = ar ? 'عجلة الحظ' : 'Lucky Wheel';
             document.getElementById('gTitle').innerText = content[currentLang].guideT;
             document.getElementById('gBody').innerHTML = content[currentLang].guideB;
@@ -752,15 +747,12 @@ try{CeliaSound.play('win')}catch(e){}
 (function(){
   var URL='https://sherif2026.github.io/apps/golden-wheel/privacy.html';
   function add(){
-    /* it used to be appended to #guideModal, which is a full-screen flex box:
-       the link became a second flex item squeezed against the screen edge and
-       vanished with the modal. Put it in the page flow instead. */
-    var host=document.getElementById('s-start')||document.getElementById('sMenu')||document.body;
+    var host=document.getElementById('s-start')||document.getElementById('sMenu')||document.getElementById('guideModal');
     if(!host||document.getElementById('btn-privacy'))return;
     var b=document.createElement('button');
     b.type='button'; b.id='btn-privacy';
     b.textContent=(window.celiaT?celiaT('سياسة الخصوصية'):(window.L?L('سياسة الخصوصية'):'سياسة الخصوصية'));
-    b.style.cssText='display:block;width:max-content;max-width:100%;margin:12px auto 24px;background:transparent;border:0;color:inherit;opacity:.72;font:inherit;font-size:13px;text-decoration:underline;padding:8px 10px;cursor:pointer';
+    b.style.cssText='display:block;margin:12px auto 0;background:transparent;border:0;color:inherit;opacity:.72;font:inherit;font-size:13px;text-decoration:underline;padding:8px 10px;cursor:pointer';
     b.addEventListener('click',function(e){e.stopPropagation();location.href=URL;});
     host.appendChild(b);
   }
