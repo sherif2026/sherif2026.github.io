@@ -669,7 +669,7 @@ function acceptOffer(){
     return;
   }
   if ((S.stock || 0) < offer.items){
-    toast('مكوّنات المطبخ خلصت — اشتري من الجراج الأول');
+    toast(T('stock_out'));
     return;
   }
   S.stock -= offer.items;
@@ -737,7 +737,7 @@ function finishDelivery(){
     S.rating = Math.min(5, S.rating + 0.03);
     S.mis.d1 = Math.min(5, S.mis.d1 + 1);
     S.mis.d2 = Math.min(3, S.mis.d2 + 1);
-    banner('في الوقت! +' + gain + ' كوينز', 'بقشيش ' + tip + ' − بنزين ' + fuel + ' كوينز', '#31d18b', true);
+    banner(T('tip_line2', [gain]), T('tip_sub', [tip, fuel]), '#31d18b', true);
     coinBurst(gain);
     sfx('win');
     if (navigator.vibrate) { try { navigator.vibrate(30); } catch(e){} }
@@ -846,10 +846,10 @@ function endShift(completed){
   renderTitle();
 }
 function rankOf(rate, n){
-  if (n >= 40 && rate >= 4.8) return 'أسطورة';
-  if (n >= 20 && rate >= 4.6) return 'محترف';
-  if (n >= 8) return 'شغّال';
-  return 'مبتدئ';
+  if (n >= 40 && rate >= 4.8) return T('rank_legend');
+  if (n >= 20 && rate >= 4.6) return T('rank_pro');
+  if (n >= 8) return T('rank_worker');
+  return T('rank_rookie');
 }
 
 /* ============================================================
@@ -1076,16 +1076,16 @@ function renderShop(){
   var spdMax = S.speedLvl >= 3;
   var bagCost = BAG_COST[Math.min(S.bagLvl + 1, 2)];
   var bagMax = S.bagLvl >= 2;
-  rows.push({ em:'س', t:'محرك أقوى', sub:'السرعة ' + Math.round(maxSpd() * 3.6) + ' كم/س · مستوى ' + (S.speedLvl + 1) + '/4',
-    off: spdMax || S.cash < spdCost, label: spdMax ? 'أعلى مستوى' : 'ترقية · ' + spdCost + ' كوينز', id:'speed' });
-  rows.push({ em:'ش', t:'شنطة أكبر', sub:'تشيل ' + bagCap() + ' طلب · مستوى ' + (S.bagLvl + 1) + '/3',
-    off: bagMax || S.cash < bagCost, label: bagMax ? 'أعلى مستوى' : 'ترقية · ' + bagCost + ' كوينز', id:'bag' });
+  rows.push({ em:'س', t:T('stronger_engine'), sub:T('speed_line', [Math.round(maxSpd() * 3.6), (S.speedLvl + 1)]),
+    off: spdMax || S.cash < spdCost, label: spdMax ? T('maxed') : T('upgrade_line', [spdCost]), id:'speed' });
+  rows.push({ em:'ش', t:T('bigger_bag'), sub:T('bag_line', [bagCap(), (S.bagLvl + 1)]),
+    off: bagMax || S.cash < bagCost, label: bagMax ? T('maxed') : T('upgrade_line', [bagCost]), id:'bag' });
   var kitCost = KITCHEN_COST[Math.min(S.kitchenLvl + 1, 2)];
   var kitMax = S.kitchenLvl >= 2;
-  rows.push({ em:'ط', t:'مطبخ أكبر', sub:'أصناف أكتر وأوردر أغلى +' + (S.kitchenLvl * 15) + '% · مستوى ' + (S.kitchenLvl + 1) + '/3',
-    off: kitMax || S.cash < kitCost, label: kitMax ? 'أعلى مستوى' : 'ترقية · ' + kitCost + ' كوينز', id:'kitchen' });
-  rows.push({ em:'م', t:'منطقة الميناء', sub: S.lvl >= 3 ? 'اتفتحت — طلبات أبعد وأجر أعلى' : 'مقفولة لحد لفل 3',
-    off: S.lvl < 3, label: S.lvl >= 3 ? 'مفتوحة' : 'لفل 3', id:'area' });
+  rows.push({ em:'ط', t:T('bigger_kitchen'), sub:T('kitchen_line', [(S.kitchenLvl * 15), (S.kitchenLvl + 1)]),
+    off: kitMax || S.cash < kitCost, label: kitMax ? T('maxed') : T('upgrade_line', [kitCost]), id:'kitchen' });
+  rows.push({ em:'م', t:T('harbour'), sub: S.lvl >= 3 ? T('area_open') : T('area_locked'),
+    off: S.lvl < 3, label: S.lvl >= 3 ? T('open_btn') : T('level3'), id:'area' });
   var html = '<div class="sect">مركبتك</div>';
   var MYV = [
     { id:'bike', name:'عجلة',     cost:0,   sub:'خفيفة · 16 كم/س' },
