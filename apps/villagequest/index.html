@@ -174,6 +174,8 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
   }
   /* the end card is kept short on purpose: a whole house, roof and both
      windows, has to sit clear below it in the store frame */
+  @keyframes hudPop{0%{transform:scale(1)}45%{transform:scale(1.3)}100%{transform:scale(1)}}
+  .hudpop{animation:hudPop .38s ease-out}
   body:not(.playing) #hud{opacity:0;pointer-events:none}
   #hud{transition:opacity .28s ease}
   #s-start .appicon{display:block;width:76px;height:76px;margin:0 auto 8px;border-radius:18px;
@@ -2977,6 +2979,7 @@ function artHouse(ctx, x, y, w, h, o) {
   }
 
   var bubble = null;
+  var flyStars = [];   /* a star on its way from the villager to the HUD counter */
 
   /* ---------------- particles ---------------- */
   var parts = [];
@@ -3020,10 +3023,16 @@ function artHouse(ctx, x, y, w, h, o) {
       CeliaSound.play('task');
       setTimeout(function () { CeliaSound.play('star'); }, 170);
       burst(n.x, n.y - 30, 18, '#ffe08a');
+      var tgt = document.getElementById('h-stars');
+      var tr = tgt ? tgt.getBoundingClientRect() : null;
+      flyStars.push({
+        x0: n.x, y0: n.y - 40, t: 0,
+        x1: tr ? tr.left + tr.width / 2 : 60, y1: tr ? tr.top + tr.height / 2 : 40
+      });
       toast(T('مهمة تمت! نجمة جديدة'));
       if (G.stars >= 2 && !G.gateA) { G.gateA = true; CeliaSound.play('gate'); burst(1000, 820, 22, '#8ef0b0'); }
       if (G.stars >= 4 && !G.gateB) { G.gateB = true; CeliaSound.play('gate'); burst(1900, 820, 22, '#8ef0b0'); }
-      updateHud();
+      /* the counter ticks when the star lands, not before it leaves the hand */
     } else {
       bubble = { n: n, until: G.time + 2.6 };
       CeliaSound.play('talk');
@@ -3213,6 +3222,20 @@ function artHouse(ctx, x, y, w, h, o) {
     if (G.gateB && !lantern.got) {
       var ld = Math.sqrt((player.x - lantern.x) * (player.x - lantern.x) + (player.y - lantern.y) * (player.y - lantern.y));
       if (ld < 42) { lantern.got = true; win(); }
+    }
+
+    /* the star flying to the counter */
+    for (i = flyStars.length - 1; i >= 0; i--) {
+      flyStars[i].t += dt;
+      if (flyStars[i].t >= 0.75) {
+        flyStars.splice(i, 1);
+        updateHud();
+        var sp2 = document.getElementById('h-stars');
+        if (sp2) {
+          sp2.parentNode.classList.add('hudpop');
+          setTimeout(function () { var q2 = document.getElementById('h-stars'); if (q2) q2.parentNode.classList.remove('hudpop'); }, 380);
+        }
+      }
     }
 
     /* particles */
@@ -3887,7 +3910,7 @@ function artHouse(ctx, x, y, w, h, o) {
     artVillager(ctx, x, y + 16, { s: CHAR_S, ch: ARTCAST[idx], t: G.time, phase: 0.2, walking: 0, dir: 1 });
     /* task marker */
     if (!n.done) {
-      var by = y - 74 + Math.sin(G.time * 4) * 2.5;
+      var by = y - 84 + Math.sin(G.time * 4) * 2.5;
       /* a marker that says what the villager wants, not the same placeholder */
       ctx.fillStyle = 'rgba(24,18,10,.30)';
       ctx.beginPath(); ctx.ellipse(x, by + 11, 8, 2.6, 0, 0, 6.3); ctx.fill();
@@ -3951,6 +3974,30 @@ function artHouse(ctx, x, y, w, h, o) {
       ctx.beginPath(); ctx.arc(x, y - 56, 8, 0, 6.3); ctx.fill();
       ctx.strokeStyle = '#0d3d1c'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(x - 3.5, y - 56); ctx.lineTo(x - 0.8, y - 53); ctx.lineTo(x + 4, y - 59.5); ctx.stroke();
+    }
+  }
+
+  function drawFlyStars() {
+    for (var i = 0; i < flyStars.length; i++) {
+      var f = flyStars[i], p = Math.min(1, f.t / 0.75);
+      var e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      var fx = (f.x0 - cam.x) + (f.x1 - (f.x0 - cam.x)) * e;
+      var fy = (f.y0 - cam.y) + (f.y1 - (f.y0 - cam.y)) * e - Math.sin(p * Math.PI) * 54;
+      var sc = 1.25 - 0.55 * e;
+      ctx.save();
+      ctx.translate(fx, fy);
+      ctx.scale(sc, sc);
+      ctx.beginPath();
+      for (var k = 0; k < 10; k++) {
+        var a = -Math.PI / 2 + k * Math.PI / 5;
+        var rr2 = k % 2 ? 3.4 : 7.6;
+        if (k === 0) ctx.moveTo(Math.cos(a) * rr2, Math.sin(a) * rr2);
+        else ctx.lineTo(Math.cos(a) * rr2, Math.sin(a) * rr2);
+      }
+      ctx.closePath();
+      ctx.fillStyle = '#ffd34d'; ctx.fill();
+      ctx.strokeStyle = 'rgba(120,80,10,.55)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.restore();
     }
   }
 
@@ -4148,6 +4195,7 @@ function artHouse(ctx, x, y, w, h, o) {
     dg.addColorStop(1, 'rgba(255,176,92,.07)');
     ctx.fillStyle = dg; ctx.fillRect(0, 90, V.w, V.h - 90);
     drawBubble();
+    drawFlyStars();
     drawJoystick();
 
     /* compass: point at the next unfinished task */
