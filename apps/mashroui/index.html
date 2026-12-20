@@ -40,7 +40,8 @@ body.ingame{height:100dvh;overflow:hidden;padding-bottom:0}
 body.ingame .app{position:fixed;inset:0;padding:0}
 /* the game column ends exactly where the tab bar starts, so its footer actions never hide behind it */
 #v-game{height:calc(100dvh - 72px - env(safe-area-inset-bottom));display:flex;flex-direction:column;overflow:hidden}
-#v-game > div[id^="pane-"]{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+#v-game > div[id^="pane-"]{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column}
+#pane-books{overflow-y:auto}
 #pane-dec .pane-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
 /* the two month actions are the pane footer: always on screen, never over the cards */
 #v-game #btn-endmonth{flex:0 0 auto;margin:8px 0 6px}
@@ -117,7 +118,7 @@ html[data-q="high"] .btn.primary{box-shadow:0 8px 20px rgba(245,185,66,.28)}
 
 /* ---------- header stats ---------- */
 .hud{position:sticky;top:0;z-index:20;background:rgba(10,16,36,.92);backdrop-filter:blur(8px);
-  border-bottom:1px solid var(--line);margin:-14px -14px 12px;padding:10px 14px 9px}
+  border-bottom:1px solid var(--line);margin:-14px 0 12px;padding:10px 0 9px;width:100%;box-sizing:border-box}
 html[data-q="low"] .hud{backdrop-filter:none;background:#0a1024}
 .hud-top{display:flex;align-items:center;justify-content:space-between;font-size:13px;margin-bottom:7px}
 .hud-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
@@ -173,10 +174,12 @@ table.pnl tr.sep td{border-bottom:0;height:6px;padding:0}
 
 /* ---------- modal ---------- */
 .sheet{position:fixed;inset:0;z-index:60;background:rgba(4,7,18,.72);display:flex;align-items:flex-end;justify-content:center}
-.sheet .inner{background:var(--card);border-radius:20px 20px 0 0;width:100%;max-width:560px;max-height:92vh;overflow:auto;
+.sheet .inner{background:var(--card);border-radius:20px 20px 0 0;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;
   padding:16px 16px calc(20px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 html[data-q="high"] .sheet .inner{box-shadow:0 -12px 40px rgba(0,0,0,.5)}
 .sheet h2{font-size:18px;margin-bottom:4px}
+/* the sheet's own button never leaves the screen: it sticks to the bottom while the numbers scroll */
+#sheet-next{position:sticky;bottom:0;z-index:2}
 .badge{display:inline-block;font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:999px}
 .badge.g{background:rgba(53,208,127,.15);color:#7ff0b3;border:1px solid rgba(53,208,127,.3)}
 .badge.r{background:rgba(255,92,108,.15);color:#ff9aa5;border:1px solid rgba(255,92,108,.3)}
