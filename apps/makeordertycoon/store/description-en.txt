@@ -1,0 +1,3 @@
+Delivery sim: take orders, negotiate the price, deliver on time. No real orders.
+
+A delivery sim set in Suez. Play the captain: accept an order or negotiate the price, then deliver on time for a tip. Upgrade engine, bag and kitchen in the garage, switch between bicycle, motorcycle and car, unlock the harbour district. Daily missions, assets that earn on their own, and a rating that lifts your rank from Rookie to Legend. Customer mode: order, track, rate. All in the game - no real orders, no real money.
