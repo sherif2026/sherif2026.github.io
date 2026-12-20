@@ -39,7 +39,7 @@ body.ingame{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 body.ingame{height:100dvh;overflow:hidden;padding-bottom:0}
 body.ingame .app{position:fixed;inset:0;padding:0}
 /* the game column ends exactly where the tab bar starts, so its footer actions never hide behind it */
-#v-game{height:calc(100dvh - 72px - 62px - env(safe-area-inset-bottom));display:flex;flex-direction:column;overflow:hidden}
+#v-game{height:calc(100dvh - 72px - env(safe-area-inset-bottom));display:flex;flex-direction:column;overflow:hidden}
 #v-game > div[id^="pane-"]{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column}
 #pane-books{overflow-y:auto;padding-bottom:88px}
 #pane-dec .pane-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:88px}
@@ -118,9 +118,11 @@ html[data-q="high"] .btn.primary{box-shadow:0 8px 20px rgba(245,185,66,.28)}
 
 /* ---------- header stats ---------- */
 .hud{position:sticky;top:0;z-index:20;background:rgba(10,16,36,.92);backdrop-filter:blur(8px);
-  border-bottom:1px solid var(--line);margin:-14px 0 12px;padding:10px 0 9px;width:100%;box-sizing:border-box}
+  border-bottom:1px solid var(--line);margin:-14px 0 12px;padding:10px 12px 9px;width:100%;box-sizing:border-box}
 html[data-q="low"] .hud{backdrop-filter:none;background:#0a1024}
 .hud-top{display:flex;align-items:center;justify-content:space-between;font-size:13px;margin-bottom:7px}
+/* the month chip holds Arabic words, not only digits: it follows the page direction and never clips */
+#hud-month{direction:inherit;unicode-bidi:isolate;white-space:nowrap;flex:0 0 auto;min-width:0}
 .hud-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .stat{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:6px 7px}
 .stat .k{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
