@@ -1407,10 +1407,11 @@ function startApp(){
 }
 var __rtlp=null;
 function rtlReady(){return Promise.resolve();}
+var PG_DATA=(typeof window!=='undefined' && window.PG_DATA_BASE!==undefined)?window.PG_DATA_BASE:'https://sherif2026.github.io/apps/placesguide/';
 var HOME_CC='EG', __index=null, __loaded={}, __transit={}, __single=false;
 function loadIndex(){
   if(__index) return Promise.resolve(__index);
-  return fetch('places-index.json',{cache:'force-cache'}).then(function(r){ if(!r.ok) throw new Error('no index'); return r.json(); })
+  return fetch(PG_DATA+'places-index.json',{cache:'force-cache'}).then(function(r){ if(!r.ok) throw new Error('no index'); return r.json(); })
     .then(function(ix){ __index=ix; return ix; })
     .catch(function(){ __single=true; return null; });
 }
@@ -1422,7 +1423,7 @@ function partsOf(cc){
   return c.main?[{file:c.main}]:[];
 }
 function fetchPart(f){
-  return fetch(f,{cache:'force-cache'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+  return fetch(PG_DATA+f,{cache:'force-cache'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
     .then(function(d){ return d.places||[]; });
 }
 function ensureCountry(cc,lat,lon){
