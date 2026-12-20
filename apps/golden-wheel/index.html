@@ -296,10 +296,14 @@ function celiaShell(name){
         };
 
         const sectors = [
-            { label: "100", color: "#1e1b4b" }, { label: "10", color: "#312e81" },
-            { label: "50", color: "#3730a3" }, { label: "500", color: "#fbbf24" },
-            { label: "20", color: "#4338ca" }, { label: "200", color: "#4f46e5" },
-            { label: "0", color: "#0f172a" }, { label: "30", color: "#6366f1" }
+            { label: "10", color: "#312e81" },
+            { label: "20", color: "#4338ca" },
+            { label: "30", color: "#6366f1" },
+            { label: "40", color: "#5b21b6" },
+            { label: "50", color: "#3730a3" },
+            { label: "100", color: "#1e1b4b" },
+            { label: "200", color: "#4f46e5" },
+            { label: "500", color: "#fbbf24" }
         ];
 
         const themes = [
@@ -420,7 +424,7 @@ function celiaShell(name){
                 const ang = arc * i;
                 ctx.beginPath(); ctx.fillStyle = palette.colors ? palette.colors[i] : s.color; ctx.moveTo(250, 250); ctx.arc(250, 250, 240, ang, ang + arc); ctx.fill();
                 ctx.save(); ctx.translate(250, 250); const midC = ang + arc/2; const degC = (((midC*180/Math.PI)%360)+360)%360; const flipC = (degC > 90 && degC < 270); ctx.rotate(midC + (flipC ? Math.PI : 0));
-                ctx.fillStyle = i === 3 ? "#17101b" : "#fff";
+                ctx.fillStyle = i === 7 ? "#17101b" : "#fff";
                 ctx.font = "bold 30px Arial"; ctx.direction = "ltr"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(s.label, 130, 0); ctx.restore();
             });
             renderWheelSvg(palette);
@@ -444,7 +448,7 @@ function celiaShell(name){
                 const mid = a0 + arc / 2;
                 const tx = (cx + Math.cos(mid) * 145).toFixed(2);
                 const ty = (cy + Math.sin(mid) * 145).toFixed(2);
-                out += '<text x="' + tx + '" y="' + ty + '" fill="' + (i === 3 ? '#17101b' : '#fff') + '" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="bold" text-anchor="middle" dominant-baseline="middle" direction="ltr" unicode-bidi="isolate" style="direction:ltr;unicode-bidi:isolate">' + s.label + '</text>';
+                out += '<text x="' + tx + '" y="' + ty + '" fill="' + (i === 7 ? '#17101b' : '#fff') + '" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="bold" text-anchor="middle" dominant-baseline="middle" direction="ltr" unicode-bidi="isolate" style="direction:ltr;unicode-bidi:isolate">' + s.label + '</text>';
             }
             group.innerHTML = out;
         }
