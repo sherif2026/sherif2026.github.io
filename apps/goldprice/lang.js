@@ -142,30 +142,8 @@ window.CELIA_EN = {
 
 (function () {
   var table = window.CELIA_EN || {};
-  /* Arabic is the default on every device in every locale. A stored choice is
-     the only override, and the switch is the only thing that stores one. */
-  var stored = null;
-  try { stored = localStorage.getItem('celia-lang'); } catch (e) { stored = null; }
-  var isAr = (stored === 'en') ? false : true;
+  var isAr = /^ar/i.test(navigator.language || navigator.userLanguage || '');
   window.CELIA_AR = isAr;
-
-  /* visible switch: store the choice and reload. The English pass rewrites the
-     Arabic markup in place, so switching back needs a fresh copy of the page. */
-  window.celiaSetLang = function (lang) {
-    try { localStorage.setItem('celia-lang', lang); } catch (e) {}
-    location.reload();
-  };
-  (function () {
-    function wire() {
-      var b = document.getElementById('btnLang');
-      if (!b) return;
-      b.textContent = isAr ? 'EN' : 'عربي';
-      b.setAttribute('aria-label', isAr ? 'English' : 'العربية');
-      b.onclick = function () { window.celiaSetLang(isAr ? 'en' : 'ar'); };
-    }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
-    else wire();
-  })();
 
   var norm = {};
   var rawv = {};
