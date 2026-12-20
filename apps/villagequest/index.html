@@ -3050,27 +3050,6 @@ function artHouse(ctx, x, y, w, h, o) {
     }
   }
 
-  /* ---------------- game flow ---------------- */
-  if (typeof location !== 'undefined' && location.search.indexOf('debug=1') >= 0) {
-    window.__vq = {
-      G: G, player: player, cam: cam, npcs: npcs,
-      pickups: function () { return pickups; },
-      houses: houses, lantern: lantern,
-      probe: function () { var best = null; for (var i = 0; i < pickups.length; i++) { var p = pickups[i]; var d = Math.sqrt((p.x - player.x) * (p.x - player.x) + (p.y - player.y) * (p.y - player.y)); if (!best || d < best.pd) best = { kind: p.kind, px: p.x, py: p.y, pd: d }; } return { apples: G.apples, wood: G.wood, water: G.water, flowers: G.flowers, mode: G.mode, px: player.x, py: player.y, inside: !!inside, near: best }; },
-      go: function (x, y) { player.x = x; player.y = y; player.vx = 0; player.vy = 0; walkTarget = null; },
-      tap: function (x, y) { tapWorld(x - cam.x, y - cam.y); },
-      talk: function (id) { for (var i = 0; i < npcs.length; i++) if (npcs[i].id === id) talkTo(npcs[i]); },
-      state: function () {
-        return {
-          mode: G.mode, apples: G.apples, wood: G.wood, water: G.water, flowers: G.flowers,
-          stars: G.stars, gateA: G.gateA, gateB: G.gateB, lantern: lantern.got,
-          px: player.x, py: player.y, cx: cam.x, cy: cam.y,
-          npcs: npcs.map(function (n) { return { id: n.id, need: n.need, done: n.done, x: n.x, y: n.y }; }),
-          pickups: pickups.map(function (p) { return { kind: p.kind, x: p.x, y: p.y }; })
-        };
-      }
-    };
-  }
 
   function startRun() {
     hideScreen('s-start'); hideScreen('s-end');
@@ -3960,7 +3939,7 @@ function artHouse(ctx, x, y, w, h, o) {
       ctx.font = 'bold 9px system-ui,sans-serif';
       ctx.textAlign = 'center';
       var cw = ctx.measureText(cnt).width + 10;
-      var cy2 = by + 21;
+      var cy2 = by - 24.5;   /* the counter sits above the request bubble, clear of the villager's head */
       ctx.fillStyle = readyN ? 'rgba(126,226,154,.97)' : 'rgba(18,14,8,.74)';
       rr(ctx, x - cw / 2, cy2 - 7, cw, 14, 7); ctx.fill();
       ctx.strokeStyle = readyN ? 'rgba(255,255,255,.75)' : 'rgba(255,238,198,.50)';
