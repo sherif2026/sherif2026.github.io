@@ -1,3 +1,3 @@
-Sort coloured balls into tubes, one colour per tube. A puzzle that works offline.
+Sort coloured balls into tubes, one colour per tube. Works offline.
 
 Neon Logic is a colour-sorting puzzle. The tubes hold a jumble of coloured balls; the goal is one colour per tube. You move only the top ball, and a ball can land only on its own colour or in an empty tube; two spare tubes are always empty. The colour count grows as you go, with more tubes to match. You can restart a level any time without losing your progress, and the game saves where you stopped on your device. It all runs offline, with no account and no sign-in.
