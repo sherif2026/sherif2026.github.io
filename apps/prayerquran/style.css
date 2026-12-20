@@ -1,0 +1,95 @@
+@font-face{font-family:Cairo;font-weight:400;src:url(fonts/cairo-400.woff2) format('woff2');}
+@font-face{font-family:Cairo;font-weight:600;src:url(fonts/cairo-600.woff2) format('woff2');}
+@font-face{font-family:Cairo;font-weight:700;src:url(fonts/cairo-700.woff2) format('woff2');}
+@font-face{font-family:'Amiri Quran';font-weight:400;src:url(fonts/amiri-quran.woff2) format('woff2');}
+:root{--bg:#0B3D2E;--bg2:#0f4a38;--card:#14564280;--card2:#145642;--gold:#E8C26A;--text:#F4F1E6;--mut:#A9C7B8;--line:#ffffff1f;--ok:#7be0a1}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:Cairo,'Noto Naskh Arabic',sans-serif;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100vh}
+#view{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:0 0 8px}
+#nav{display:flex;background:#082f23;border-top:1px solid var(--line);padding-bottom:2px}
+#nav button{flex:1;background:none;border:0;color:var(--mut);padding:6px 0 5px;font:600 11px Cairo;display:flex;flex-direction:column;align-items:center;gap:1px}
+#nav button i{display:block;height:22px;line-height:0}
+#nav button.on{color:var(--gold)}
+button{font-family:Cairo}
+.top{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 4px}
+.top h1{margin:0;font:700 17px Cairo;color:var(--gold)}
+.city{background:#ffffff14;border:0;color:var(--text);border-radius:14px;padding:5px 12px;font:600 12px Cairo}
+.hero{margin:8px 14px 10px;padding:14px 16px 14px;border-radius:22px;background:linear-gradient(160deg,#1b6b53,#0f4a38);border:1px solid #ffffff22;text-align:center}
+.hero .lbl{font:600 13px Cairo;color:var(--mut)}
+.hero .name{font:700 40px/1.25 Cairo;color:var(--gold)}
+.hero .at{font:600 15px Cairo;color:var(--text)}
+.hero .cd{font:700 50px/1.15 Cairo;letter-spacing:1px;direction:ltr;margin-top:2px;font-variant-numeric:tabular-nums}
+.hero .rem{font:400 12px Cairo;color:var(--mut)}
+.list{margin:0 14px}
+.row{display:flex;align-items:center;padding:9px 14px;border-radius:14px;margin-bottom:5px;background:#ffffff0d}
+.row.next{background:#E8C26A26;border:1px solid #E8C26A66}
+.row.passed{opacity:.55}
+.row .n{flex:1;font:600 16px Cairo}
+.row .t{font:700 17px Cairo;direction:rtl}
+.row .bell{line-height:0;background:none;border:0;font-size:18px;margin-inline-start:12px;padding:0 4px;opacity:.9}
+.row .bell.off{opacity:.3;filter:grayscale(1)}
+.card{margin:8px 14px;padding:12px 14px;border-radius:16px;background:#ffffff10}
+.card.tap{display:flex;align-items:center;justify-content:space-between}
+.card b{font-weight:700}
+.sub{color:var(--mut);font-size:12px}
+.h2{font:700 16px Cairo;padding:12px 16px 4px;color:var(--gold)}
+.note{margin:6px 16px;font-size:11.5px;color:var(--mut);line-height:1.7}
+.sura{display:flex;align-items:center;padding:11px 16px;border-bottom:1px solid var(--line)}
+.sura .no{width:34px;height:34px;border-radius:50%;background:#ffffff14;display:flex;align-items:center;justify-content:center;font:600 13px Cairo;margin-inline-end:12px}
+.sura .nm{flex:1;font:700 18px 'Amiri Quran',Cairo}
+.sura .meta{font-size:11.5px;color:var(--mut)}
+.reader-top{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}
+.reader-top .title{flex:1;text-align:center;font:700 22px 'Amiri Quran',Cairo;color:var(--gold)}
+.ibtn{background:#ffffff14;border:0;color:var(--text);border-radius:12px;min-width:40px;height:38px;font:700 15px Cairo;padding:0 10px}
+.quran{padding:10px 18px 90px;font-family:'Amiri Quran',serif;line-height:2.35;text-align:justify;text-justify:inter-word;color:#fffaf0}
+.bism{display:block;text-align:center;font-size:1.05em;margin:6px 0 10px;color:var(--gold)}
+.ay{cursor:pointer}
+.ay.mark{background:#E8C26A22;border-radius:8px}
+.num{display:inline-block;min-width:1.55em;height:1.55em;line-height:1.55em;border:1.5px solid var(--gold);border-radius:50%;text-align:center;font:600 .5em/1.7em Cairo;color:var(--gold);margin:0 3px;vertical-align:middle}
+.cats{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 14px}
+.cat{background:linear-gradient(160deg,#1b6b53,#0f4a38);border:1px solid #ffffff22;border-radius:18px;padding:18px 8px;text-align:center;font:700 16px Cairo;color:var(--text)}
+.cat small{display:block;font:400 11px Cairo;color:var(--mut);margin-top:4px}
+.dz{margin:10px 14px;padding:14px;border-radius:18px;background:#ffffff10;white-space:pre-line}
+.dz .tx{font:400 21px/2.0 'Amiri Quran',Cairo;text-align:center}
+.dz .rf{font-size:11px;color:var(--mut);margin-top:6px;text-align:center}
+.dz.done{background:#7be0a122;border:1px solid #7be0a155}
+.ctr{display:flex;align-items:center;justify-content:center;margin-top:10px;gap:10px}
+.ctr .btn{min-width:130px;height:54px;border-radius:27px;border:0;background:var(--gold);color:#1a2b22;font:700 20px Cairo}
+.dz.done .btn{background:#7be0a1}
+.ctr .cnt{font:600 13px Cairo;color:var(--mut)}
+.compass{position:relative;width:290px;height:290px;margin:14px auto 6px}
+.dial{position:absolute;inset:0;border-radius:50%;border:2px solid var(--gold);background:radial-gradient(circle,#145642,#0a3226)}
+.dial .tick{position:absolute;left:50%;top:50%;width:2px;height:140px;margin-left:-1px;margin-top:-140px;transform-origin:50% 140px}
+.dial .tick:before{content:"";display:block;width:2px;height:9px;background:#ffffff55}
+.dial .tick.m:before{height:15px;background:var(--gold)}
+.dial .L{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;text-align:center;font:700 15px/30px Cairo;color:var(--text)}
+.ptr{position:absolute;left:50%;top:50%;width:0;height:0;transform-origin:0 0}
+.ptr .a{position:absolute;left:-14px;top:-97px;width:28px;height:110px}
+.ptr .a svg{width:28px;height:110px}
+.ptr .k{position:absolute;left:-22px;top:-141px}
+.center{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;background:var(--gold)}
+.qinfo{text-align:center}
+.qinfo .big{font:700 26px Cairo;color:var(--gold)}
+.qinfo.ok .big{color:var(--ok)}
+.warn{margin:8px 16px;padding:10px 12px;border-radius:12px;background:#E8C26A1f;border:1px solid #E8C26A55;font-size:12.5px;line-height:1.8}
+.set{display:flex;align-items:center;justify-content:space-between;padding:11px 16px;border-bottom:1px solid var(--line);font:600 14.5px Cairo}
+.set select,.set .stp{background:#ffffff18;color:var(--text);border:0;border-radius:10px;padding:7px 8px;font:600 13px Cairo;max-width:58%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.set select option{color:#000}
+.sw{width:46px;height:26px;border-radius:13px;background:#ffffff33;position:relative;border:0;transition:.15s}
+.sw:after{content:"";position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
+.sw.on{background:var(--ok)}
+.sw.on:after{right:23px}
+.stp{display:flex;align-items:center;gap:8px;padding:2px 6px}
+.stp b{min-width:28px;text-align:center;font-weight:700}
+.stp button{background:#ffffff22;border:0;color:var(--text);width:28px;height:28px;border-radius:8px;font:700 16px Cairo}
+.hidden{display:none!important}
+#sheet{position:fixed;inset:0;background:#000000aa;z-index:20;display:flex;align-items:flex-end}
+#sheet .in{width:100%;max-height:88vh;overflow:auto;background:var(--bg2);border-radius:22px 22px 0 0;padding:16px 0 18px;border-top:2px solid var(--gold)}
+#sheet h3{margin:0 16px 4px;font:700 19px Cairo;color:var(--gold)}
+#sheet .p{margin:4px 16px 10px;font-size:13px;line-height:1.8;color:var(--text)}
+.big-btn{display:block;width:calc(100% - 32px);margin:8px 16px;height:48px;border-radius:14px;border:0;background:var(--gold);color:#1a2b22;font:700 16px Cairo}
+.big-btn.sec{background:#ffffff1c;color:var(--text)}
+.citygrid button{display:block;width:100%;text-align:right;background:none;border:0;border-bottom:1px solid var(--line);color:var(--text);padding:11px 18px;font:600 15px Cairo}
+.search{width:calc(100% - 32px);margin:6px 16px;padding:11px 12px;border-radius:12px;border:0;background:#ffffff1c;color:var(--text);font:600 15px Cairo}
+a{color:var(--gold)}
