@@ -16,7 +16,7 @@ window.ADS = (function () {
       rewarded: 'ca-app-pub-0000000000000000/0000000003'      // 1 rewarded slot
     },
     unity: {
-      gameId: '0000000',
+      gameId: '6251458',   // Unity Ads Android game id for Pearl Bay (UNITS.md, authoritative)
       interstitial: 'Interstitial_Android',
       rewarded: 'Rewarded_Android',
       banner: 'Banner_Android'
