@@ -271,8 +271,8 @@
       }
       el.innerHTML =
         '<div class="row-k">' + row.label + '</div>' +
-        '<div class="row-p"><span class="pk">بتشتري</span><span class="pv num">' + (a && a.youBuy ? money(a.youBuy.value) + '<small class="cur">ج.م</small>' : '—') + '</span></div>' +
-        '<div class="row-p"><span class="pk">بتبيع</span><span class="pv num">' + (a && a.youSell ? money(a.youSell.value) + '<small class="cur">ج.م</small>' : '—') + '</span></div>' +
+        '<div class="row-p"><span class="pk">بتشتري</span><span class="pv num">' + (a && a.youBuy ? money(a.youBuy.value) : '—') + '</span></div>' +
+        '<div class="row-p"><span class="pk">بتبيع</span><span class="pv num">' + (a && a.youSell ? money(a.youSell.value) : '—') + '</span></div>' +
         '<div class="row-c chg ' + chgClass + '">' + chgText + '</div>';
       box.appendChild(el);
     }
