@@ -261,26 +261,16 @@
      so the same stage is the same puzzle on every device and every try.
      obj: score | lines | marked | markedScore */
   var LEVELS = [
-    { id: 1, pieces: 12, obj: { type: 'score', target: 120 }, board: null,
-      ar: 'اجمع ١٢٠ نقطة', en: 'Score 120' },
-    { id: 2, pieces: 14, obj: { type: 'lines', target: 3 }, board: null,
-      ar: 'امسح ٣ صفوف', en: 'Clear 3 lines' },
-    { id: 3, pieces: 12, obj: { type: 'score', target: 220 }, board: null,
-      ar: 'اجمع ٢٤٠ نقطة', en: 'Score 240' },
-    { id: 4, pieces: 20, obj: { type: 'marked', target: 0 }, board: 'scatter',
-      ar: 'امسح كل المربعات المعلّمة', en: 'Clear every marked tile' },
-    { id: 5, pieces: 14, obj: { type: 'lines', target: 5 }, board: null,
-      ar: 'امسح ٥ صفوف', en: 'Clear 5 lines' },
-    { id: 6, pieces: 14, obj: { type: 'score', target: 540 }, board: null,
-      ar: 'اجمع ٥٦٠ نقطة', en: 'Score 560' },
-    { id: 7, pieces: 20, obj: { type: 'marked', target: 0 }, board: 'wall',
-      ar: 'امسح كل المربعات المعلّمة', en: 'Clear every marked tile' },
-    { id: 8, pieces: 20, obj: { type: 'lines', target: 6 }, board: null,
-      ar: 'امسح ٨ صفوف', en: 'Clear 8 lines' },
-    { id: 9, pieces: 16, obj: { type: 'score', target: 540 }, board: 'edge',
-      ar: 'اجمع ٦٢٠ نقطة', en: 'Score 620' },
-    { id: 10, pieces: 20, obj: { type: 'markedScore', target: 850 }, board: 'mixed',
-      ar: 'امسح كل المعلّم واجمع ٩٠٠', en: 'Clear every marked tile and score 900' }
+    { id: 1, pieces: 12, obj: { type: 'score', target: 120 }, board: null },
+    { id: 2, pieces: 14, obj: { type: 'lines', target: 3 }, board: null },
+    { id: 3, pieces: 12, obj: { type: 'score', target: 220 }, board: null },
+    { id: 4, pieces: 20, obj: { type: 'marked', target: 0 }, board: 'scatter' },
+    { id: 5, pieces: 14, obj: { type: 'lines', target: 5 }, board: null },
+    { id: 6, pieces: 14, obj: { type: 'score', target: 540 }, board: null },
+    { id: 7, pieces: 20, obj: { type: 'marked', target: 0 }, board: 'wall' },
+    { id: 8, pieces: 20, obj: { type: 'lines', target: 6 }, board: null },
+    { id: 9, pieces: 16, obj: { type: 'score', target: 540 }, board: 'edge' },
+    { id: 10, pieces: 20, obj: { type: 'markedScore', target: 850 }, board: 'mixed' }
   ];
 
   /* stage boards: [row, col, colour]; colour 2 means "marked" */
