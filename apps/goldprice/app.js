@@ -520,6 +520,9 @@
 
   function requestRefresh() {
     if (state.busy) return;
+    /* the web page has no shell to answer, so a busy spinner there would just sit
+       and turn: fetch straight from the browser and never enter the busy state */
+    if (!hasShell()) { webFetch(); return; }
     state.busy = true;
     $('btnRefresh').classList.add('busy');
     call('refresh');
