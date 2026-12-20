@@ -46,6 +46,8 @@
     top:56px;top:calc(56px + env(safe-area-inset-top));
     padding:0 14px;pointer-events:none;
   }
+  #barLbl{display:block;margin:0 0 3px;font-size:10.5px;font-weight:800;letter-spacing:.2px;
+    color:#eaf6ff;text-shadow:0 1px 3px rgba(6,22,38,.75)}
   #barTrack{
     height:6px;border-radius:99px;background:rgba(9,26,44,.42);
     border:1px solid rgba(255,255,255,.18);overflow:hidden;
@@ -114,9 +116,9 @@ html[dir="ltr"] .hint > :first-child{margin-left:0}
 <div id="hud">
   <div class="pill" id="mass">الحجم <span class="n" id="massN">30</span></div>
   <div id="spacer"></div>
-  <button id="mute" type="button" aria-label="الصوت">🔊</button>
+  <button id="mute" type="button" aria-label="الصوت"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path id="muteBody" d="M4 9h3l5-4v14l-5-4H4z" fill="currentColor"/><path id="muteWave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path id="muteSlash" d="M4 20 20 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:none"/></svg></button>
 </div>
-<div id="bar"><div id="barTrack"><div id="barFill"></div></div></div>
+<div id="bar"><span id="barLbl">المسافة للنهاية</span><div id="barTrack"><div id="barFill"></div></div></div>
 
 <div class="screen" id="s-start">
   <div class="icon">❄️</div>
@@ -582,10 +584,18 @@ function drawGate(o){
   var st = GATE_STYLES[o.type] || GATE_STYLES['+20'];
   var a = proj(fz, o.x0), b = proj(fz, o.x1);
   var w = b.x - a.x;
-  var h = Math.min(w * 0.62, proj(fz, 0).s * 1.5);
+  var h = Math.min(w * 0.34, proj(fz, 0).s * 0.85);
   var top = a.y - h;
 
   var alpha = Math.max(0, Math.min(1, (190 - fz) / 60));
+  ctx.globalAlpha = alpha;
+
+  /* ظل التلامس: يثبّت البوابة على سطح الطريق بدل ما تبان طايرة */
+  ctx.globalAlpha = alpha * 0.22;
+  ctx.fillStyle = '#0b2036';
+  ctx.beginPath();
+  ctx.ellipse(a.x + w / 2, a.y, w * 0.44, Math.max(2, w * 0.10), 0, 0, 6.2832);
+  ctx.fill();
   ctx.globalAlpha = alpha;
 
   /* اللوحة */
@@ -764,7 +774,7 @@ function drawPops(){
     var r = Math.max(1, 0.10 * p.s);
     ctx.globalAlpha = Math.max(0, Math.min(1, p0.life));
     if (p0.txt){
-      var fs = Math.max(11, 0.42 * p.s);
+      var fs = Math.max(11, Math.min(40, 0.42 * p.s));
       ctx.fillStyle = p0.col;
       ctx.font = '900 ' + fs.toFixed(1) + 'px "Segoe UI", Tahoma, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -885,7 +895,7 @@ function update(dt){
   }
 
   if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 2.4);
-  if (G.flash > 0) G.flash = Math.max(0, G.flash - dt * 2.2);
+  if (G.flash > 0) G.flash = Math.max(0, G.flash - dt * 3.6);
 }
 
 function render(dt){
@@ -918,9 +928,19 @@ function render(dt){
   ctx.restore();
 
   if (G.flash > 0){
-    ctx.globalAlpha = G.flash * 0.35;
-    ctx.fillStyle = G.flashColor;
-    ctx.fillRect(0, 0, W, H);
+    /* ومضة حول الكورة بس: مفيش صبغة على الشاشة كلها ولا شريط تحت */
+    var bp = proj(0, G.ballX);
+    var br = Math.max(70, bp.s * 0.55);
+    var cyy = bp.y - br * 0.9;
+    var rg = ctx.createRadialGradient(bp.x, cyy, br * 0.15, bp.x, cyy, br * 2.4);
+    rg.addColorStop(0, G.flashColor);
+    rg.addColorStop(0.55, G.flashColor);
+    rg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.globalAlpha = Math.min(0.28, G.flash * 0.55);
+    ctx.fillStyle = rg;
+    ctx.beginPath();
+    ctx.arc(bp.x, cyy, br * 2.4, 0, 6.2832);
+    ctx.fill();
     ctx.globalAlpha = 1;
   }
 }
@@ -1012,7 +1032,9 @@ var muteBtn = document.getElementById('mute');
 muteBtn.addEventListener('click', function(e){
   e.stopPropagation();
   muted = !muted;
-  muteBtn.textContent = muted ? '🔇' : '🔊';
+  var wv = document.getElementById('muteWave'), sl = document.getElementById('muteSlash');
+  if (wv) wv.style.display = muted ? 'none' : '';
+  if (sl) sl.style.display = muted ? '' : 'none';
 });
 
 /* ======================= التحكم ======================= */

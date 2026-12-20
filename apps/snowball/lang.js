@@ -15,6 +15,7 @@ window.CELIA_EN = {
   "كرة الثلج — سيليا جيمز": "Snowball Run — Celia Games",
   "كرة الثلج: لعبة عربية مجانية على المتصفح. اسحب لليمين واليسار، اجمع الثلج، اكبر قبل خط النهاية.": "Snowball Run: a free game in your browser. Drag left and right, collect snow, and grow bigger before the finish line.",
   "الحجم": "Size",
+  "المسافة للنهاية": "Distance to finish",
   "الصوت": "Sound",
   "كرة الثلج": "Snowball Run",
   "اسحب بإصبعك يمين ويسار": "Drag with one finger, left and right. ",
