@@ -158,17 +158,17 @@
     if (!el) return;
     if (!change) {
       el.className = 'chg flat';
-      el.textContent = 'تغيّر اليوم: —';
+      el.textContent = celiaT('تغيّر اليوم: —', 'Change today: —');
       return;
     }
     if (Math.abs(change.abs) < 0.005) {
       el.className = 'chg flat';
-      el.textContent = 'بدون تغيير عن أمس';
+      el.textContent = celiaT('بدون تغيير عن أمس', 'No change from yesterday');
       return;
     }
     var up = change.abs > 0;
     el.className = 'chg ' + (up ? 'up' : 'down');
-    el.innerHTML = 'اليوم ' + (up ? '▲' : '▼') + ' <span dir="ltr">' +
+    el.innerHTML = celiaT('اليوم ', 'Today ') + (up ? '▲' : '▼') + ' <span dir="ltr">' +
       money(Math.abs(change.abs), 2) + '</span> ج.م <span dir="ltr">(' + P.fmtPct(change.pct) + ')</span>';
   }
 
@@ -176,7 +176,7 @@
     if (!badge || !label) return;
     var st = asset ? asset.market : 'unknown';
     badge.className = 'badge ' + (st === 'open' ? 'open' : 'closed');
-    label.textContent = st === 'open' ? 'السوق مفتوح' : (st === 'closed' ? 'السوق مغلق' : '—');
+    label.textContent = st === 'open' ? celiaT('السوق مفتوح', 'Market open') : (st === 'closed' ? celiaT('السوق مغلق', 'Market closed') : '—');
   }
 
   // ------------------------------------------------------------------- banners
@@ -196,7 +196,7 @@
       if (it.retry) {
         var b = document.createElement('button');
         b.className = 'retry';
-        b.textContent = 'حدّث';
+        b.textContent = celiaT('حدّث', 'Refresh');
         b.addEventListener('click', function () { requestRefresh(); });
         d.appendChild(b);
       }
@@ -250,9 +250,9 @@
 
     $('g21buy').textContent = asset.youBuy ? money(asset.youBuy.value) : '—';
     $('g21sell').textContent = asset.youSell ? money(asset.youSell.value) : '—';
-    $('g21buySrc').textContent = asset.youBuy ? 'من ' + asset.youBuy.seller : '';
-    $('g21sellSrc').textContent = asset.youSell ? 'من ' + asset.youSell.seller : '';
-    $('g21upd').textContent = 'آخر تحديث ' + fmtWhen(asset.observedAt);
+    $('g21buySrc').textContent = asset.youBuy ? celiaT('من ', 'from ') + asset.youBuy.seller : '';
+    $('g21sellSrc').textContent = asset.youSell ? celiaT('من ', 'from ') + asset.youSell.seller : '';
+    $('g21upd').textContent = celiaT('آخر تحديث ', 'Last updated ') + fmtWhen(asset.observedAt);
     setChange($('g21chg'), asset.change);
     setMarket($('mkt'), $('mktTxt'), asset);
 
@@ -339,7 +339,7 @@
     $('usdBestBuy').textContent = bank.youBuy ? money(bank.youBuy.value, 2) : '—';
     $('usdBestSell').textContent = bank.youSell ? money(bank.youSell.value, 2) : '—';
     $('usdMedCount').textContent = a.median ? (celiaT('من ') + a.median.count + celiaT(' بنك')) : '';
-    $('usdOffUpd').textContent = 'آخر تحديث ' + fmtWhen(a.observedAt);
+    $('usdOffUpd').textContent = celiaT('آخر تحديث ', 'Last updated ') + fmtWhen(a.observedAt);
     setChange($('usdOffChg'), a.change);
   }
 
@@ -375,11 +375,11 @@
     var input = $('cp');
     if (a && a.youBuy) {
       input.value = String(a.youBuy.value);
-      $('cph').textContent = 'سعر السوق لـ' + karatLabel(state.calcKarat) + ' (بتشتري) آخر تحديث ' +
+      $('cph').textContent = celiaT('سعر السوق لـ', 'Market price for ') + karatLabel(state.calcKarat) + celiaT(' (بتشتري) آخر تحديث ', ' (you buy) last updated ') +
         fmtWhen(a.observedAt) + '، وتقدر تعدله.';
     } else {
       input.value = '';
-      $('cph').textContent = 'اكتب السعر بنفسك، مفيش سعر محفوظ للعيار ده.';
+      $('cph').textContent = celiaT('اكتب السعر بنفسك، مفيش سعر محفوظ للعيار ده.', 'Enter the price yourself, no saved price for this karat.');
     }
   }
 
@@ -402,9 +402,9 @@
     var gold = w * price;
     var making = w * make;
     var total = gold + making;
-    $('coGold').textContent = w > 0 ? money(gold, 2) + ' ج.م' : '—';
-    $('coMake').textContent = w > 0 ? money(making, 2) + ' ج.م' : '—';
-    $('coTotal').textContent = w > 0 ? money(total, 2) + ' ج.م' : '—';
+    $('coGold').textContent = w > 0 ? money(gold, 2) + celiaT(' ج.م', ' EGP') : '—';
+    $('coMake').textContent = w > 0 ? money(making, 2) + celiaT(' ج.م', ' EGP') : '—';
+    $('coTotal').textContent = w > 0 ? money(total, 2) + celiaT(' ج.م', ' EGP') : '—';
   }
 
   // --------------------------------------------------------------------- about
@@ -413,7 +413,7 @@
     var parts = [];
     if (f.metalsGeneratedAt) parts.push('الذهب: ' + fmtWhen(f.metalsGeneratedAt));
     if (f.usdGeneratedAt) parts.push('الدولار: ' + fmtWhen(f.usdGeneratedAt));
-    $('aboutGen').textContent = parts.length ? ('آخر تحديث من المصدر، ' + parts.join(' · ')) : 'لسه مفيش تحديث من المصدر.';
+    $('aboutGen').textContent = parts.length ? (celiaT('آخر تحديث من المصدر، ', 'Last updated from source, ') + parts.join(' · ')) : celiaT('لسه مفيش تحديث من المصدر.', 'No update from the source yet.');
   }
 
   // --------------------------------------------------------------------- share

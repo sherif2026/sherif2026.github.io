@@ -99,11 +99,11 @@
     set('updated', d.updated ? ('آخر تحديث ' + d.updated) : '');
     var chg = document.getElementById('chg');
     if (d.change) {
-      chg.innerHTML = 'اليوم <span dir="ltr">' + d.change + '</span> ج.م' +
+      chg.innerHTML = celiaT('اليوم ', 'Today ') + '<span dir="ltr">' + d.change + '</span>' + celiaT(' ج.م', ' EGP') +
         (d.changePct ? ' <span dir="ltr">(' + d.changePct + ')</span>' : '');
       chg.className = 'chg ' + (d.changeDir || 'flat');
     } else {
-      chg.textContent = 'تغيّر اليوم: —';
+      chg.textContent = celiaT('تغيّر اليوم: —', 'Change today: —');
       chg.className = 'chg flat';
     }
     document.title = 'ready';
