@@ -85,6 +85,9 @@
         }
         
         .ball {
+            /* a ball keeps its size: the tube is sized from the ball, never the
+               other way round, so balls stay round instead of being squashed */
+            flex: 0 0 auto;
             width: var(--bw, 50px); height: var(--bw, 50px); border-radius: 50%; margin: 1px 0;
             box-shadow: inset -6px -6px 12px rgba(0,0,0,0.5), inset 6px 6px 12px rgba(255,255,255,0.3);
             transition: all 0.4s ease;
@@ -186,16 +189,29 @@ var CELIA_TITLE = "نيون لوجيك";
         return false;
     }
 
+    /* A board that starts already sorted is not a puzzle: the player opens the
+       game on a level with nothing to do and no win screen. */
+    function isSolved() {
+        return tubes.every(t => t.length === 0 || (t.length === capacity && t.every(b => b === t[0])));
+    }
+
     function createNewLevel() {
+        selectedIdx = null;
         const colorCount = Math.min(2 + Math.floor(level / 2.5), colors.length);
         let ballPool = [];
         for (let i = 0; i < colorCount; i++) {
             for (let j = 0; j < capacity; j++) ballPool.push(colors[i]);
         }
         ballPool.sort(() => Math.random() - 0.5);
-        tubes = [];
-        for (let i = 0; i < colorCount; i++) tubes.push(ballPool.splice(0, capacity));
-        tubes.push([], []);
+        let guard = 0;
+        do {
+            ballPool.sort(() => Math.random() - 0.5);
+            tubes = [];
+            const pool = ballPool.slice();
+            for (let i = 0; i < colorCount; i++) tubes.push(pool.splice(0, capacity));
+            tubes.push([], []);
+        } while (isSolved() && ++guard < 50);
+        selectedIdx = null;
         save();
     }
 
@@ -205,9 +221,12 @@ var CELIA_TITLE = "نيون لوجيك";
     function fitBoard(area, n) {
         const scale = n <= 4 ? 1 : n <= 6 ? 0.92 : n <= 8 ? 0.84 : n <= 10 ? 0.72 : 0.62;
         const rows = n <= 4 ? 1 : n <= 8 ? 2 : 3;
+        const bw = Math.round(50 * scale);
         area.style.setProperty('--tw', Math.round(62 * scale) + 'px');
-        area.style.setProperty('--th', Math.round(210 * scale) + 'px');
-        area.style.setProperty('--bw', Math.round(50 * scale) + 'px');
+        /* the tube is derived from the ball: 4 balls + their margins + the
+           bottom padding and border, so nothing has to shrink */
+        area.style.setProperty('--th', (bw * 4 + 24) + 'px');
+        area.style.setProperty('--bw', bw + 'px');
         area.style.setProperty('--gap', Math.round(20 * Math.max(0.6, scale)) + 'px');
         area.style.setProperty('--pad', (rows === 3 ? 8 : 14) + 'px');
     }
@@ -241,6 +260,9 @@ var CELIA_TITLE = "نيون لوجيك";
             const room = er.top - ar.top;
             el.style.setProperty('--lift', Math.max(4, Math.min(30, Math.round(room - 4))) + 'px');
         }
+        /* also catch a board that is already sorted, e.g. one restored from a
+           save that was solved before the app was closed */
+        checkWin();
     }
 
     function tubeClick(i) {
@@ -260,7 +282,6 @@ try{CeliaSound.play('tap')}catch(e){}
                     playBubbleSound(false);
                     selectedIdx = null;
                     save();
-                    checkWin();
                 } else {
                     selectedIdx = null;
                 }

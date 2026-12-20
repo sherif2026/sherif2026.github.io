@@ -106,12 +106,19 @@
     b.textContent = muted ? '🔇' : '🔊';
     b.setAttribute('aria-label', muted ? 'تشغيل الصوت' : 'كتم الصوت');
     b.setAttribute('aria-pressed', muted ? 'true' : 'false');
-    b.style.cssText = 'position:fixed;top:10px;left:10px;z-index:2147483647;width:42px;height:42px;border-radius:50%;' +
+    /* the toggle lives inside the game header when there is one, so it never
+       floats over the win screen or any other overlay */
+    var header = document.getElementById('game-title');
+    if (header) { header.style.position = 'relative'; }
+    b.style.cssText = (header
+        ? 'position:absolute;top:50%;left:10px;transform:translateY(-50%);z-index:2;'
+        : 'position:fixed;top:10px;left:10px;z-index:50;') +
+      'width:42px;height:42px;border-radius:50%;' +
       'border:1px solid rgba(199,210,254,.35);background:rgba(17,24,39,.72);color:#eef2ff;font-size:18px;' +
       'line-height:1;display:grid;place-items:center;cursor:pointer;padding:0;backdrop-filter:blur(6px);' +
       '-webkit-tap-highlight-color:transparent';
     b.addEventListener('click', function (e) { e.stopPropagation(); setMuted(!muted); if (!muted) play('tap'); });
-    document.body.appendChild(b);
+    (document.getElementById('game-title') || document.body).appendChild(b);
   }
 
   // فتح الصوت عند أول لمسة أو ضغطة مفتاح — لا تشغيل تلقائي
