@@ -174,6 +174,8 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
   }
   /* the end card is kept short on purpose: a whole house, roof and both
      windows, has to sit clear below it in the store frame */
+  #s-start .appicon{display:block;width:76px;height:76px;margin:0 auto 8px;border-radius:18px;
+    box-shadow:0 6px 18px rgba(0,0,0,.35),0 1px 0 rgba(255,255,255,.18) inset}
   #s-end .card{padding:9px 16px 9px;border-radius:18px;transform:translateY(-34px)}
   #s-end .card h2{margin:0 0 1px;font-size:21px;line-height:1.2}
   #s-end .card p{margin:0 0 3px;font-size:12px}
@@ -205,6 +207,7 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
 
   <div class="screen open" id="s-start">
     <div class="card">
+      <img class="appicon" src="icon-192.png" alt="" width="76" height="76">
       <h1>قرية المرح</h1>
       <p>امشي في القرية، اجمع التفاح والحطب والميه، وساعد أهل القرية في مهامهم الصغيرة. كل مهمة بتفتح لك نجمه، والنجوم بتفتح البوابات لحد ما توصل للفانوس الذهبي.</p>
       <div class="how">
