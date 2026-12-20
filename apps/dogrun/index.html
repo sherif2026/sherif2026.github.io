@@ -676,6 +676,69 @@ function propPine(fz, X){
   A(1);
 }
 
+/* حاجات على الحيشان: شجر، عربيات واقفة، أكشاك، وناس */
+function propRoadside(fz, X, kind){
+  var b = proj(fz, X);
+  if (b.s < 1.6) return;
+  var fade = Math.max(0, Math.min(1, 1 - fz / 165));
+  if (fade <= 0) return;
+  var u = b.s;                     /* البكسل لكل متر عند هذا العمق */
+  var y = b.y;
+
+  if (kind === 0){
+    /* شجرة: جذع + تاج من ثلاث كور */
+    A(fade);
+    ctx.fillStyle = '#6b4a2f';
+    ctx.fillRect(b.x - u * 0.05, y - u * 0.95, u * 0.10, u * 0.95);
+    ctx.fillStyle = '#3f8f4a';
+    ctx.beginPath(); ctx.arc(b.x, y - u * 1.15, u * 0.42, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#4fa85a';
+    ctx.beginPath(); ctx.arc(b.x - u * 0.28, y - u * 0.95, u * 0.30, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.arc(b.x + u * 0.30, y - u * 1.00, u * 0.28, 0, 6.2832); ctx.fill();
+    A(fade * 0.35); ctx.fillStyle = '#0b2a12';
+    ctx.beginPath(); ctx.ellipse(b.x, y + u * 0.02, u * 0.40, u * 0.12, 0, 0, 6.2832); ctx.fill();
+  } else if (kind === 1){
+    /* عربية واقفة: جسم + كابينة + عجلتين */
+    A(fade);
+    ctx.fillStyle = '#3d5a80';
+    rr(b.x - u * 0.55, y - u * 0.62, u * 1.10, u * 0.40, u * 0.10); ctx.fill();
+    ctx.fillStyle = '#2b3f5c';
+    rr(b.x - u * 0.30, y - u * 0.95, u * 0.62, u * 0.36, u * 0.10); ctx.fill();
+    ctx.fillStyle = '#9fd0e6';
+    rr(b.x - u * 0.24, y - u * 0.90, u * 0.50, u * 0.24, u * 0.06); ctx.fill();
+    ctx.fillStyle = '#1b1b22';
+    ctx.beginPath(); ctx.arc(b.x - u * 0.30, y - u * 0.16, u * 0.15, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.arc(b.x + u * 0.30, y - u * 0.16, u * 0.15, 0, 6.2832); ctx.fill();
+    A(fade * 0.35); ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.ellipse(b.x, y + u * 0.02, u * 0.62, u * 0.13, 0, 0, 6.2832); ctx.fill();
+  } else if (kind === 2){
+    /* كشك: صندوق بمظلّة مخططة */
+    A(fade);
+    ctx.fillStyle = '#f2f4f8';
+    rr(b.x - u * 0.40, y - u * 0.85, u * 0.80, u * 0.85, u * 0.06); ctx.fill();
+    ctx.fillStyle = '#e0654f';
+    rr(b.x - u * 0.46, y - u * 1.00, u * 0.92, u * 0.18, u * 0.05); ctx.fill();
+    ctx.fillStyle = '#2f8f9d';
+    for (var i = -2; i <= 2; i++){
+      ctx.fillRect(b.x + i * u * 0.17 - u * 0.05, y - u * 1.00, u * 0.08, u * 0.18);
+    }
+    ctx.fillStyle = '#8fb8d6';
+    ctx.fillRect(b.x - u * 0.28, y - u * 0.68, u * 0.56, u * 0.30);
+  } else {
+    /* شخص واقف: جسم وراس ورجلين */
+    A(fade);
+    var c1 = ['#e0654f', '#f2b04a', '#46bdb4', '#8e6fd6'][Math.abs(Math.round(b.x)) % 4];
+    ctx.fillStyle = c1;
+    rr(b.x - u * 0.13, y - u * 0.95, u * 0.26, u * 0.55, u * 0.10); ctx.fill();
+    ctx.fillStyle = '#f0c8a0';
+    ctx.beginPath(); ctx.arc(b.x, y - u * 1.10, u * 0.14, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#2b3444';
+    ctx.fillRect(b.x - u * 0.11, y - u * 0.42, u * 0.08, u * 0.42);
+    ctx.fillRect(b.x + u * 0.03, y - u * 0.42, u * 0.08, u * 0.42);
+  }
+  A(1);
+}
+
 function propRail(fz, X){
   var p = proj(fz, X), q = proj(fz + 3.2, X);
   if (p.s < 2) return;
@@ -866,7 +929,14 @@ function paintEnv(e){
   for (var pp = from; pp < G.dist + 200; pp += gap){
     var fzz = pp - G.dist;
     if (fzz < 1) continue;
-    if (e.prop === 'lamp'){ propLamp(fzz, -ROAD_HALF - 0.55); propLamp(fzz, ROAD_HALF + 0.55); }
+    if (e.prop === 'lamp'){
+      propLamp(fzz, -ROAD_HALF - 0.55); propLamp(fzz, ROAD_HALF + 0.55);
+      /* الحياة على الحيشان: عنصر كل فتحة، بالتناوب، وبيتكرر بشكل ثابت */
+      var slot = Math.round(pp / gap);
+      var kind = ((slot % 4) + 4) % 4;
+      if (slot % 2 === 0) propRoadside(fzz, -ROAD_HALF - 1.35, kind);
+      else propRoadside(fzz, ROAD_HALF + 1.45, (kind + 2) % 4);
+    }
     else if (e.prop === 'rail'){ propRail(fzz, -ROAD_HALF - 0.12); propRail(fzz, ROAD_HALF + 0.12); }
     else if (e.prop === 'pine'){
       propPine(fzz, -ROAD_HALF - 0.75); propPine(fzz, ROAD_HALF + 0.85);
@@ -1060,8 +1130,8 @@ function drawDog(){
   var FUR = '#d98f3c', FUR_D = '#b06f27', CREAM = '#f8e2bb', EAR = '#7d4315';
 
   /* نطرقة الجسم وتمايل الوركين */
-  var bob  = air ? 0 : Math.sin(G.runPhase * 2) * 0.013 * s;
-  var sway = Math.sin(G.runPhase) * (air ? 0.008 : 0.028) * s;
+  var bob  = air ? 0 : Math.sin(G.runPhase * 2) * 0.042 * s;
+  var sway = Math.sin(G.runPhase) * (air ? 0.008 : 0.046) * s;
 
   var hipY  = -(0.405 - sl * 0.115) * s + bob;
   var hipRx = (0.212 + sl * 0.040) * s;
@@ -1070,7 +1140,8 @@ function drawDog(){
   var shRx  = hipRx * 0.90;
   var shRy  = hipRy * 0.60;
   var bq = G.barkT > 0 ? Math.pow(Math.min(1, G.barkT / 0.50), 0.55) : 0;
-  var hdY   = hipY - (0.465 - sl * 0.115) * s - bq * 0.030 * s;
+  var hdY   = hipY - (0.465 - sl * 0.115) * s - bq * 0.030 * s
+              - (air ? 0 : Math.sin(G.runPhase * 2 + 0.6) * 0.020 * s);
   var hdR   = (0.118 - sl * 0.008) * s;
   var cx    = sway;
   var cxT   = sway * 0.60;
@@ -1080,8 +1151,8 @@ function drawDog(){
     var ph  = G.runPhase + (side < 0 ? Math.PI : 0);
     var x0  = cxT + side * 0.148 * s;
     var y0  = -0.280 * s;
-    var lift = air ? 0.048 * s : Math.max(0, Math.sin(ph)) * 0.048 * s;
-    var fx  = x0 + side * 0.018 * s;
+    var lift = air ? 0.100 * s : Math.max(0, Math.sin(ph)) * 0.135 * s;
+    var fx  = x0 + side * 0.018 * s + (air ? 0 : Math.sin(ph) * 0.030 * s);
     var fy  = -lift;
     ctx.strokeStyle = FUR_D;
     ctx.lineWidth = 0.046 * s;
@@ -1148,7 +1219,7 @@ function drawDog(){
       fx = hipX + side * 0.082 * s;
       fy = 0;
     } else {
-      lift = Math.max(0, Math.sin(ph)) * 0.155 * s;
+      lift = Math.max(0, Math.sin(ph)) * 0.235 * s;
       fx = hipX + side * 0.040 * s + Math.sin(ph + 1.1) * 0.026 * s;
       fy = -lift;
     }
