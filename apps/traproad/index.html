@@ -104,7 +104,7 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
   .screen p{font-size:13px;line-height:1.4;margin:6px 0;}
   .how .row{padding:4px 0;}
   .how .row .t{font-size:12.5px;line-height:1.35;}
-  .screen .tiny{font-size:11.5px;margin:6px 0 0;}
+  .screen .tiny{font-size:11.5px;margin:15px 0 0;}
   #s-start .btn{height:44px;font-size:16px;}
 }
 .screen h2{margin:0 0 10px;font-size:20px;line-height:1.3;color:#fff}
@@ -155,7 +155,10 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
 }
 .stat .v{display:block;font-size:19px;font-weight:900;color:#ffe08a;line-height:1.2}
 .stat .l{display:block;font-size:11px;color:#9aa5bd;margin-top:2px}
-.tiny{font-size:11px;color:#8b96b0;margin:10px 0 0}
+.tiny{font-size:11px;color:#8b96b0;margin:15px 0 0}
+/* the note under the last button must clear that button's 8px base shadow:
+   .screen p otherwise wins on specificity and sets the margin to 0. */
+.screen .tiny{margin:15px 0 0}
 #toast{
   position:absolute;left:50%;top:64px;transform:translateX(-50%);
   z-index:30;padding:9px 16px;border-radius:999px;
@@ -192,6 +195,14 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
   font-size:12.5px;font-weight:800;cursor:pointer;display:none;
 }
 #skipbtn.on{display:block}
+#revivebtn{
+  position:absolute;z-index:7;left:50%;transform:translateX(-50%);bottom:118px;
+  padding:12px 20px;border-radius:999px;border:1px solid rgba(255,214,120,.8);
+  background:linear-gradient(180deg,#ffc94a,#e0891c);color:#3a2109;font-family:inherit;
+  font-size:14.5px;font-weight:900;cursor:pointer;display:none;
+  box-shadow:0 6px 18px rgba(0,0,0,.38);white-space:nowrap;
+}
+#revivebtn.on{display:block}
 #flash{
   position:absolute;top:0;right:0;bottom:0;left:0;z-index:15;
   background:#ff3b30;opacity:0;pointer-events:none;transition:opacity .09s linear;
@@ -200,6 +211,34 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
 @media (max-width:340px){
   #s-select .lvl{width:56px;height:56px;font-size:17px}
 }
+
+/* ---------- bright cartoon shell ---------- */
+.screen .card{
+  background:#fff8e8;
+  border:3px solid #8a5a3a;
+  box-shadow:0 16px 40px rgba(60,30,10,.35), inset 0 0 0 3px #ffe9c4;
+}
+.screen h1,.screen h2{color:#5b3a22;text-shadow:0 2px 0 #ffe9c4}
+.screen p{color:#6b4a30}
+.screen .how{background:#ffefd4;border:2px solid #e8c9a0}
+.screen .how .row{color:#6b4a30}
+.screen .how .row .k{background:#ffe0b0}
+.screen .tiny{color:#8a6a4a}
+.btn{color:#4a2a0c;background:linear-gradient(180deg,#ffd88a,#ff9a3c);box-shadow:0 8px 0 #b4651e,0 12px 20px rgba(90,50,10,.3)}
+.btn:active{transform:translateY(3px);box-shadow:0 5px 0 #b4651e}
+.btn.alt{color:#fff8e8;background:linear-gradient(180deg,#a97a4e,#7a5230);box-shadow:0 8px 0 #4e3320,0 12px 20px rgba(90,50,10,.3)}
+.btn.reward{color:#2a3a10;background:linear-gradient(180deg,#cdf0a0,#7bc44a);box-shadow:0 8px 0 #4e8a2a}
+.stat{background:#ffefd4;border:2px solid #e8c9a0}
+.stat .v{color:#c06a1e}
+.stat .l{color:#8a6a4a}
+.langbtn{background:#fff8e8;border:2px solid #8a5a3a;color:#5b3a22}
+#s-select .lvl{background:linear-gradient(180deg,#ffe9c4,#ffd08a);border:2px solid #8a5a3a;color:#5b3a22}
+#s-select .lvl.done{background:linear-gradient(180deg,#cdf0a0,#8ed46a);border-color:#3f7a2a}
+#s-select .lvl.locked{opacity:.5;color:#8a6a4a}
+#s-select .lvl .sub{color:#8a6a4a}
+.iconbtn{background:rgba(255,248,232,.92);border:2px solid #8a5a3a;color:#5b3a22}
+.pill{background:rgba(255,248,232,.92);border:2px solid #8a5a3a;color:#5b3a22}
+.pill .n{color:#c06a1e}
 </style>
 </head>
 <body>
@@ -218,6 +257,7 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
   </div>
 
   <button id="skipbtn" type="button">تخطي المرحلة</button>
+  <button id="revivebtn" type="button">شاهد إعلان وارجع</button>
 
   <div class="screen open" id="s-start">
     <button class="langbtn celia-lang" id="langStart" type="button" aria-label="English">EN</button>
@@ -231,7 +271,7 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
       </div>
       <button class="btn" id="btn-play" type="button">العب</button>
       <button class="btn alt" id="btn-levels" type="button">المراحل</button>
-      <a class="btn alt" id="btn-download" href="celiagames-traproad-1.0.0-vc1.apk" download style="display:block;text-align:center;text-decoration:none;margin-top:8px">نزّل اللعبة (APK)</a>
+      <a class="btn alt" id="btn-download" href="celiagames-traproad-1.0.0-vc2.apk" download style="display:block;text-align:center;text-decoration:none;margin-top:8px">نزّل اللعبة (APK)</a>
       <p class="tiny">بدون إنترنت · بدون تسجيل</p>
     </div>
   </div>
@@ -250,8 +290,8 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
       <p id="win-name">أول مشوار</p>
       <div class="stats">
         <div class="stat"><span class="v" id="win-tries">0</span><span class="l">محاولات</span></div>
-        <div class="stat"><span class="v" id="win-best">0</span><span class="l">أحسن محاولات</span></div>
-        <div class="stat"><span class="v" id="win-total">0</span><span class="l">مراحل خلصت</span></div>
+        <div class="stat"><span class="v" id="win-best">0</span><span class="l">أحسن نتيجة</span></div>
+        <div class="stat"><span class="v" id="win-total">0</span><span class="l">مراحل</span></div>
       </div>
       <button class="btn" id="btn-next" type="button">المرحلة اللي بعدها</button>
       <button class="btn alt" id="btn-map" type="button">المراحل</button>
@@ -284,7 +324,7 @@ window.CELIA_EN = {
  "رجوع": "Back",
  "عدّيت المرحلة!": "Level cleared!",
  "محاولات": "Attempts",
- "أحسن محاولات": "Best",
+ "أحسن نتيجة": "Best",
  "مراحل خلصت": "Levels done",
  "المرحلة اللي بعدها": "Next level",
  "من الأول": "From the start",
@@ -645,9 +685,21 @@ window.CELIA_EN = {
 
   /* ---------- ad bridge (same contract as the shipped apps) ---------- */
   var rewardedPending = null;
+  var bridgeWarned = false;
   window.celiaBridge = function () {
-    return window.AndroidInterface || window.Android || window.CeliaShell || null;
+    var b = window.AndroidInterface || window.Android || window.CeliaShell || window.NativeAds || null;
+    if (!b && !bridgeWarned) {
+      bridgeWarned = true;
+      try {
+        console.warn('[traproad] no ad bridge found. Looked for window.AndroidInterface, ' +
+          'window.Android, window.CeliaShell and window.NativeAds; none of them is present, ' +
+          'so no ad can fire and no reward can be granted.');
+      } catch (e) {}
+    }
+    return b;
   };
+  /* say it once at load rather than staying quiet until the first ad moment */
+  try { window.celiaBridge(); } catch (e) {}
   window.canOfferReward = function () {
     var b = window.celiaBridge();
     return !!(b && typeof b.showRewardedAd === 'function');
@@ -794,6 +846,7 @@ window.CELIA_EN = {
       fire: o.fire || [],
       hammers: o.hammers || [],
       darts: o.darts || [],
+      fakeDoors: o.fakeDoors || [],
       floorY: o.floorY || 980
     };
   }
@@ -813,7 +866,7 @@ window.CELIA_EN = {
         { pts: [P(720, 520), P(1600, 520)] }
       ],
       falls: [
-        { x: 1010, y: 100, w: 150, h: 150, triggerX: 830, landY: 370 }
+        { x: 920, y: 100, w: 150, h: 150, triggerX: 780, landY: 370 }
       ]
     }),
 
@@ -981,18 +1034,18 @@ window.CELIA_EN = {
       hint: { ar: 'لو الباب بان سهل، يبقى فيه حاجة', en: 'If the door looks too easy, it is' },
       theme: 'night',
       start: P(90, 491),
-      goal: { x: 2460, y: 450, w: 74, h: 92 },
+      goal: { x: 1700, y: 450, w: 74, h: 92 },
       islands: [
-        { pts: [P(0, 520), P(2560, 520)] }
+        { pts: [P(0, 520), P(2000, 520)] }
+      ],
+      fakeDoors: [
+        { x: 1600, y: 450, w: 74, h: 92 }
       ],
       falls: [
-        { x: 1560, y: 120, w: 150, h: 150, triggerX: 1380, landY: 370 }
+        { x: 1600, y: 90, w: 110, h: 100, triggerX: 1440, landY: 420 }
       ],
       crushers: [
-        { x: 1820, y0: 250, y1: 400, w: 120, h: 130, period: 2.8, phase: 0.4 }
-      ],
-      saws: [
-        { cx: 2200, cy: 375, tx: 2200, ty: 500, r: 32, period: 2.8, phase: 0.6 }
+        { x: 1150, y0: 250, y1: 400, w: 120, h: 130, period: 3.2, phase: 0.4 }
       ]
     })
   ];
@@ -1324,6 +1377,964 @@ window.CELIA_EN = {
 </script>
 <script>
 /* ============================================================
+   طريق المقالب — Trap Road: the art
+   A bright cartoon world built from a few primitives: a shaded
+   blob, a tone triple (base / shadow / light), an outline, a
+   grass tuft, a stone, a leaf. Everything is drawn with rounded
+   shapes and a dark brown outline so it reads as drawn, not
+   plotted. ES5, no per-frame allocation worth counting.
+   ============================================================ */
+(function (root) {
+  'use strict';
+
+  var E = null;   /* env: {S, V, ctx, LEVELS, sc, sx, sy} */
+
+  function init(env) { E = env; }
+
+  var PAL = {
+    workshop: {
+      skyA: '#5fb8e8', skyB: '#bfe9ff', sun: '#fff6c8', sunGlow: 'rgba(255,246,200,0.55)',
+      cloud: '#ffffff', cloudShade: '#dceefc',
+      far: '#a8d9a8', farShade: '#8cc48f',
+      mid: '#79c47f', midShade: '#5da867',
+      near: '#4f9d5c', nearShade: '#3c7f49',
+      tree: '#3f8f52', treeLit: '#63b46c', treeDark: '#2b6b3c',
+      trunk: '#8a5a3a', trunkDark: '#6b4227',
+      grass: '#7cc76d', grassDark: '#57a351', grassLit: '#a6e08a',
+      soil: '#8d5c3c', soilDark: '#5d3a24', soilLit: '#b07a4e',
+      road: '#c98f56', roadDark: '#9c6836', roadLit: '#e8bd85',
+      stone: '#b9b1a2', stoneDark: '#8e867a',
+      ink: '#33241a'
+    },
+    factory: {
+      skyA: '#7fc6df', skyB: '#d6eef6', sun: '#fff2c0', sunGlow: 'rgba(255,240,190,0.5)',
+      cloud: '#ffffff', cloudShade: '#dbeaf2',
+      far: '#b3c9b0', farShade: '#98b096',
+      mid: '#8fae8c', midShade: '#74926f',
+      near: '#6b8a6a', nearShade: '#547050',
+      tree: '#4e7f52', treeLit: '#6c9f68', treeDark: '#3a6240',
+      trunk: '#7d6242', trunkDark: '#5e4a30',
+      grass: '#87b06d', grassDark: '#648c52', grassLit: '#a9ce8a',
+      soil: '#7d6a52', soilDark: '#544636', soilLit: '#9c8768',
+      road: '#b09a72', roadDark: '#8a7551', roadLit: '#d6c095',
+      stone: '#c2bcae', stoneDark: '#968f83',
+      ink: '#2b2a22'
+    },
+    desert: {
+      skyA: '#ffb877', skyB: '#ffe6b8', sun: '#fff3c4', sunGlow: 'rgba(255,220,150,0.55)',
+      cloud: '#fff6e6', cloudShade: '#f0dcc2',
+      far: '#e2b47a', farShade: '#c99a62',
+      mid: '#d19a5e', midShade: '#b47e46',
+      near: '#b57b45', nearShade: '#96602f',
+      tree: '#7a9a4a', treeLit: '#96b45e', treeDark: '#5c7836',
+      trunk: '#8a5f38', trunkDark: '#6a4526',
+      grass: '#c9a15c', grassDark: '#a67f42', grassLit: '#e0bd7c',
+      soil: '#b57b45', soilDark: '#7d5227', soilLit: '#d09a60',
+      road: '#d9a86c', roadDark: '#a97a44', roadLit: '#f0cd97',
+      stone: '#d8c6a6', stoneDark: '#ad9b7d',
+      ink: '#4a2f18'
+    },
+    night: {
+      skyA: '#4a4a8f', skyB: '#ffb0a0', sun: '#ffe9b0', sunGlow: 'rgba(255,200,150,0.5)',
+      cloud: '#f3d7e8', cloudShade: '#d3b4cd',
+      far: '#6f6fae', farShade: '#5a5a96',
+      mid: '#4f6a8c', midShade: '#3f5673',
+      near: '#3b4a6b', nearShade: '#2c3852',
+      tree: '#2f5a52', treeLit: '#427a6a', treeDark: '#22423c',
+      trunk: '#6a4a3a', trunkDark: '#4d352a',
+      grass: '#5c8f6a', grassDark: '#456e52', grassLit: '#7cb185',
+      soil: '#6b5148', soilDark: '#463430', soilLit: '#8a6a5c',
+      road: '#a98a72', roadDark: '#7f6552', roadLit: '#c9ab90',
+      stone: '#b0a8b8', stoneDark: '#87808f',
+      ink: '#1f1a2a'
+    }
+  };
+  function pal(lv) { return PAL[lv.theme] || PAL.workshop; }
+
+  /* ---------------- primitives ---------------- */
+  function sc() { return E.V.w / E.VIEW_W; }
+  function sx(x) { return (x - E.S.cam.x) * sc(); }
+  function sy(y) { return (y - E.S.cam.y) * sc(); }
+
+  function ink(w) {
+    E.ctx.strokeStyle = E.pal.ink;
+    E.ctx.lineWidth = w;
+    E.ctx.lineJoin = 'round';
+    E.ctx.lineCap = 'round';
+  }
+
+  /* a round, slightly irregular blob: the base of every organic form */
+  function blob(x, y, r, squash, color, outline) {
+    var c = E.ctx, i, a, rr2;
+    c.beginPath();
+    for (i = 0; i <= 12; i++) {
+      a = (i / 12) * Math.PI * 2;
+      rr2 = r * (0.94 + 0.06 * Math.sin(a * 3 + x * 0.05));
+      var px = x + Math.cos(a) * rr2;
+      var py = y + Math.sin(a) * rr2 * (squash || 1);
+      if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+    }
+    c.closePath();
+    c.fillStyle = color;
+    c.fill();
+    if (outline !== false) { ink(outline || 2); c.stroke(); }
+  }
+
+  /* a form in three tones: shadow offset down-left, light up-right, rim */
+  function shadedBlob(x, y, r, squash, base, dark, light, outline) {
+    blob(x + r * 0.10, y + r * 0.16, r, squash, dark, false);
+    blob(x, y, r * 0.98, squash, base, false);
+    blob(x - r * 0.20, y - r * 0.26, r * 0.58, squash, light, false);
+    blob(x, y, r * 0.98, squash, 'rgba(0,0,0,0)', outline === false ? false : (outline || 2));
+  }
+
+  function tuft(x, y, s, color, dark) {
+    var c = E.ctx;
+    c.strokeStyle = color;
+    c.lineWidth = 1.8 * s;
+    c.lineCap = 'round';
+    for (var i = -1; i <= 1; i++) {
+      c.beginPath();
+      c.moveTo(x + i * 2.4 * s, y);
+      c.quadraticCurveTo(x + i * 3.2 * s + 2 * s, y - 5 * s, x + i * 4.6 * s + 3 * s, y - 8 * s);
+      c.stroke();
+    }
+    c.strokeStyle = dark;
+    c.lineWidth = 1.2 * s;
+    c.beginPath();
+    c.moveTo(x - 2 * s, y);
+    c.quadraticCurveTo(x - 4 * s, y - 4 * s, x - 3 * s, y - 6 * s);
+    c.stroke();
+  }
+
+  function stone(x, y, r, s, p) {
+    var c = E.ctx;
+    c.beginPath();
+    c.ellipse(x, y, r * s, r * 0.72 * s, 0, 0, Math.PI * 2);
+    c.fillStyle = p.stone;
+    c.fill();
+    c.fillStyle = p.stoneDark;
+    c.beginPath();
+    c.ellipse(x + r * 0.15 * s, y + r * 0.18 * s, r * 0.72 * s, r * 0.42 * s, 0, 0, Math.PI);
+    c.fill();
+    ink(1.4 * s);
+    c.beginPath();
+    c.ellipse(x, y, r * s, r * 0.72 * s, 0, 0, Math.PI * 2);
+    c.stroke();
+  }
+
+  /* a chunky tree: trunk, three canopy blobs, a lit side and a shadow side */
+  function tree(x, y, s, p, sway) {
+    var c = E.ctx;
+    var lean = Math.sin(sway) * 1.5 * s;
+    c.fillStyle = p.trunk;
+    c.beginPath();
+    c.moveTo(x - 3 * s, y);
+    c.quadraticCurveTo(x - 2 * s + lean, y - 12 * s, x - 1.5 * s + lean, y - 20 * s);
+    c.lineTo(x + 1.5 * s + lean, y - 20 * s);
+    c.quadraticCurveTo(x + 2 * s + lean, y - 12 * s, x + 3 * s, y);
+    c.closePath();
+    c.fill();
+    ink(1.6 * s);
+    c.stroke();
+    c.fillStyle = p.trunkDark;
+    c.fillRect(x + 0.4 * s, y - 19 * s, 1.4 * s, 18 * s);
+    var cy = y - 26 * s + lean * 0.4;
+    shadedBlob(x, cy, 14 * s, 0.92, p.tree, p.treeDark, p.treeLit, 1.8 * s);
+    shadedBlob(x - 9 * s, cy + 5 * s, 9 * s, 0.9, p.tree, p.treeDark, p.treeLit, 1.6 * s);
+    shadedBlob(x + 10 * s, cy + 4 * s, 9.5 * s, 0.9, p.tree, p.treeDark, p.treeLit, 1.6 * s);
+  }
+
+  function bush(x, y, s, p) {
+    shadedBlob(x, y - 7 * s, 11 * s, 0.75, p.grass, p.grassDark, p.grassLit, 1.6 * s);
+    shadedBlob(x - 7 * s, y - 4 * s, 7 * s, 0.8, p.grass, p.grassDark, p.grassLit, 1.4 * s);
+    shadedBlob(x + 7 * s, y - 4 * s, 7.5 * s, 0.8, p.grass, p.grassDark, p.grassLit, 1.4 * s);
+  }
+
+  /* ---------------- sky ---------------- */
+  var clouds = null;
+  function initClouds() {
+    clouds = [];
+    for (var i = 0; i < 5; i++) {
+      clouds.push({ x: i * 260 + 40, y: 70 + (i % 3) * 52, s: 0.7 + (i % 4) * 0.22, v: 6 + (i % 3) * 3 });
+    }
+  }
+
+  function drawSky(lv) {
+    var c = E.ctx, p = E.pal, V = E.V, S = E.S;
+    var g = c.createLinearGradient(0, 0, 0, V.h * 0.75);
+    g.addColorStop(0, p.skyA);
+    g.addColorStop(1, p.skyB);
+    c.fillStyle = g;
+    c.fillRect(0, 0, V.w, V.h);
+
+    /* sun with a soft glow and a few slow rays */
+    var sunX = V.w * 0.80, sunY = V.h * 0.16;
+    var rg = c.createRadialGradient(sunX, sunY, 4, sunX, sunY, V.w * 0.45);
+    rg.addColorStop(0, p.sunGlow);
+    rg.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = rg;
+    c.fillRect(0, 0, V.w, V.h * 0.8);
+    c.fillStyle = p.sun;
+    c.beginPath();
+    c.arc(sunX, sunY, 24, 0, Math.PI * 2);
+    c.fill();
+
+    /* clouds: three shaded blobs each, drifting */
+    for (var i = 0; i < clouds.length; i++) {
+      var cl = clouds[i];
+      var x = ((cl.x + S.t * cl.v) % (V.w + 200)) - 100;
+      var y = cl.y;
+      var s = cl.s;
+      c.fillStyle = p.cloudShade;
+      c.beginPath();
+      c.ellipse(x + 4 * s, y + 6 * s, 34 * s, 15 * s, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = p.cloud;
+      c.beginPath();
+      c.ellipse(x, y, 30 * s, 15 * s, 0, 0, Math.PI * 2);
+      c.ellipse(x + 22 * s, y + 3 * s, 20 * s, 11 * s, 0, 0, Math.PI * 2);
+      c.ellipse(x - 22 * s, y + 4 * s, 17 * s, 9 * s, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+
+  /* ---------------- hills ---------------- */
+  function hillBand(depth, baseY, amp, freq, color, shade, seed, snow) {
+    var c = E.ctx, V = E.V, s = sc(), S = E.S;
+    var y0 = sy(baseY);
+    var off = S.cam.x * depth;
+    c.beginPath();
+    c.moveTo(-20, V.h);
+    for (var px = -20; px <= V.w + 20; px += 14) {
+      var wx = (px + off * s) * 0.011 + seed;
+      var y = y0 - (amp * (0.55 + 0.45 * Math.sin(wx * freq) * Math.cos(wx * 0.6 + seed))) * s;
+      c.lineTo(px, y);
+    }
+    c.lineTo(V.w + 20, V.h);
+    c.closePath();
+    c.fillStyle = color;
+    c.fill();
+
+    /* the shadow side: a second pass slightly lower, clipped to the hill */
+    c.save();
+    c.clip();
+    c.fillStyle = shade;
+    c.beginPath();
+    c.moveTo(-20, V.h);
+    for (px = -20; px <= V.w + 20; px += 14) {
+      wx = (px + off * s) * 0.011 + seed;
+      y = y0 - (amp * (0.55 + 0.45 * Math.sin(wx * freq) * Math.cos(wx * 0.6 + seed))) * s + 16 * s;
+      c.lineTo(px, y);
+    }
+    c.lineTo(V.w + 20, V.h);
+    c.closePath();
+    c.fill();
+    c.restore();
+  }
+
+  function drawHills(lv) {
+    var p = E.pal;
+    hillBand(0.10, 470, 150, 1.0, p.far, p.farShade, 1.3, false);
+    hillBand(0.26, 500, 105, 1.4, p.mid, p.midShade, 3.7, false);
+  }
+
+
+  /* ---------------- ground ---------------- */
+  /* one soil gradient for the whole world. The island blocks and the floor
+     behind them have to land on the same colour at the same height, or the
+     edge of a block steps against the floor and reads as a seam. */
+  function soilGrad(topY) {
+    var c = E.ctx, p = E.pal, s = sc();
+    var g = c.createLinearGradient(0, topY, 0, topY + 300 * s);
+    g.addColorStop(0, p.soil);
+    g.addColorStop(0.35, p.soilDark);
+    g.addColorStop(1, '#150d08');
+    return g;
+  }
+
+  function drawGround(lv) {
+    var c = E.ctx, p = E.pal, V = E.V, s = sc(), i, j;
+    var top = (E.gTop === undefined) ? sy(520) : E.gTop;
+
+    /* pass 1: the soil bodies, with the floor's own gradient */
+    for (i = 0; i < lv.islands.length; i++) {
+      var is = lv.islands[i];
+      if (is.gone) continue;
+      var pts0 = is.pts;
+      var ox0 = 0, oy0 = 0;
+      if (is.crumble && is.touch !== undefined) { ox0 = Math.sin(E.S.t * 42) * 1.8; oy0 = Math.cos(E.S.t * 37) * 1.2; }
+      is._ox = ox0; is._oy = oy0;
+      c.beginPath();
+      c.moveTo(sx(pts0[0].x) + ox0, sy(pts0[0].y) + oy0);
+      for (j = 1; j < pts0.length; j++) c.lineTo(sx(pts0[j].x) + ox0, sy(pts0[j].y) + oy0);
+      c.lineTo(sx(pts0[pts0.length - 1].x) + ox0, V.h + 160);
+      c.lineTo(sx(pts0[0].x) + ox0, V.h + 160);
+      c.closePath();
+      c.fillStyle = soilGrad(top);
+      c.fill();
+    }
+
+    /* pass 2: one texture pass across the whole floor, blocks and gaps alike.
+       Texturing each island separately was half the seam: the soil right of a
+       block had no strata and no stones, so the eye caught a texture cliff as
+       well as a value step. */
+    c.save();
+    c.beginPath();
+    c.rect(0, top, V.w, V.h - top);
+    c.clip();
+    var seedX = Math.floor(E.S.cam.x / 110) * 110;
+    for (var st2 = 1; st2 <= 2; st2++) {
+      var yb = top + st2 * 62 * s;
+      c.beginPath();
+      c.moveTo(-20, yb);
+      for (var px2 = -20; px2 <= V.w + 20; px2 += 22) {
+        c.lineTo(px2, yb + Math.sin(px2 * 0.021 + st2 * 2.1 + seedX * 0.012) * 7 * s);
+      }
+      c.strokeStyle = 'rgba(255,236,200,' + (0.13 - st2 * 0.05) + ')';
+      c.lineWidth = (4 - st2) * s;
+      c.lineCap = 'round';
+      c.stroke();
+    }
+    for (var r = 0; r < 40; r++) {
+      var rx = seedX + r * 103;
+      var ry = 26 + ((r * 83) % 330);
+      stone(sx(rx), top + ry * s, 4 + (r % 4) * 2.5, s, p);
+    }
+    c.restore();
+
+    /* pass 3: the crease at each end of a block. The band is centred on the
+       edge and fades out both ways, so it is continuous across the edge: there
+       is no alpha step where a shadow ends against flat floor. */
+    for (i = 0; i < lv.islands.length; i++) {
+      var is3 = lv.islands[i];
+      if (is3.gone) continue;
+      var p3 = is3.pts, ox3 = is3._ox || 0, oy3 = is3._oy || 0;
+      var eY = sy(p3[0].y) + oy3, fw = 30 * s;
+      var edges = [sx(p3[0].x) + ox3, sx(p3[p3.length - 1].x) + ox3];
+      /* it fades out downward as well as sideways, so the shadow marks the
+         corner of the block near the road and the deep ground below is one
+         continuous field with no vertical feature in it at all */
+      var fadeH = 210 * s, slices = 8;
+      for (var e = 0; e < 2; e++) {
+        var ex = edges[e];
+        var ge = c.createLinearGradient(ex - fw, 0, ex + fw, 0);
+        ge.addColorStop(0, 'rgba(18,10,5,0)');
+        ge.addColorStop(0.5, 'rgba(18,10,5,1)');
+        ge.addColorStop(1, 'rgba(18,10,5,0)');
+        c.fillStyle = ge;
+        for (var sl = 0; sl < slices; sl++) {
+          var y0 = eY + fadeH * sl / slices;
+          var y1 = eY + fadeH * (sl + 1) / slices;
+          c.globalAlpha = 0.5 * (1 - sl / slices);
+          c.fillRect(ex - fw, y0, fw * 2, (y1 - y0) + 1);
+        }
+        c.globalAlpha = 1;
+      }
+    }
+
+    /* pass 4: the road surface - fringe, tufts, pebbles */
+    for (i = 0; i < lv.islands.length; i++) {
+      var is4 = lv.islands[i];
+      if (is4.gone) continue;
+      var pts = is4.pts, ox = is4._ox || 0, oy = is4._oy || 0;
+
+      c.beginPath();
+      c.moveTo(sx(pts[0].x) + ox, sy(pts[0].y) + oy);
+      for (j = 1; j < pts.length; j++) c.lineTo(sx(pts[j].x) + ox, sy(pts[j].y) + oy);
+      c.lineCap = 'round';
+      c.strokeStyle = p.grassDark;
+      c.lineWidth = 13 * s;
+      c.stroke();
+      c.strokeStyle = p.grass;
+      c.lineWidth = 9 * s;
+      c.stroke();
+      c.strokeStyle = p.grassLit;
+      c.lineWidth = 3 * s;
+      c.beginPath();
+      c.moveTo(sx(pts[0].x) + ox, sy(pts[0].y) + oy - 3 * s);
+      for (j = 1; j < pts.length; j++) c.lineTo(sx(pts[j].x) + ox, sy(pts[j].y) + oy - 3 * s);
+      c.stroke();
+
+      /* tufts along the top, swaying */
+      var step = 34;
+      var first = Math.floor((E.S.cam.x - 40) / step) * step;
+      for (var tx = first; tx < E.S.cam.x + E.VIEW_W + 40; tx += step) {
+        var ty = null;
+        for (j = 0; j < pts.length - 1; j++) {
+          if (tx >= pts[j].x && tx <= pts[j + 1].x) {
+            var k = (tx - pts[j].x) / ((pts[j + 1].x - pts[j].x) || 1);
+            ty = pts[j].y + (pts[j + 1].y - pts[j].y) * k;
+          }
+        }
+        if (ty === null) continue;
+        var sway = Math.sin(E.S.t * 1.6 + tx * 0.05) * 0.8;
+        tuft(sx(tx) + sway, sy(ty) + 2 * s, s, p.grassLit, p.grassDark);
+      }
+
+      /* pebbles on the road surface */
+      for (var pb = 0; pb < 10; pb++) {
+        var bx = first + pb * 97;
+        var by2 = null;
+        for (j = 0; j < pts.length - 1; j++) {
+          if (bx >= pts[j].x && bx <= pts[j + 1].x) {
+            var k2 = (bx - pts[j].x) / ((pts[j + 1].x - pts[j].x) || 1);
+            by2 = pts[j].y + (pts[j + 1].y - pts[j].y) * k2;
+          }
+        }
+        if (by2 === null) continue;
+        c.fillStyle = pb % 2 ? p.roadDark : p.stoneDark;
+        c.beginPath();
+        c.ellipse(sx(bx), sy(by2) + 3 * s, (2 + pb % 3) * s, 1.4 * s, 0, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+  }
+
+  /* ---------------- scenery ---------------- */
+  function drawScenery(lv) {
+    var p = E.pal, s = sc(), S = E.S;
+    /* a line of trees just behind the road, and bushes in front of it */
+    var step = 150;
+    var first = Math.floor((S.cam.x - 80) / step) * step;
+    for (var x = first; x < S.cam.x + E.VIEW_W + 120; x += step) {
+      var seed = Math.sin(x * 0.37) * 0.5 + 0.5;
+      var y = 520 - 6 - seed * 10;
+      E.ctx.save();
+      tree(sx(x), sy(y), s * (0.85 + seed * 0.5), p, S.t * 1.2 + x * 0.03);
+      E.ctx.restore();
+    }
+    var bstep = 120;
+    var bfirst = Math.floor((S.cam.x - 60) / bstep) * bstep;
+    for (var bx = bfirst; bx < S.cam.x + E.VIEW_W + 100; bx += bstep) {
+      var sd = Math.sin(bx * 0.71) * 0.5 + 0.5;
+      E.ctx.save();
+      bush(sx(bx), sy(520 - 2), s * (0.8 + sd * 0.5), p);
+      E.ctx.restore();
+    }
+  }
+
+  /* ---------------- traps ---------------- */
+  function phaseOf(d, t) { return ((t + (d.phase || 0)) % d.period) / d.period; }
+
+  function drawTraps(lv) {
+    var c = E.ctx, p = E.pal, s = sc(), st = E.S.state, t = st.t;
+    for (var i = 0; i < st.traps.length; i++) {
+      var tr = st.traps[i], d = tr.def;
+
+      if (tr.kind === 'crusher') {
+        var k = phaseOf(d, t);
+        var warn = (k > 0.33 && k < 0.45);
+        var wob = warn ? Math.sin(t * 60) * 2.5 * s : 0;
+        var cx = sx(tr.x) + wob, cy = sy(tr.y), cw = tr.w * s, ch = tr.h * s;
+        /* rope up to the sky */
+        c.strokeStyle = p.trunkDark;
+        c.lineWidth = 3 * s;
+        c.beginPath(); c.moveTo(cx + cw / 2, 0); c.lineTo(cx + cw / 2, cy); c.stroke();
+        /* a stone block with a metal band and teeth */
+        c.fillStyle = p.stoneDark;
+        rr(c, cx, cy, cw, ch, 8 * s); c.fill();
+        c.fillStyle = p.stone;
+        rr(c, cx + 2 * s, cy + 2 * s, cw - 4 * s, ch - 8 * s, 7 * s); c.fill();
+        c.fillStyle = '#c9782e';
+        c.fillRect(cx + 4 * s, cy + ch * 0.56, cw - 8 * s, ch * 0.16);
+        c.fillStyle = 'rgba(255,255,255,0.35)';
+        c.fillRect(cx + 6 * s, cy + ch * 0.56, cw - 12 * s, 2 * s);
+        ink(2.4 * s);
+        rr(c, cx, cy, cw, ch, 8 * s); c.stroke();
+        /* teeth */
+        c.fillStyle = '#f2ece0';
+        for (var k2 = 0; k2 < 4; k2++) {
+          var tx2 = cx + cw * (0.1 + k2 * 0.24);
+          c.beginPath();
+          c.moveTo(tx2, cy + ch - 2 * s);
+          c.lineTo(tx2 + cw * 0.12, cy + ch - 2 * s);
+          c.lineTo(tx2 + cw * 0.06, cy + ch + 11 * s);
+          c.closePath(); c.fill(); c.stroke();
+        }
+        /* warning lamp */
+        c.fillStyle = warn ? '#ff5a3c' : '#ffd0c0';
+        c.beginPath(); c.arc(cx + cw / 2, cy + ch * 0.26, 4.5 * s, 0, Math.PI * 2); c.fill();
+
+      } else if (tr.kind === 'saw') {
+        var px = sx(tr.x), py = sy(tr.y), r = tr.r * s;
+        /* a rail the blade rides on, not a line through it */
+        var railT = sy(Math.min(d.cy, d.ty) - 44 * s), railB = sy(Math.max(d.cy, d.ty) + 14 * s);
+        c.fillStyle = '#5b6472';
+        rr(c, px - 4 * s, railT, 8 * s, railB - railT, 4 * s); c.fill();
+        c.fillStyle = '#9aa5b4';
+        c.fillRect(px - 2.2 * s, railT + 3 * s, 2.2 * s, railB - railT - 6 * s);
+        ink(1.6 * s);
+        rr(c, px - 4 * s, railT, 8 * s, railB - railT, 4 * s); c.stroke();
+        /* bracket from the rail to the hub */
+        c.fillStyle = '#7b8593';
+        rr(c, px - 2 * s, py - 5 * s, r * 0.62, 10 * s, 3 * s); c.fill();
+        ink(1.6 * s); c.stroke();
+
+        c.save();
+        c.translate(px, py);
+        c.rotate(tr.rot);
+        /* the blade: a disc with 14 sharp teeth, steel in three tones */
+        var TEETH = 14, i3, a3;
+        c.beginPath();
+        for (i3 = 0; i3 < TEETH; i3++) {
+          a3 = (i3 / TEETH) * Math.PI * 2;
+          var tstep = 2 * Math.PI / TEETH;
+          c.lineTo(Math.cos(a3 - tstep * 0.44) * r * 0.78, Math.sin(a3 - tstep * 0.44) * r * 0.78);
+          c.lineTo(Math.cos(a3 - tstep * 0.16) * r, Math.sin(a3 - tstep * 0.16) * r);
+          c.lineTo(Math.cos(a3 + tstep * 0.16) * r, Math.sin(a3 + tstep * 0.16) * r);
+          c.lineTo(Math.cos(a3 + tstep * 0.30) * r * 0.78, Math.sin(a3 + tstep * 0.30) * r * 0.78);
+        }
+        c.closePath();
+        c.fillStyle = '#b9c4d2'; c.fill();
+        ink(2.2 * s); c.stroke();
+        /* the blade face: darker toward the teeth, lighter on the lit side */
+        c.beginPath(); c.arc(0, 0, r * 0.74, 0, Math.PI * 2);
+        c.fillStyle = '#cfd8e4'; c.fill();
+        c.beginPath(); c.arc(-r * 0.16, -r * 0.18, r * 0.6, 0, Math.PI * 2);
+        c.fillStyle = '#e8eef6'; c.fill();
+        ink(1.6 * s); c.beginPath(); c.arc(0, 0, r * 0.74, 0, Math.PI * 2); c.stroke();
+        /* hub with bolts */
+        c.beginPath(); c.arc(0, 0, r * 0.3, 0, Math.PI * 2);
+        c.fillStyle = '#6f7a88'; c.fill(); ink(2 * s); c.stroke();
+        c.beginPath(); c.arc(-r * 0.06, -r * 0.08, r * 0.17, 0, Math.PI * 2);
+        c.fillStyle = '#c9d3e0'; c.fill();
+        c.fillStyle = '#3f4753';
+        for (i3 = 0; i3 < 3; i3++) {
+          a3 = (i3 / 3) * Math.PI * 2 + 0.4;
+          c.beginPath();
+          c.arc(Math.cos(a3) * r * 0.2, Math.sin(a3) * r * 0.2, 1.7 * s, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.restore();
+
+      } else if (tr.kind === 'fire') {
+        var fx = sx(d.x), fw = d.w * s, fh = d.h * s, fy = sy(d.y + d.h);
+        c.fillStyle = p.stoneDark;
+        rr(c, fx - 4 * s, fy - 10 * s, fw + 8 * s, 12 * s, 4 * s); c.fill(); ink(2 * s); c.stroke();
+        if (!tr.on) {
+          var kf = (t + (d.phase || 0)) % d.period;
+          c.fillStyle = (d.period - kf) < 0.28 ? 'rgba(255,140,60,0.45)' : 'rgba(255,140,60,0.14)';
+          c.beginPath(); c.ellipse(fx + fw / 2, fy - 12 * s, fw * 0.4, 5 * s, 0, 0, Math.PI * 2); c.fill();
+          continue;
+        }
+        var wob2 = Math.sin(t * 18 + i) * 3 * s;
+        c.beginPath();
+        c.moveTo(fx, fy - 10 * s);
+        c.quadraticCurveTo(fx - fw * 0.3 + wob2, fy - fh * 0.5, fx + fw * 0.5 + wob2 * 0.5, fy - fh);
+        c.quadraticCurveTo(fx + fw * 1.3 + wob2, fy - fh * 0.45, fx + fw, fy - 10 * s);
+        c.closePath();
+        var fg = c.createLinearGradient(fx, fy, fx, fy - fh);
+        fg.addColorStop(0, '#fff3b0');
+        fg.addColorStop(0.35, '#ffb43c');
+        fg.addColorStop(1, '#ff5a2c');
+        c.fillStyle = fg; c.fill();
+        ink(2 * s); c.stroke();
+
+      } else if (tr.kind === 'hammer') {
+        var hx = sx(d.px), hy = sy(d.py);
+        var hxx = sx(d.px + Math.sin(tr.ang) * d.len), hyy = sy(d.py + Math.cos(tr.ang) * d.len);
+        c.strokeStyle = p.trunkDark;
+        c.lineWidth = 3 * s;
+        c.beginPath(); c.moveTo(hx, hy); c.lineTo(hxx, hyy); c.stroke();
+        c.fillStyle = p.trunk;
+        c.beginPath(); c.arc(hx, hy, 6 * s, 0, Math.PI * 2); c.fill(); ink(2 * s); c.stroke();
+        /* a wooden mallet head */
+        c.save();
+        c.translate(hxx, hyy);
+        c.rotate(tr.ang);
+        c.fillStyle = p.trunk;
+        rr(c, -d.r * s, -d.r * 0.7 * s, d.r * 2 * s, d.r * 1.4 * s, 5 * s); c.fill();
+        ink(2.2 * s); c.stroke();
+        c.fillStyle = p.trunkDark;
+        rr(c, -d.r * s, d.r * 0.1 * s, d.r * 2 * s, d.r * 0.6 * s, 4 * s); c.fill();
+        c.restore();
+
+      } else if (tr.kind === 'dart') {
+        var lx = sx(d.fromX), ly = sy(d.y);
+        c.fillStyle = p.trunk;
+        rr(c, lx, ly - 14 * s, 14 * s, 28 * s, 4 * s); c.fill(); ink(2 * s); c.stroke();
+        c.fillStyle = p.trunkDark;
+        c.fillRect(lx + 4 * s, ly - 3 * s, 6 * s, 6 * s);
+        if (tr.live) {
+          var dx = sx(tr.x), dy = sy(tr.y);
+          c.strokeStyle = p.trunkDark;
+          c.lineWidth = 2.4 * s;
+          c.beginPath(); c.moveTo(dx + 22 * s, dy); c.lineTo(dx + 2 * s, dy); c.stroke();
+          c.fillStyle = '#e6ecf5';
+          c.beginPath();
+          c.moveTo(dx - 14 * s, dy);
+          c.lineTo(dx + 2 * s, dy - 4 * s);
+          c.lineTo(dx + 2 * s, dy + 4 * s);
+          c.closePath(); c.fill(); c.stroke();
+          c.fillStyle = '#ff5a3c';
+          c.fillRect(dx + 2 * s, dy - 3 * s, 6 * s, 6 * s);
+        }
+
+      } else if (tr.kind === 'fall') {
+        if (tr.done) continue;
+        var bx = sx(tr.x), by = sy(tr.y), bw = tr.w * s, bh = tr.h * s;
+        var rock = tr.fired ? 0 : Math.sin(t * 2.4 + i) * 0.02;
+        if (!tr.fired) {
+          c.strokeStyle = 'rgba(255,90,60,0.5)';
+          c.setLineDash([5 * s, 6 * s]);
+          c.lineWidth = 2 * s;
+          c.beginPath();
+          c.moveTo(sx(d.triggerX), sy(520) - 30 * s);
+          c.lineTo(sx(d.triggerX), sy(520) - 2 * s);
+          c.stroke();
+          c.setLineDash([]);
+        }
+        c.strokeStyle = p.trunkDark;
+        c.lineWidth = 2.6 * s;
+        c.beginPath(); c.moveTo(bx + bw / 2, by); c.lineTo(bx + bw / 2, 0); c.stroke();
+        c.save();
+        c.translate(bx + bw / 2, by + bh / 2);
+        c.rotate(rock);
+        c.fillStyle = '#c98f56';
+        rr(c, -bw / 2, -bh / 2, bw, bh, 6 * s); c.fill();
+        ink(2.4 * s); c.stroke();
+        c.fillStyle = '#a06a3c';
+        for (var pl = 1; pl < 3; pl++) c.fillRect(-bw / 2 + 4 * s, -bh / 2 + bh * pl / 3, bw - 8 * s, 2.5 * s);
+        c.fillStyle = '#8a5a34';
+        c.fillRect(-bw / 2 + 3 * s, -bh / 2 + 3 * s, bw * 0.16, bh * 0.16);
+        c.fillRect(bw / 2 - bw * 0.16 - 3 * s, -bh / 2 + 3 * s, bw * 0.16, bh * 0.16);
+        c.fillStyle = '#fff3b0';
+        c.font = '900 ' + (30 * s) + 'px "Segoe UI",Tahoma,Arial,sans-serif';
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText('!', 0, 0);
+        c.restore();
+      }
+    }
+
+    for (var i3 = 0; i3 < lv.spikes.length; i3++) {
+      var sp = lv.spikes[i3];
+      var sxp = sx(sp.x), syp = sy(sp.y), spw = sp.w * s, sph = sp.h * s;
+      for (var k3 = 0; k3 * 14 * s < spw; k3++) {
+        var bx2 = sxp + k3 * 14 * s;
+        c.beginPath();
+        c.moveTo(bx2, syp);
+        c.lineTo(bx2 + 7 * s, syp - sph);
+        c.lineTo(bx2 + 14 * s, syp);
+        c.closePath();
+        c.fillStyle = '#e6ecf5'; c.fill(); ink(1.8 * s); c.stroke();
+        c.fillStyle = 'rgba(255,255,255,0.7)';
+        c.beginPath();
+        c.moveTo(bx2 + 6 * s, syp - 2 * s);
+        c.lineTo(bx2 + 7 * s, syp - sph + 2 * s);
+        c.lineTo(bx2 + 9 * s, syp - 2 * s);
+        c.closePath(); c.fill();
+      }
+    }
+  }
+
+  /* ---------------- the cart and its driver ---------------- */
+  function drawCar() {
+    var c = E.ctx, p = E.pal, s = sc(), S = E.S;
+    var car = S.state.car;
+    var x = sx(car.x), y = sy(car.y);
+
+    /* soft contact shadow */
+    var gy = sy(520);
+    var gap = Math.max(0, gy - y);
+    var k = Math.max(0.35, 1 - gap / (150 * s));
+    c.fillStyle = 'rgba(30,20,10,' + (0.26 * k) + ')';
+    c.beginPath();
+    c.ellipse(x - 4 * s, gy - 3 * s, 30 * s * k, 7 * s * k, 0, 0, Math.PI * 2);
+    c.fill();
+
+    var lean = Math.max(-0.09, Math.min(0.09, (car.vx - (S.prevVx || 0)) * 0.0004));
+    S.prevVx = car.vx;
+    var squash = 1 + Math.min(0.12, Math.abs(car.vy) * 0.00018);
+
+    c.save();
+    c.translate(x, y);
+    c.rotate(car.a + lean);
+    c.scale(1 / squash, squash);
+
+    /* wheels behind the body */
+    for (var i = 0; i < 2; i++) {
+      var w = car.wheels[i];
+      var wx = (w.x - car.x) * s, wy = (w.y - car.y) * s;
+      c.fillStyle = '#3a2a20';
+      c.beginPath(); c.arc(wx, wy, 14 * s, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#8a6a4a';
+      c.beginPath(); c.arc(wx, wy, 10 * s, 0, Math.PI * 2); c.fill();
+      ink(2 * s); c.beginPath(); c.arc(wx, wy, 14 * s, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = '#5d442f';
+      c.lineWidth = 2.4 * s;
+      var spin = car.x / 14;
+      for (var sp = 0; sp < 4; sp++) {
+        var a = spin + sp * Math.PI / 4;
+        c.beginPath();
+        c.moveTo(wx - Math.cos(a) * 9 * s, wy - Math.sin(a) * 9 * s);
+        c.lineTo(wx + Math.cos(a) * 9 * s, wy + Math.sin(a) * 9 * s);
+        c.stroke();
+      }
+      c.fillStyle = '#e8dcc0';
+      c.beginPath(); c.arc(wx, wy, 3 * s, 0, Math.PI * 2); c.fill();
+    }
+
+    /* wooden bed + painted body */
+    c.fillStyle = '#c9782e';
+    rr(c, -32 * s, -10 * s, 64 * s, 22 * s, 9 * s);
+    c.fill();
+    ink(2.4 * s); c.stroke();
+    c.fillStyle = '#ff8a3c';
+    rr(c, -30 * s, -9 * s, 60 * s, 12 * s, 8 * s);
+    c.fill();
+    c.fillStyle = '#ffd08a';
+    rr(c, -28 * s, -7.5 * s, 56 * s, 4 * s, 3 * s);
+    c.fill();
+    c.fillStyle = '#a85c1e';
+    rr(c, -30 * s, 2 * s, 60 * s, 8 * s, 6 * s);
+    c.fill();
+
+    /* the driver: a round creature with big eyes and a scarf */
+    var bob = Math.sin(S.t * 10) * 0.7 * Math.min(1, Math.abs(car.vx) / 260);
+    var headX = 0, headY = -22 * s + bob;
+    /* scarf, trailing back */
+    c.fillStyle = '#ff5a3c';
+    c.beginPath();
+    c.moveTo(headX - 2 * s, headY + 8 * s);
+    c.quadraticCurveTo(headX - 16 * s, headY + 6 * s + Math.sin(S.t * 14) * 2 * s, headX - 22 * s, headY + 12 * s);
+    c.lineTo(headX - 20 * s, headY + 16 * s);
+    c.quadraticCurveTo(headX - 12 * s, headY + 12 * s, headX - 2 * s, headY + 12 * s);
+    c.closePath(); c.fill();
+    /* body */
+    c.fillStyle = '#4fc4b0';
+    rr(c, headX - 9 * s, headY + 6 * s, 18 * s, 12 * s, 6 * s);
+    c.fill();
+    ink(2.2 * s); c.stroke();
+    /* head */
+    c.beginPath();
+    c.arc(headX, headY, 10 * s, 0, Math.PI * 2);
+    c.fillStyle = '#5fd6c0'; c.fill();
+    ink(2.4 * s); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,0.45)';
+    c.beginPath(); c.arc(headX - 3 * s, headY - 4 * s, 4 * s, 0, Math.PI * 2); c.fill();
+
+    /* eyes: wide when falling, looking the way the cart is going */
+    var scared = S.state.dead || Math.abs(car.vy) > 260;
+    var ex = car.vx >= 0 ? 1 : -1;
+    var er = scared ? 3.6 : 2.9;
+    for (var e2 = 0; e2 < 2; e2++) {
+      var exx = headX + (e2 === 0 ? -3.4 : 3.4) * s;
+      c.fillStyle = '#ffffff';
+      c.beginPath(); c.arc(exx, headY - 1 * s, er * s, 0, Math.PI * 2); c.fill();
+      if (S.state.dead) {
+        c.strokeStyle = p.ink; c.lineWidth = 1.6 * s;
+        c.beginPath();
+        c.moveTo(exx - 2 * s, headY - 3 * s); c.lineTo(exx + 2 * s, headY + 1 * s);
+        c.moveTo(exx + 2 * s, headY - 3 * s); c.lineTo(exx - 2 * s, headY + 1 * s);
+        c.stroke();
+      } else {
+        c.fillStyle = '#20303a';
+        c.beginPath(); c.arc(exx + ex * 1.1 * s, headY - 0.6 * s, 1.5 * s, 0, Math.PI * 2); c.fill();
+      }
+    }
+    /* mouth */
+    c.strokeStyle = p.ink;
+    c.lineWidth = 1.6 * s;
+    c.beginPath();
+    if (S.state.dead) {
+      c.arc(headX, headY + 6 * s, 3 * s, Math.PI * 0.15, Math.PI * 0.85);
+    } else if (scared) {
+      c.arc(headX, headY + 4 * s, 2.6 * s, 0, Math.PI * 2);
+    } else {
+      c.arc(headX, headY + 3 * s, 4 * s, Math.PI * 0.15, Math.PI * 0.85);
+    }
+    c.stroke();
+
+    c.restore();
+  }
+
+  /* ---------------- goal, fake door, particles ---------------- */
+  function drawGoal(lv) {
+    var c = E.ctx, p = E.pal, s = sc();
+    var g = lv.goal;
+    var x = sx(g.x), y = sy(g.y + g.h), w = g.w * s, h = g.h * s;
+    /* a little cottage door in a hill: the way out */
+    /* the glow is a radial fade, not a disc: a flat circle at this size
+       reads as a pale shape stuck on the scenery instead of light */
+    var gcx = x + w / 2, gcy = y - h * 0.5, gr = h * 1.45;
+    var gg = c.createRadialGradient(gcx, gcy, gr * 0.1, gcx, gcy, gr);
+    gg.addColorStop(0, 'rgba(255,244,196,0.55)');
+    gg.addColorStop(0.55, 'rgba(255,232,170,0.18)');
+    gg.addColorStop(1, 'rgba(255,232,170,0)');
+    c.fillStyle = gg;
+    c.beginPath(); c.arc(gcx, gcy, gr, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#8a5a3a';
+    rr(c, x, y - h, w, h, 6 * s); c.fill();
+    ink(2.6 * s); c.stroke();
+    c.fillStyle = '#ffd88a';
+    rr(c, x + 5 * s, y - h + 6 * s, w - 10 * s, h - 6 * s, 5 * s); c.fill();
+    c.fillStyle = '#ffb44a';
+    rr(c, x + 5 * s, y - h * 0.45, w - 10 * s, h * 0.45 - 6 * s, 4 * s); c.fill();
+    c.fillStyle = '#8a5a3a';
+    c.beginPath(); c.arc(x + w * 0.78, y - h * 0.42, 2.6 * s, 0, Math.PI * 2); c.fill();
+    /* flag */
+    var wave = Math.sin(E.S.t * 4) * 3 * s;
+    c.fillStyle = '#ff5a3c';
+    c.beginPath();
+    c.moveTo(x + w * 0.5, y - h - 2 * s);
+    c.lineTo(x + w * 0.5 + 20 * s + wave, y - h - 11 * s);
+    c.lineTo(x + w * 0.5, y - h - 20 * s);
+    c.closePath(); c.fill();
+    ink(1.8 * s); c.stroke();
+  }
+
+  function drawFakeDoors(lv) {
+    var c = E.ctx, p = E.pal, s = sc();
+    for (var i = 0; i < lv.fakeDoors.length; i++) {
+      var g = lv.fakeDoors[i];
+      var x = sx(g.x), y = sy(g.y + g.h), w = g.w * s, h = g.h * s;
+      c.fillStyle = '#5c6b52';
+      rr(c, x, y - h, w, h, 6 * s); c.fill();
+      ink(2.4 * s); c.stroke();
+      c.fillStyle = '#3a4636';
+      rr(c, x + 5 * s, y - h + 6 * s, w - 10 * s, h - 6 * s, 5 * s); c.fill();
+      c.strokeStyle = '#ff5a3c';
+      c.lineWidth = 2.4 * s;
+      c.beginPath();
+      c.moveTo(x + w * 0.34, y - h + 12 * s);
+      c.lineTo(x + w * 0.54, y - h * 0.55);
+      c.lineTo(x + w * 0.4, y - h * 0.2);
+      c.stroke();
+      var cx = x + w / 2, cy = y - h - 15 * s, r = 6 * s;
+      c.beginPath();
+      c.moveTo(cx - r, cy - r); c.lineTo(cx + r, cy + r);
+      c.moveTo(cx + r, cy - r); c.lineTo(cx - r, cy + r);
+      c.stroke();
+    }
+  }
+
+  function drawParts(dt) {
+    var c = E.ctx, S = E.S;
+    for (var i = S.parts.length - 1; i >= 0; i--) {
+      var pt = S.parts[i];
+      pt.t += dt;
+      if (pt.t > pt.life) { S.parts.splice(i, 1); continue; }
+      pt.vy += pt.g * dt;
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      c.globalAlpha = Math.max(0, 1 - pt.t / pt.life);
+      c.fillStyle = pt.c;
+      c.beginPath();
+      c.arc(sx(pt.x), sy(pt.y), pt.r * sc(), 0, Math.PI * 2);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+
+  /* butterflies and drifting seeds: the world moves when the cart does not */
+  var flies = null;
+  function drawFlies(dt) {
+    var c = E.ctx, S = E.S, V = E.V;
+    if (!flies) {
+      flies = [];
+      for (var i = 0; i < 5; i++) flies.push({ x: Math.random() * 400, y: 430 + Math.random() * 70, p: Math.random() * 6, sp: 0.7 + Math.random() * 0.8 });
+    }
+    for (var k = 0; k < flies.length; k++) {
+      var f = flies[k];
+      f.p += dt * f.sp;
+      var x = (f.x + Math.sin(f.p) * 40 - S.cam.x * 0.9) % 460;
+      if (x < -20) x += 460;
+      var y = f.y + Math.sin(f.p * 2.3) * 14;
+      c.fillStyle = k % 2 ? '#ffe9a8' : '#ffd0e0';
+      c.beginPath();
+      c.ellipse(x * sc(), sy(y), 3.2 * sc(), 2 * sc(), Math.sin(f.p * 3) * 0.5, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = 'rgba(60,40,20,0.5)';
+      c.beginPath();
+      c.arc(x * sc() + 1 * sc(), sy(y), 0.9 * sc(), 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+
+  function drawIntro() {
+    var c = E.ctx, V = E.V, S = E.S;
+    if (S.mode !== 'play') return;
+    var lv = E.LEVELS[S.idx];
+    /* the hint card waits for the player instead of running on a clock: it
+       fades in, then stays at full strength until the first tap, then fades
+       out. A card that lives a second and a half only helps people who read
+       fast, and this one is the only thing on screen telling you the trick. */
+    var fi = Math.min(1, S.introT / 0.35);
+    var fo = (S.cardOut === undefined || S.cardOut < 0) ? 1 : Math.max(0, 1 - (S.introT - S.cardOut) / 0.55);
+    var a = Math.min(fi, fo);
+    if (a <= 0.002) return;
+    c.globalAlpha = a;
+    var bw = Math.min(V.w - 40, 320);
+    c.fillStyle = 'rgba(255,250,235,0.94)';
+    rr(c, (V.w - bw) / 2, V.h * 0.26, bw, 78, 20);
+    c.fill();
+    c.strokeStyle = '#8a5a3a';
+    c.lineWidth = 3;
+    c.stroke();
+    drawTextFit(c, celiaT(lv.name.ar, lv.name.en), V.w / 2, V.h * 0.26 + 29, bw - 30, 22, '900', '#5b3a22');
+    drawTextFit(c, celiaT(lv.hint.ar, lv.hint.en), V.w / 2, V.h * 0.26 + 57, bw - 30, 13, '700', '#7d5a3a');
+    c.globalAlpha = 1;
+  }
+
+  /* ---------------- the frame ---------------- */
+  /* ---------------- the world's floor -------------
+     Below the road line everything is ground, never sky. Without this, any
+     place with no island under it (past the end of the last island, or a gap
+     between two) shows the green hill bands all the way down the frame, which
+     is the "green band" that shows up at the right edge near a level's end.
+     It is not a clipping problem: the hills legitimately fill to the bottom
+     of the canvas, so the world needs a floor painted over them first. */
+  function drawBedrock(lv) {
+    var c = E.ctx, p = E.pal, V = E.V, s = sc(), i;
+    var roadY = 520;
+    for (i = 0; i < lv.islands.length; i++) {
+      if (lv.islands[i].pts && lv.islands[i].pts.length) { roadY = lv.islands[i].pts[0].y; break; }
+    }
+    var top = sy(roadY) - 3 * s;
+    E.gTop = top;
+    if (top >= V.h) return;
+    c.fillStyle = soilGrad(top);
+    c.fillRect(0, top, V.w, V.h + 160 - top);
+  }
+
+  function draw(lv) {
+    var c = E.ctx, V = E.V, S = E.S;
+    E.pal = pal(lv);
+    c.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
+    if (S.shake > 0) c.translate((Math.random() - 0.5) * S.shake, (Math.random() - 0.5) * S.shake);
+    /* on the win screen the camera settles a little lower so the frame is not
+       half empty sky with the card sitting in the middle of nothing */
+    var winShift = 0;
+    if (S.mode === 'win') winShift = Math.min(1, (S.winT || 0) / 0.45) * 118 * sc();
+    if (winShift) c.translate(0, -winShift);
+
+    drawSky(lv);
+    drawHills(lv);
+    drawScenery(lv);
+    drawBedrock(lv);
+    drawGround(lv);
+    drawFakeDoors(lv);
+    drawGoal(lv);
+    drawTraps(lv);
+    drawCar();
+    drawFlies(S.frameDt);
+    drawParts(S.frameDt);
+    /* the pit falls away into shadow */
+    var vg = c.createLinearGradient(0, V.h * 0.55, 0, V.h);
+    vg.addColorStop(0, 'rgba(20,10,5,0)');
+    vg.addColorStop(1, 'rgba(20,10,5,0.55)');
+    c.fillStyle = vg;
+    c.fillRect(0, V.h * 0.55, V.w, V.h * 0.45 + winShift);
+
+    drawIntro();
+  }
+
+  root.TRAP_ART = { init: init, draw: draw, initClouds: initClouds };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* ============================================================
    طريق المقالب — Trap Road
    One thumb: hold to drive, let go to brake. The road is full of
    traps. Everything here is drawn on the canvas, no images.
@@ -1347,6 +2358,7 @@ window.CELIA_EN = {
     deadT: 0,
     winT: 0,
     introT: 0,
+    cardOut: -1,
     shake: 0,
     cam: { x: 0, y: 0, init: false },
     parts: [],
@@ -1402,7 +2414,7 @@ window.CELIA_EN = {
     if (!keepTries) S.tries = 0;
     S.state = E.build(LEVELS[S.idx]);
     S.mode = 'play';
-    S.deadT = 0; S.winT = 0; S.introT = 0; S.shake = 0;
+    S.deadT = 0; S.winT = 0; S.introT = 0; S.cardOut = -1; S.shake = 0;
     S.parts = []; S.air = 0; S.wasOn = true;
     S.cam.init = false;
     screenCloseAll();
@@ -1414,7 +2426,7 @@ window.CELIA_EN = {
   function restart() {
     S.state = E.build(LEVELS[S.idx]);
     S.mode = 'play';
-    S.deadT = 0; S.introT = 0; S.shake = 0;
+    S.deadT = 0; S.introT = 0; S.cardOut = -1; S.shake = 0;
     S.parts = [];
     S.air = 0; S.wasOn = true;
     S.cam.init = false;
@@ -1434,7 +2446,18 @@ window.CELIA_EN = {
     refreshSkip();
   }
 
-  function win() {
+    /* the stat labels read as English plurals: "1 Attempts" looks careless on a
+     card that is congratulating you, so the label follows the number */
+  function statLabel(id, n, ar1, ar2, arN, en1, enN) {
+    var el = $(id);
+    if (!el || !el.parentNode) return;
+    var l = el.parentNode.querySelector('.l');
+    if (!l) return;
+    var ar = n === 1 ? ar1 : (n === 2 ? ar2 : arN);
+    l.textContent = celiaT(ar, n === 1 ? en1 : enN);
+  }
+
+function win() {
     S.mode = 'win';
     S.winT = 0;
     var lv = LEVELS[S.idx];
@@ -1447,6 +2470,13 @@ window.CELIA_EN = {
     $('win-tries').textContent = String(S.tries + 1);
     $('win-best').textContent = String(bestTries(lv.id) || (S.tries + 1));
     $('win-total').textContent = String(doneCount());
+    /* Arabic does not take a plural after one or two: one attempt is
+       محاولة واحدة, two is محاولتين, three and up is محاولات. English follows
+       the number the same way, so no card ever reads "1 Attempts". */
+    var bt = bestTries(lv.id) || (S.tries + 1), dc = doneCount();
+    statLabel('win-tries', S.tries + 1, 'محاولة واحدة', 'محاولتين', 'محاولات', 'Attempt', 'Attempts');
+    statLabel('win-best', bt, 'أحسن نتيجة', 'أحسن نتيجة', 'أحسن نتيجة', 'Best', 'Best');
+    statLabel('win-total', dc, 'مرحلة واحدة', 'مرحلتين', 'مراحل', 'Level done', 'Levels done');
     $('btn-next').textContent = (S.idx + 1 < LEVELS.length) ? celiaT('المرحلة اللي بعدها', 'Next level') : celiaT('من الأول', 'From the start');
     setTimeout(function () { if (S.mode === 'win') screenOpen('s-win'); }, 700);
     refreshSkip();
@@ -1496,6 +2526,379 @@ window.CELIA_EN = {
   function press(e) {
     if (e && e.cancelable) e.preventDefault();
     if (S.mode !== 'play') return;
+    if (S.cardOut < 0) S.cardOut = S.introT;  /* the hint waits for the first tap */
+    S.input = true;
+    CeliaSound.unlock();
+  }
+  function release() { S.input = false; }
+
+  /* the listeners live in the second half of this file; registering them here
+     as well made every button fire twice, which sent the rewarded request to
+     the shell twice per tap and reported every break twice. */
+  function buildGrid() {
+    var g = $('lvl-grid');
+    if (!g) return;
+    var max = unlocked();
+    var html = '';
+    for (var i = 0; i < LEVELS.length; i++) {
+      var lv = LEVELS[i];
+      var open = (i + 1) <= max;
+      var best = bestTries(lv.id);
+      var cls = 'lvl' + (open ? '' : ' locked') + (best ? ' done' : '');
+      var sub = open ? (best ? celiaT('أحسن نتيجة ' + best, 'best ' + best) : celiaT('لسه', 'new')) : '';
+      var inner = open
+        ? '<span>' + (i + 1) + '</span><span class="sub">' + sub + '</span>'
+        : '<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="#8b96b0" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+      html += '<button class="' + cls + '" type="button" data-i="' + i + '"' + (open ? '' : ' disabled') + '>' + inner + '</button>';
+    }
+    g.innerHTML = html;
+    var bs = g.getElementsByTagName('button');
+    for (var k = 0; k < bs.length; k++) {
+      bs[k].addEventListener('click', function () {
+        var i = parseInt(this.getAttribute('data-i'), 10) || 0;
+        CeliaSound.play('tap');
+        startLevel(i);
+      }, false);
+    }
+  }
+  window.celiaApplyExtra = function () {
+    $('skipbtn').textContent = celiaT('تخطي المرحلة', 'Skip level');
+    if (S.mode === 'win') {
+      var lv = LEVELS[S.idx];
+      $('win-name').textContent = celiaT(lv.name.ar, lv.name.en);
+      $('btn-next').textContent = (S.idx + 1 < LEVELS.length) ? celiaT('المرحلة اللي بعدها', 'Next level') : celiaT('من الأول', 'From the start');
+    }
+    buildGrid();
+  };
+  /* ---- Trap Road: art pass v2 ---- */
+  var S = {
+    mode: 'menu',
+    idx: 0,
+    state: null,
+    tries: 0,
+    input: false,
+    deadT: 0,
+    winT: 0,
+    introT: 0,
+    cardOut: -1,
+    reviveUsed: false,
+    reviveOffer: false,
+    rewardIntent: '',
+    skipShown: false,
+    shake: 0,
+    freeze: 0,
+    cam: { x: 0, y: 0, init: false },
+    parts: [],
+    motes: null,
+    air: 0,
+    wasOn: true,
+    skipShown: false,
+    frameDt: 0.016,
+    t: 0
+  };
+
+  /* ---------------- progress ---------------- */
+  function unlocked() {
+    var n = 1;
+    try { n = parseInt(localStorage.getItem('celia-traproad-unlocked') || '1', 10) || 1; } catch (e) { n = 1; }
+    return Math.max(1, Math.min(LEVELS.length, n));
+  }
+  function unlockTo(n) {
+    try { if (n > unlocked()) localStorage.setItem('celia-traproad-unlocked', String(n)); } catch (e) {}
+  }
+  function bestTries(id) {
+    try { return parseInt(localStorage.getItem('celia-traproad-best-' + id) || '0', 10) || 0; } catch (e) { return 0; }
+  }
+  function saveBest(id, n) {
+    try {
+      var b = bestTries(id);
+      if (!b || n < b) localStorage.setItem('celia-traproad-best-' + id, String(n));
+    } catch (e) {}
+  }
+  function doneCount() {
+    var n = 0;
+    for (var i = 0; i < LEVELS.length; i++) if (bestTries(LEVELS[i].id) > 0) n++;
+    return n;
+  }
+
+  /* ---------------- screens ---------------- */
+  function screenOpen(id) {
+    var all = ['s-start', 's-select', 's-win'];
+    for (var i = 0; i < all.length; i++) if (all[i] !== id) hideScreen(all[i]);
+    showScreen(id);
+    /* a menu or the level list is a natural break, so the shell may put its
+       banner back and show an interstitial here. The win card reports its own
+       break from win(). */
+    if (id !== 's-win') adBreak();
+  }
+  function screenCloseAll() {
+    hideScreen('s-start');
+    hideScreen('s-select');
+    hideScreen('s-win');
+  }
+
+  function updateHud() {
+    $('h-level').textContent = String(S.idx + 1);
+    $('h-tries').textContent = String(S.tries + 1);
+  }
+
+  /* ---------------- level flow ---------------- */
+  function startLevel(i, keepTries) {
+    S.idx = Math.max(0, Math.min(LEVELS.length - 1, i));
+    if (!keepTries) S.tries = 0;
+    S.state = E.build(LEVELS[S.idx]);
+    S.mode = 'play';
+    S.deadT = 0; S.winT = 0; S.introT = 0; S.cardOut = -1; S.shake = 0; S.freeze = 0;
+    S.parts = [];
+    S.air = 0; S.wasOn = true;
+    S.cam.init = false;
+    S.reviveUsed = false;
+    safeHist.length = 0;
+    resetRewardButtons();
+    screenCloseAll();
+    updateHud();
+    shellOpen();
+    refreshSkip();
+  }
+
+  function restart() {
+    S.state = E.build(LEVELS[S.idx]);
+    S.mode = 'play';
+    S.deadT = 0; S.introT = 0; S.cardOut = -1; S.shake = 0; S.freeze = 0;
+    S.parts = [];
+    S.air = 0; S.wasOn = true;
+    S.cam.init = false;
+    hideRevive();
+    updateHud();
+  }
+
+  function die() {
+    S.mode = 'dead';
+    S.deadT = 0;
+    S.deathX = S.state && S.state.car ? S.state.car.x : 0;
+    S.tries++;
+    S.shake = 14;
+    S.freeze = 0.07;
+    updateHud();
+    CeliaSound.play('hit');
+    debris(S.state.car.x, S.state.car.y, S.state.cause);
+    var f = $('flash');
+    if (f) { f.className = 'on'; setTimeout(function () { f.className = ''; }, 110); }
+    if (!S.reviveUsed && canOfferReward() && !CAPTURE) showRevive();
+    else refreshSkip();
+  }
+
+    /* the stat labels read as English plurals: "1 Attempts" looks careless on a
+     card that is congratulating you, so the label follows the number */
+  function statLabel(id, n, ar1, ar2, arN, en1, enN) {
+    var el = $(id);
+    if (!el || !el.parentNode) return;
+    var l = el.parentNode.querySelector('.l');
+    if (!l) return;
+    var ar = n === 1 ? ar1 : (n === 2 ? ar2 : arN);
+    l.textContent = celiaT(ar, n === 1 ? en1 : enN);
+  }
+
+function win() {
+    S.mode = 'win';
+    S.winT = 0;
+    var lv = LEVELS[S.idx];
+    saveBest(lv.id, S.tries + 1);
+    unlockTo(S.idx + 2);
+    CeliaSound.play('win');
+    adBreak();
+    burst(S.state.car.x, S.state.car.y - 20, '#ffd34d', 30, 260);
+    $('win-name').textContent = celiaT(lv.name.ar, lv.name.en);
+    $('win-tries').textContent = String(S.tries + 1);
+    $('win-best').textContent = String(bestTries(lv.id) || (S.tries + 1));
+    $('win-total').textContent = String(doneCount());
+    /* Arabic does not take a plural after one or two: one attempt is
+       محاولة واحدة, two is محاولتين, three and up is محاولات. English follows
+       the number the same way, so no card ever reads "1 Attempts". */
+    var bt = bestTries(lv.id) || (S.tries + 1), dc = doneCount();
+    statLabel('win-tries', S.tries + 1, 'محاولة واحدة', 'محاولتين', 'محاولات', 'Attempt', 'Attempts');
+    statLabel('win-best', bt, 'أحسن نتيجة', 'أحسن نتيجة', 'أحسن نتيجة', 'Best', 'Best');
+    statLabel('win-total', dc, 'مرحلة واحدة', 'مرحلتين', 'مراحل', 'Level done', 'Levels done');
+    $('btn-next').textContent = (S.idx + 1 < LEVELS.length) ? celiaT('المرحلة اللي بعدها', 'Next level') : celiaT('من الأول', 'From the start');
+    setTimeout(function () { if (S.mode === 'win') screenOpen('s-win'); }, 700);
+    refreshSkip();
+  }
+
+  /* ---------------- ad breaks ----------------
+     The banner and the interstitial belong to the shell, the same way they do
+     in every other app: onGameOpen means the game is playing and the banner
+     should go, onGameClose means the app is at a break, where the shell puts
+     the banner back and decides whether an interstitial is due (it is the one
+     that knows both networks and paces them). The game never calls a network
+     directly. If a host has no onGameClose but does expose showInterstitial,
+     that is used instead, so the break is never simply lost. */
+  function adBreak() {
+    var b = celiaBridge();
+    if (!b) return;
+    if (typeof b.onGameClose === 'function') { try { b.onGameClose(); } catch (e) {} return; }
+    if (typeof b.showInterstitial === 'function') { try { b.showInterstitial(); } catch (e) {} }
+  }
+
+  /* ---------------- rewarded ads ----------------
+     Two offers, one rewarded unit, one intent at a time so a completion can
+     never land on the wrong one:
+       revive - on a death, put the cart back where it last had wheels down.
+                Once per level, optional, and the normal restart is always
+                still there, so no ad is ever the only way out.
+       skip   - after four tries on the same level, for a player who is stuck.
+     canOfferReward() is only true when the host really has showRewardedAd,
+     and the host answers with window.onRewardedAdCompleted or
+     window.onRewardedAdFailed. A failed request is a no-op, never a wall. */
+  var REVIVE_AR = 'شاهد إعلان وارجع', REVIVE_EN = 'Watch an ad and come back';
+  var LOADING_AR = 'جاري تحميل الإعلان…', LOADING_EN = 'Loading the ad…';
+
+  function refreshSkip() {
+    var b = $('skipbtn');
+    if (!b) return;
+    var show = S.mode === 'play' && S.tries >= 4 && canOfferReward() && !CAPTURE &&
+      !S.reviveOffer && !(typeof navigator !== 'undefined' && navigator.onLine === false);
+    b.className = show ? 'on' : '';
+    S.skipShown = show;
+  }
+
+  function showRevive() {
+    S.reviveOffer = true;
+    var b = $('revivebtn');
+    if (b) { b.textContent = celiaT(REVIVE_AR, REVIVE_EN); b.className = 'on'; }
+    var s = $('skipbtn');
+    if (s) s.className = '';
+  }
+
+  function hideRevive() {
+    S.reviveOffer = false;
+    var b = $('revivebtn');
+    if (b) b.className = '';
+  }
+
+  function resetRewardButtons() {
+    var s = $('skipbtn'), r = $('revivebtn');
+    if (s) s.textContent = celiaT('تخطي المرحلة', 'Skip level');
+    if (r) r.textContent = celiaT(REVIVE_AR, REVIVE_EN);
+    S.rewardIntent = '';
+    hideRevive();
+  }
+
+  window.onRewardedAdCompleted = function () {
+    var intent = S.rewardIntent || '';
+    S.rewardIntent = '';
+    var s = $('skipbtn');
+    if (s) s.textContent = celiaT('تخطي المرحلة', 'Skip level');
+    if (intent === 'revive') { doRevive(); return; }
+    if (intent !== 'skip') return;
+    if (s) s.className = '';
+    unlockTo(S.idx + 2);
+    toast(celiaT('اتفتحت المرحلة اللي بعدها', 'Next level unlocked'));
+    startLevel(Math.min(LEVELS.length - 1, S.idx + 1));
+  };
+  window.onRewardedAdFailed = function () {
+    var intent = S.rewardIntent || '';
+    S.rewardIntent = '';
+    var s = $('skipbtn');
+    if (s) s.textContent = celiaT('تخطي المرحلة', 'Skip level');
+    toast(celiaT('مفيش إعلان دلوقتي', 'No ad right now'));
+    if (intent === 'revive') { hideRevive(); if (S.mode === 'dead') restart(); return; }
+    refreshSkip();
+  };
+
+  /* the last pose where the cart had a wheel on the road: that is where a
+     revive puts it back, not at the start of the level */
+  var safeHist = [];
+  function noteSafePose() {
+    var st = S.state;
+    if (!st || st.dead || st.won) return;
+    var c = st.car;
+    if ((c.wheels[0].on || c.wheels[1].on) && Math.abs(c.vy) < 80) {
+      var last = safeHist[safeHist.length - 1];
+      if (last && Math.abs(last.x - c.x) < 12) return;
+      safeHist.push({ x: c.x, y: c.y, a: c.a });
+      if (safeHist.length > 40) safeHist.shift();
+    }
+  }
+
+  function doRevive() {
+    var st = S.state;
+    hideRevive();
+    if (!st || !safeHist.length) { restart(); return; }
+    /* the newest pose at least 130 world units behind the spot where the cart
+       died: far enough that the trap that killed it cannot kill it again on
+       the first frame, and always a place the cart actually drove over */
+    var back = null, dx0 = S.deathX || st.car.x;
+    for (var i = safeHist.length - 1; i >= 0; i--) {
+      if (safeHist[i].x <= dx0 - 130) { back = safeHist[i]; break; }
+    }
+    if (!back) back = safeHist[0];
+    var c = st.car;
+    var dx = back.x - c.x, dy = back.y - c.y;
+    c.wheels[0].x += dx; c.wheels[0].y += dy; c.wheels[0].on = true; c.wheels[0].onPrev = true;
+    c.wheels[1].x += dx; c.wheels[1].y += dy; c.wheels[1].on = true; c.wheels[1].onPrev = true;
+    c.x = back.x; c.y = back.y; c.vx = 0; c.vy = 0; c.a = 0; c.w = 0;
+    st.dead = false; st.deathAt = 0; st.cause = '';
+    S.mode = 'play';
+    S.deadT = 0; S.air = 0; S.wasOn = true; S.freeze = 0.05;
+    S.reviveUsed = true;
+    S.input = false;
+    shellOpen();
+    updateHud();
+    toast(celiaT('كمّل من مكانك', 'Back on the road'));
+  }
+
+  /* ---------------- particles ---------------- */
+  var MAXP = 150;
+  function push(p) { if (S.parts.length < MAXP) S.parts.push(p); }
+  function burst(x, y, color, n, spread) {
+    var sp = spread || 380;
+    for (var i = 0; i < n; i++) {
+      push({
+        x: x, y: y,
+        vx: (Math.random() - 0.5) * sp,
+        vy: -Math.random() * sp * 0.8 - 30,
+        life: 0.45 + Math.random() * 0.5,
+        t: 0, c: color, r: 1.6 + Math.random() * 2.6, g: 900
+      });
+    }
+  }
+  function debris(x, y, cause) {
+    var cols = cause === 'fire' ? ['#ffb545', '#ff6a2c', '#5a2a18'] :
+      cause === 'saw' ? ['#cfd6e6', '#8d97ab', '#ffb545'] : ['#e8a92c', '#8a5410', '#3a2416'];
+    for (var i = 0; i < 22; i++) {
+      push({
+        x: x, y: y,
+        vx: (Math.random() - 0.5) * 520,
+        vy: -Math.random() * 420 - 40,
+        life: 0.6 + Math.random() * 0.6,
+        t: 0, c: cols[i % 3], r: 1.8 + Math.random() * 3.2, g: 1100
+      });
+    }
+    for (var k = 0; k < 8; k++) {
+      push({
+        x: x, y: y, vx: (Math.random() - 0.5) * 120, vy: -Math.random() * 60,
+        life: 0.9, t: 0, c: 'rgba(210,190,160,0.35)', r: 5 + Math.random() * 6, g: -40
+      });
+    }
+  }
+  function dust(x, y, dir) {
+    push({
+      x: x, y: y, vx: -dir * (20 + Math.random() * 70), vy: -Math.random() * 60,
+      life: 0.4, t: 0, c: 'rgba(200,185,155,0.5)', r: 2 + Math.random() * 3, g: 120
+    });
+  }
+  function spark(x, y) {
+    push({
+      x: x, y: y, vx: (Math.random() - 0.5) * 220, vy: -Math.random() * 180,
+      life: 0.35, t: 0, c: Math.random() < 0.5 ? '#ffd34d' : '#ff8a3c', r: 1.4 + Math.random(), g: 700
+    });
+  }
+
+  /* ---------------- input ---------------- */
+  function press(e) {
+    if (e && e.cancelable) e.preventDefault();
+    if (S.mode !== 'play') return;
+    if (S.cardOut < 0) S.cardOut = S.introT;  /* the hint waits for the first tap */
     S.input = true;
     CeliaSound.unlock();
   }
@@ -1520,8 +2923,7 @@ window.CELIA_EN = {
   /* ---------------- buttons ---------------- */
   $('btn-play').addEventListener('click', function () {
     CeliaSound.play('tap');
-    var start = Math.min(unlocked() - 1, LEVELS.length - 1);
-    startLevel(start);
+    startLevel(Math.min(unlocked() - 1, LEVELS.length - 1));
   }, false);
   $('btn-levels').addEventListener('click', function () {
     CeliaSound.play('tap');
@@ -1550,9 +2952,22 @@ window.CELIA_EN = {
   }, false);
   $('skipbtn').addEventListener('click', function () {
     if (!canOfferReward()) return;
-    $('skipbtn').textContent = celiaT('جاري تحميل الإعلان…', 'Loading the ad…');
+    S.rewardIntent = 'skip';
+    $('skipbtn').textContent = celiaT(LOADING_AR, LOADING_EN);
     try { celiaBridge().showRewardedAd(); } catch (e) {
+      S.rewardIntent = '';
       $('skipbtn').textContent = celiaT('تخطي المرحلة', 'Skip level');
+    }
+  }, false);
+
+  $('revivebtn').addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (!S.reviveOffer || !canOfferReward()) return;
+    S.rewardIntent = 'revive';
+    $('revivebtn').textContent = celiaT(LOADING_AR, LOADING_EN);
+    try { celiaBridge().showRewardedAd(); } catch (err) {
+      S.rewardIntent = '';
+      hideRevive();
     }
   }, false);
 
@@ -1566,7 +2981,7 @@ window.CELIA_EN = {
       var open = (i + 1) <= max;
       var best = bestTries(lv.id);
       var cls = 'lvl' + (open ? '' : ' locked') + (best ? ' done' : '');
-      var sub = open ? (best ? celiaT('أحسن ' + best, 'best ' + best) : celiaT('لسه', 'new')) : '';
+      var sub = open ? (best ? celiaT('أحسن نتيجة ' + best, 'best ' + best) : celiaT('لسه', 'new')) : '';
       var inner = open
         ? '<span>' + (i + 1) + '</span><span class="sub">' + sub + '</span>'
         : '<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="#8b96b0" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
@@ -1583,486 +2998,48 @@ window.CELIA_EN = {
     }
   }
   window.celiaApplyExtra = function () {
-    $('skipbtn').textContent = celiaT('تخطي المرحلة', 'Skip level');
-    if (S.mode === 'win') {
-      var lv = LEVELS[S.idx];
-      $('win-name').textContent = celiaT(lv.name.ar, lv.name.en);
-      $('btn-next').textContent = (S.idx + 1 < LEVELS.length) ? celiaT('المرحلة اللي بعدها', 'Next level') : celiaT('من الأول', 'From the start');
-    }
+      $('skipbtn').textContent = celiaT('تخطي المرحلة', 'Skip level');
+    resetRewardButtons();
     buildGrid();
   };
 
-  /* ---------------- camera and drawing ---------------- */
-  var VIEW_W = 360;
-  var THEMES = {
-    workshop: { sky: ['#20304d', '#4a6a92'], far: '#2a3d5e', near: '#33507a', ground: '#5b4531', edge: '#8a6c4a', sky2: '#6d86ab' },
-    factory:  { sky: ['#191d26', '#3c4354'], far: '#252b38', near: '#333b4d', ground: '#4a4a52', edge: '#7b7b86', sky2: '#5a6274' },
-    desert:   { sky: ['#3c2b46', '#c07a52'], far: '#5a3f4e', near: '#7d5547', ground: '#8a6440', edge: '#b98a5c', sky2: '#e0a273' },
-    night:    { sky: ['#0a1024', '#1f3155'], far: '#141f38', near: '#1d2c4a', ground: '#3a3f52', edge: '#6b7288', sky2: '#2c4066' }
-  };
-
-  function themeFor(lv) { return THEMES[lv.theme] || THEMES.workshop; }
-
+  /* ---------------- camera ---------------- */
+  var VIEW_W = 330;
+  var CART_HALF = 36;   /* cart centre to its outermost wheel edge, design px */
+  var GROUND_Y = 520;
   function viewH() { return V.h / (V.w / VIEW_W); }
+  function sc() { return V.w / VIEW_W; }
+  function sx(x) { return (x - S.cam.x) * sc(); }
+  function sy(y) { return (y - S.cam.y) * sc(); }
 
   function updateCamera(dt) {
-    var lv = LEVELS[S.idx];
     if (!S.state) return;
     var st = S.state;
-    var w = VIEW_W;
-    var tx = st.car.x - w * 0.34;
+    var tx = st.car.x - VIEW_W * 0.34;
+    /* near the end, lead the camera so the finish door is never cut by the
+       right edge: the door is the target, it should be whole on screen.
+       Only once the door is less than a screen ahead, and never so far that
+       the cart leaves the left edge. */
+    var lvNow = LEVELS[S.idx];
+    if (lvNow && lvNow.goal) {
+      var doorR = lvNow.goal.x + lvNow.goal.w + 14;
+      if (doorR - st.car.x < VIEW_W) {
+        tx = Math.max(tx, doorR - VIEW_W);
+        tx = Math.min(tx, st.car.x - CART_HALF - VIEW_W * 0.05);
+      }
+    }
     var vh = viewH();
-    var ty = 520 - vh * 0.60;
+    var ty = GROUND_Y - vh * 0.66;
     if ((st.car.y - ty) / vh > 0.80) ty = st.car.y - vh * 0.80;
     if ((st.car.y - ty) / vh < 0.16) ty = st.car.y - vh * 0.16;
-    var maxX = 0;
-    for (var i = 0; i < lv.islands.length; i++) {
-      var p = lv.islands[i].pts;
-      if (p[p.length - 1].x > maxX) maxX = p[p.length - 1].x;
-    }
-    if (tx < -20) tx = -20;
-    if (tx > maxX - w + 40) tx = maxX - w + 40;
     if (!S.cam.init) { S.cam.x = tx; S.cam.y = ty; S.cam.init = true; }
-    var k = Math.min(1, dt * 9);
-    S.cam.x += (tx - S.cam.x) * k;
-    S.cam.y += (ty - S.cam.y) * Math.min(1, dt * 6);
+    S.cam.x += (tx - S.cam.x) * Math.min(1, dt * 10);
+    S.cam.y += (ty - S.cam.y) * Math.min(1, dt * 7);
   }
 
-  function sx(x) { return (x - S.cam.x) * (V.w / VIEW_W); }
-  function sy(y) { return (y - S.cam.y) * (V.w / VIEW_W); }
-  function sc() { return V.w / VIEW_W; }
-
-  function drawSky(lv) {
-    var t = themeFor(lv);
-    var g = ctx.createLinearGradient(0, 0, 0, V.h);
-    g.addColorStop(0, t.sky[0]);
-    g.addColorStop(1, t.sky[1]);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, V.w, V.h);
-
-    /* stars on night levels */
-    if (lv.theme === 'night') {
-      ctx.fillStyle = 'rgba(255,255,255,0.7)';
-      for (var i = 0; i < 40; i++) {
-        var x = (((i * 97) % 420) - S.cam.x * 0.04) % V.w;
-        if (x < 0) x += V.w;
-        var y = ((i * 53) % 220) * (V.w / VIEW_W) + 6;
-        ctx.fillRect(x, y, 1.3, 1.3);
-      }
-    }
-    /* moon */
-    ctx.fillStyle = lv.theme === 'night' ? 'rgba(232,240,255,0.92)' : 'rgba(255,240,205,0.9)';
-    ctx.beginPath();
-    ctx.arc(V.w * 0.76, V.h * 0.13, 22, 0, Math.PI * 2);
-    ctx.fill();
-
-    /* clouds: three soft bands, parallax so they drift as you drive */
-    ctx.fillStyle = 'rgba(255,255,255,0.07)';
-    for (var c = 0; c < 3; c++) {
-      var cy = V.h * (0.12 + c * 0.07);
-      var cx = ((c * 260) - S.cam.x * 0.10) % (V.w + 260);
-      if (cx < -200) cx += V.w + 260;
-      ctx.beginPath();
-      ctx.ellipse(cx + 60, cy, 70, 16, 0, 0, Math.PI * 2);
-      ctx.ellipse(cx + 130, cy + 6, 48, 12, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  /* two layers of skyline behind the road: pipes, roofs and chimneys,
-     all drawn from the camera offset so it scrolls with the level */
-  function skyline(lv, depth, color, baseY, height, step) {
-    var s = sc();
-    var off = S.cam.x * depth;
-    ctx.fillStyle = color;
-    var y0 = sy(baseY);
-    var first = Math.floor((S.cam.x * depth) / step) * step;
-    for (var wx = first - step * 2; wx < first + VIEW_W + step * 2; wx += step) {
-      var h = height * (0.45 + 0.55 * Math.abs(Math.sin(wx * 0.013 + depth * 9)));
-      var px = (wx - S.cam.x * depth - S.cam.x + S.cam.x * depth) * s;
-      px = (wx - S.cam.x) * s;
-      ctx.fillRect(px, y0 - h * s, step * s * 0.78, h * s + 1);
-    }
-  }
-
-  function drawGround(lv) {
-    var t = themeFor(lv);
-    var s = sc();
-    for (var i = 0; i < lv.islands.length; i++) {
-      var is = lv.islands[i];
-      if (is.gone) continue;
-      var pts = is.pts;
-      ctx.beginPath();
-      ctx.moveTo(sx(pts[0].x), sy(pts[0].y));
-      for (var j = 1; j < pts.length; j++) ctx.lineTo(sx(pts[j].x), sy(pts[j].y));
-      ctx.lineTo(sx(pts[pts.length - 1].x), V.h + 40);
-      ctx.lineTo(sx(pts[0].x), V.h + 40);
-      ctx.closePath();
-      var gg = ctx.createLinearGradient(0, sy(pts[0].y), 0, V.h);
-      gg.addColorStop(0, is.crumble ? '#7a6749' : t.ground);
-      gg.addColorStop(0.25, is.crumble ? '#5d4e37' : '#3f3122');
-      gg.addColorStop(1, '#20180f');
-      ctx.fillStyle = gg;
-      ctx.fill();
-      /* strata: a few darker bands so the cross-section reads as ground */
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(sx(pts[0].x), sy(pts[0].y));
-      for (var q = 1; q < pts.length; q++) ctx.lineTo(sx(pts[q].x), sy(pts[q].y));
-      ctx.lineTo(sx(pts[pts.length - 1].x), V.h + 40);
-      ctx.lineTo(sx(pts[0].x), V.h + 40);
-      ctx.closePath();
-      ctx.clip();
-      ctx.fillStyle = 'rgba(0,0,0,0.16)';
-      for (var yy = sy(pts[0].y) + 26; yy < V.h; yy += 26) ctx.fillRect(0, yy, V.w, 2);
-      ctx.restore();
-      ctx.strokeStyle = is.crumble ? '#8d7a5e' : t.edge;
-      ctx.lineWidth = Math.max(2, 3 * s);
-      ctx.beginPath();
-      ctx.moveTo(sx(pts[0].x), sy(pts[0].y));
-      for (j = 1; j < pts.length; j++) ctx.lineTo(sx(pts[j].x), sy(pts[j].y));
-      ctx.stroke();
-
-      /* cracks on a crumbling tile that is already shaking */
-      if (is.crumble && is.touch !== undefined && !is.gone) {
-        var mx = (pts[0].x + pts[1].x) / 2, my = pts[0].y;
-        var wob = Math.sin(S.state.t * 40) * 2;
-        ctx.strokeStyle = '#2a2118';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(sx(mx - 16 + wob), sy(my));
-        ctx.lineTo(sx(mx - 4), sy(my + 14));
-        ctx.lineTo(sx(mx + 8), sy(my + 2));
-        ctx.stroke();
-      }
-    }
-  }
-
-  function drawGoal(lv) {
-    var g = lv.goal;
-    var s = sc();
-    var x = sx(g.x), y = sy(g.y + g.h), w = g.w * s, h = g.h * s;
-    /* door frame */
-    ctx.fillStyle = '#1b2a1c';
-    ctx.fillRect(x, y - h, w, h);
-    ctx.fillStyle = '#2f5d33';
-    ctx.fillRect(x + 4 * s, y - h + 4 * s, w - 8 * s, h - 4 * s);
-    /* light inside */
-    var gr = ctx.createLinearGradient(x, y - h, x, y);
-    gr.addColorStop(0, 'rgba(255,227,120,0.95)');
-    gr.addColorStop(1, 'rgba(255,170,60,0.35)');
-    ctx.fillStyle = gr;
-    ctx.fillRect(x + 9 * s, y - h + 10 * s, w - 18 * s, h - 10 * s);
-    /* flag */
-    var wave = Math.sin(S.state.t * 4) * 3 * s;
-    ctx.fillStyle = '#ffd34d';
-    ctx.beginPath();
-    ctx.moveTo(x + w * 0.5, y - h - 2 * s);
-    ctx.lineTo(x + w * 0.5 + 18 * s + wave, y - h - 10 * s);
-    ctx.lineTo(x + w * 0.5, y - h - 18 * s);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  function stripes(x, y, w, h, a, b, s) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(x, y, w, h);
-    ctx.clip();
-    ctx.fillStyle = a;
-    ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = b;
-    for (var i = -h; i < w + h; i += 14 * s) {
-      ctx.beginPath();
-      ctx.moveTo(x + i, y + h);
-      ctx.lineTo(x + i + 7 * s, y + h);
-      ctx.lineTo(x + i + 7 * s + h, y);
-      ctx.lineTo(x + i + h, y);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
-  function drawTraps(lv) {
-    var s = sc();
-    var st = S.state;
-    for (var i = 0; i < st.traps.length; i++) {
-      var tr = st.traps[i];
-      if (tr.kind === 'crusher') {
-        var cx = sx(tr.x), cy = sy(tr.y), cw = tr.w * s, ch = tr.h * s;
-        /* rod up to the sky */
-        ctx.fillStyle = '#39404f';
-        ctx.fillRect(cx + cw * 0.42, 0, cw * 0.16, cy);
-        /* block */
-        stripes(cx, cy, cw, ch, '#4b5262', '#3a4050', s);
-        ctx.strokeStyle = '#20242e';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(cx, cy, cw, ch);
-        /* teeth under the block */
-        ctx.fillStyle = '#c9ced9';
-        for (var k = 0; k < 5; k++) {
-          var tx = cx + cw * (0.08 + k * 0.2);
-          ctx.beginPath();
-          ctx.moveTo(tx, cy + ch);
-          ctx.lineTo(tx + cw * 0.09, cy + ch);
-          ctx.lineTo(tx + cw * 0.045, cy + ch + 9 * s);
-          ctx.closePath();
-          ctx.fill();
-        }
-      } else if (tr.kind === 'saw') {
-        var px = sx(tr.x), py = sy(tr.y), r = tr.r * s;
-        /* rail */
-        ctx.strokeStyle = 'rgba(200,210,235,0.22)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(px, sy(tr.def.cy - 40));
-        ctx.lineTo(px, sy(tr.def.ty + 20));
-        ctx.stroke();
-        ctx.save();
-        ctx.translate(px, py);
-        ctx.rotate(tr.rot);
-        ctx.fillStyle = '#c9ced9';
-        ctx.beginPath();
-        for (var t2 = 0; t2 < 12; t2++) {
-          var a1 = (t2 / 12) * Math.PI * 2;
-          var rr = (t2 % 2 === 0) ? r : r * 0.74;
-          ctx.lineTo(Math.cos(a1) * rr, Math.sin(a1) * rr);
-        }
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = '#7f889a';
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 0.36, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      } else if (tr.kind === 'fire') {
-        if (!tr.on) {
-          ctx.fillStyle = 'rgba(255,120,60,0.25)';
-          ctx.fillRect(sx(tr.def.x), sy(tr.def.y + tr.def.h) - 4 * s, tr.def.w * s, 4 * s);
-          continue;
-        }
-        var fx = sx(tr.def.x), fy = sy(tr.def.y), fw = tr.def.w * s, fh = tr.def.h * s;
-        var fg = ctx.createLinearGradient(fx, fy + fh, fx, fy);
-        fg.addColorStop(0, '#ffd24a');
-        fg.addColorStop(0.5, '#ff7a1a');
-        fg.addColorStop(1, 'rgba(255,60,20,0)');
-        ctx.fillStyle = fg;
-        var wob = Math.sin(S.state.t * 22 + i) * 3 * s;
-        ctx.beginPath();
-        ctx.moveTo(fx, fy + fh);
-        ctx.quadraticCurveTo(fx - fw * 0.2 + wob, fy + fh * 0.4, fx + fw * 0.5, fy);
-        ctx.quadraticCurveTo(fx + fw * 1.2 + wob, fy + fh * 0.45, fx + fw, fy + fh);
-        ctx.closePath();
-        ctx.fill();
-      } else if (tr.kind === 'hammer') {
-        var hx = sx(tr.def.px), hy = sy(tr.def.py);
-        var hxx = sx(tr.def.px + Math.sin(tr.ang) * tr.def.len);
-        var hyy = sy(tr.def.py + Math.cos(tr.ang) * tr.def.len);
-        ctx.strokeStyle = '#8d97ab';
-        ctx.lineWidth = 3 * s;
-        ctx.beginPath();
-        ctx.moveTo(hx, hy);
-        ctx.lineTo(hxx, hyy);
-        ctx.stroke();
-        ctx.fillStyle = '#9aa4b8';
-        ctx.beginPath();
-        ctx.arc(hx, hy, 5 * s, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#5d6577';
-        ctx.beginPath();
-        ctx.arc(hxx, hyy, tr.def.r * s, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#3b4150';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      } else if (tr.kind === 'dart') {
-        /* launcher */
-        var lx = sx(tr.def.fromX), ly = sy(tr.def.y);
-        ctx.fillStyle = '#4a5265';
-        ctx.fillRect(lx, ly - 12 * s, 12 * s, 24 * s);
-        if (tr.live) {
-          var dx = sx(tr.x), dy = sy(tr.y);
-          ctx.strokeStyle = '#ffd34d';
-          ctx.lineWidth = 3 * s;
-          ctx.beginPath();
-          ctx.moveTo(dx + 14 * s, dy);
-          ctx.lineTo(dx - 8 * s, dy);
-          ctx.stroke();
-          ctx.fillStyle = '#ff6b5e';
-          ctx.beginPath();
-          ctx.moveTo(dx - 14 * s, dy);
-          ctx.lineTo(dx - 4 * s, dy - 5 * s);
-          ctx.lineTo(dx - 4 * s, dy + 5 * s);
-          ctx.closePath();
-          ctx.fill();
-        }
-      } else if (tr.kind === 'fall') {
-        if (tr.done) continue;
-        var bx = sx(tr.x), by = sy(tr.y), bw = tr.w * s, bh = tr.h * s;
-        if (!tr.fired) {
-          /* warning line on the road */
-          ctx.strokeStyle = 'rgba(255,107,94,0.5)';
-          ctx.setLineDash([6, 6]);
-          ctx.beginPath();
-          ctx.moveTo(sx(tr.def.triggerX), sy(520) - 30 * s);
-          ctx.lineTo(sx(tr.def.triggerX), sy(520));
-          ctx.stroke();
-          ctx.setLineDash([]);
-        }
-        stripes(bx, by, bw, bh, '#6b4a3a', '#4e352a', s);
-        ctx.strokeStyle = '#2b1d16';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(bx, by, bw, bh);
-        ctx.fillStyle = '#ffd34d';
-        ctx.font = '900 ' + (26 * s) + 'px "Segoe UI",Tahoma,Arial,sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('!', bx + bw / 2, by + bh / 2);
-      }
-    }
-    /* spikes */
-    for (i = 0; i < lv.spikes.length; i++) {
-      var sp = lv.spikes[i];
-      var sxp = sx(sp.x), syp = sy(sp.y), spw = sp.w * s, sph = sp.h * s;
-      ctx.fillStyle = '#b8c0d0';
-      for (var k2 = 0; k2 * 14 * s < spw; k2++) {
-        var bx2 = sxp + k2 * 14 * s;
-        ctx.beginPath();
-        ctx.moveTo(bx2, syp);
-        ctx.lineTo(bx2 + 7 * s, syp - sph);
-        ctx.lineTo(bx2 + 14 * s, syp);
-        ctx.closePath();
-        ctx.fill();
-      }
-    }
-  }
-
-  function drawCar() {
-    var c = S.state.car;
-    var s = sc();
-    var x = sx(c.x), y = sy(c.y);
-
-    /* shadow */
-    ctx.fillStyle = 'rgba(0,0,0,0.25)';
-    ctx.beginPath();
-    ctx.ellipse(x, sy(c.y + 28), 30 * s, 7 * s, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(c.a);
-
-    /* wheels */
-    for (var i = 0; i < 2; i++) {
-      var w = c.wheels[i];
-      var wx = (w.x - c.x) * s, wy = (w.y - c.y) * s;
-      ctx.fillStyle = '#1b1e26';
-      ctx.beginPath();
-      ctx.arc(wx, wy, 13 * s, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#c9ced9';
-      ctx.beginPath();
-      ctx.arc(wx, wy, 5.5 * s, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#8d97ab';
-      ctx.lineWidth = 1.6 * s;
-      var spin = (c.x / 13) * (i === 0 ? 1 : 1);
-      for (var k = 0; k < 3; k++) {
-        var a = spin + k * Math.PI / 3;
-        ctx.beginPath();
-        ctx.moveTo(wx - Math.cos(a) * 5 * s, wy - Math.sin(a) * 5 * s);
-        ctx.lineTo(wx + Math.cos(a) * 5 * s, wy + Math.sin(a) * 5 * s);
-        ctx.stroke();
-      }
-    }
-
-    /* body */
-    var bg = ctx.createLinearGradient(0, -12 * s, 0, 12 * s);
-    bg.addColorStop(0, '#ffcf5c');
-    bg.addColorStop(1, '#e08a1e');
-    ctx.fillStyle = bg;
-    rr(ctx, -30 * s, -11 * s, 60 * s, 22 * s, 6 * s);
-    ctx.fill();
-    ctx.strokeStyle = '#8a5410';
-    ctx.lineWidth = 2 * s;
-    ctx.stroke();
-
-    /* cabin + driver */
-    ctx.fillStyle = '#2c3a56';
-    rr(ctx, -12 * s, -22 * s, 26 * s, 13 * s, 5 * s);
-    ctx.fill();
-    ctx.fillStyle = '#f2c9a0';
-    ctx.beginPath();
-    ctx.arc(2 * s, -22 * s, 6 * s, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ff6b5e';
-    ctx.beginPath();
-    ctx.arc(2 * s, -24 * s, 6.6 * s, Math.PI, Math.PI * 2);
-    ctx.fill();
-
-    /* headlight */
-    ctx.fillStyle = '#fff3b0';
-    ctx.beginPath();
-    ctx.arc(27 * s, -2 * s, 3 * s, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
-  }
-
-  function drawParts(dt) {
-    for (var i = S.parts.length - 1; i >= 0; i--) {
-      var p = S.parts[i];
-      p.t += dt;
-      if (p.t > p.life) { S.parts.splice(i, 1); continue; }
-      p.vy += 900 * dt;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      ctx.globalAlpha = Math.max(0, 1 - p.t / p.life);
-      ctx.fillStyle = p.c;
-      ctx.beginPath();
-      ctx.arc(sx(p.x), sy(p.y), p.r * sc(), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 1;
-    }
-  }
-
-  function drawIntro() {
-    if (S.mode !== 'play' || S.introT > 2.4) return;
-    var lv = LEVELS[S.idx];
-    var a = S.introT < 0.35 ? S.introT / 0.35 : (S.introT > 1.9 ? Math.max(0, (2.4 - S.introT) / 0.5) : 1);
-    ctx.globalAlpha = a;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(9,14,30,0.72)';
-    var bw = Math.min(V.w - 40, 320);
-    rr(ctx, (V.w - bw) / 2, V.h * 0.30, bw, 74, 16);
-    ctx.fill();
-    ctx.fillStyle = '#fff';
-    drawTextFit(ctx, celiaT(lv.name.ar, lv.name.en), V.w / 2, V.h * 0.30 + 27, bw - 28, 21, '900', '#fff');
-    drawTextFit(ctx, celiaT(lv.hint.ar, lv.hint.en), V.w / 2, V.h * 0.30 + 53, bw - 28, 13, '700', '#c7d2fe');
-    ctx.globalAlpha = 1;
-  }
-
+  /* ---------------- frame ---------------- */
   function draw() {
-    var lv = LEVELS[S.idx];
-    var t = themeFor(lv);
-    ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
-    drawSky(lv);
-    skyline(lv, 0.22, t.far, 520, 190, 74);
-    skyline(lv, 0.45, t.near, 520, 120, 52);
-    /* everything under the road line is a dark chasm, so a pit reads as a hole */
-    var chasm = ctx.createLinearGradient(0, sy(520), 0, V.h);
-    chasm.addColorStop(0, '#141a26');
-    chasm.addColorStop(1, '#07090e');
-    ctx.fillStyle = chasm;
-    ctx.fillRect(0, sy(520), V.w, V.h - sy(520) + 4);
-    drawGround(lv);
-    drawGoal(lv);
-    drawTraps(lv);
-    drawCar();
-    drawParts(S.frameDt || 0.016);
-    drawIntro();
+    TRAP_ART.draw(LEVELS[S.idx]);
   }
 
   /* ---------------- loop ---------------- */
@@ -2071,8 +3048,11 @@ window.CELIA_EN = {
 
   startLoop(function (dt) {
     S.frameDt = dt;
+    S.t += dt;
 
-    if (S.mode === 'play') {
+    if (S.freeze > 0) {
+      S.freeze -= dt;
+    } else if (S.mode === 'play') {
       acc += dt;
       var guard = 0;
       while (acc >= FIXED && guard < 12) {
@@ -2082,35 +3062,27 @@ window.CELIA_EN = {
         handleEvents();
         if (S.state.dead) { die(); break; }
         if (S.state.won) { win(); break; }
+        noteSafePose();
       }
       if (acc > 0.4) acc = 0;
       if (S.mode === 'play') {
         S.introT += dt;
-        /* dust from the driving wheels */
-        if (S.input && Math.random() < 0.4) {
+        if (S.input && Math.random() < 0.5) {
           var w = S.state.car.wheels[0];
-          if (w.on) dust(w.x, w.y + 10, 1);
+          if (w.on) dust(w.x, w.y + 9, 1);
         }
       }
     } else if (S.mode === 'dead') {
       S.deadT += dt;
-      if (S.deadT > 0.6) { restart(); }
+      if (S.deadT > (S.reviveOffer ? 3.4 : 0.62)) { hideRevive(); restart(); }
     } else if (S.mode === 'win') {
       S.winT += dt;
     }
 
-    if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 40);
+    if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 45);
 
     updateCamera(dt);
-    var sh = S.shake;
-    if (sh > 0) {
-      ctx.save();
-      ctx.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
-      draw();
-      ctx.restore();
-    } else {
-      draw();
-    }
+    draw();
   });
 
   function handleEvents() {
@@ -2118,8 +3090,11 @@ window.CELIA_EN = {
     if (!ev.length) return;
     for (var i = 0; i < ev.length; i++) {
       var e = ev[i];
-      if (e === 'land') CeliaSound.play('land');
-      else if (e === 'slam') { CeliaSound.play('splat'); S.shake = 7; }
+      if (e === 'land') { CeliaSound.play('land'); }
+      else if (e === 'slam') {
+        CeliaSound.play('splat'); S.shake = 9;
+        burst(S.state.car.x, GROUND_Y - 10, 'rgba(200,180,150,0.6)', 10, 220);
+      }
       else if (e === 'crack') CeliaSound.play('tick');
       else if (e === 'fall') CeliaSound.play('pop');
       else if (e === 'trap') CeliaSound.play('tick');
@@ -2130,12 +3105,16 @@ window.CELIA_EN = {
 
   /* ---------------- boot ---------------- */
   S.state = E.build(LEVELS[0]);
+  TRAP_ART.init({ S: S, V: V, ctx: ctx, LEVELS: LEVELS, VIEW_W: VIEW_W, pal: null });
+  TRAP_ART.initClouds();
   buildGrid();
   updateHud();
   screenOpen('s-start');
+  $('skipbtn').textContent = celiaT('تخطي المرحلة', 'Skip level');
   window.CELIA_STATE = function () {
     return JSON.stringify({
-      mode: S.mode, level: S.idx + 1, tries: S.tries, input: S.input, t: S.state ? Math.round(S.state.t * 1000) / 1000 : 0,
+      mode: S.mode, level: S.idx + 1, tries: S.tries, input: S.input,
+      t: S.state ? Math.round(S.state.t * 1000) / 1000 : 0,
       x: S.state ? Math.round(S.state.car.x) : 0,
       y: S.state ? Math.round(S.state.car.y) : 0,
       dead: S.state ? S.state.dead : false,
@@ -2143,7 +3122,6 @@ window.CELIA_EN = {
       unlocked: unlocked()
     });
   };
-  $('skipbtn').textContent = celiaT('تخطي المرحلة', 'Skip level');
 })();
 </script>
 </body>

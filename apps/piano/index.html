@@ -59,7 +59,7 @@ html[dir="ltr"] #bar > *{margin-left:6px}
 html[dir="ltr"] #bar > :first-child{margin-left:0}
   #bar .ico{height:34px;min-width:34px;font-size:13px;padding:0 10px}
   #bar .grow{flex:1 1 auto}
-  #songName{font-size:12px;color:#c7d2fe;font-weight:700;background:rgba(11,15,26,.6);border-radius:999px;padding:5px 10px;border:1px solid rgba(255,255,255,.12)}
+  #songName{font-size:12px;color:#c7d2fe;font-weight:700;background:rgba(11,15,26,.6);border-radius:999px;padding:5px 10px;border:1px solid rgba(255,255,255,.12);white-space:nowrap;max-width:58%;overflow:hidden}
 
   .screen{position:fixed;top:0;left:0;right:0;bottom:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;padding:calc(74px + 0px) 16px calc(18px + 0px);padding:calc(74px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));background:radial-gradient(120% 80% at 50% 6%, rgba(49,46,129,.72), rgba(11,15,26,.95) 58%, #070a12);backdrop-filter:blur(4px);overflow-y:auto;-webkit-overflow-scrolling:touch}
   .screen.hide{display:none}
@@ -510,7 +510,7 @@ function resize(){
   document.documentElement.style.setProperty('--keyH', keyH + 'px');
   /* the bar sits above the keyboard; anchor it in px so no var()/calc() has to resolve on old engines */
   var __bar = document.getElementById('bar');
-  if (__bar) __bar.style.bottom = Math.round(keyH + 6) + 'px';
+  if (__bar) __bar.style.bottom = Math.round(keyH + 18) + 'px';
   pnLog('resize', 'W=' + W + ' H=' + H + ' keyH=' + Math.round(keyH) + ' barTop=' + (__bar ? Math.round(__bar.getBoundingClientRect().top) : 'none') + ' hudTop=' + (document.getElementById('hud') ? Math.round(document.getElementById('hud').getBoundingClientRect().top) : 'none'));
   keysTop = H - keyH;
   if (!userZoom) whiteW = clamp(Math.min(W / 9.5, keyH * 0.28), 24, 96);
@@ -579,7 +579,7 @@ function drawKeys(){
     }
     if (whiteW >= 30 && m % 12 === 0){
       ctx.fillStyle = isP ? 'rgba(60,30,0,.75)' : 'rgba(30,41,59,.62)';
-      ctx.font = '600 9px "Segoe UI", Tahoma, sans-serif';
+      ctx.font = '700 11px "Segoe UI", Tahoma, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
       ctx.fillText(noteName(m), x + w/2, top + h - 8);
     }
@@ -674,7 +674,34 @@ var lastFrame = 0;
 function draw(){
   ctx.clearRect(0, 0, W, H);
   drawFall();
+  drawFreeNotes();
   drawKeys();
+}
+
+/* في العزف الحر الخطوط فاضية: نرسم النوتة اللي بتدوس عليها مكانها الحقيقي على السلّم */
+function drawFreeNotes(){
+  if (learn.active) return;
+  var top = 56, bottom = keysTop - 34;
+  var any = false;
+  for (var m = 21; m <= 108; m++){
+    if (!(pressed[m] > 0)) continue;
+    any = true;
+    var t = (m - 21) / 87;
+    var y = bottom - t * (bottom - top);
+    var x = W * 0.5;
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath(); ctx.ellipse(x, y, 10, 7.5, -0.38, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x + 9, y - 1); ctx.lineTo(x + 9, y - 33); ctx.stroke();
+    ctx.fillStyle = 'rgba(226,232,240,.92)';
+    ctx.font = '700 12px "Segoe UI", Tahoma, sans-serif';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(noteName(m), x + 17, y);
+  }
+  if (any){
+    ctx.strokeStyle = 'rgba(251,191,36,.18)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(W*0.5 - 60, top - 10); ctx.lineTo(W*0.5 - 60, bottom + 10); ctx.stroke();
+  }
 }
 
 /* ============================================================
