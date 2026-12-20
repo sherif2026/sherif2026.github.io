@@ -79,9 +79,12 @@ body.has-banner .hero,body.has-banner .usd-card.first,body.has-banner .about,bod
 .hero-grid > * + *{margin-right:10px}
 .hp{flex:1;min-width:0}
 .hp-k{font-size:12.5px;color:var(--muted);font-weight:700}
-.hp-v{font-size:31px;font-weight:800;letter-spacing:-1px;line-height:1.15;margin-top:2px;white-space:nowrap}
-.hp-v small{font-size:13px;font-weight:700;color:var(--muted);margin-right:4px;margin-inline-start:4px;letter-spacing:0}
-html[dir="ltr"] .hp-v small{margin-right:0;margin-left:4px}
+.hp-v{font-size:31px;font-weight:800;letter-spacing:-1px;line-height:1.15;margin-top:2px;white-space:nowrap;
+  display:flex;align-items:baseline;flex-wrap:nowrap;gap:4px}
+/* العملة على نفس سطر الرقم بنفس الحجم النسبي في العربي والإنجليزي:
+   كانت بتنزل سطر تحت الرقم في العربي لأنها عنصر منفصل بيتكسر. */
+.hp-v small{font-size:.42em;font-weight:700;color:var(--muted);margin:0;letter-spacing:0;
+  white-space:nowrap;unicode-bidi:isolate;line-height:1}
 .hp-s{font-size:11px;color:var(--muted);margin-top:2px;min-height:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hero-foot > * + *{margin-right:8px}
 .hero-foot{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
