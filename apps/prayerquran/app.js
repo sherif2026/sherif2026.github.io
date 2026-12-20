@@ -63,7 +63,7 @@ function pad(n){ return String(n).padStart(2,'0'); }
 function cdText(ms){
   let s = Math.max(0, Math.round(ms/1000));
   const h = Math.floor(s/3600), m = Math.floor(s%3600/60), sec = s%60;
-  return AR(pad(h)+':'+pad(m)+':'+pad(sec));
+  return pad(h)+':'+pad(m)+':'+pad(sec);
 }
 
 // ---------- scheduling adhan (native) ----------
@@ -320,15 +320,16 @@ function renderQibla(){
   view.innerHTML = `<div class="top"><h1>اتجاه القبلة</h1><button class="city" id="cityBtn">${IC.pin} ${S.city.n}</button></div>
     <div class="compass"><div class="dial" id="dial">${ticks}${L}
       <div class="ptr" id="qptr" style="transform:rotate(${qb}deg)"><div class="k" id="qk" style="transform:rotate(${-qb}deg)"><svg width="44" height="44" viewBox="0 0 48 48"><polygon points="8,12 18,4 44,4 34,12" fill="#D9C089"/><rect x="8" y="12" width="26" height="32" fill="#F5E6BC"/><rect x="8" y="20" width="26" height="6" fill="#123A2C"/></svg></div><div class="a"><svg viewBox="0 0 28 110"><path d="M14 0 L27 40 L17 36 L17 110 L11 110 L11 36 L1 40Z" fill="#E8C26A"/></svg></div></div></div><div class="center"></div></div>
-    <div class="qinfo" id="qi"><div class="big">${AR(qb.toFixed(1))}°</div><div class="sub">اتجاه القبلة من الشمال (باتجاه عقارب الساعة) · المسافة ${AR(km)} كم</div></div>
+    <div class="qinfo" id="qi"><div class="big">${AR(qb.toFixed(1))}°</div><div class="sub">اتجاه القبلة من الشمال (باتجاه عقارب الساعة) · المسافة ${AR(km)} كم</div><div class="dev" id="qdev"></div></div>
     <div id="qmsg"></div>
-    <div class="note">ضع الهاتف أفقيًا ثم أدِر جسمك حتى يستقر السهم على الكعبة. ابتعد عن المعادن والمغناطيس.</div>`;
+    <div class="note">ضع الهاتف أفقيًا ثم أدِر جسمك حتى يستقر السهم على الكعبة. ابتعد عن المعادن والمغناطيس. البوصلة تعتمد على مستشعر الهاتف ولم نستطع اختبارها على أجهزة حقيقية؛ فإن لم تستقر القراءة فالرقم أعلاه هو المرجع.</div>`;
   $('#cityBtn').onclick = () => chooseCity(false);
   heading = null;
   if (A && info.hasCompass) { A.startCompass(S.city.lat, S.city.lon); setTimeout(()=>{ if (heading===null && route.tab==='qibla') showFallback('لم يصل أي قراءة من البوصلة.'); }, 2500); }
   else showFallback('جهازك لا يحتوي على مستشعر بوصلة.');
 }
 function showFallback(why){
+  const d = $('#qdev'); if (d) d.textContent = '';
   const m = $('#qmsg'); if (!m) return;
   m.innerHTML = `<div class="warn">${why}<br>استخدم الرقم: اتجه نحو الشمال ثم أدِر جسمك <b>${AR(Math.round(qb))}°</b> مع عقارب الساعة (الشرق = ٩٠°، الجنوب = ١٨٠°، الغرب = ٢٧٠°). أو اتجه نحو أقرب مسجد.</div>`;
 }
@@ -340,7 +341,9 @@ function updateCompass(){
   const diff = ((qb - heading + 540) % 360) - 180;
   const qi = $('#qi'), ok = Math.abs(diff) <= 3;
   qi.classList.toggle('ok', ok);
-  qi.querySelector('.big').textContent = ok ? '✓ أنت تواجه القبلة' : AR(Math.abs(Math.round(diff)))+'° '+(diff>0?'يمينًا':'يسارًا');
+  const dev = $('#qdev');
+  if (dev) dev.textContent = ok ? '✓ أنت تواجه القبلة'
+    : 'اتجاهك الآن '+AR(Math.round(heading))+'° · دُر '+AR(Math.abs(Math.round(diff)))+'° '+(diff>0?'يمينًا':'يسارًا');
   const m = $('#qmsg');
   if (acc <= 1) m.innerHTML = `<div class="warn">دقة البوصلة ضعيفة. حرّك الهاتف على شكل ٨ في الهواء عدة مرات لمعايرتها، وإلا فاعتمد الرقم: <b>${AR(Math.round(qb))}°</b> من الشمال مع عقارب الساعة.</div>`;
   else m.innerHTML = '';
@@ -359,6 +362,7 @@ function renderSettings(){
     <div class="set"><span>نظام ١٢ ساعة</span><button class="sw ${S.hour12?'on':''}" id="h12"></button></div>
     <div class="h2">التنبيهات</div>${nt}
     <div class="set"><span>نغمة التنبيه</span><select id="snd"><option value="system" ${S.sound==='system'?'selected':''}>صوت الإشعار الافتراضي</option><option value="silent" ${S.sound==='silent'?'selected':''}>اهتزاز بدون صوت</option></select></div>
+    <div class="note">التنبيه يعتمد على نظام الهاتف وصلاحياته: على بعض الأجهزة لا يصل التنبيه إذا كان التطبيق مغلقًا، ولم نستطع اختبار وصوله على كل الهواتف. فعّل «التنبيهات الدقيقة» و«الإشعارات» لهذا التطبيق من إعدادات الهاتف، وتأكد بنفسك من أول يوم.</div>
     <div class="h2">ضبط دقيق للمواقيت</div>${adj}
     <div class="note">الافتراضي لمصر: الهيئة المصرية العامة للمساحة (الفجر ١٩٫٥° والعشاء ١٧٫٥°). قارنّا الحساب بجداول الهيئة المصرية العامة للمساحة ليوم ٢٠ مارس ٢٠٢٦ للقاهرة والإسكندرية وأسوان والإسماعيلية، والفرق في حدود دقيقة. قد تختلف مواقيت بلدك الرسمية بدقيقة، فاستعمل الضبط الدقيق لمطابقتها.</div>
     <div class="h2">عن التطبيق</div>
@@ -366,6 +370,8 @@ function renderSettings(){
     <b>القرآن الكريم:</b> Tanzil Quran Text © 2007-2021 Tanzil Project، ترخيص Creative Commons Attribution 3.0، النص كما هو دون تغيير. <a href="#" id="tz">tanzil.net</a><br>
     <b>الأذكار:</b> حصن المسلم، نسخة JSON بترخيص MIT (asellam/HisnElMuslim).<br>
     <b>حساب المواقيت:</b> adhan-js، ترخيص MIT.<br>
+    إن لم يصل تنبيه الأذان: تأكد من صلاحية الإشعارات و«التنبيهات الدقيقة» لهذا التطبيق في إعدادات هاتفك.<br>
+    إن لم يستقر سهم القبلة: اعتمد الرقم بالدرجات أعلاه.<br>
     <b>الخطوط:</b> Amiri Quran و Cairo، ترخيص SIL OFL 1.1.</div><div style="height:16px"></div>`;
   $('#cityBtn').onclick = () => chooseCity(false);
   $('#meth').onchange = e => { S.method = e.target.value; save(); scheduleAdhan(); };

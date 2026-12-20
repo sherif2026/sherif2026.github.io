@@ -72,6 +72,8 @@ button{font-family:Cairo}
 .qinfo{text-align:center}
 .qinfo .big{font:700 26px Cairo;color:var(--gold)}
 .qinfo.ok .big{color:var(--ok)}
+.qinfo .dev{font:600 15px Cairo;color:var(--text);margin-top:5px;min-height:21px}
+.qinfo.ok .dev{color:var(--ok)}
 .warn{margin:8px 16px;padding:10px 12px;border-radius:12px;background:#E8C26A1f;border:1px solid #E8C26A55;font-size:12.5px;line-height:1.8}
 .set{display:flex;align-items:center;justify-content:space-between;padding:11px 16px;border-bottom:1px solid var(--line);font:600 14.5px Cairo}
 .set select,.set .stp{background:#ffffff18;color:var(--text);border:0;border-radius:10px;padding:7px 8px;font:600 13px Cairo;max-width:58%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
