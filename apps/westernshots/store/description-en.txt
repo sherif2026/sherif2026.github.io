@@ -5,7 +5,7 @@ The Boss: Western Shooter, a fast cartoon target shooter
 The Boss: Western Shooter is a fast cartoon shooter set in a busy western town.
 
 - Shoot bottles, barrels, plates, balloons and stars.
-- A boss every five stages, with a health bar and two powers you unlock as you go.
+- A boss every five stages, with a health bar and two phases.
 - Six bullets, then an automatic reload, so make each shot count.
 - Chain hits for a combo multiplier up to five times.
 - Four hearts, a daily bonus, and stages that get harder as you climb.
