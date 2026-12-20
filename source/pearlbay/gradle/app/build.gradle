@@ -1,0 +1,39 @@
+plugins { id 'com.android.application' }
+
+def unityGameId = providers.gradleProperty('unityGameId').orElse('').get()
+if (!(unityGameId ==~ /[0-9]*/)) throw new GradleException('Invalid Unity Android Game ID')
+def unityOnly = providers.gradleProperty('unityOnly').map { it.toBoolean() }.orElse(false).get()
+def petalQa = providers.gradleProperty('petalTestAds').map { it.toBoolean() }.orElse(false).get()
+def liveAds = providers.gradleProperty('enableProductionAds').map { it.toBoolean() }.orElse(false).get()
+def petalIds = ['petalBannerId','petalInterstitialId','petalRewardedId'].collect { providers.gradleProperty(it).orElse('').get() }
+if (petalIds.any { !(it ==~ /[A-Za-z0-9_-]*/) }) throw new GradleException('Invalid Petal ad unit ID')
+if (liveAds && unityOnly && (unityGameId.isEmpty() || unityGameId.toLowerCase().startsWith('test'))) throw new GradleException('Unity-only production needs the verified Android Game ID')
+if (liveAds && !unityOnly && (petalQa || unityGameId.isEmpty() || petalIds.any { it.isEmpty() || it.toLowerCase().startsWith('test') })) throw new GradleException('Production needs the verified Android Game ID and all three formal Petal units; test IDs are prohibited')
+if(petalQa) petalIds=['testw6vs28auh3','testb4znbuh3n2','testx9dtjwj8hp']
+def testAds = providers.gradleProperty('unityTestAds').map { it.toBoolean() }.orElse(false).get()
+android {
+    namespace 'com.pearlbay.game'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.pearlbay.game'
+        minSdk 21
+        targetSdk 34
+        versionCode 13
+        versionName '1.0.13'
+        buildConfigField 'String', 'UNITY_ANDROID_GAME_ID', '"' + unityGameId + '"'
+        buildConfigField 'boolean', 'UNITY_TEST_ADS', testAds.toString()
+        buildConfigField 'boolean', 'PETAL_TEST_ADS', petalQa.toString()
+        buildConfigField 'boolean', 'UNITY_ONLY', unityOnly.toString()
+        buildConfigField 'boolean', 'DUAL_PRODUCTION_ENABLED', liveAds.toString()
+        buildConfigField 'String', 'PETAL_BANNER_ID', '"' + petalIds[0] + '"'
+        buildConfigField 'String', 'PETAL_INTERSTITIAL_ID', '"' + petalIds[1] + '"'
+        buildConfigField 'String', 'PETAL_REWARDED_ID', '"' + petalIds[2] + '"' 
+    }
+    buildFeatures { buildConfig true }
+    buildTypes { release { minifyEnabled false } }
+}
+dependencies {
+    implementation 'com.unity3d.ads:unity-ads:4.22.0'
+    implementation 'androidx.webkit:webkit:1.8.0'
+    implementation 'com.huawei.hms:ads-prime:3.4.92.300'
+}
