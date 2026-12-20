@@ -4065,7 +4065,7 @@ function artHouse(ctx, x, y, w, h, o) {
     for (i = 0; i < npcs.length; i++) {
       if (!npcs[i].done || !npcs[i].home) continue;
       var hn = npcs[i].home;
-      var lx = hn.x + hn.w * 0.5 - cam.x, ly = hn.y + hn.h * 0.42 - cam.y;
+      var lx = hn.x + hn.w * 0.16 - cam.x, ly = hn.y + hn.h * 0.50 - cam.y;
       if (lx < -50 || lx > V.w + 50 || ly < -50 || ly > V.h + 50) continue;
       var lg = ctx.createRadialGradient(lx, ly, 2, lx, ly, 48);
       lg.addColorStop(0, 'rgba(255,216,126,.95)');
