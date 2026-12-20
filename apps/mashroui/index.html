@@ -861,7 +861,7 @@ function paintStatic(){
   set('tab-books', L('الحسابات','Books'));
   set('tab-log', L('الدروس','Lessons'));
   set('tab-src', L('الأرقام','Figures'));
-  set('btn-consult', L('استشارة مجانية (إعلان)','Free consultant (ad)'));
+  set('btn-consult', L('استشارة مجانية (شاهد إعلان)','Free consultant (watch an ad)'));
   set('t-global', L('بتاع مين؟','Who are you selling to?'));
   set('t-stock-held', L('في المخزن','In stock'));
   document.querySelectorAll('[data-t]').forEach(function(e){ e.textContent = L(e.getAttribute('data-t')==='tab-dec'?'قرارات':e.getAttribute('data-t')==='tab-books'?'الحسابات':e.getAttribute('data-t')==='tab-log'?'الدروس':'الأرقام',
@@ -1012,7 +1012,7 @@ function renderDecisions(){
   if(sa){ sa.textContent = L('اطلب قد اللي هتبيعه','Order what you can sell'); sa.disabled = (need===0); }
   document.getElementById('btn-consult').textContent = S.consult
     ? L('الاستشارة جاهزة — متوقع طلب الشهر الجاي '+nf(forecast().demand), 'Consultant says: next month demand ~'+nf(forecast().demand))
-    : L('استشارة مجانية (إعلان)','Free consultant (ad)');
+    : L('استشارة مجانية (شاهد إعلان)','Free consultant (watch an ad)');
   document.getElementById('btn-consult').disabled = !!S.consult;
 }
 
