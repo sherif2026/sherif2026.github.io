@@ -178,6 +178,10 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
   #hud{transition:opacity .28s ease}
   #s-start .appicon{display:block;width:76px;height:76px;margin:0 auto 8px;border-radius:18px;
     box-shadow:0 6px 18px rgba(0,0,0,.35),0 1px 0 rgba(255,255,255,.18) inset}
+  /* one colour per screen: the end button carries the same gold as Play,
+     changed through colour only - the class keeps its layout */
+  #s-end .btn.alt{background:linear-gradient(180deg,#ffd766,#f0b93c);color:#3a2405;
+    border-color:rgba(255,236,170,.55);box-shadow:0 6px 16px rgba(240,185,60,.25)}
   #s-end .card{padding:9px 16px 9px;border-radius:18px;transform:translateY(-34px)}
   #s-end .card h2{margin:0 0 1px;font-size:21px;line-height:1.2}
   #s-end .card p{margin:0 0 3px;font-size:12px}
