@@ -182,6 +182,8 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
      changed through colour only - the class keeps its layout */
   #s-end .btn.alt{background:linear-gradient(180deg,#ffd766,#f0b93c);color:#3a2405;
     border-color:rgba(255,236,170,.55);box-shadow:0 6px 16px rgba(240,185,60,.25)}
+  @keyframes cardRise{from{opacity:0;transform:translateY(-18px)}to{opacity:1;transform:translateY(0)}}
+  #s-end.open .cardin{animation:cardRise .4s ease-out both}
   #s-end .card{padding:9px 16px 9px;border-radius:18px;transform:translateY(-34px)}
   #s-end .card h2{margin:0 0 1px;font-size:21px;line-height:1.2}
   #s-end .card p{margin:0 0 3px;font-size:12px}
@@ -229,6 +231,7 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
 
   <div class="screen" id="s-end">
     <div class="card">
+      <div class="cardin">
       <h2>وصلت للفانوس الذهبي</h2>
       <p>القرية كلها بتنوّر بفضلك.</p>
       <div class="stats">
@@ -238,6 +241,7 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
       </div>
       <button class="btn reward" id="btn-bonus" type="button" style="display:none">شاهد إعلانًا وخذ مكافأة</button>
       <button class="btn alt" id="btn-again" type="button">من جديد</button>
+      </div>
     </div>
   </div>
 
