@@ -96,7 +96,12 @@ html[dir="ltr"] html[dir="ltr"] .pill > :first-child{margin-left:0}
   #objbar.on{display:flex}
   #objtxt{flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #objbar .num{font-variant-numeric:tabular-nums;color:var(--gold);font-weight:900}
-  #prog{position:absolute;left:0;bottom:0;height:3px;border-radius:0 0 14px 14px;background:linear-gradient(90deg,#7c5cff,#22d3ee);width:0}
+  /* الشريط كان جوّه كارت الهدف بنفس استدارته فبيتقص لخيط: بقى بار مستقل تحته */
+  #prog{position:fixed;left:20px;right:20px;top:0;height:5px;border-radius:3px;
+        background:rgba(255,255,255,.12);overflow:hidden;display:none;z-index:5}
+  #prog.on{display:block}
+  #prog i{display:block;height:100%;width:0;border-radius:3px;
+        background:linear-gradient(90deg,#7c5cff,#22d3ee);transition:width .18s ease}
 
   /* ---------- screens ---------- */
   .screen{
@@ -297,8 +302,8 @@ html[dir="ltr"] html[dir="ltr"] #stagesSummary > :first-child{margin-left:0}
 <div id="objbar">
   <span id="objtxt"></span>
   <span class="num" id="objnum"></span>
-  <div id="prog"></div>
 </div>
+<div id="prog"><i id="progFill"></i></div>
 
 <div class="screen" id="s-start">
   <h1 class="logo">بلوك <span>بازل</span></h1>
@@ -334,8 +339,8 @@ html[dir="ltr"] html[dir="ltr"] #stagesSummary > :first-child{margin-left:0}
   </div>
   <div id="stagesGrid"></div>
   <div id="stagesSummary">
-    <div class="stat"><b id="sumStars">0/30</b><span>النجوم</span></div>
-    <div class="stat"><b id="sumOpen">1/10</b><span>مفتوحة</span></div>
+    <div class="stat"><b id="sumStars">0 من 30</b><span>النجوم</span></div>
+    <div class="stat"><b id="sumOpen">1 من 10</b><span>مفتوحة</span></div>
   </div>
   <div class="starline" id="stagesHint">أكمل مرحلة لتفتح التالية. النجوم على القطع المتبقية.</div>
 </div>
@@ -466,8 +471,24 @@ var boardPx = 0, cell = 0, bx = 0, by = 0, trayY = 0, trayH = 0, slotW = 0, slot
 var B = window.Board;
 var N = B.N;
 
+/* الأرقام في نص عربي: الشرطة المائلة بتقلب الترتيب البصري، فبنستخدم «من».
+   في الإنجليزي «a / b» عادي. */
+function numFrac(a, b) {
+  return (window.getLang && window.getLang() === 'en') ? (a + ' / ' + b) : (a + ' من ' + b);
+}
+
+/* مكان البار: تحت كارت الهدف بمسافة ٦، وبهامش ٨ من جنبين الكارت */
+function placeProg() {
+  if (!elProg || !elObjBar) return;
+  var r = elObjBar.getBoundingClientRect();
+  elProg.style.top = Math.round(r.bottom + 6) + 'px';
+  elProg.style.left = Math.round(r.left + 8) + 'px';
+  elProg.style.right = Math.round(window.innerWidth - r.right + 8) + 'px';
+}
+
 function resize() {
   if (elObjBar) elObjBar.style.top = (52 + safeTop()) + 'px';
+  placeProg();
   DPR = Math.min(window.devicePixelRatio || 1, 2);
   W = window.innerWidth; H = window.innerHeight;
   cvs.width = Math.max(1, Math.floor(W * DPR));
@@ -532,6 +553,7 @@ var elObjBar = document.getElementById('objbar');
 var elObjTxt = document.getElementById('objtxt');
 var elObjNum = document.getElementById('objnum');
 var elProg = document.getElementById('prog');
+var elProgFill = document.getElementById('progFill');
 
 function themeColors() { return TH.cols; }
 
@@ -1065,11 +1087,11 @@ function updateHud() {
     var pct = 0, txt = '';
     if (o.type === 'score') {
       txt = L('الهدف');
-      elObjNum.textContent = S.score + ' / ' + o.target;
+      elObjNum.textContent = numFrac(S.score, o.target);
       pct = S.score / o.target;
     } else if (o.type === 'lines') {
       txt = L('الصفوف');
-      elObjNum.textContent = S.lines + ' / ' + o.target;
+      elObjNum.textContent = numFrac(S.lines, o.target);
       pct = S.lines / o.target;
     } else if (o.type === 'marked') {
       txt = L('المعلّم');
@@ -1077,24 +1099,27 @@ function updateHud() {
       pct = S.markedLeft === 0 ? 1 : 1 - S.markedLeft / Math.max(1, initialMarked());
     } else {
       txt = L('المعلّم');
-      elObjNum.textContent = L('باقي') + ' ' + S.markedLeft + ' · ' + S.score + '/' + o.target;
+      elObjNum.textContent = L('باقي') + ' ' + S.markedLeft + ' · ' + numFrac(S.score, o.target);
       pct = Math.min(S.score / o.target, S.markedLeft === 0 ? 1 : 0.5);
     }
     elObjTxt.textContent = txt + ' · ' + L('القطع') + ' ' + Math.max(0, S.piecesLeft);
-    elProg.style.width = Math.max(0, Math.min(100, pct * 100)) + '%';
+    elProg.classList.add('on');
+    elProgFill.style.width = Math.max(0, Math.min(100, pct * 100)) + '%';
+    placeProg();
   } else if (S.mode === 'daily') {
     elObjBar.classList.add('on');
     elObjTxt.textContent = L('تحدي اليوم');
     var db = parseInt(lsGet(KEY.dailyBest, '0'), 10) || 0;
     elObjNum.textContent = L('أفضل') + ' ' + Math.max(db, S.score);
-    elProg.style.width = '0%';
+    elProg.classList.remove('on');
   } else if (S.mode === 'endless') {
     elObjBar.classList.add('on');
     elObjTxt.textContent = L('بلا نهاية');
     elObjNum.textContent = L('أفضل') + ' ' + Math.max(parseInt(lsGet(KEY.best, '0'), 10) || 0, S.score);
-    elProg.style.width = '0%';
+    elProg.classList.remove('on');
   } else {
     elObjBar.classList.remove('on');
+    elProg.classList.remove('on');
   }
 }
 
@@ -1222,7 +1247,7 @@ function showOnly(name) {
   if (name && scr[name]) scr[name].classList.remove('hide');
   var playing = !name;
   document.getElementById('hud').style.display = playing ? 'flex' : 'none';
-  if (!playing) { elObjBar.classList.remove('on'); }
+  if (!playing) { elObjBar.classList.remove('on'); elProg.classList.remove('on'); }
 }
 
 function refreshStart() {
@@ -1232,7 +1257,7 @@ function refreshStart() {
   document.getElementById('startBest').innerHTML = best > 0
     ? L('أفضل نتيجة') + ': <b>' + best + '</b> · ' + L('النجوم') + ': <b>' + stars + '</b>'
     : L('لا نتيجة بعد. اللوحة تنتظر.');
-  document.getElementById('stagesSub').textContent = L('مفتوحة') + ' ' + unlocked + '/' + B.LEVELS.length + ' · ' + L('النجوم') + ' ' + stars;
+  document.getElementById('stagesSub').textContent = L('مفتوحة') + ' ' + numFrac(unlocked, B.LEVELS.length) + ' · ' + L('النجوم') + ' ' + stars;
   var dk = B.dailyKey(new Date());
   var d = lsJson(KEY.daily, {});
   var today = parseInt(d[dk], 10) || 0;
@@ -1279,9 +1304,9 @@ function buildStages() {
     })(lvl.id, lvl.id > unlocked);
     grid.appendChild(btn);
   }
-  document.getElementById('starTotal').innerHTML = L('النجوم') + ' <b>' + totalStars() + '</b>/' + (B.LEVELS.length * 3);
-  document.getElementById('sumStars').textContent = totalStars() + '/' + (B.LEVELS.length * 3);
-  document.getElementById('sumOpen').textContent = unlocked + '/' + B.LEVELS.length;
+  document.getElementById('starTotal').innerHTML = L('النجوم') + ' <b>' + numFrac(totalStars(), B.LEVELS.length * 3) + '</b>';
+  document.getElementById('sumStars').textContent = numFrac(totalStars(), B.LEVELS.length * 3);
+  document.getElementById('sumOpen').textContent = numFrac(unlocked, B.LEVELS.length);
 }
 
 function openLevel(id) {
