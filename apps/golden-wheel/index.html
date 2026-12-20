@@ -174,7 +174,7 @@
                 <div class="day-box" id="d5" onclick="claimDay(5, 600)"><span>اليوم 5</span><strong>+600</strong></div>
                 <div class="day-box" id="d6" onclick="claimDay(6, 800)"><span>اليوم 6</span><strong>+800</strong></div>
                 <div class="day-box" id="d7" onclick="claimDay(7, 1000)"><span>اليوم 7</span><strong>+1000</strong></div>
-                <div class="day-box" id="d8" onclick="claimDay(8, 2000)"><span>اليوم 8</span><strong>2 ألف 🔥</strong></div>
+                <div class="day-box" id="d8" onclick="claimDay(8, 2000)"><span>اليوم 8</span><strong>+2000</strong></div>
             </div>
         </div>
     </div>
@@ -353,7 +353,7 @@ function celiaShell(name){
             };
             Object.keys(labels).forEach(id => document.getElementById(id).innerText = labels[id]);
             document.querySelectorAll('.day-box > span').forEach((el, i) => el.innerText = (ar ? 'اليوم ' : 'Day ') + (i + 1));
-            var d8s = document.querySelector('#d8 > strong'); if (d8s) d8s.innerText = ar ? '2 ألف 🔥' : '2,000 🔥';
+            var d8s = document.querySelector('#d8 > strong'); if (d8s) d8s.innerText = ar ? '+2000' : '2,000 🔥';
             document.getElementById('luckyBanner').innerText = ar ? 'عجلة الحظ' : 'Lucky Wheel';
             document.getElementById('gTitle').innerText = content[currentLang].guideT;
             document.getElementById('gBody').innerHTML = content[currentLang].guideB;
