@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>حياة القرية — سيليا جيمز</title>
-<meta name="description" content="حياة القرية: لعبة مغامرات عربية مجانية. امشي في القرية، اجمع التفاح والحطب، ساعد أهل القرية، وافتح البوابات لحد الفانوس الذهبي.">
+<meta name="description" content="حياة القرية: لعبة مغامرات عربية مجانية. عندك يوم واحد تجمع فيه الطلبات، تفتح البوابتين وتوصل للفانوس الذهبي قبل ما الشمس تغيب.">
 <meta name="theme-color" content="#6fc163">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236fc163'/%3E%3Cpath d='M6 22V14l10-7 10 7v8z' fill='%23f6e3c5'/%3E%3Cpath d='M4 15L16 6l12 9' stroke='%23d2643f' stroke-width='3' fill='none'/%3E%3Ccircle cx='16' cy='20' r='3' fill='%23ffd34d'/%3E%3C/svg%3E">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <meta property="og:title" content="حياة القرية — سيليا جيمز">
-<meta property="og:description" content="حياة القرية: لعبة مغامرات عربية مجانية. امشي في القرية، اجمع التفاح والحطب، ساعد أهل القرية، وافتح البوابات لحد الفانوس الذهبي.">
+<meta property="og:description" content="حياة القرية: لعبة مغامرات عربية مجانية. عندك يوم واحد تجمع فيه الطلبات، تفتح البوابتين وتوصل للفانوس الذهبي قبل ما الشمس تغيب.">
 <meta property="og:image" content="icon-512.png">
 <meta property="og:type" content="website">
 <style>
@@ -199,6 +199,9 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
     #hud{padding-inline:6px}
     .pill{padding:2px 6px;font-size:11px;min-height:26px;margin-inline-end:3px}
     .pill .ic{width:10px;height:10px;margin-inline-end:3px}
+    #daypill .n{font-variant-numeric:tabular-nums}
+    #daypill.lowday{background:rgba(176,52,38,.92)}
+    #daypill.lowday .n{color:#fff}
     .iconbtn{width:30px;height:30px;min-width:30px;margin-inline-start:4px}
   }
 </style>
@@ -206,6 +209,7 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
   <canvas id="game"></canvas>
 
   <div id="hud">
+    <div class="pill" id="daypill"><svg class="ic" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="5" fill="#ffd34d"/><g stroke="#ffd34d" stroke-width="2" stroke-linecap="round"><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19"/></g></svg><span class="n" id="h-day">3:00</span></div>
     <div class="pill"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M12.6 7.4c.3-2.2 1.5-3.7 3.4-4.6" stroke="#4f9b3f" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="14.2" r="8.2" fill="#e8453c"/><circle cx="9" cy="11.2" r="2.9" fill="#ff8a80"/></svg><span class="n" id="h-apples">0</span></div>
     <div class="pill"><svg class="ic" viewBox="0 0 24 24" fill="none"><rect x="3" y="8" width="18" height="8" rx="4" fill="#c98a4b"/><circle cx="18" cy="12" r="3" fill="#f0d3a8"/></svg><span class="n" id="h-wood">0</span></div>
     <div class="pill"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M12 3c4 5 6 8 6 11a6 6 0 1 1-12 0c0-3 2-6 6-11z" fill="#63c6ff"/></svg><span class="n" id="h-water">0</span></div>
@@ -219,11 +223,11 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
     <div class="card">
       <img class="appicon" src="icon-192.png" alt="" width="76" height="76">
       <h1>حياة القرية</h1>
-      <p>امشي في القرية، اجمع التفاح والحطب والميه، وساعد أهل القرية في مهامهم الصغيرة. كل مهمة بتفتح لك نجمه، والنجوم بتفتح البوابات لحد ما توصل للفانوس الذهبي.</p>
+      <p>عندك يوم واحد بس. ساعد أهل القرية في طلباتهم، وكل طلب بيفتح لك نجمة. نجمتين بيفتحوا البوابة الأولى وأربع بيفتحوا التانية — اوصل للفانوس الذهبي قبل ما الشمس تغيب.</p>
       <div class="how">
         <div class="row"><span class="k"><svg viewBox="0 0 24 24" fill="none" stroke="#ffe08a" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="#ffe08a"/></svg></span><span class="t">اسحب في أي مكان على الشاشة عشان تمشي</span></div>
         <div class="row"><span class="k"><svg viewBox="0 0 24 24" fill="none" stroke="#ffe08a" stroke-width="2"><path d="M12 21s-7-4.5-7-10a7 7 0 0 1 14 0c0 5.5-7 10-7 10z"/></svg></span><span class="t">المشي على الشيء بيجمعه، ودوس على الشخص عشان تكلمه</span></div>
-        <div class="row"><span class="k"><svg viewBox="0 0 24 24" fill="none" stroke="#ffe08a" stroke-width="2"><path d="M4 20V8l8-5 8 5v12"/><path d="M9 20v-6h6v6"/></svg></span><span class="t">نجمتين بتفتحوا البوابة الأولى، وأربع نجوم بتفتحوا البوابة الثانية</span></div>
+        <div class="row"><span class="k"><svg viewBox="0 0 24 24" fill="none" stroke="#ffe08a" stroke-width="2"><path d="M4 20V8l8-5 8 5v12"/><path d="M9 20v-6h6v6"/></svg></span><span class="t">نجمتين تفتح البوابة الأولى، وأربع تفتح التانية — والساعة في النص فوق بتعدّ</span></div>
       </div>
       <p class="tiny" id="start-best">أفضل نتيجة: 0</p>
       <button class="btn" id="btn-play" type="button">العب</button>
@@ -234,8 +238,8 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
   <div class="screen" id="s-end">
     <div class="card">
       <div class="cardin">
-      <h2>وصلت للفانوس الذهبي</h2>
-      <p>القرية كلها بتنوّر بفضلك.</p>
+      <h2 id="end-title">وصلت للفانوس الذهبي</h2>
+      <p id="end-sub">القرية كلها بتنوّر بفضلك.</p>
       <div class="stats">
         <div class="stat"><span class="v" id="end-stars">0</span><span class="l">نجوم</span></div>
         <div class="stat"><span class="v" id="end-score">0</span><span class="l">نقاط</span></div>
@@ -295,8 +299,7 @@ window.CELIA_EN = {
  "دخلت البيت": "You went inside",
  "لقيت جرة ميه": "You found a water jar",
  "اخرج": "Exit",
- "لقيت سلة عيش": "You found a basket of bread",
-
+ "لقيت سلة عيش": "You found a basket of bread"
 };
 
 (function () {
@@ -1821,6 +1824,58 @@ function artHouse(ctx, x, y, w, h, o) {
   ctx.beginPath();
   ctx.moveTo(x, top); ctx.lineTo(x + w, top); ctx.lineTo(x + w - 3, y); ctx.lineTo(x + 3, y);
   ctx.closePath(); ctx.fill();
+  /* the wall is laid up in blocks, not poured flat: courses and joints,
+     clipped to the wall so they never cross a window or the door */
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x, top); ctx.lineTo(x + w, top); ctx.lineTo(x + w - 3, y); ctx.lineTo(x + 3, y);
+  ctx.closePath(); ctx.clip();
+  /* courses are not all the same height and the blocks are not all the same
+     width: a wall laid by hand never repeats cleanly */
+  var cy = top, ci = 0;
+  while (cy < y - 1) {
+    var chh = 9 + artHash2(Math.round(cy), Math.round(x)) * 8;
+    cy += chh; ci++;
+    if (cy > y) break;
+    ctx.strokeStyle = 'rgba(142,118,86,.20)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, cy); ctx.lineTo(x + w, cy); ctx.stroke();
+    ctx.strokeStyle = 'rgba(142,118,86,.13)';
+    var bx2 = x - artHash2(ci, 3) * 30;
+    while (bx2 < x + w) {
+      var bw2 = 24 + artHash2(Math.round(bx2), ci * 7) * 26;
+      ctx.beginPath(); ctx.moveTo(bx2, cy - chh); ctx.lineTo(bx2, cy); ctx.stroke();
+      bx2 += bw2;
+    }
+  }
+  /* corners catch the light on one side and fall away on the other */
+  ctx.fillStyle = 'rgba(255,250,232,.24)';
+  ctx.fillRect(x + 1, top, 2.4, h);
+  ctx.fillStyle = 'rgba(118,94,66,.22)';
+  ctx.fillRect(x + w - 3.2, top, 2.6, h);
+  /* grime: a hairline crack running down from the corner, a faint damp patch
+     where water sits, and dust gathering at the foot of the wall */
+  ctx.strokeStyle = 'rgba(112,92,66,.30)';
+  ctx.lineWidth = 0.9;
+  for (var ck = 0; ck < 2; ck++) {
+    var ckx = x + w * (ck ? 0.78 : 0.22), cky = top + h * (ck ? 0.10 : 0.06);
+    ctx.beginPath(); ctx.moveTo(ckx, cky);
+    for (var cs = 1; cs <= 5; cs++) {
+      ctx.lineTo(ckx + (artHash2(ck, cs) - 0.5) * 9, cky + cs * (6 + artHash2(cs, ck) * 5));
+    }
+    ctx.stroke();
+  }
+  var dmp = ctx.createRadialGradient(x + w * 0.34, y - 16, 2, x + w * 0.34, y - 16, 34);
+  dmp.addColorStop(0, 'rgba(126,110,80,.20)');
+  dmp.addColorStop(1, 'rgba(126,110,80,0)');
+  ctx.fillStyle = dmp;
+  ctx.fillRect(x, y - 50, w, 50);
+  var dst = ctx.createLinearGradient(0, y - 9, 0, y);
+  dst.addColorStop(0, 'rgba(206,188,150,0)');
+  dst.addColorStop(1, 'rgba(206,188,150,.34)');
+  ctx.fillStyle = dst;
+  ctx.fillRect(x + 2, y - 9, w - 5, 9);
+  ctx.restore();
   /* damp stain at the base */
   var dg = ctx.createLinearGradient(0, y - 26, 0, y);
   dg.addColorStop(0, 'rgba(150,130,95,0)'); dg.addColorStop(1, 'rgba(130,110,78,.35)');
@@ -2106,9 +2161,9 @@ function artHouse(ctx, x, y, w, h, o) {
 }
 
 
-  var NPCCAST = { umm: 1, saleem: 2, layla: 3, bustan: 4 };
+  var NPCCAST = { umm: 1, saleem: 2, layla: 3, bustan: 4, hassan: 5, elder: 8, kid: 6, girl: 7, boy: 0 };
 
-  var WORLD_W = 2400, WORLD_H = 1600;
+  var WORLD_W = 1080, WORLD_H = 1440;
 
   var G = {
     mode: 'ready',           /* ready | play | won */
@@ -2117,10 +2172,11 @@ function artHouse(ctx, x, y, w, h, o) {
     stars: 0,
     score: 0,
     gateA: false, gateB: false,
-    toastAt: 0
+    toastAt: 0,
+    dayLen: 120, dayLeft: 120     /* one day, in seconds: the run can end by running out of it */
   };
 
-  var player = { x: 430, y: 800, vx: 0, vy: 0, r: 15, face: 1, bob: 0, walk: 0 };
+  var player = { x: 140, y: 760, vx: 0, vy: 0, r: 15, face: 1, bob: 0, walk: 0 };
 
   var cam = { x: 0, y: 0 };
 
@@ -2130,20 +2186,20 @@ function artHouse(ctx, x, y, w, h, o) {
   /* ---------------- world content ---------------- */
   /* A dense village: two rows of houses facing each other across the road,
      walls joining them into one street, courtyards and alleys behind. */
-  var ROW_A = 745, ROW_B = 940;
+  var ROW_A = 600, ROW_B = 880;
   var houses = [];
   (function () {
-    var i, xsA = [90, 300, 510, 720, 1090, 1300, 1510, 1690, 2000, 2210];
-    var xsB = [140, 350, 560, 770, 1100, 1310, 1520, 1700, 2030, 2240];
-    var kits = ['bench', 'shop', null, 'bench', null, 'shop', null, 'bench', 'shop', null];
-    var wins = ['two', 'one', 'two', 'three', 'two', 'one', 'two', 'three', 'one', 'two'];
-    var roofs = ['#d2643f', '#c2503c', '#cf6b45', '#b8563f', '#d2643f', '#c2503c', '#cf6b45', '#b8563f', '#d2643f', '#c2503c'];
+    var i, xsA = [20, 232, 444, 656, 868];
+    var xsB = [36, 248, 460, 672, 884];
+    var kits = ['bench', 'shop', null, 'bench', null];
+    var wins = ['two', 'one', 'two', 'three', 'two'];
+    var roofs = ['#d2643f', '#c2503c', '#cf6b45', '#b8563f', '#d2643f'];
     /* painted doors: the one strong colour a village street actually has */
     var DOORS = [
       ['#2f6f6a', '#22524e'], ['#8a5a3b', '#6b432a'], ['#3f5f7d', '#2e475d'],
       ['#8c3b34', '#6b2a25'], ['#c08a3e', '#96682c'], ['#4a6b45', '#375232']
     ];
-    var walls = ['#f6e3c5', '#f3ddbd', '#f7e8cf', '#f5e2c3', '#f6e3c5', '#f3ddbd', '#f7e8cf', '#f5e2c3', '#f6e3c5', '#f3ddbd'];
+    var walls = ['#f6e3c5', '#f3ddbd', '#f7e8cf', '#f5e2c3', '#f6e3c5'];
     for (i = 0; i < xsA.length; i++) {
       houses.push({
         x: xsA[i], y: ROW_A - 165, w: 176, h: 165, roof: roofs[i], wall: walls[i],
@@ -2158,11 +2214,11 @@ function artHouse(ctx, x, y, w, h, o) {
     }
     for (i = 0; i < xsB.length; i++) {
       houses.push({
-        x: xsB[i], y: ROW_B, w: 176, h: 165, roof: roofs[(i + 3) % 10], wall: walls[(i + 5) % 10],
+        x: xsB[i], y: ROW_B, w: 176, h: 165, roof: roofs[(i + 3) % 5], wall: walls[(i + 5) % 5],
         door: DOORS[(i + 3) % DOORS.length][0], doorD: DOORS[(i + 3) % DOORS.length][1],
         rug: (i % 4 === 2) ? (i + 2) % 6 : -1,
         laundry: (i % 5 === 1),
-        kit: kits[(i + 2) % 10], win: wins[(i + 4) % 10], row: 'B',
+        kit: kits[(i + 2) % 5], win: wins[(i + 4) % 5], row: 'B',
         roofStyle: i % 4 === 1 ? 'flat' : null,
         pitch: (i % 4 === 2) ? 14 : 0,
         roofRoom: (i % 4 === 1)
@@ -2189,67 +2245,111 @@ function artHouse(ctx, x, y, w, h, o) {
     }
   })();
 
-  /* trees sit at the edges and in courtyards, never scattered across the road */
+  /* trees: along the street edges, in the courtyards behind the houses and in
+     the open ground at both ends. Twenty of them, so any screen has three. */
   var trees = [
-    { x: 80, y: 420, s: 1.0, kind: 'apple' },
-    { x: 240, y: 380, s: 0.9, kind: 'apple' },
-    { x: 660, y: 430, s: 1.05, kind: 'plain' },
-    { x: 1180, y: 400, s: 1.0, kind: 'apple' },
-    { x: 1450, y: 440, s: 0.95, kind: 'plain' },
-    { x: 2100, y: 420, s: 1.0, kind: 'apple' },
-    { x: 2320, y: 520, s: 0.9, kind: 'plain' },
-    { x: 150, y: 1180, s: 1.0, kind: 'apple' },
-    { x: 700, y: 1240, s: 0.95, kind: 'plain' },
-    { x: 1250, y: 1200, s: 1.05, kind: 'apple' },
-    { x: 1760, y: 1260, s: 1.0, kind: 'plain' },
-    { x: 2200, y: 1180, s: 0.9, kind: 'apple' },
-    { x: 980, y: 1160, s: 1.0, kind: 'plain' },
-    { x: 1560, y: 1120, s: 0.9, kind: 'plain' }
+    { x: 70, y: 300, s: 1.0, kind: 'apple' },
+    { x: 300, y: 300, s: 0.9, kind: 'apple' },
+    { x: 520, y: 340, s: 1.05, kind: 'plain' },
+    { x: 740, y: 300, s: 1.0, kind: 'apple' },
+    { x: 960, y: 340, s: 0.95, kind: 'plain' },
+    { x: 170, y: 620, s: 0.95, kind: 'apple' },
+    { x: 480, y: 628, s: 0.9, kind: 'plain' },
+    { x: 800, y: 640, s: 0.95, kind: 'apple' },
+    { x: 230, y: 1060, s: 0.9, kind: 'plain' },
+    { x: 610, y: 1075, s: 0.95, kind: 'apple' },
+    { x: 1010, y: 1090, s: 0.9, kind: 'plain' },
+    { x: 40, y: 1090, s: 1.0, kind: 'apple' },
+    { x: 270, y: 1180, s: 0.95, kind: 'plain' },
+    { x: 470, y: 1120, s: 1.05, kind: 'apple' },
+    { x: 690, y: 1190, s: 1.0, kind: 'plain' },
+    { x: 900, y: 1120, s: 0.9, kind: 'apple' },
+    { x: 1030, y: 1250, s: 1.0, kind: 'plain' },
+    { x: 150, y: 1360, s: 0.95, kind: 'plain' },
+    { x: 560, y: 1340, s: 1.0, kind: 'apple' },
+    { x: 830, y: 1350, s: 0.9, kind: 'plain' }
   ];
 
-  /* palms: courtyard and street-end landmarks */
+  /* palms: the tall landmarks at the street ends */
   var palms = [
-    { x: 560, y: 700, h: 150 }, { x: 1420, y: 700, h: 140 },
-    { x: 1080, y: 990, h: 132 }, { x: 1860, y: 985, h: 146 },
-    { x: 420, y: 1160, h: 158 }, { x: 2350, y: 1000, h: 150 }
+    { x: 470, y: 560, h: 150 }, { x: 860, y: 560, h: 140 },
+    { x: 380, y: 1110, h: 146 }, { x: 980, y: 1080, h: 132 },
+    { x: 180, y: 1080, h: 158 }, { x: 1020, y: 640, h: 150 }
   ];
 
   var rocks = [
-    { x: 380, y: 900, s: 0.8 }, { x: 1240, y: 900, s: 0.9 },
-    { x: 1620, y: 1010, s: 0.85 }, { x: 2050, y: 880, s: 0.8 }
+    { x: 200, y: 420, s: 0.8 }, { x: 620, y: 400, s: 0.9 },
+    { x: 780, y: 1060, s: 0.85 }, { x: 340, y: 1300, s: 0.8 },
+    { x: 960, y: 1360, s: 0.8 }
   ];
 
-  var bushes = [
-    { x: 640, y: 700, s: 0.9 }, { x: 900, y: 700, s: 0.8 },
-    { x: 1180, y: 990, s: 0.85 }, { x: 1520, y: 700, s: 0.9 },
-    { x: 1980, y: 700, s: 0.8 }, { x: 2290, y: 860, s: 0.9 },
-    { x: 300, y: 1180, s: 0.95 }, { x: 1120, y: 1160, s: 0.85 },
-    { x: 1900, y: 1160, s: 0.9 }
-  ];
+  /* bushes are dense on purpose: they fill the ground the eye would otherwise
+     read as an empty field, and they never block a step */
+  var bushes = (function () {
+    var out = [], i, x, y, h1, h2;
+    for (i = 0; i < 78; i++) {
+      h1 = artHash2(i * 13 + 7, i * 29 + 3);
+      h2 = artHash2(i * 31 + 5, i * 17 + 11);
+      x = 36 + h1 * (WORLD_W - 72);
+      y = 140 + h2 * (WORLD_H - 240);
+      if (y > 596 && y < 890) continue;                 /* the street stays clear */
+      if (Math.abs(x - 380) < 40 || Math.abs(x - 740) < 40) continue;
+      out.push({ x: x, y: y, s: 0.78 + h1 * 0.34 });
+    }
+    return out;
+  })();
 
   /* courtyards and alleys: swept clay, crates, jars, a pen with animals */
   var yards = [
-    { x: 200, y: 856, w: 90, h: 44 }, { x: 410, y: 856, w: 90, h: 44 },
-    { x: 620, y: 856, w: 90, h: 44 }, { x: 1190, y: 856, w: 90, h: 44 },
-    { x: 1590, y: 856, w: 90, h: 44 }, { x: 2110, y: 856, w: 90, h: 44 },
-    { x: 250, y: 516, w: 90, h: 46 }, { x: 460, y: 516, w: 90, h: 46 },
-    { x: 670, y: 516, w: 90, h: 46 }, { x: 1200, y: 516, w: 90, h: 46 },
-    { x: 1600, y: 516, w: 90, h: 46 }
+    { x: 210, y: 610, w: 90, h: 40 }, { x: 640, y: 610, w: 90, h: 40 },
+    { x: 430, y: 850, w: 90, h: 40 }, { x: 880, y: 850, w: 90, h: 40 },
+    { x: 250, y: 300, w: 90, h: 44 }, { x: 700, y: 300, w: 90, h: 44 }
   ];
-  var crates = [{ x: 470, y: 726 }, { x: 500, y: 734 }, { x: 1208, y: 724 }, { x: 2126, y: 972 }, { x: 1636, y: 700 }];
-  var jars = [{ x: 640, y: 730 }, { x: 690, y: 962 }, { x: 1226, y: 966 }, { x: 264, y: 968 }];
-  var pens = [{ x: 300, y: 1180, w: 120, h: 56 }, { x: 1180, y: 1060, w: 130, h: 56 }];
+  var crates = [{ x: 236, y: 646 }, { x: 252, y: 654 }, { x: 596, y: 852 }, { x: 906, y: 700 }];
+  var jars = [{ x: 348, y: 846 }, { x: 520, y: 640 }, { x: 704, y: 846 }, { x: 962, y: 640 }];
+  var pens = [{ x: 100, y: 1210, w: 120, h: 56 }, { x: 700, y: 1160, w: 130, h: 56 }];
 
-  var well = { x: 986, y: 884, r: 44 };
-  var stall = { x: 1052, y: 892 };
-  var woodpile = { x: 1046, y: 986 };
-  var lantern = { x: 2160, y: 800, got: false };
+  var well = { x: 300, y: 720, r: 44 };
+  var stall = { x: 60, y: 690 };
+  var woodpile = { x: 330, y: 830 };
+  var lantern = { x: 1030, y: 1290, got: false };
 
   var npcs = [
-    { id: 'umm', x: 312, y: 812, name: 'أم سعيد', color: '#e2855f', need: 'apples', want: 3, stars: 1, done: false, line: 'عندك تفاح؟ عايزة أعمل حلويات لأطفال القرية.' },
-    { id: 'saleem', x: 720, y: 820, name: 'النجار سليم', color: '#5f8ce2', need: 'wood', want: 2, stars: 1, done: false, line: 'محتاج حطب عشان أصلّح سور الحديقة.' },
-    { id: 'layla', x: 520, y: 806, name: 'ليلى', color: '#b06fdc', need: 'water', want: 3, stars: 1, done: false, line: 'الزرع عطشان! جيبلي ميه من البير.' },
-    { id: 'bustan', x: 1300, y: 812, name: 'البستاني', color: '#4fa86a', need: 'flowers', want: 4, stars: 1, done: false, line: 'الحديقة محتاجة زهور ملوّنة.' }
+    { id: 'umm', x: 170, y: 700, name: 'أم سعيد', color: '#e2855f', need: 'apples', want: 4, stars: 1, done: false, line: 'عندك تفاح؟ عايزة أعمل حلويات لأطفال القرية.' },
+    { id: 'saleem', x: 300, y: 800, name: 'النجار سليم', color: '#5f8ce2', need: 'wood', want: 4, stars: 1, done: false, line: 'محتاج حطب عشان أصلّح سور الحديقة.' },
+    { id: 'layla', x: 450, y: 700, name: 'ليلى', color: '#b06fdc', need: 'water', want: 3, stars: 1, done: false, line: 'الزرع عطشان! جيبلي ميه من البير.' },
+    { id: 'bustan', x: 620, y: 800, name: 'البستاني', color: '#4fa86a', need: 'flowers', want: 4, stars: 1, done: false, line: 'الحديقة محتاجة زهور ملوّنة.' },
+    { id: 'hassan', x: 820, y: 700, name: 'عم حسن', color: '#c98a4b', need: 'apples', want: 4, stars: 1, done: false, line: 'التفاح خلص من عندي، جيبلي شوية.' },
+    { id: 'elder', x: 960, y: 800, name: 'الشيخ', color: '#8a6a45', need: 'wood', want: 4, stars: 1, done: false, line: 'الكانون محتاج حطب، الجو برد.' }
+  ];
+
+  /* every villager keeps a post but does not stand frozen on it: they shift a
+     step or two around it, which is the difference between a village and a photo */
+  for (var ni = 0; ni < npcs.length; ni++) {
+    npcs[ni].hx = npcs[ni].x; npcs[ni].hy = npcs[ni].y;
+    npcs[ni].wait = 1 + ni * 0.7; npcs[ni].phase = 0.2; npcs[ni].walking = 0; npcs[ni].face = 1;
+  }
+
+  /* animals: five hens and a goat. They wander a few steps, peck, wander on,
+     which is what makes the village read as lived in rather than staged */
+  var animals = [
+    { kind: 'hen', x: 150, y: 1195, hx: 150, hy: 1195, sp: 13 },
+    { kind: 'hen', x: 196, y: 1230, hx: 196, hy: 1230, sp: 11 },
+    { kind: 'hen', x: 640, y: 705, hx: 640, hy: 705, sp: 14 },
+    { kind: 'hen', x: 556, y: 786, hx: 556, hy: 786, sp: 12 },
+    { kind: 'hen', x: 944, y: 832, hx: 944, hy: 832, sp: 13 },
+    { kind: 'goat', x: 762, y: 1186, hx: 762, hy: 1186, sp: 9 }
+  ];
+  for (var ai = 0; ai < animals.length; ai++) { animals[ai].t = ai * 1.3; animals[ai].face = 1; animals[ai].walking = 0; }
+
+  /* chimneys that actually smoke: a handful of houses, not all of them */
+  var chimneys = [0, 3, 5, 8];
+
+  /* three more who have no errand: they just walk the street */
+  var strollers = [
+    { id: 'kid', x: 250, y: 720, sp: 24, route: [{ x: 210, y: 700 }, { x: 330, y: 770 }, { x: 250, y: 830 }], wp: 0, wait: 0, phase: 0, face: 1 },
+    { id: 'girl', x: 600, y: 760, sp: 21, route: [{ x: 520, y: 700 }, { x: 665, y: 800 }, { x: 555, y: 850 }], wp: 0, wait: 0, phase: 0, face: 1 },
+    { id: 'boy', x: 900, y: 720, sp: 26, route: [{ x: 800, y: 780 }, { x: 950, y: 700 }, { x: 1000, y: 810 }], wp: 0, wait: 0, phase: 0, face: 1 }
   ];
 
   /* each request belongs to a house: the nearest front-row house to the villager
@@ -2299,19 +2399,14 @@ function artHouse(ctx, x, y, w, h, o) {
   /* the two closed gate lines are barriers too, and a pickup dropped in that
      band is one you can see and never reach */
   function inGateBand(x, y) {
-    if (!G.gateA && x > 985 && x < 1015 && !(y > 745 && y < 895)) return true;
-    if (!G.gateB && x > 1885 && x < 1915 && !(y > 700 && y < 940)) return true;
+    if (!G.gateA && x > 365 && x < 395 && !(y > 600 && y < 880)) return true;
+    if (!G.gateB && x > 725 && x < 755 && !(y > 600 && y < 880)) return true;
     return false;
   }
 
   function inSolid(x, y, pad) {
     var i, s;
     pad = pad || 0;
-    /* the villagers are people, not scenery: the player goes round them */
-    for (i = 0; i < npcs.length; i++) {
-      var nx = x - npcs[i].x, ny = y - npcs[i].y;
-      if (nx * nx + ny * ny < (11 + pad) * (11 + pad)) return true;
-    }
     for (i = 0; i < solids.length; i++) {
       s = solids[i];
       if (x > s.x - pad && x < s.x + s.w + pad && y > s.y - pad && y < s.y + s.h + pad) return true;
@@ -2415,7 +2510,7 @@ function artHouse(ctx, x, y, w, h, o) {
   canvas.addEventListener('mouseup', onUp, false);
 
   /* tap: talk to a villager, or walk toward a spot */
-  var walkTarget = null, pendingTalk = null;
+  var walkTarget = null;
   function tapWorld(sx, sy) {
     var wx = sx + cam.x, wy = sy + cam.y;
     var i, n, d;
@@ -2430,10 +2525,7 @@ function artHouse(ctx, x, y, w, h, o) {
       n = npcs[i];
       d = Math.sqrt((n.x - wx) * (n.x - wx) + (n.y - wy) * (n.y - wy));
       if (d < 95) { talkTo(n); return; }
-      /* a tap near a villager is a request to talk: walk to them and open it */
-      if (d < 190) { pendingTalk = n; walkTarget = { x: n.x, y: n.y + 26 }; return; }
     }
-    pendingTalk = null;
     walkTarget = { x: wx, y: wy };
   }
 
@@ -2470,10 +2562,8 @@ function artHouse(ctx, x, y, w, h, o) {
     } else if (walkTarget) {
       var tx = walkTarget.x - player.x, ty = walkTarget.y - player.y;
       var tl = Math.sqrt(tx * tx + ty * ty);
-      if (tl < 12) {
-        walkTarget = null;
-        if (pendingTalk) { var pt = pendingTalk; pendingTalk = null; talkTo(pt); }
-      } else { mx = tx / tl * 0.85; my = ty / tl * 0.85; }
+      if (tl < 12) walkTarget = null;
+      else { mx = tx / tl * 0.85; my = ty / tl * 0.85; }
     }
     var sp = 200;
     player.vx = mx * sp; player.vy = my * sp;
@@ -2963,15 +3053,9 @@ function artHouse(ctx, x, y, w, h, o) {
     ctx.beginPath();
     ctx.moveTo(V.w / 2, ay + 8); ctx.lineTo(V.w / 2 - 8, ay - 3); ctx.lineTo(V.w / 2 + 8, ay - 3);
     ctx.closePath(); ctx.fill();
-    /* «اخرج» كان بينزل تحت الدرجة الفاتحة فيختفي. بقى جوّه الفتحة الداكنة،
-       وعلى بعد ٣٥ بكسل من حد الشاشة السفلي (المطلوب ٢٤ على الأقل). */
     ctx.font = 'bold 12px system-ui,sans-serif'; ctx.textAlign = 'center';
-    var exitTxt = T('اخرج');
-    var exitY = Math.min(r.y1 - 9, V.h - 24);
-    ctx.fillStyle = 'rgba(0,0,0,.55)';
-    ctx.fillText(exitTxt, V.w / 2 + 0.7, exitY + 0.7);
-    ctx.fillStyle = '#fff3d6';
-    ctx.fillText(exitTxt, V.w / 2, exitY);
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    ctx.fillText(T('اخرج'), V.w / 2, r.y1 + 22);
     ctx.textAlign = 'left';
 
     /* ---- the player, with a shadow ---- */
@@ -2995,6 +3079,7 @@ function artHouse(ctx, x, y, w, h, o) {
 
   var bubble = null;
   var flyStars = [];   /* a star on its way from the villager to the HUD counter */
+  var compassTarget = null;  /* the villager the compass is pointing at, if any */
 
   /* ---------------- particles ---------------- */
   var parts = [];
@@ -3045,8 +3130,8 @@ function artHouse(ctx, x, y, w, h, o) {
         x1: tr ? tr.left + tr.width / 2 : 60, y1: tr ? tr.top + tr.height / 2 : 40
       });
       toast(T('مهمة تمت! نجمة جديدة'));
-      if (G.stars >= 2 && !G.gateA) { G.gateA = true; CeliaSound.play('gate'); burst(1000, 820, 22, '#8ef0b0'); }
-      if (G.stars >= 4 && !G.gateB) { G.gateB = true; CeliaSound.play('gate'); burst(1900, 820, 22, '#8ef0b0'); }
+      if (G.stars >= 2 && !G.gateA) { G.gateA = true; CeliaSound.play('gate'); burst(380, 740, 22, '#8ef0b0'); }
+      if (G.stars >= 4 && !G.gateB) { G.gateB = true; CeliaSound.play('gate'); burst(740, 740, 22, '#8ef0b0'); }
       /* the counter ticks when the star lands, not before it leaves the hand */
     } else {
       bubble = { n: n, until: G.time + 2.6 };
@@ -3059,7 +3144,6 @@ function artHouse(ctx, x, y, w, h, o) {
   /* ---------------- particles ---------------- */
   var parts = [];
   function burst(x, y, n, color) {
-    if (parts.length > 400) parts.splice(0, parts.length - 400);
     for (var i = 0; i < n; i++) {
       var a = Math.random() * Math.PI * 2, s = rand(40, 160);
       parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 40, life: rand(0.5, 1.1), t: 0, c: color, r: rand(2, 5) });
@@ -3073,21 +3157,39 @@ function artHouse(ctx, x, y, w, h, o) {
     document.body.classList.add('playing');
     G.apples = 0; G.wood = 0; G.water = 0; G.flowers = 0;
     G.stars = 0; G.score = 0; G.gateA = false; G.gateB = false;
-    player.x = 430; player.y = 800; player.vx = 0; player.vy = 0;
+    G.dayLeft = G.dayLen; G.lastDaySec = Math.ceil(G.dayLen); G.offSince = 0;
+    player.x = 140; player.y = 760; player.vx = 0; player.vy = 0;
     pickups = []; parts = []; walkTarget = null; bubble = null;
     for (var i = 0; i < npcs.length; i++) npcs[i].done = false;
     lantern.got = false;
     spawnTimer = { apple: 0, wood: 0, water: 0, flower: 0 };
-    addPickup('apple', 660, 806); addPickup('apple', 1180, 802);
-    addPickup('wood', 1040, 1000); addPickup('water', well.x - 52, well.y + 30, true);
+    addPickup('apple', 200, 700); addPickup('apple', 300, 660);
+    addPickup('wood', 360, 848); addPickup('water', well.x, well.y + 62, true);
     shellOpen();
     updateHud();
   }
 
+  function lose() {
+    G.mode = 'lost';
+    document.body.classList.remove('playing');
+    CeliaSound.duck(true);
+    shellClose();
+    $('end-title').textContent = 'خلص النهار';
+    $('end-sub').textContent = 'الشمس غابت قبل ما توصل للفانوس. جرّب تاني وابدأ بالطلبات القريبة منك.';
+    $('end-stars').textContent = String(G.stars);
+    $('end-score').textContent = String(G.score);
+    $('end-best').textContent = String(Math.max(bestGet('village'), G.score));
+    bestSet('village', G.score);
+    showScreen('s-end');
+    refreshReward();
+  }
+
   function win() {
     G.mode = 'won';
+    $('end-title').textContent = 'وصلت للفانوس الذهبي';
+    $('end-sub').textContent = 'القرية كلها بتنوّر بفضلك.';
     document.body.classList.remove('playing');
-    G.score += 100 + G.stars * 25;
+    G.score += 100 + G.stars * 25 + Math.round(G.dayLeft * 3);
     CeliaSound.duck(true);
     CeliaSound.play('fanfare');
     shellClose();
@@ -3159,19 +3261,84 @@ function artHouse(ctx, x, y, w, h, o) {
     /* the fence blocks along its whole length; the gap is the gate, and the gate
        only lets you through when it is open. A closed gate stops you where you
        stand instead of throwing you back the way a bounce did. */
-    if (player.x > 985 && player.x < 1015) {
-      var inGapA = player.y > 745 && player.y < 895;
-      if (!inGapA || !G.gateA) player.x = px0 <= 985 ? 985 : 1015;
+    if (player.x > 365 && player.x < 395) {
+      var inGapA = player.y > 600 && player.y < 880;
+      if (!inGapA || !G.gateA) player.x = px0 <= 365 ? 365 : 395;
     }
-    if (player.x > 1885 && player.x < 1915) {
-      var inGapB = player.y > 700 && player.y < 940;
-      if (!inGapB || !G.gateB) player.x = px0 <= 1885 ? 1885 : 1915;
+    if (player.x > 725 && player.x < 755) {
+      var inGapB = player.y > 600 && player.y < 880;
+      if (!inGapB || !G.gateB) player.x = px0 <= 725 ? 725 : 755;
     }
 
     /* camera */
     var vw = V.w, vh = V.h;
     cam.x = clamp(player.x - vw / 2, 0, Math.max(0, WORLD_W - vw));
     cam.y = clamp(player.y - vh / 2, 0, Math.max(0, WORLD_H - vh));
+
+    /* the compass is not furniture: it only shows once its target has been off
+       screen for a couple of seconds, and the villager's own marker pulses then */
+    compassTarget = null;
+    for (i = 0; i < npcs.length; i++) if (!npcs[i].done) { compassTarget = npcs[i]; break; }
+    if (compassTarget) {
+      var ctx2 = compassTarget.x - cam.x, cty2 = compassTarget.y - cam.y;
+      var isOff = (ctx2 < 20 || ctx2 > V.w - 20 || cty2 < 90 || cty2 > V.h - 20);
+      G.offSince = isOff ? (G.offSince || 0) + dt : 0;
+    } else { G.offSince = 0; }
+
+    /* the day runs out: a run has to be able to end without the lantern */
+    G.dayLeft -= dt;
+    if (G.dayLeft <= 0) { G.dayLeft = 0; updateHud(); lose(); return; }
+    var secNow = Math.ceil(G.dayLeft);
+    if (secNow !== G.lastDaySec) { G.lastDaySec = secNow; updateHud(); }
+
+    /* villagers on their feet: a slow drift around the post, and the three
+       strollers walking their route. Nothing here touches collision, so a
+       villager can never shove the player or block a door. */
+    for (i = 0; i < npcs.length; i++) {
+      var nv = npcs[i];
+      nv.wait -= dt;
+      if (nv.tx == null || nv.wait <= 0) {
+        nv.tx = nv.hx + (artHash2(Math.round(G.time * 0.37) + i, i * 7) - 0.5) * 70;
+        nv.ty = nv.hy + (artHash2(i * 13, Math.round(G.time * 0.41) + i) - 0.5) * 46;
+        nv.wait = 2.0 + artHash2(i, Math.round(G.time)) * 2.6;
+      }
+      var nvx = nv.tx - nv.x, nvy = nv.ty - nv.y, nvd = Math.sqrt(nvx * nvx + nvy * nvy);
+      if (nvd > 1.5) {
+        var nst = Math.min(nvd, 22 * dt);
+        nv.x += nvx / nvd * nst; nv.y += nvy / nvd * nst;
+        nv.walking = 1; nv.phase += dt * 3.4; nv.face = nvx > 0 ? 1 : -1;
+      } else { nv.walking = 0; }
+    }
+    for (i = 0; i < animals.length; i++) {
+      var an = animals[i];
+      an.t -= dt;
+      if (an.tx == null || an.t <= 0) {
+        an.tx = an.hx + (artHash2(i * 5, Math.round(G.time * 0.5) + i) - 0.5) * 90;
+        an.ty = an.hy + (artHash2(Math.round(G.time * 0.5) + i, i * 9) - 0.5) * 54;
+        an.t = 1.4 + artHash2(i, Math.round(G.time)) * 2.2;
+      }
+      var ax2 = an.tx - an.x, ay2 = an.ty - an.y, ad2 = Math.sqrt(ax2 * ax2 + ay2 * ay2);
+      if (ad2 > 3) {
+        var ast = Math.min(ad2, an.sp * dt);
+        an.x += ax2 / ad2 * ast; an.y += ay2 / ad2 * ast;
+        an.walking = 1; an.face = ax2 > 0 ? 1 : -1;
+      } else { an.walking = 0; }
+    }
+
+    for (i = 0; i < strollers.length; i++) {
+      var sr = strollers[i];
+      sr.wait -= dt;
+      if (sr.wait <= 0) {
+        var tg = sr.route[sr.wp];
+        var sdx = tg.x - sr.x, sdy = tg.y - sr.y, sdd = Math.sqrt(sdx * sdx + sdy * sdy);
+        if (sdd < 4) { sr.wp = (sr.wp + 1) % sr.route.length; sr.wait = 0.8 + artHash2(i, sr.wp) * 1.6; sr.walking = 0; }
+        else {
+          var sst = Math.min(sdd, sr.sp * dt);
+          sr.x += sdx / sdd * sst; sr.y += sdy / sdd * sst;
+          sr.walking = 1; sr.phase += dt * 3.4; sr.face = sdx > 0 ? 1 : -1;
+        }
+      } else { sr.walking = 0; }
+    }
 
     /* pickups spawn */
     spawnTimer.apple += dt;
@@ -3189,10 +3356,10 @@ function artHouse(ctx, x, y, w, h, o) {
       }
     }
     if (spawnTimer.wood > 5.0 && countKind('wood') < 3) { spawnTimer.wood = 0; addPickup('wood', woodpile.x, woodpile.y + 20, true); }
-    if (spawnTimer.water > 3.2 && countKind('water') < 3) { spawnTimer.water = 0; addPickup('water', well.x - 52, well.y + 30, true); }
+    if (spawnTimer.water > 3.2 && countKind('water') < 3) { spawnTimer.water = 0; addPickup('water', well.x, well.y + 62, true); }
     if (spawnTimer.flower > 3.4 && countKind('flower') < 6 && G.gateA) {
       spawnTimer.flower = 0;
-      addPickup('flower', rand(1100, 1820), rand(300, 1300));
+      addPickup('flower', rand(420, 1050), rand(200, 1300));
     }
 
     /* pick up */
@@ -3248,6 +3415,25 @@ function artHouse(ctx, x, y, w, h, o) {
     return h;
   }
 
+  /* the colour of the light at a point in the day */
+  function dayTint(p) {
+    var stops = [
+      [0.00, 255, 238, 198, 0.34],
+      [0.40, 255, 252, 236, 0.30],
+      [0.72, 255, 206, 140, 0.32],
+      [1.00, 238, 138, 86, 0.30]
+    ], i, a, b, k;
+    for (i = 0; i < stops.length - 1; i++) {
+      a = stops[i]; b = stops[i + 1];
+      if (p <= b[0]) {
+        k = (p - a[0]) / (b[0] - a[0]);
+        return [Math.round(a[1] + (b[1] - a[1]) * k), Math.round(a[2] + (b[2] - a[2]) * k),
+                Math.round(a[3] + (b[3] - a[3]) * k), (a[4] + (b[4] - a[4]) * k).toFixed(2)];
+      }
+    }
+    return [238, 138, 86, 0.30];
+  }
+
   function drawGround() {
     /* packed earth is the base; grass is the exception */
     ctx.fillStyle = '#bda97f';
@@ -3266,6 +3452,41 @@ function artHouse(ctx, x, y, w, h, o) {
         ctx.ellipse(gx - cam.x + ph * 90, gy - cam.y + ph2 * 90, 30 + ph * 52, 18 + ph2 * 30, ph * 1.4, 0, 6.3);
         ctx.fill();
       }
+    }
+
+    /* gravel and grit: a fine grain locked to world coords, so the street
+       reads as packed earth instead of a flat wash, and it never swims
+       when the camera moves */
+    var gsz = 22;
+    var gx0 = Math.floor(cam.x / gsz) * gsz, gy0 = Math.floor(cam.y / gsz) * gsz;
+    for (var gxi = gx0; gxi < cam.x + V.w + gsz; gxi += gsz) {
+      for (var gyi = gy0; gyi < cam.y + V.h + gsz; gyi += gsz) {
+        var h1 = artHash2(gxi, gyi), h2 = artHash2(gyi + 3, gxi + 5), h3 = artHash2(gxi + 9, gyi + 13);
+        var gpx = gxi - cam.x + h1 * gsz, gpy = gyi - cam.y + h2 * gsz;
+        if (gpy < 132) continue;
+        ctx.fillStyle = h3 > 0.52 ? 'rgba(138,118,86,.38)' : 'rgba(92,76,52,.30)';
+        ctx.beginPath(); ctx.arc(gpx, gpy, 0.9 + h3 * 1.7, 0, 6.3); ctx.fill();
+        if (h1 > 0.50) {
+          ctx.fillStyle = 'rgba(216,200,166,.34)';
+          ctx.beginPath(); ctx.arc(gpx + 3.2, gpy - 2.4, 0.8 + h2 * 1.1, 0, 6.3); ctx.fill();
+        }
+        if (h2 > 0.82) {
+          ctx.fillStyle = 'rgba(84,68,46,.26)';
+          ctx.beginPath(); ctx.ellipse(gpx + 6, gpy + 5, 3.4, 1.6, h3 * 3, 0, 6.3); ctx.fill();
+        }
+      }
+    }
+    /* wheel ruts worn down the street */
+    ctx.strokeStyle = 'rgba(122,102,72,.22)';
+    ctx.lineWidth = 3.2;
+    for (var wr = 0; wr < 2; wr++) {
+      var wy = ROW_A + 26 + wr * 15;
+      ctx.beginPath();
+      for (var wx = 0; wx <= V.w; wx += 40) {
+        var wv = wy + Math.sin((wx + cam.x) * 0.012 + wr * 1.7) * 4 - cam.y;
+        if (wx === 0) ctx.moveTo(wx, wv); else ctx.lineTo(wx, wv);
+      }
+      ctx.stroke();
     }
 
     /* grass survives in patches against walls and at the edges, not in the open */
@@ -3407,11 +3628,28 @@ function artHouse(ctx, x, y, w, h, o) {
 
   function drawHouse(h) {
     var x = h.x - cam.x, y = h.y + h.h - cam.y;
+    /* the sun is up and to the left, so every wall throws a soft shadow to
+       the right and down onto the street: this is what separates a building
+       from the ground it stands on */
+    var shW = h.w * 0.55, shH = 20;
+    var shg = ctx.createLinearGradient(x, y, x + shW, y + shH);
+    shg.addColorStop(0, 'rgba(70,52,32,.32)');
+    shg.addColorStop(1, 'rgba(70,52,32,0)');
+    ctx.fillStyle = shg;
+    ctx.beginPath();
+    ctx.moveTo(x + h.w * 0.06, y - 3);
+    ctx.lineTo(x + h.w * 0.94, y - 3);
+    ctx.lineTo(x + h.w * 0.94 + shW, y + shH);
+    ctx.lineTo(x + h.w * 0.06 + shW * 0.55, y + shH);
+    ctx.closePath(); ctx.fill();
     artHouse(ctx, x, y, h.w, h.h + 20, {
       wall: h.wall, roof: h.roof, door: h.door,
       win: h.win || 'two', kit: h.kit, roofStyle: h.roofStyle,
       pitch: h.pitch || 0
     });
+    /* a warm edge where the sun catches the left wall */
+    ctx.fillStyle = 'rgba(255,242,206,.26)';
+    ctx.fillRect(x + 1.5, y - h.h - 19, 3, h.h + 17);
     /* a small room up on the roof, so one house in three has a second level */
     if (h.roofRoom) {
       var rrx = x + h.w * 0.56, rry = y - h.h - 20 - 4;
@@ -3815,17 +4053,17 @@ function artHouse(ctx, x, y, w, h, o) {
   }
 
   function drawFences() {
-    var xa = 1000 - cam.x;
+    var xa = 380 - cam.x;
     if (xa > -40 && xa < V.w + 40) {
-      drawFenceLine(xa, 0, 745, G.gateA);
-      drawFenceLine(xa, 895, WORLD_H, G.gateA);
-      drawGate(xa, 820, G.gateA);
+      drawFenceLine(xa, 0, 600, G.gateA);
+      drawFenceLine(xa, 880, WORLD_H, G.gateA);
+      drawGate(xa, 740, G.gateA);
     }
-    var xb = 1900 - cam.x;
+    var xb = 740 - cam.x;
     if (xb > -40 && xb < V.w + 40) {
-      drawFenceLine(xb, 0, 700, G.gateB);
-      drawFenceLine(xb, 940, WORLD_H, G.gateB);
-      drawGate(xb, 820, G.gateB);
+      drawFenceLine(xb, 0, 600, G.gateB);
+      drawFenceLine(xb, 880, WORLD_H, G.gateB);
+      drawGate(xb, 740, G.gateB);
     }
   }
 
@@ -3899,13 +4137,107 @@ function artHouse(ctx, x, y, w, h, o) {
     ctx.restore();
   }
 
+  function drawHen(a) {
+    var x = a.x - cam.x, y = a.y - cam.y;
+    var bob = a.walking ? Math.sin(G.time * 12 + a.hx) * 1.4 : Math.sin(G.time * 2 + a.hx) * 0.5;
+    var peck = a.walking ? 0 : Math.max(0, Math.sin(G.time * 3.1 + a.hy) ) * 3.2;
+    ctx.save();
+    ctx.translate(x, y + bob);
+    ctx.scale(a.face, 1);
+    ctx.fillStyle = 'rgba(0,0,0,.14)';
+    ctx.beginPath(); ctx.ellipse(0, 2, 8, 2.6, 0, 0, 6.3); ctx.fill();
+    /* legs */
+    ctx.strokeStyle = '#c98a3e'; ctx.lineWidth = 1.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-2, -1); ctx.lineTo(-3, 3); ctx.moveTo(3, -1); ctx.lineTo(4, 3); ctx.stroke();
+    /* body and tail */
+    ctx.fillStyle = '#f3ede0';
+    ctx.beginPath(); ctx.ellipse(0, -6, 7.4, 5.6, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#e4dbc9';
+    ctx.beginPath(); ctx.moveTo(-6, -8); ctx.lineTo(-10.5, -11); ctx.lineTo(-6.5, -4); ctx.closePath(); ctx.fill();
+    /* head, comb, beak, eye */
+    ctx.fillStyle = '#f7f2e6';
+    ctx.beginPath(); ctx.arc(5.4, -11 - peck, 3.6, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#d94b3a';
+    ctx.beginPath(); ctx.arc(5.2, -14.4 - peck, 1.9, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#e8a23c';
+    ctx.beginPath(); ctx.moveTo(8.6, -11.4 - peck); ctx.lineTo(11.4, -10.2 - peck); ctx.lineTo(8.6, -9.2 - peck); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#2a2018';
+    ctx.beginPath(); ctx.arc(6.4, -12 - peck, 0.8, 0, 6.3); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawGoat(a) {
+    var x = a.x - cam.x, y = a.y - cam.y;
+    var sway = Math.sin(G.time * 1.6 + a.hx) * 0.9;
+    ctx.save();
+    ctx.translate(x, y + sway);
+    ctx.scale(a.face, 1);
+    ctx.fillStyle = 'rgba(0,0,0,.16)';
+    ctx.beginPath(); ctx.ellipse(0, 2, 14, 4, 0, 0, 6.3); ctx.fill();
+    ctx.strokeStyle = '#8d7a5f'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-8, -4); ctx.lineTo(-8.6, 2); ctx.moveTo(-2, -4); ctx.lineTo(-1.6, 2);
+    ctx.moveTo(7, -4); ctx.lineTo(7.4, 2); ctx.moveTo(11, -4); ctx.lineTo(11.6, 2);
+    ctx.stroke();
+    ctx.fillStyle = '#cbb79a';
+    ctx.beginPath(); ctx.ellipse(2, -11, 12, 8, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#bda88a';
+    ctx.beginPath(); ctx.ellipse(4, -6, 10, 4.4, 0, 0, 6.3); ctx.fill();
+    /* head and horns */
+    ctx.fillStyle = '#d8c5a8';
+    ctx.beginPath(); ctx.ellipse(-11, -17, 6.2, 5, -0.3, 0, 6.3); ctx.fill();
+    ctx.strokeStyle = '#8a7550'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-13, -21); ctx.lineTo(-15, -26); ctx.moveTo(-9, -21.5); ctx.lineTo(-9.5, -26.5); ctx.stroke();
+    ctx.fillStyle = '#2a2018';
+    ctx.beginPath(); ctx.arc(-13.4, -17.6, 1.1, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#8d7a5f';
+    ctx.beginPath(); ctx.moveTo(-15.5, -14); ctx.lineTo(-16.6, -10.6); ctx.lineTo(-13.6, -13); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawAnimals() {
+    var i;
+    for (i = 0; i < animals.length; i++) {
+      var a = animals[i];
+      if (a.x - 40 - cam.x > V.w || a.x + 40 - cam.x < 0 || a.y - 40 - cam.y > V.h || a.y + 20 - cam.y < 0) continue;
+      if (a.kind === 'goat') drawGoat(a); else drawHen(a);
+    }
+  }
+
+  /* smoke: a few chimneys breathing, so the sky is not dead either */
+  function drawSmoke() {
+    for (var ci = 0; ci < chimneys.length; ci++) {
+      var h = houses[chimneys[ci]];
+      if (!h) continue;
+      var sx3 = h.x + h.w * 0.78 - cam.x, sy3 = h.y - h.h - 18 - cam.y;
+      if (sx3 < -60 || sx3 > V.w + 60 || sy3 < -120 || sy3 > V.h + 60) continue;
+      for (var p = 0; p < 4; p++) {
+        var ph = (G.time * 0.28 + p * 0.25 + ci * 0.17) % 1;
+        var py = sy3 - ph * 74;
+        var px3 = sx3 + Math.sin(ph * 3.1 + ci) * 9 + ph * 12;
+        var r3 = 5 + ph * 13;
+        ctx.fillStyle = 'rgba(238,234,226,' + (0.42 * (1 - ph)).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(px3, py, r3, 0, 6.3); ctx.fill();
+      }
+    }
+  }
+
+  function drawStroller(s2) {
+    var sx2 = s2.x - cam.x, sy2 = s2.y - cam.y;
+    var idx2 = NPCCAST[s2.id]; if (idx2 == null) idx2 = 6;
+    artVillager(ctx, sx2, sy2 + 16, { s: CHAR_S, ch: ARTCAST[idx2], t: G.time, phase: s2.phase || 0.2, walking: s2.walking ? 1 : 0, dir: s2.face || 1 });
+  }
+
   function drawNpc(n) {
     var x = n.x - cam.x, y = n.y - cam.y;
     var idx = NPCCAST[n.id]; if (idx == null) idx = 4;
-    artVillager(ctx, x, y + 16, { s: CHAR_S, ch: ARTCAST[idx], t: G.time, phase: 0.2, walking: 0, dir: 1 });
+    artVillager(ctx, x, y + 16, { s: CHAR_S, ch: ARTCAST[idx], t: G.time, phase: n.phase || 0.2, walking: n.walking ? 1 : 0, dir: n.face || 1 });
     /* task marker */
     if (!n.done) {
       var by = y - 84 + Math.sin(G.time * 4) * 2.5;
+      /* when the compass is pointing at this villager, the marker breathes with it */
+      var pulse = (n === compassTarget && G.offSince > 2) ? 1 + 0.12 * Math.sin(G.time * 8) : 1;
+      if (pulse !== 1) { ctx.save(); ctx.translate(x, by); ctx.scale(pulse, pulse); ctx.translate(-x, -by); }
       /* a marker that says what the villager wants, not the same placeholder */
       ctx.fillStyle = 'rgba(24,18,10,.30)';
       ctx.beginPath(); ctx.ellipse(x, by + 11, 8, 2.6, 0, 0, 6.3); ctx.fill();
@@ -3964,6 +4296,7 @@ function artHouse(ctx, x, y, w, h, o) {
       ctx.fillStyle = readyN ? '#06300f' : '#ffeec8';
       ctx.fillText(cnt, x, cy2 + 3.4);
       ctx.textAlign = 'left';
+      if (pulse !== 1) ctx.restore();
     } else {
       ctx.fillStyle = '#7ee29a';
       ctx.beginPath(); ctx.arc(x, y - 56, 8, 0, 6.3); ctx.fill();
@@ -4113,7 +4446,16 @@ function artHouse(ctx, x, y, w, h, o) {
   function draw() {
     if (inside) { drawRoom(); return; }
     drawGround();
+    /* grade the ground only: a little less saturation so the people and the
+       props stand in front of it instead of melting into it */
+    ctx.save();
+    ctx.globalCompositeOperation = 'saturation';
+    ctx.globalAlpha = 0.16;
+    ctx.fillStyle = '#8c8c8c';
+    ctx.fillRect(0, 0, V.w, V.h);
+    ctx.restore();
     var i;
+    drawSmoke();
     for (i = 0; i < houses.length; i++) {
       var h = houses[i];
       if (h.x - 40 - cam.x < V.w && h.x + h.w + 40 - cam.x > 0 && h.y - 40 - cam.y < V.h && h.y + h.h + 40 - cam.y > 0) drawHouse(h);
@@ -4136,6 +4478,13 @@ function artHouse(ctx, x, y, w, h, o) {
       ctx.strokeStyle = 'rgba(120,78,30,.55)'; ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.moveTo(lx, ly - 12); ctx.lineTo(lx, ly + 12); ctx.stroke();
     }
+    /* distance haze: the far side of the village sits in softer, cooler air
+       than the street the player is standing on */
+    var hz2 = ctx.createLinearGradient(0, 90, 0, V.h * 0.66);
+    hz2.addColorStop(0, 'rgba(178,198,216,.17)');
+    hz2.addColorStop(0.55, 'rgba(178,198,216,.06)');
+    hz2.addColorStop(1, 'rgba(178,198,216,0)');
+    ctx.fillStyle = hz2; ctx.fillRect(0, 90, V.w, V.h * 0.66 - 90);
     drawStreetWalls();
     drawFences();
     for (i = 0; i < palms.length; i++) drawPalm(palms[i]);
@@ -4175,6 +4524,11 @@ function artHouse(ctx, x, y, w, h, o) {
       var n = npcs[i];
       if (n.x - 60 - cam.x < V.w && n.x + 60 - cam.x > 0 && n.y - 80 - cam.y < V.h && n.y + 30 - cam.y > 0) drawNpc(n);
     }
+    for (i = 0; i < strollers.length; i++) {
+      var st2 = strollers[i];
+      if (st2.x - 60 - cam.x < V.w && st2.x + 60 - cam.x > 0 && st2.y - 80 - cam.y < V.h && st2.y + 30 - cam.y > 0) drawStroller(st2);
+    }
+    drawAnimals();
     drawPlayer();
     for (i = 0; i < parts.length; i++) {
       var q = parts[i];
@@ -4183,21 +4537,44 @@ function artHouse(ctx, x, y, w, h, o) {
       ctx.beginPath(); ctx.arc(q.x - cam.x, q.y - cam.y, q.r, 0, 6.3); ctx.fill();
     }
     ctx.globalAlpha = 1;
-    /* depth cue: cooler and softer up the street, warmer close to the viewer */
+    /* ---- daylight pass -------------------------------------------------
+       one sun, from the upper left: a warm wash on the near side, a cooler
+       ambient in the shadowed corner, and a light haze that separates the
+       far street from the ground in front of the player. Nothing here moves
+       a single sprite; it only grades what is already drawn. */
+    var dayP = 1 - (G.dayLeft / G.dayLen);          /* 0 at first light, 1 at dusk */
+    var dc = dayTint(dayP);
+    var sun = ctx.createRadialGradient(V.w * 0.14, 40, 20, V.w * 0.14, 40, V.w * 1.15);
+    sun.addColorStop(0, 'rgba(' + dc[0] + ',' + dc[1] + ',' + dc[2] + ',' + dc[3] + ')');
+    sun.addColorStop(0.45, 'rgba(' + dc[0] + ',' + dc[1] + ',' + dc[2] + ',' + (dc[3] * 0.45).toFixed(2) + ')');
+    sun.addColorStop(1, 'rgba(' + dc[0] + ',' + dc[1] + ',' + dc[2] + ',0)');
+    ctx.fillStyle = sun; ctx.fillRect(0, 90, V.w, V.h - 90);
+    /* the whole village loses a little light as the day goes */
+    if (dayP > 0.55) {
+      ctx.fillStyle = 'rgba(58,34,22,' + ((dayP - 0.55) * 0.55).toFixed(2) + ')';
+      ctx.fillRect(0, 90, V.w, V.h - 90);
+    }
+    var shade = ctx.createLinearGradient(V.w, V.h, V.w * 0.35, V.h * 0.45);
+    shade.addColorStop(0, 'rgba(52,72,104,.24)');
+    shade.addColorStop(1, 'rgba(52,72,104,0)');
+    ctx.fillStyle = shade; ctx.fillRect(0, 90, V.w, V.h - 90);
     var dg = ctx.createLinearGradient(0, 90, 0, V.h);
-    dg.addColorStop(0, 'rgba(96,132,178,.11)');
-    dg.addColorStop(0.5, 'rgba(120,140,170,.03)');
-    dg.addColorStop(1, 'rgba(255,176,92,.07)');
+    dg.addColorStop(0, 'rgba(104,138,182,.20)');
+    dg.addColorStop(0.42, 'rgba(120,144,176,.05)');
+    dg.addColorStop(1, 'rgba(255,178,96,.06)');
     ctx.fillStyle = dg; ctx.fillRect(0, 90, V.w, V.h - 90);
+    var vg = ctx.createRadialGradient(V.w / 2, V.h * 0.46, V.w * 0.34, V.w / 2, V.h * 0.5, V.w * 0.92);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(48,34,18,.30)');
+    ctx.fillStyle = vg; ctx.fillRect(0, 90, V.w, V.h - 90);
     drawBubble();
     drawFlyStars();
     drawJoystick();
 
     /* compass: point at the next unfinished task */
     if (G.mode === 'play') {
-      var target = null;
-      for (i = 0; i < npcs.length; i++) if (!npcs[i].done) { target = npcs[i]; break; }
-      if (target) {
+      var target = compassTarget;
+      if (target && G.offSince > 2) {
         var tx = target.x - cam.x, ty = target.y - cam.y;
         if (tx < 20 || tx > V.w - 20 || ty < 90 || ty > V.h - 20) {
           var ang = Math.atan2(ty - V.h / 2, tx - V.w / 2);
@@ -4226,7 +4603,17 @@ function artHouse(ctx, x, y, w, h, o) {
   }
 
   /* ---------------- hud ---------------- */
+  function fmtDay(t) {
+    var m = Math.floor(t / 60), sec = Math.floor(t % 60);
+    return m + ':' + (sec < 10 ? '0' : '') + sec;
+  }
+
   function updateHud() {
+    var dp = document.getElementById('h-day');
+    if (dp) {
+      dp.textContent = fmtDay(G.dayLeft);
+      dp.parentNode.classList.toggle('lowday', G.dayLeft <= 30);
+    }
     $('h-apples').textContent = String(G.apples);
     $('h-wood').textContent = String(G.wood);
     $('h-water').textContent = String(G.water);
