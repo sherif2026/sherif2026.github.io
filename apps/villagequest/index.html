@@ -3930,6 +3930,22 @@ function artHouse(ctx, x, y, w, h, o) {
         ctx.fillStyle = '#fff3b0';
         ctx.beginPath(); ctx.arc(x, by, 1.9, 0, 6.3); ctx.fill();
       }
+      /* the request counter: how much you already carry out of what they asked
+         for, read from the live count every frame, so you know before you walk over */
+      var haveN = G[n.need] || 0, wantN = n.want, readyN = haveN >= wantN;
+      var cnt = haveN + '/' + wantN;
+      ctx.font = 'bold 9px system-ui,sans-serif';
+      ctx.textAlign = 'center';
+      var cw = ctx.measureText(cnt).width + 10;
+      var cy2 = by + 21;
+      ctx.fillStyle = readyN ? 'rgba(126,226,154,.97)' : 'rgba(18,14,8,.74)';
+      rr(ctx, x - cw / 2, cy2 - 7, cw, 14, 7); ctx.fill();
+      ctx.strokeStyle = readyN ? 'rgba(255,255,255,.75)' : 'rgba(255,238,198,.50)';
+      ctx.lineWidth = 1;
+      rr(ctx, x - cw / 2, cy2 - 7, cw, 14, 7); ctx.stroke();
+      ctx.fillStyle = readyN ? '#06300f' : '#ffeec8';
+      ctx.fillText(cnt, x, cy2 + 3.4);
+      ctx.textAlign = 'left';
     } else {
       ctx.fillStyle = '#7ee29a';
       ctx.beginPath(); ctx.arc(x, y - 56, 8, 0, 6.3); ctx.fill();
