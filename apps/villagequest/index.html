@@ -2964,9 +2964,15 @@ function artHouse(ctx, x, y, w, h, o) {
     ctx.beginPath();
     ctx.moveTo(V.w / 2, ay + 8); ctx.lineTo(V.w / 2 - 8, ay - 3); ctx.lineTo(V.w / 2 + 8, ay - 3);
     ctx.closePath(); ctx.fill();
+    /* «اخرج» كان بينزل تحت الدرجة الفاتحة فيختفي. بقى جوّه الفتحة الداكنة،
+       وعلى بعد ٣٥ بكسل من حد الشاشة السفلي (المطلوب ٢٤ على الأقل). */
     ctx.font = 'bold 12px system-ui,sans-serif'; ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(255,255,255,.85)';
-    ctx.fillText(T('اخرج'), V.w / 2, Math.min(r.y1 + 22, V.h - 24));
+    var exitTxt = T('اخرج');
+    var exitY = Math.min(r.y1 - 9, V.h - 24);
+    ctx.fillStyle = 'rgba(0,0,0,.55)';
+    ctx.fillText(exitTxt, V.w / 2 + 0.7, exitY + 0.7);
+    ctx.fillStyle = '#fff3d6';
+    ctx.fillText(exitTxt, V.w / 2, exitY);
     ctx.textAlign = 'left';
 
     /* ---- the player, with a shadow ---- */
