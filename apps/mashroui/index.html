@@ -156,6 +156,13 @@ table.pnl tr.sep td{border-bottom:0;height:6px;padding:0}
 .lesson .h{font-weight:800;font-size:14px;margin-bottom:3px}
 .lesson p{font-size:13.5px;color:#dbe3f7}
 
+
+/* three-zone screen: header / scrolling content / fixed footer. Only .content scrolls. */
+.app{height:100dvh;display:flex;flex-direction:column;min-height:0}
+.screen{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden}
+.screen > .content{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.screen > .footer{flex:0 0 auto;padding-top:6px}
+
 /* ---------- tabs ---------- */
 .tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;display:flex;justify-content:center;
   background:#0a1024;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
@@ -204,7 +211,7 @@ html[data-q="high"] .stagebar i.on{box-shadow:0 0 10px rgba(245,185,66,.5)}
 <div class="app">
 
   <!-- ============ START ============ -->
-  <section id="v-start">
+  <section id="v-start" class="screen">
     <div class="brand">
       <div>
         <h1 id="t-title">مشروعي</h1>
@@ -212,6 +219,7 @@ html[data-q="high"] .stagebar i.on{box-shadow:0 0 10px rgba(245,185,66,.5)}
       </div>
     </div>
 
+    <div class="content">
     <div class="card">
       <p class="lead" id="t-hero"></p>
       <div class="divider"></div>
@@ -237,20 +245,23 @@ html[data-q="high"] .stagebar i.on{box-shadow:0 0 10px rgba(245,185,66,.5)}
       <p class="hint" id="t-lang-hint"></p>
     </div>
 
-    
+    </div>
+    <div class="footer">
     <button class="btn primary" id="btn-new" style="margin-bottom:10px"></button>
     <button class="btn" id="btn-continue" style="margin-bottom:10px"></button>
     <button class="btn ghost sm" id="btn-src-start" style="width:100%"></button>
     <p class="tiny muted center" style="margin-top:14px" id="t-offline"></p>
+    </div>
   </section>
 
   <!-- ============ SETUP ============ -->
-  <section id="v-setup" class="hidden">
+  <section id="v-setup" class="hidden screen">
     <div class="row" style="margin:4px 0 12px">
       <button class="btn sm ghost" id="btn-back-start">‹</button>
       <h2 style="font-size:17px" id="t-pick"></h2>
       <span style="width:44px"></span>
     </div>
+    <div class="content">
     <div class="card">
       <h3 id="t-mkt-h"></h3>
       <p class="hint" id="t-mkt-hint" style="margin-bottom:10px"></p>
@@ -261,7 +272,10 @@ html[data-q="high"] .stagebar i.on{box-shadow:0 0 10px rgba(245,185,66,.5)}
       <div id="proj-list"></div>
     </div>
     <div class="card" id="setup-summary"></div>
+    </div>
+    <div class="footer">
     <button class="btn primary" id="btn-start-game" disabled></button>
+    </div>
   </section>
 
   <!-- ============ GAME ============ -->
