@@ -2545,7 +2545,7 @@ function win() {
       var open = (i + 1) <= max;
       var best = bestTries(lv.id);
       var cls = 'lvl' + (open ? '' : ' locked') + (best ? ' done' : '');
-      var sub = open ? (best ? celiaT('أحسن نتيجة ' + best, 'best ' + best) : celiaT('لسه', 'new')) : '';
+      var sub = open ? (best ? celiaT('أحسن ' + best, 'best ' + best) : celiaT('لسه', 'new')) : '';
       var inner = open
         ? '<span>' + (i + 1) + '</span><span class="sub">' + sub + '</span>'
         : '<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="#8b96b0" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
@@ -2981,7 +2981,7 @@ function win() {
       var open = (i + 1) <= max;
       var best = bestTries(lv.id);
       var cls = 'lvl' + (open ? '' : ' locked') + (best ? ' done' : '');
-      var sub = open ? (best ? celiaT('أحسن نتيجة ' + best, 'best ' + best) : celiaT('لسه', 'new')) : '';
+      var sub = open ? (best ? celiaT('أحسن ' + best, 'best ' + best) : celiaT('لسه', 'new')) : '';
       var inner = open
         ? '<span>' + (i + 1) + '</span><span class="sub">' + sub + '</span>'
         : '<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="#8b96b0" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';

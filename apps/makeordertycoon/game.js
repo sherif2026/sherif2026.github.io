@@ -1078,7 +1078,7 @@ function renderShop(){
   var bagMax = S.bagLvl >= 2;
   rows.push({ em:'س', t:T('stronger_engine'), sub:T('speed_line', [Math.round(maxSpd() * 3.6), (S.speedLvl + 1)]),
     off: spdMax || S.cash < spdCost, label: spdMax ? T('maxed') : T('upgrade_line', [spdCost]), id:'speed' });
-  rows.push({ em:'ش', t:T('bigger_bag'), sub:T('bag_line', [bagCap(), (S.bagLvl + 1)]),
+  rows.push({ em:'ش', t:T('bigger_bag'), sub:T(bagCap() === 1 ? 'bag_line_1' : 'bag_line', [bagCap(), (S.bagLvl + 1)]),
     off: bagMax || S.cash < bagCost, label: bagMax ? T('maxed') : T('upgrade_line', [bagCost]), id:'bag' });
   var kitCost = KITCHEN_COST[Math.min(S.kitchenLvl + 1, 2)];
   var kitMax = S.kitchenLvl >= 2;
@@ -1103,7 +1103,7 @@ function renderShop(){
       (isCur ? 'الحالية' : (vv.cost === 0 ? 'بدّل' : vv.cost + ' كوينز')) + '</button></div>';
   }
   html += '<div class="sect">المطبخ — شراء وبيع</div>';
-  html += '<div class="up"><span class="em">ص</span><span class="tt"><b>مكوّنات المطبخ <span class="own">' + (S.stock||0) + ' وحدة</span></b>' +
+  html += '<div class="up"><span class="em">ص</span><span class="tt"><b>مكوّنات المطبخ <span class="own">' + (S.stock||0) + ((S.stock||0) === 1 ? ' وحدة' : ' وحدات') + '</span></b>' +
     '<i>كل أوردر بياكل وحدة — الشراء 3 كوينز والبيع في الأوردر بيغطيه</i></span>' +
     '<button class="buy' + (S.cash < 30 ? ' off' : '') + '" data-stock="1" type="button">10 وحدات · 30 كوينز</button></div>';
   html += '<div class="sect">الأصول — دخل بيشتغل لوحده</div>';
@@ -2085,7 +2085,7 @@ function buyStock(){
   if (S.cash < 30){ toast(T('no_cash')); return; }
   S.cash -= 30; S.stock = (S.stock || 0) + 10;
   sfx('buy'); save(); renderShop(); updateHud();
-  toast('المكوّنات: ' + S.stock + ' وحدة');
+  toast('المكوّنات: ' + S.stock + (S.stock === 1 ? ' وحدة' : ' وحدات'));
 }
 function buyVehicle(id){
   var cost = id === 'car' ? 380 : (id === 'moto' ? 140 : 0);
