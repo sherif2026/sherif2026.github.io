@@ -43,6 +43,9 @@ font-family:inherit;
 }
 
 .board{
+/* chess is read left to right even on an RTL page: without this the grid lays the
+   files out from the right, so the king and queen swap places on screen */
+direction:ltr;
 width:min(480px, 92vw);
 height:min(480px, 92vw);
 margin:10px auto;
