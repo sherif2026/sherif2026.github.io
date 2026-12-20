@@ -2296,9 +2296,9 @@ function artHouse(ctx, x, y, w, h, o) {
     { x: 1460, y: 560, h: 140 },
     /* the ones at the south end sit clear of the house row: their crowns used to
        grow through the roofs of row B */
-    { x: 120, y: 1210, h: 150 }, { x: 420, y: 1240, h: 146 },
-    { x: 700, y: 1210, h: 132 }, { x: 1030, y: 1240, h: 150 },
-    { x: 1330, y: 1215, h: 146 }
+    { x: 150, y: 1330, h: 150 }, { x: 450, y: 1360, h: 146 },
+    { x: 760, y: 1330, h: 132 }, { x: 1060, y: 1360, h: 150 },
+    { x: 1360, y: 1335, h: 146 }
   ];
 
   var rocks = [
@@ -3549,9 +3549,9 @@ function artHouse(ctx, x, y, w, h, o) {
     /* paths: a worn road, not a flat band - darker rim, stones and grass
        tufts breaking the edge so the eye reads ground the characters walk on */
     var paths = [
-      [40, 760, WORLD_W - 80, 84, 42],
-      [960, 120, 72, WORLD_H - 240, 36],
-      [1870, 120, 72, WORLD_H - 240, 36]
+      [-90, 742, WORLD_W + 180, 96, 0],
+      [700, 130, 86, WORLD_H - 280, 40],
+      [1300, 130, 86, WORLD_H - 280, 40]
     ];
     var pi, P, k;
     for (pi = 0; pi < paths.length; pi++) {
@@ -3566,13 +3566,13 @@ function artHouse(ctx, x, y, w, h, o) {
       /* ruts along the length of the road, and grass breaking the straight edge */
       var horiz = P[2] > P[3];
       var ri, rl = horiz ? P[2] : P[3];
-      ctx.strokeStyle = 'rgba(168,144,100,.42)'; ctx.lineWidth = 2.2;
-      for (ri = 0; ri < 3; ri++) {
+      ctx.strokeStyle = 'rgba(168,144,100,.20)'; ctx.lineWidth = 1.7;
+      for (ri = 0; ri < 2; ri++) {
         ctx.beginPath();
         for (var rr2 = 0; rr2 <= rl; rr2 += 30) {
           var wob = Math.sin((rr2 + P[0] + P[1]) * 0.02) * 2.6;
           var rx2, ry2;
-          if (horiz) { rx2 = P[0] + rr2; ry2 = P[1] + P[3] * (0.3 + ri * 0.2) + wob; }
+          if (horiz) { rx2 = P[0] + rr2; ry2 = P[1] + P[3] * (0.34 + ri * 0.3) + wob; }
           else { rx2 = P[0] + P[2] * (0.3 + ri * 0.2) + wob; ry2 = P[1] + rr2; }
           if (rr2 === 0) ctx.moveTo(rx2 - cam.x, ry2 - cam.y);
           else ctx.lineTo(rx2 - cam.x, ry2 - cam.y);
@@ -4505,11 +4505,11 @@ function artHouse(ctx, x, y, w, h, o) {
     }
     /* distance haze: the far side of the village sits in softer, cooler air
        than the street the player is standing on */
-    var hz2 = ctx.createLinearGradient(0, 90, 0, V.h * 0.66);
-    hz2.addColorStop(0, 'rgba(178,198,216,.17)');
-    hz2.addColorStop(0.55, 'rgba(178,198,216,.06)');
+    var hz2 = ctx.createLinearGradient(0, 90, 0, V.h * 0.7);
+    hz2.addColorStop(0, 'rgba(178,198,216,0)');
+    hz2.addColorStop(0.35, 'rgba(178,198,216,.09)');
     hz2.addColorStop(1, 'rgba(178,198,216,0)');
-    ctx.fillStyle = hz2; ctx.fillRect(0, 90, V.w, V.h * 0.66 - 90);
+    ctx.fillStyle = hz2; ctx.fillRect(0, 90, V.w, V.h * 0.7 - 90);
     drawStreetWalls();
     drawFences();
     for (i = 0; i < palms.length; i++) drawPalm(palms[i]);
