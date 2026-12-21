@@ -1,0 +1,21 @@
+A word search game: find the hidden words in a grid of letters before the clock runs out.
+
+Word Quest is a quiet puzzle: a grid of letters with hidden words inside it, and a timer counting down. Find every word in the stage before the time is up, then move to the next one.
+
+Twelve stages, each with its own world
+- Countries: the land of the pharaohs, samba and football, the Eiffel Tower, the land of the rising sun.
+- Wonders: the ship of the desert, the wonder of Giza, water in the sand, the great sands.
+- Animals: king of the jungle, the ultimate predator.
+- Ocean: the deep blue. Space: beyond the sky.
+
+How it plays
+- Tap the letters in the order that spells a word.
+- A correct word lights up and is marked as found.
+- Each stage gives you 40 to 50 seconds, depending on how hard it is.
+
+Also
+- Arabic and English, following your device language, with a switch inside the game.
+- Play without internet. Only the ad needs a connection.
+- No sign-up, no account, and your progress stays on your device.
+
+Free, supported by one short ad between stages.

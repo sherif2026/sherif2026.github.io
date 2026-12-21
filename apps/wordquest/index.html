@@ -311,7 +311,15 @@
         }
         .game-banner.good { border: 2px solid #fbbf24; }
         .game-banner.bad { border: 2px solid #f87171; }
-    </style>
+    
+    /* the rewarded revive: offered once per level when the clock runs out, never a wall */
+    #wq-revive{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:rgba(4,2,18,.78);z-index:60;padding:24px}
+    #wq-revive.on{display:flex}
+    #wq-revive p{margin:0;color:#fff;font-size:19px;text-align:center;line-height:1.5}
+    #wq-revive button{font-family:inherit;border:0;border-radius:14px;padding:15px 22px;font-size:17px;cursor:pointer;min-width:220px}
+    #wq-revive-btn{background:#ffd34d;color:#20180a;font-weight:700}
+    #wq-revive-no{background:rgba(255,255,255,.14);color:#fff}
+</style>
 <script src="sound.js"></script>
 
 <script>
@@ -323,7 +331,12 @@ var CELIA_AR = (function(){
   var stored = null;
   try { stored = localStorage.getItem('wq-lang'); } catch (e) {}
   if (stored === null) { try { stored = localStorage.getItem('celia-lang'); } catch (e) {} }
-  return stored === 'en' ? false : true;
+  if (stored === 'en') return false;
+  if (stored === 'ar') return true;
+  /* no choice saved: follow the device, the way the rest of the fleet does */
+  var nav = '';
+  try { nav = (navigator.language || navigator.userLanguage || '').toLowerCase(); } catch (e) {}
+  return !(nav.indexOf('en') === 0);
 })();
 var CELIA_STR = {
   ar: { title:'ورد كويست', sub:'نسخة الألغاز الكبرى', start:'ابدأ اللعب',
@@ -557,8 +570,66 @@ function LC(lvl, k){
             selector.addEventListener('change', (e) => loadLevel(parseInt(e.target.value)));
         }
 
+        /* ---------------- shell ads ----------------
+           The banner belongs to the shell (it shows it on the menus and hides it in play).
+           An interstitial is asked for at a level break, and the shell paces it. One rewarded
+           offer: when the clock runs out, +20 seconds to carry on. The normal retry is always
+           still there, so an ad is never the only way forward, and a failed request is a no-op. */
+        function wqBridge(){ return window.AndroidInterface || window.Android || window.CeliaShell || null; }
+        function wqCall(m){ var b = wqBridge(); if (!b) return false; try { if (typeof b[m] === 'function') { b[m](); return true; } } catch (e) {} return false; }
+        function wqCanReward(){ var b = wqBridge(); return !!(b && typeof b.showRewardedAd === 'function'); }
+        function wqBreak(){
+            var b = wqBridge(); if (!b) return;
+            if (typeof b.onGameClose === 'function') { try { b.onGameClose(); } catch (e) {} return; }
+            if (typeof b.showInterstitial === 'function') { try { b.showInterstitial(); } catch (e) {} }
+        }
+        var reviveUsed = false, revivePending = false;
+        function showRevive(){
+            var box = document.getElementById('wq-revive');
+            if (!box) { return false; }
+            document.getElementById('wq-revive-t').innerText = CELIA_AR ? 'انتهى الوقت' : 'Time is up';
+            document.getElementById('wq-revive-btn').innerText = CELIA_AR ? 'شاهد إعلان و+٢٠ ثانية' : 'Watch an ad for +20 seconds';
+            document.getElementById('wq-revive-no').innerText = CELIA_AR ? 'من غير، حاول تاني' : 'No thanks, retry';
+            box.className = 'on';
+            return true;
+        }
+        function hideRevive(){ var box = document.getElementById('wq-revive'); if (box) box.className = ''; }
+        window.onRewardedAdCompleted = function(){
+            if (!revivePending) return;
+            revivePending = false;
+            reviveUsed = true;
+            hideRevive();
+            hideBanner();
+            timeLeft = Math.max(timeLeft, 0) + 20;
+            totalLevelTime = Math.max(totalLevelTime, timeLeft);
+            updateTimerUI();
+            resetTimerBar();
+            startTimer();
+            wqCall('onGameOpen');
+        };
+        window.onRewardedAdFailed = function(){
+            if (!revivePending) return;
+            revivePending = false;
+            hideRevive();
+            hideBanner();
+            loadLevel(currentLevelIdx);
+        };
+        function requestRevive(){
+            revivePending = true;
+            hideRevive();
+            showBanner(CELIA_AR ? 'جاري تحميل الإعلان…' : 'Loading the ad…', true);
+            if (!wqCall('showRewardedAd')) { revivePending = false; hideBanner(); loadLevel(currentLevelIdx); }
+        }
+        function wireRevive(){
+            var yes = document.getElementById('wq-revive-btn'), no = document.getElementById('wq-revive-no');
+            if (yes) yes.onclick = requestRevive;
+            if (no) no.onclick = function(){ hideRevive(); hideBanner(); loadLevel(currentLevelIdx); };
+        }
+
         function loadLevel(idx) {
 try{CeliaSound.play('tap')}catch(e){}
+            reviveUsed = false; revivePending = false; hideRevive();
+            wqCall('onGameOpen');
             clearInterval(timerInterval);
             isPaused = false;
             pauseBtn.innerText = "⏸";
@@ -628,6 +699,7 @@ try{CeliaSound.play('tap')}catch(e){}
                             showBanner(T("win") + ' · ' + lvl.words.join(' '), true);
                             setTimeout(() => {
                                 hideBanner();
+                                wqBreak();
                                 loadLevel((currentLevelIdx + 1) % levels.length);
                             }, 1600);
                         } else {
@@ -660,7 +732,11 @@ try{CeliaSound.play('tap')}catch(e){}
                     if (failPromise !== undefined) { failPromise.catch(e => {}); }
                     
                     showBanner(T("timeup"), false);
-                    setTimeout(() => { hideBanner(); loadLevel(currentLevelIdx); }, 1400);
+                    if (wqCanReward() && !reviveUsed && showRevive()) {
+                        /* the offer sits until the player answers it */
+                    } else {
+                        setTimeout(() => { hideBanner(); loadLevel(currentLevelIdx); }, 1400);
+                    }
                 }
             }, 1000);
         }
@@ -707,6 +783,7 @@ try{CeliaSound.play('tap')}catch(e){}
             failSound.load();
 
             buildSelector();
+            wireRevive();
             loadLevel(0);
         });
 
@@ -725,5 +802,6 @@ try{CeliaSound.play('tap')}catch(e){}
   window.addEventListener('pagehide', function(){ call('onGameClose'); });
 })();
 </script>
+<div id="wq-revive"><p id="wq-revive-t"></p><button id="wq-revive-btn" type="button"></button><button id="wq-revive-no" type="button"></button></div>
 </body>
 </html>
