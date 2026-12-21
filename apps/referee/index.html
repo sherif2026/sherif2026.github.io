@@ -220,7 +220,7 @@ html[dir="ltr"] .st-thumb { margin-left: 0; margin-right: 12px; }
    ES5-safe for old Android WebViews (Chromium 52 floor)
    ============================================================ */
 
-var LANG = 'ar';
+var LANG = (function(){try{var L=localStorage.getItem('lang'); if(L==='en'||L==='ar') return L;}catch(e){} return ((navigator.language||'ar')+'').toLowerCase().indexOf('ar')===0?'ar':'en';})();
 
 function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
 function lerp(a, b, t) { return a + (b - a) * t; }
@@ -3321,7 +3321,7 @@ var Game = {
 /* ---------------- save ---------------- */
 function defaultSave() {
   return {
-    lang: 'ar', muted: false,
+    lang: (((navigator.language||'ar')+'').toLowerCase().indexOf('ar')===0 ? 'ar' : 'en'), muted: false,
     career: null,
     best: 50,
     recent: []
@@ -4108,7 +4108,7 @@ function demoInit() {
 /* ---------------- boot ---------------- */
 function boot() {
   Game.save = Store.load() || defaultSave();
-  LANG = Game.save.lang || 'ar';
+  LANG = Game.save.lang || (((navigator.language||'ar')+'').toLowerCase().indexOf('ar')===0 ? 'ar' : 'en');
   document.documentElement.lang = LANG;
   document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
   if (Game.save.best === undefined) Game.save.best = 50;
