@@ -95,12 +95,18 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
   color:#fff;
   text-shadow:0 3px 14px rgba(0,0,0,.5);
 }
+#s-start .card .sub{margin:6px 0 20px;font-size:19px;line-height:1.5;color:#6b4a30;font-weight:700}
+html[lang="ar"] #s-start .tx-en{display:none}
+html[lang="en"] #s-start .tx-ar{display:none}
+.btn.big{font-size:23px;padding:19px 0;width:100%;margin-top:6px}
 /* Arabic sets taller than English at the same size, so the start card ran past
    568 there and clipped its last line. Tighten the narrow case for both. */
 @media (max-width:340px){
   .screen{padding:38px 12px 12px 12px;}
   .screen h1{font-size:22px;line-height:1.18;margin:0 0 4px;}
   .screen .card{padding:12px 10px;}
+  #s-start .card .sub{font-size:17px;margin:4px 0 16px;}
+  .btn.big{font-size:21px;padding:17px 0;}
   .screen p{font-size:13px;line-height:1.4;margin:6px 0;}
   .how .row{padding:4px 0;}
   .how .row .t{font-size:12.5px;line-height:1.35;}
@@ -263,15 +269,10 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
     <button class="langbtn celia-lang" id="langStart" type="button" aria-label="English">EN</button>
     <div class="card">
       <h1>طريق المقالب</h1>
-      <p>امسك الشاشة والعربية بتمشي، وسيبها تفرمل. الطريق مليان فخاخ: سقف بيقع، أرض بتغش، مناشير وسهام. كل فخ بيموتك بترجع من أول المرحلة على طول.</p>
-      <div class="how">
-        <div class="row"><span class="k"><svg viewBox="0 0 24 24" fill="none" stroke="#ffe08a" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="#ffe08a"/></svg></span><span class="t">امسك في أي حتة على الشاشة والعربية بتمشي لقدام</span></div>
-        <div class="row"><span class="k"><svg viewBox="0 0 24 24" fill="none" stroke="#ffe08a" stroke-width="2"><rect x="5" y="9" width="14" height="6" rx="3"/><path d="M9 6h6"/></svg></span><span class="t">سيب إيدك تفرمل وتستنى الفخ يعدّي</span></div>
-        <div class="row"><span class="k"><svg viewBox="0 0 24 24" fill="none" stroke="#ffe08a" stroke-width="2"><path d="M12 3l9 17H3z"/><path d="M12 9v5" stroke-linecap="round"/></svg></span><span class="t">عشر مراحل، كل واحدة فيها مقلب جديد</span></div>
-      </div>
-      <button class="btn" id="btn-play" type="button">العب</button>
+      <p class="sub"><span class="tx-ar">امسك تمشي، سيب تفرمل</span><span class="tx-en">Hold to drive, let go to brake</span></p>
+      <button class="btn big" id="btn-play" type="button">العب</button>
       <button class="btn alt" id="btn-levels" type="button">المراحل</button>
-      <a class="btn alt" id="btn-download" href="celiagames-traproad-1.0.6-vc9.apk" download style="display:block;text-align:center;text-decoration:none;margin-top:8px">نزّل اللعبة (APK)</a>
+      <a class="btn alt" id="btn-download" href="celiagames-traproad-1.0.7-vc10.apk" download style="display:block;text-align:center;text-decoration:none;margin-top:8px">نزّل اللعبة (APK)</a>
       <p class="tiny">بدون إنترنت · بدون تسجيل</p>
     </div>
   </div>
@@ -289,9 +290,9 @@ canvas#game{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:10
       <h2>عدّيت المرحلة!</h2>
       <p id="win-name">أول مشوار</p>
       <div class="stats">
-        <div class="stat"><span class="v" id="win-tries">0</span><span class="l">محاولات</span></div>
-        <div class="stat"><span class="v" id="win-best">0</span><span class="l">أحسن نتيجة</span></div>
-        <div class="stat"><span class="v" id="win-total">0</span><span class="l">مراحل</span></div>
+        <div class="stat"><span class="v" id="win-tries"></span><span class="l">محاولات</span></div>
+        <div class="stat"><span class="v" id="win-best"></span><span class="l">أحسن نتيجة</span></div>
+        <div class="stat"><span class="v" id="win-total"></span><span class="l">مراحل</span></div>
       </div>
       <button class="btn" id="btn-next" type="button">المرحلة اللي بعدها</button>
       <button class="btn alt" id="btn-map" type="button">المراحل</button>
@@ -723,6 +724,16 @@ window.CELIA_EN = {
     var p = rewardedPending; rewardedPending = null;
     if (p && p.fail) p.fail();
   };
+  /* the download button and the tagline belong to the page, not the app: one file is both,
+     so the shell decides which one it is */
+  (function hidePageFurniture(){
+    var inApp = false;
+    try { inApp = !!(window.Android || window.AndroidInterface || window.CeliaShell); } catch (e) {}
+    if (!inApp) return;
+    var d = $('btn-download'); if (d) d.style.display = 'none';
+    var t = document.querySelector('#s-start .tiny'); if (t) t.style.display = 'none';
+  })();
+
   window.shellOpen = function () {
     var b = window.celiaBridge();
     if (b && typeof b.onGameOpen === 'function') { try { b.onGameOpen(); } catch (e) {} }
@@ -2470,12 +2481,13 @@ window.CELIA_EN = {
 
     /* the stat labels read as English plurals: "1 Attempts" looks careless on a
      card that is congratulating you, so the label follows the number */
-  function statLabel(id, n, ar1, ar2, arN, en1, enN) {
+  function statLabel(id, n, ar1, ar2, arN, en1, enN, ar11) {
     var el = $(id);
     if (!el || !el.parentNode) return;
     var l = el.parentNode.querySelector('.l');
     if (!l) return;
-    var ar = n === 1 ? ar1 : (n === 2 ? ar2 : arN);
+    /* Arabic: 1 -> واحدة, 2 -> مثنى, 3-10 -> جمع, 11 and up -> مفرد */
+    var ar = n === 1 ? ar1 : (n === 2 ? ar2 : (n >= 3 && n <= 10 ? arN : (ar11 || arN)));
     l.textContent = celiaT(ar, n === 1 ? en1 : enN);
   }
 
@@ -2496,9 +2508,9 @@ function win() {
        محاولة واحدة, two is محاولتين, three and up is محاولات. English follows
        the number the same way, so no card ever reads "1 Attempts". */
     var bt = bestTries(lv.id) || (S.tries + 1), dc = doneCount();
-    statLabel('win-tries', S.tries + 1, 'محاولة واحدة', 'محاولتين', 'محاولات', 'Attempt', 'Attempts');
+    statLabel('win-tries', S.tries + 1, 'محاولة واحدة', 'محاولتين', 'محاولات', 'Attempt', 'Attempts', 'محاولة');
     statLabel('win-best', bt, 'أحسن نتيجة', 'أحسن نتيجة', 'أحسن نتيجة', 'Best', 'Best');
-    statLabel('win-total', dc, 'مرحلة واحدة', 'مرحلتين', 'مراحل', 'Level done', 'Levels done');
+    statLabel('win-total', dc, 'مرحلة واحدة', 'مرحلتين', 'مراحل', 'Level done', 'Levels done', 'مرحلة');
     $('btn-next').textContent = (S.idx + 1 < LEVELS.length) ? celiaT('المرحلة اللي بعدها', 'Next level') : celiaT('من الأول', 'From the start');
     setTimeout(function () { if (S.mode === 'win') screenOpen('s-win'); }, 700);
     refreshSkip();
