@@ -12,3 +12,11 @@ vitest.config.cjs.timestamp-*.mjs
 vitest.config.ts.timestamp-*.mjs
 vitest.config.mts.timestamp-*.mjs
 vitest.config.cts.timestamp-*.mjs
+
+# signing material and machine-local config never belong in the public repo
+*.jks
+*.keystore
+*.p12
+*.pem
+local.properties
+.env
