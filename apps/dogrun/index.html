@@ -1206,11 +1206,23 @@ function drawDog(){
     var ey  = (y0 + fy) * 0.52;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(58,26,4,.45)';
+    ctx.lineWidth = 0.058 * s + Math.max(2, 0.014 * s);
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(ex, ey);
+    ctx.stroke();
     ctx.strokeStyle = FUR;
     ctx.lineWidth = 0.058 * s;
     ctx.beginPath();
     ctx.moveTo(x0, y0);
     ctx.lineTo(ex, ey);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(58,26,4,.45)';
+    ctx.lineWidth = 0.043 * s + Math.max(2, 0.013 * s);
+    ctx.beginPath();
+    ctx.moveTo(ex, ey);
+    ctx.lineTo(fx, fy);
     ctx.stroke();
     ctx.strokeStyle = FUR_D;
     ctx.lineWidth = 0.043 * s;
@@ -1267,9 +1279,11 @@ function drawDog(){
   ctx.clip();
   var bodyW = shRx * 2.4;
   var vg = ctx.createLinearGradient(cxT - bodyW * 0.5, 0, cxT + bodyW * 0.5, 0);
-  vg.addColorStop(0, 'rgba(255,224,175,.20)');
-  vg.addColorStop(0.42, 'rgba(255,224,175,0)');
-  vg.addColorStop(1, 'rgba(86,42,6,.22)');
+  vg.addColorStop(0, 'rgba(255,238,200,.34)');
+  vg.addColorStop(0.18, 'rgba(246,183,110,.22)');
+  vg.addColorStop(0.52, 'rgba(255,224,175,0)');
+  vg.addColorStop(0.78, 'rgba(150,86,26,.16)');
+  vg.addColorStop(1, 'rgba(80,38,4,.34)');
   ctx.fillStyle = vg;
   ctx.fillRect(cxT - bodyW, shY - shRy * 2.4, bodyW * 2, (hipY - shY) + hipRy * 3.2);
   /* أعلى الظهر أغمق: يقرأ الظهر كسطح مائل لا كمساحة مسطحة */
@@ -1291,6 +1305,13 @@ function drawDog(){
   ctx.ellipse(cx - hipRx * 0.34, hipY - hipRy * 0.46, hipRx * 0.30, hipRy * 0.22, -0.35, 0, 6.2832);
   ctx.fill();
   ctx.restore();
+
+  /* حد رفيع يفصل الجسم عن الأسفلت */
+  ctx.strokeStyle = 'rgba(58,26,4,.55)';
+  ctx.lineWidth = Math.max(1.4, 0.013 * s);
+  ctx.lineJoin = 'round';
+  bodyPath();
+  ctx.stroke();
 
   /* خط العمود الفقري: خيط رفيع يوضّح اتجاه الظهر */
   ctx.strokeStyle = 'rgba(140,76,22,.15)';
@@ -1322,13 +1343,25 @@ function drawDog(){
     }
     var kx = (hipX + fx) * 0.5 + side * 0.050 * s;
     var ky = (hipJ + fy) * 0.5 - 0.010 * s;
-    ctx.strokeStyle = FUR;
-    ctx.lineWidth = 0.078 * s;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(58,26,4,.45)';
+    ctx.lineWidth = 0.078 * s + Math.max(2, 0.014 * s);
     ctx.beginPath();
     ctx.moveTo(hipX, hipJ);
     ctx.lineTo(kx, ky);
+    ctx.stroke();
+    ctx.strokeStyle = FUR;
+    ctx.lineWidth = 0.078 * s;
+    ctx.beginPath();
+    ctx.moveTo(hipX, hipJ);
+    ctx.lineTo(kx, ky);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(58,26,4,.42)';
+    ctx.lineWidth = 0.046 * s + Math.max(2, 0.013 * s);
+    ctx.beginPath();
+    ctx.moveTo(kx, ky);
+    ctx.lineTo(fx, fy);
     ctx.stroke();
     ctx.strokeStyle = FUR_D;
     ctx.lineWidth = 0.046 * s;
@@ -1386,6 +1419,13 @@ function drawDog(){
   ctx.beginPath();
   ctx.ellipse(cxT - hdR * 0.34, hdY - hdR * 0.38, hdR * 0.22, hdR * 0.14, -0.5, 0, 6.2832);
   ctx.fill();
+
+  /* حد الرأس */
+  ctx.strokeStyle = 'rgba(58,26,4,.50)';
+  ctx.lineWidth = Math.max(1.2, 0.011 * s);
+  ctx.beginPath();
+  ctx.ellipse(cxT, hdY, hdR * 1.02, hdR * 0.96, 0, 0, 6.2832);
+  ctx.stroke();
 
   /* عند النباح: الرأس يرتفع وتظهر الكمامة من فوقه */
   if (bq > 0.02){
@@ -1468,6 +1508,11 @@ function drawDog(){
     ctx.beginPath();
     ctx.ellipse(-side * hdR * 0.06, hdR * 0.62, hdR * 0.11, hdR * 0.50, 0, 0, 6.2832);
     ctx.fill();
+    ctx.strokeStyle = 'rgba(58,26,4,.42)';
+    ctx.lineWidth = Math.max(1, 0.009 * s);
+    ctx.beginPath();
+    ctx.ellipse(0, hdR * 0.80, hdR * 0.31, hdR * 0.86, 0, 0, 6.2832);
+    ctx.stroke();
     ctx.restore();
   }
   ear(-1); ear(1);
@@ -1488,7 +1533,7 @@ function drawDog(){
   var wagA = Math.sin(G.runPhase * 1.7);
   ctx.save();
   ctx.translate(cx + hipRx * 0.80, hipY - hipRy * 0.18);
-  ctx.rotate(-0.34 + wagA * 0.20 + (air ? -0.14 : 0));
+  ctx.rotate(-0.62 + wagA * 0.18 + (air ? -0.14 : 0));
   var tN = 16, tp = [];
   var tc1 = { x: 0.070 * s, y: -0.020 * s };
   var tc2 = { x: 0.140 * s, y: -0.062 * s };
@@ -1498,7 +1543,7 @@ function drawDog(){
     tp.push({
       x: 3 * mt * mt * t * tc1.x + 3 * mt * t * t * tc2.x + t * t * t * tp3.x,
       y: 3 * mt * mt * t * tc1.y + 3 * mt * t * t * tc2.y + t * t * t * tp3.y,
-      w: (0.058 - 0.036 * t) * s
+      w: (0.050 - 0.031 * t) * s
     });
   }
   function tn(i){
@@ -1752,6 +1797,11 @@ function render(dt){
     var o = list[i];
     var z = o.pos - G.dist;
     var fade = Math.max(0, Math.min(1, (far - z) / 40));
+    /* عائق عدّى اللاعب يتلاشى بدل ما يتكبّر على الشاشة كأنه صندوق حواليه */
+    if (o.kind !== 'bone'){
+      if (z < 0.55) continue;
+      fade *= Math.max(0, Math.min(1, (z - 0.55) / 1.30));
+    }
     ctx.globalAlpha = fade;
     if (o.kind === 'bone') drawBone(o);
     else if (o.type === 'hurdle') drawHurdle(o);
