@@ -55,7 +55,7 @@
     .grid-item.active{border-color:#00f0ff;background:#162438;box-shadow:0 0 12px rgba(0,240,255,0.3);}
     .row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.08);font-size:0.9rem;}
     select{background:#1e293b;color:#fff;border:1px solid rgba(255,255,255,0.2);padding:4px 8px;border-radius:8px;font-weight:bold;}
-    #goalBanner{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(0.5);font-size:3.5rem;font-weight:900;color:#00f0ff;text-shadow:0 0 30px #00f0ff;pointer-events:none;opacity:0;transition:0.3s;z-index:35;}
+    #goalBanner{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0.5);font-size:3.5rem;font-weight:900;color:#00f0ff;text-shadow:0 0 30px #00f0ff;pointer-events:none;opacity:0;transition:0.3s;z-index:35;}
     #goalBanner.show{opacity:1;transform:translate(-50%,-50%) scale(1.2);}
   </style>
 <script src="sound.js"></script>
@@ -97,8 +97,14 @@ var CELIA_STR = {
     adDone:'🎉 Ad finished! Tap to claim +250 coins', switchTo:'العربية'
   }
 };
+/* Arabic unless the device asks for English: the same rule as the rest of the fleet.
+   A stored choice still wins over the device. */
 var CELIA_AR = true;
-try{ var _stored = localStorage.getItem('celia-lang'); if (_stored === 'en' || _stored === 'ar') CELIA_AR = (_stored === 'ar'); }catch(e){}
+try{
+  var _stored = localStorage.getItem('celia-lang');
+  if (_stored === 'en' || _stored === 'ar') CELIA_AR = (_stored === 'ar');
+  else CELIA_AR = !/^en/i.test(navigator.language || navigator.userLanguage || 'ar');
+}catch(e){ CELIA_AR = !/^en/i.test((navigator && (navigator.language||'')) || 'ar'); }
 function T(k){ var d = CELIA_STR[CELIA_AR ? 'ar' : 'en']; return (d && d[k]) || (CELIA_STR.ar[k] || k); }
 function celiaApply(){
   document.documentElement.lang = CELIA_AR ? 'ar' : 'en';
