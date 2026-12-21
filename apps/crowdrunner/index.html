@@ -282,6 +282,7 @@ window.celiaSetLang = celiaSetLang;
         let currentLevel = 1;
         let gameState = "start";
         let levelLength = -260;
+        const START_CROWD = 3;
         let cameraShake = 0;
         let particles = [];
 
@@ -530,17 +531,21 @@ window.celiaSetLang = celiaSetLang;
             spikeCones.forEach(c => scene.remove(c)); spikeCones.length = 0;
             spikedColumns.forEach(col => scene.remove(col.mesh)); spikedColumns.length = 0;
             
-            for (let z = -45; z > levelLength + 25; z -= 50) {
+            let rowIndex = 0;
+            for (let z = -45; z > levelLength + 25; z -= 50, rowIndex++) {
                 let isMult = Math.random() > 0.5;
                 let posText = isMult ? "x2" : "+" + (Math.floor(Math.random()*8)+5);
                 let posType = isMult ? "multiply" : "add"; 
                 let posAmt = isMult ? 2 : Math.floor(Math.random()*8)+5;
                 
                 createGateMesh(-5, z, posText, posType, posAmt, "#00ff87");
-                createGateMesh(5, z, "-5", "subtract", 5, "#ff0055");
+                /* المرحلتان الأولى والثانية: عقوبة البوابة الحمراء 1 بدل 5 — الجمهور يبدأ بـ3 */
+                let pen = currentLevel <= 2 ? 1 : 5;
+                createGateMesh(5, z, "-" + pen, "subtract", pen, "#ff0055");
                 
-                createMovingPipe(-3, z - 18);
-                createMovingPipe(3, z - 28);
+                /* الصف الأول: أنبوب واحد. من الصف التالت: 22 وحدة بين الأنبوبين (قفزة واحدة تعدّيهم) */
+                createMovingPipe(-7, z - 18);
+                if (rowIndex > 0) createMovingPipe(7, z - (rowIndex >= 2 ? 40 : 28));
                 
                 createSpikedColumn(-10, z - 38, 1);
                 createSpikedColumn(10, z - 38, -1);
@@ -559,7 +564,8 @@ window.celiaSetLang = celiaSetLang;
 
             for (let i = 0; i < gates.length; i++) {
                 let g = gates[i]; if (!g.active) continue;
-                if (Math.abs(groupZ - g.mesh.position.z) < 1.2 && Math.abs(groupX - g.mesh.position.x) < 4.5) {
+                const gateR = currentLevel <= 2 ? 2.5 : 4.5;
+                if (Math.abs(groupZ - g.mesh.position.z) < 1.2 && Math.abs(groupX - g.mesh.position.x) < gateR) {
                     g.active = false; g.mesh.scale.set(0,0,0); 
                     let isPositive = (g.type === "add" || g.type === "multiply"); 
                     playGateSound(isPositive);
@@ -579,7 +585,8 @@ window.celiaSetLang = celiaSetLang;
 
             for (let i = 0; i < movingPipes.length; i++) {
                 let pipe = movingPipes[i];
-                if (Math.abs(groupZ - pipe.mesh.position.z) < 1.3 && Math.abs(groupX - pipe.mesh.position.x) < 4.0) {
+                const pipeR = currentLevel <= 2 ? 2.0 : 4.0;
+                if (Math.abs(groupZ - pipe.mesh.position.z) < 1.3 && Math.abs(groupX - pipe.mesh.position.x) < pipeR) {
                     if (jumpY < 1.1) { removePlayers(2); if (Math.random() < 0.2) playGateSound(false); }
                 }
             }
@@ -658,7 +665,8 @@ window.celiaSetLang = celiaSetLang;
             groupX = 0; groupZ = 0; jumpY = 0; jumpVelocity = 0; isJumping = false; forwardSpeed = baseForwardSpeed;
             moveLeft = false; moveRight = false; cameraShake = 0;
             updateLevelTheme(); players.forEach(p => scene.remove(p.mesh)); players.length = 0;
-            createPlayer(0, 0); buildLevelTrack();
+            for (let i = 0; i < START_CROWD; i++) createPlayer(i === 0 ? 0 : (Math.random() * 2.0 - 1.0), i === 0 ? 0 : (Math.random() * 2.0 - 1.0));
+            buildLevelTrack();
         }
 
         window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
