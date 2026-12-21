@@ -344,7 +344,7 @@ window.CELIA_EN = {
      ?lang= still wins, because the store captures use it. */
   var stored = null;
   try { stored = localStorage.getItem('celia-lang'); } catch (e) { stored = null; }
-  var isAr = (stored === 'en') ? false : true;
+  var isAr = (stored === 'en') ? false : (stored === 'ar' ? true : !/^en/i.test((navigator && (navigator.language || navigator.userLanguage)) || 'ar'));
   /* a page can force a language for store captures: ?lang=ar / ?lang=en */
   var forced = null;
   try {

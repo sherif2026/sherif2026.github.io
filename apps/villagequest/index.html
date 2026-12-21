@@ -351,7 +351,7 @@ window.CELIA_EN = {
   } catch (e) { forced = null; }
   var stored = null;
   try { stored = localStorage.getItem(LANG_KEY); } catch (e) { stored = null; }
-  var lang = (forced === 'ar' || forced === 'en') ? forced : (stored === 'en' ? 'en' : 'ar');
+  var lang = (forced === 'ar' || forced === 'en') ? forced : (stored === 'en' ? 'en' : (stored === 'ar' ? 'ar' : (!/^en/i.test((navigator && (navigator.language || navigator.userLanguage)) || 'ar') ? 'ar' : 'en')));
   var isAr = lang !== 'en';
   window.CELIA_LANG = lang;
   window.CELIA_AR = isAr;

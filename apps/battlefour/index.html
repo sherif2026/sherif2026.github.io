@@ -69,7 +69,10 @@
    Arabic too - nothing depends on this script running. */
 var CELIA_AR = (function(){
   var s = null; try { s = localStorage.getItem('celia-lang'); } catch (e) {}
-  return s === 'en' ? false : true;
+  if (s === 'en') return false;
+  if (s === 'ar') return true;
+  /* no stored choice: follow the device, English only when it asks for English */
+  return !/^en/i.test((navigator && (navigator.language || navigator.userLanguage)) || 'ar');
 })();
 var CELIA_STR = {
   ar: {

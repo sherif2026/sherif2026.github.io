@@ -117,6 +117,7 @@ var CELIA_TITLE_AR = "نيون لوجيك";
 var CELIA_TITLE_EN = "Neon Logic: Color Level";
 var CELIA_LANG_KEY = 'neon_logic_lang';
 var CELIA_AR = true;
+try { var _s = localStorage.getItem('celia-lang'); if (_s === 'en' || _s === 'ar') CELIA_AR = (_s === 'ar'); else CELIA_AR = !/^en/i.test(navigator.language || 'ar'); } catch(e) { CELIA_AR = !/^en/i.test((navigator && (navigator.language||'')) || 'ar'); }
 (function(){
   var REV = {}; for (var k in CELIA_MAP) REV[CELIA_MAP[k]] = k;
   function swapText(n){
