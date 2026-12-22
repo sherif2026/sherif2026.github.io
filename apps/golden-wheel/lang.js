@@ -100,20 +100,23 @@ window.CELIA_EN = {
   "+2K 🔥": "+2K 🔥",
   "2 ألف 🔥": "+2K 🔥"
 };
-/* END TABLE */
+/* ============================================================
+   Celia Games - language layer (v2, bidirectional)
+   Arabic is the source of truth in the markup. Every other
+   language comes from the table above, keyed by the Arabic
+   string. A missing key falls back to Arabic, so nothing can
+   ever come out blank.
+
+   v2 adds: a persisted user choice, a real switch that works
+   both ways, and window.celiaT that follows the live choice
+   instead of the device locale at load.
+   ES5 only: these pages run in Chromium 52 WebViews.
+   ============================================================ */
 
 (function () {
   var table = window.CELIA_EN || {};
-  /* Arabic on every device in every locale. English only when the switch
-     stored it: the switch writes celia-lang and reloads, so this pass runs
-     once per load with the chosen language. */
-  var stored = null;
-  try { stored = localStorage.getItem('celia-lang'); } catch (e) {}
-  var isAr = stored ? stored !== 'en' : true;
-  window.CELIA_AR = isAr;
 
-  /* raw keys carry the spaces the concatenation code needs; the DOM
-     needs the trimmed form, so build a normalised map as well */
+  /* normalised keys: the DOM carries trimmed, space-collapsed text */
   var norm = {};
   for (var nk in table) {
     if (table.hasOwnProperty(nk)) {
@@ -129,38 +132,51 @@ window.CELIA_EN = {
     return norm.hasOwnProperty(k) ? norm[k] : null;
   }
 
+  function stored() {
+    try {
+      var v = localStorage.getItem('celia-lang');
+      return (v === 'ar' || v === 'en') ? v : null;
+    } catch (e) { return null; }
+  }
+
+  var lang = stored() || (/^ar/i.test(navigator.language || navigator.userLanguage || '') ? 'ar' : 'en');
+
+  window.celiaLang = function () { return lang; };
+
   /* for strings that never touch the DOM: canvas text, alerts, titles */
   window.celiaT = function (s, fallback) {
-    if (isAr || !s) return s;
+    if (lang === 'ar' || !s) return s;
     var h = look(s);
     if (h !== null) return h;
     return fallback === undefined ? s : fallback;
   };
 
-  /* An empty table leaves the app exactly as it is. */
-  var empty = true;
-  for (var ek in table) { if (table.hasOwnProperty(ek)) { empty = false; break; } }
-  if (empty) return;
-  if (isAr) return;
-
-  var root = document.documentElement;
-  root.setAttribute('lang', 'en');
-  root.setAttribute('dir', 'ltr');
-
-  var ATTRS = ['placeholder', 'title', 'aria-label', 'alt', 'value'];
   var AR = /[\u0600-\u06FF]/;
+  var ATTRS = ['placeholder', 'title', 'aria-label', 'alt', 'value'];
+  var ownI18n = !!window.CELIA_OWN_I18N;
 
-  function walk(node) {
+  function textOf(node) {
+    var v = node.nodeValue;
+    if (!v || !AR.test(v)) return null;
+    return look(v);
+  }
+
+  function walk(node, l) {
     if (!node) return;
     if (node.nodeType === 3) {
-      var v = node.nodeValue;
-      if (v && AR.test(v)) {
-        var hit = look(v);
-        if (hit !== null) {
-          var lead = /^\s*/.exec(v)[0];
-          var trail = /\s*$/.exec(v)[0];
-          node.nodeValue = lead + hit + trail;
-        }
+      var lead = /^\s*/.exec(node.nodeValue)[0];
+      var trail = /\s*$/.exec(node.nodeValue)[0];
+      if (node.__celiaAr === undefined) {
+        if (!AR.test(node.nodeValue)) return;
+        node.__celiaAr = node.nodeValue;
+      }
+      if (l === 'en') {
+        var hit = look(node.__celiaAr);
+        var want = (hit !== null) ? lead + hit + trail : node.__celiaAr;
+        if (node.nodeValue !== want) { node.__celiaSkip = true; node.nodeValue = want; }
+      } else if (node.nodeValue !== node.__celiaAr) {
+        node.__celiaSkip = true;
+        node.nodeValue = node.__celiaAr;
       }
       return;
     }
@@ -168,52 +184,79 @@ window.CELIA_EN = {
     if (node.tagName === 'SCRIPT' || node.tagName === 'STYLE') return;
     for (var i = 0; i < ATTRS.length; i++) {
       var a = node.getAttribute(ATTRS[i]);
-      if (a && AR.test(a)) {
-        var h = look(a);
-        if (h !== null) node.setAttribute(ATTRS[i], h);
+      if (!a) continue;
+      var key = '__celiaA_' + ATTRS[i];
+      if (node[key] === undefined) {
+        if (!AR.test(a)) continue;
+        node[key] = a;
       }
+      var hv = (l === 'en') ? look(node[key]) : null;
+      var wantA = (hv !== null) ? hv : node[key];
+      if (node.getAttribute(ATTRS[i]) !== wantA) node.setAttribute(ATTRS[i], wantA);
     }
-    for (var c = node.firstChild; c; c = c.nextSibling) walk(c);
+    for (var c = node.firstChild; c; c = c.nextSibling) walk(c, l);
   }
 
-  function run() {
-    walk(document.body);
-    var t = look(document.title || '');
-    if (t !== null) document.title = t;
-    var md = document.querySelector('meta[name="description"]');
-    if (md) {
-      var mc = md.getAttribute('content') || '';
-      var mh = look(mc);
-      if (mh !== null) md.setAttribute('content', mh);
+  function syncButtons() {
+    var bs = document.querySelectorAll('[data-celia-lang-btn]');
+    for (var i = 0; i < bs.length; i++) {
+      var on = bs[i].getAttribute('data-celia-lang-btn') === lang;
+      if (on) bs[i].className = bs[i].className.replace(/\s*\bon\b/g, '') + ' on';
+      else bs[i].className = bs[i].className.replace(/\s*\bon\b/g, '');
     }
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
-  else run();
-
-  /* <title> is not a body text node, so it needs its own pass, and the app
-     script can set it after us: apply again on load and once more shortly after */
-  function titlePass() {
-    var t = look(document.title || '');
-    if (t !== null) document.title = t;
+  function apply() {
+    document.documentElement.setAttribute('lang', lang);
+    document.documentElement.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+    if (!ownI18n) {
+      walk(document.body, lang);
+      var t = look(document.title || '');
+      if (t !== null) document.title = (lang === 'en') ? t : (window.__celiaArTitle || document.title);
+    }
+    syncButtons();
+    try {
+      var ev = document.createEvent('Event');
+      ev.initEvent('celia-lang', true, true);
+      document.dispatchEvent(ev);
+    } catch (e) {}
   }
-  window.addEventListener('load', titlePass);
-  setTimeout(titlePass, 600);
 
-  if (window.MutationObserver) {
+  window.celiaSetLang = function (l) {
+    lang = (l === 'ar') ? 'ar' : 'en';
+    try { localStorage.setItem('celia-lang', lang); } catch (e) {}
+    apply();
+    if (typeof window.onCeliaLang === 'function') { try { window.onCeliaLang(lang); } catch (e) {} }
+  };
+
+  function boot() {
+    if (!ownI18n) {
+      var tt = document.title;
+      if (tt && AR.test(tt)) window.__celiaArTitle = tt;
+    }
+    apply();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+  window.addEventListener('load', function () { apply(); });
+
+  if (window.MutationObserver && !ownI18n) {
     var mo = new MutationObserver(function (muts) {
       for (var i = 0; i < muts.length; i++) {
         var m = muts[i];
         if (m.type === 'childList') {
-          for (var j = 0; j < m.addedNodes.length; j++) walk(m.addedNodes[j]);
+          for (var j = 0; j < m.addedNodes.length; j++) walk(m.addedNodes[j], lang);
         } else if (m.type === 'characterData') {
-          walk(m.target);
+          if (m.target.__celiaSkip) { m.target.__celiaSkip = false; continue; }
+          if (AR.test(m.target.nodeValue || '')) {
+            m.target.__celiaAr = m.target.nodeValue;
+            if (lang === 'en') walk(m.target, lang);
+          }
         }
       }
     });
-    var start = function () {
-      mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
-    };
+    var start = function () { mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true }); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
     else start();
   }

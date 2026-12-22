@@ -66,19 +66,69 @@ html, body {
 
 /* ---------- menu ---------- */
 .menu {
-  background: radial-gradient(circle at 50% 18%, #10321f 0%, #08120d 55%, #050a08 100%);
-  display: flex; flex-direction: column; justify-content: center;
-  padding: 22px; box-sizing: border-box;
+  position: fixed; left: 0; right: 0; top: 0; bottom: 0;
+  background: #07110c;
+  display: flex; flex-direction: column; justify-content: flex-start;
+  padding: 26px 22px 0 22px; box-sizing: border-box;
+  overflow: hidden;
 }
-.brand { text-align: center; margin-bottom: 24px; }
-.brand-mark { width: 96px; height: 96px; margin: 0 auto 14px auto; position: relative;
-  filter: drop-shadow(0 8px 18px rgba(0,0,0,0.55)); }
-.brand-mark svg { display: block; width: 96px; height: 96px; }
-.brand h1 { font-size: 42px; margin: 0; letter-spacing: 0; color: #fff; font-weight: 800; text-shadow: 0 3px 0 #0b1a12, 0 8px 22px rgba(0,0,0,0.5); }
-.brand p { margin: 6px 0 0 0; color: #9db9a9; font-size: 14px; }
-.menu-btns { width: 100%; max-width: 380px; margin: 0 auto; }
+/* the menu sits on a stadium, not on a gradient: stands, crowd, mown pitch */
+.scene { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: #07110c; }
+.scene-sky {
+  position: absolute; inset: 0 0 84% 0;
+  background: linear-gradient(180deg, #08130d 0%, #0e2a1b 55%, #123722 100%);
+}
+.scene-stands {
+  position: absolute; left: 0; right: 0; top: 16%; height: 24%;
+  background: repeating-linear-gradient(180deg, #16321f 0 9px, #102518 9px 18px);
+  border-top: 2px solid #1e4a2c;
+  border-bottom: 3px solid #0a1a10;
+}
+.scene-crowd {
+  position: absolute; left: 0; right: 0; top: 16%; height: 24%;
+  background-image:
+    radial-gradient(circle, rgba(232,193,74,0.85) 1.6px, transparent 2.1px),
+    radial-gradient(circle, rgba(47,164,101,0.75) 1.6px, transparent 2.1px),
+    radial-gradient(circle, rgba(214,72,72,0.7) 1.6px, transparent 2.1px);
+  background-size: 22px 18px, 31px 18px, 26px 18px;
+  background-position: 4px 3px, 12px 11px, 18px 6px;
+  opacity: 0.55;
+}
+.scene-pitch {
+  position: absolute; left: -6%; right: -6%; top: 40%; bottom: -46px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.05) 0 44px, rgba(0,0,0,0.05) 44px 88px),
+    linear-gradient(180deg, #2f7d4f 0%, #2a7247 60%, #24643e 100%);
+  box-shadow: inset 0 14px 30px rgba(0,0,0,0.5);
+  border-radius: 46% 46% 0 0 / 4% 4% 0 0;
+}
+.scene-line {
+  position: absolute; left: 50%; top: 40%; bottom: -10%; width: 3px;
+  background: rgba(255,255,255,0.35); transform: translateX(-50%);
+}
+.scene-line::after {
+  content: ''; position: absolute; left: 50%; top: 34px; width: 210px; height: 210px;
+  border: 3px solid rgba(255,255,255,0.35); border-radius: 50%; transform: translateX(-50%);
+}
+.brand, .menu-btns, .menu-foot { position: relative; z-index: 1; }
+.brand { text-align: center; margin-bottom: 0; }
+.menu-btns { margin-top: auto; }
+.brand-mark { width: 170px; height: 108px; margin: 74px auto 6px auto; position: relative;
+  filter: drop-shadow(0 26px 18px rgba(0,0,0,0.55)); transform: rotate(-10deg); }
+.brand-mark::after { content: ''; position: absolute; left: 50%; bottom: -22px; width: 170px; height: 22px;
+  transform: translateX(-50%); border-radius: 50%; background: radial-gradient(ellipse, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0) 70%); }
+.brand-mark svg { display: block; width: 170px; height: 108px; }
+.brand h1 { font-size: 40px; margin: 0; letter-spacing: 0; color: #fff; font-weight: 800;
+  text-shadow: 0 4px 0 #0b1a12, 0 10px 26px rgba(0,0,0,0.65); }
+.brand p { margin: 8px 0 0 0; color: #cfe3d6; font-size: 15px;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
+.menu-btns { width: 100%; max-width: 380px; margin: 0 auto 12px auto; padding: 12px;
+  box-sizing: border-box; border-radius: 18px;
+  background: rgba(5,12,8,0.55); border: 1px solid rgba(47,164,101,0.22);
+  backdrop-filter: blur(6px); }
 .menu-foot { margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; }
-.menu-foot .btn { width: 32%; font-size: 12px; padding: 8px 4px; }
+.menu-foot .btn { width: 32%; font-size: 13px; padding: 9px 4px;
+  background: rgba(4,10,6,0.92); border-color: #2f7a4f; color: #e6f3ea; font-weight: 700; }
 
 /* ---------- sheets ---------- */
 .sheet {
@@ -91,14 +141,39 @@ html[dir="ltr"] .rules { padding: 0 0 0 18px; }
 .lawbox { font-size: 12px; color: #7f9c8a; line-height: 1.8; margin-bottom: 16px; border-top: 1px solid #1b2a21; padding-top: 10px; }
 
 /* ---------- prematch ---------- */
-.prematch { display: flex; flex-direction: column; justify-content: center; text-align: center; }
-.pm-league { color: #e8c14a; font-size: 13px; letter-spacing: 1px; margin-bottom: 18px; }
-.pm-teams { display: flex; align-items: center; justify-content: space-around; margin-bottom: 12px; }
+.prematch { display: flex; flex-direction: column; justify-content: center; text-align: center; overflow: hidden; background: #060a08; }
+.pm-pitch { position: absolute; left: 0; right: 0; top: 0; height: 48%; z-index: 0; pointer-events: none;
+  background-image:
+    radial-gradient(circle at 50% 96%, rgba(0,0,0,0) 0 78px, rgba(255,255,255,0.22) 78px 81px, rgba(0,0,0,0) 81px),
+    linear-gradient(90deg, rgba(0,0,0,0) 0 calc(50% - 1px), rgba(255,255,255,0.2) calc(50% - 1px) calc(50% + 1px), rgba(0,0,0,0) calc(50% + 1px)),
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.05) 0 46px, rgba(0,0,0,0.05) 46px 92px),
+    linear-gradient(180deg, rgba(6,12,9,0.92) 0 24%, var(--rim) 24% 27%, var(--grass) 27% 100%);
+}
+.pm-pitch::after { content: ''; position: absolute; left: 0; right: 0; top: 8%; height: 13%;
+  background-image: radial-gradient(circle, rgba(255,255,255,0.45) 1.3px, transparent 1.8px), radial-gradient(circle, var(--crowd) 1.3px, transparent 1.8px);
+  background-size: 13px 11px, 19px 11px; opacity: 0.7; }
+.pm-pitch::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 46%;
+  background: linear-gradient(180deg, rgba(6,10,8,0) 0%, rgba(6,10,8,0.85) 62%, #060a08 100%); }
+.pm-body { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center;
+  height: 100%; padding: 0 18px 24px 18px; box-sizing: border-box; }
+.pm-top { margin-top: 34%; margin-bottom: auto; width: 100%; display: flex; flex-direction: column; align-items: center; }
+.pm-body .btn { width: 100%; }
+.pm-body .btn + .btn { margin-top: 10px; }
+.pm-badge { display: flex; align-items: center; justify-content: center; width: 58px; height: 58px; margin: 0 auto;
+  border-radius: 50%; font-size: 20px; font-weight: 800; letter-spacing: 0.5px; line-height: 1;
+  box-shadow: inset 0 -3px 0 rgba(0,0,0,0.30), inset 0 3px 0 rgba(255,255,255,0.22), 0 8px 18px rgba(0,0,0,0.55); }
+.pm-national { --grass: #2f7d4f; --rim: #2fa465; --crowd: #e8c14a; }
+.pm-port { --grass: #276b46; --rim: #5b8fb9; --crowd: #8fc3e8; }
+.pm-desert { --grass: #6b7a3a; --rim: #c98a5b; --crowd: #e8b06a; }
+.pm-island { --grass: #1f8043; --rim: #9ad0b0; --crowd: #b8e8c8; }
+.pm-league { color: #ffd75e; font-size: 13px; letter-spacing: 1px; margin-bottom: 22px; text-shadow: 0 2px 8px rgba(0,0,0,0.85); }
+.pm-teams { display: flex; align-items: center; justify-content: space-around; margin: 16px 0 24px 0; }
 .pm-team { flex: 1; font-size: 15px; }
-.pm-team b { display: block; margin-top: 8px; }
+.pm-team b { display: block; margin-top: 8px; text-shadow: 0 2px 10px rgba(0,0,0,0.9); }
 .shirt { display: block; width: 40px; height: 40px; border-radius: 8px; margin: 0 auto; border: 2px solid rgba(255,255,255,0.2); }
-.pm-vs { color: #6f8b79; font-size: 13px; padding: 0 8px; }
-.pm-note { color: #7f9c8a; font-size: 12px; margin: 6px 0 22px 0; }
+.pm-vs { color: #a8c3b4; font-size: 13px; padding: 0 8px; font-weight: 700; }
+.pm-note { color: #cfe3d6; font-size: 12px; margin: 6px 0 18px 0; text-shadow: 0 2px 8px rgba(0,0,0,0.85); }
+.pm-top .pm-note:last-child { margin-bottom: 0; }
 
 /* ---------- panel ---------- */
 .panel {
@@ -194,12 +269,29 @@ html[dir="ltr"] .rules { padding: 0 0 0 18px; }
 }
 html[dir="ltr"] .st-card { text-align: left; }
 .st-card.sel { border-color: #2fa465; box-shadow: 0 0 0 1px #2fa465, 0 3px 0 #08110c, 0 6px 18px rgba(47,164,101,0.28); }
-.st-thumb { display: block; width: 62px; height: 46px; border-radius: 8px; margin-left: 12px; margin-right: 0; flex: 0 0 62px; }
-html[dir="ltr"] .st-thumb { margin-left: 0; margin-right: 12px; }
-.st-national { background: linear-gradient(160deg, #1f6a37 0%, #1f6a37 55%, #0d1613 55%, #1a2a22 100%); box-shadow: inset 0 0 0 1px #2fa465; }
-.st-port { background: linear-gradient(160deg, #1d6437 0%, #1d6437 55%, #0d1a26 55%, #1b2f3f 100%); box-shadow: inset 0 0 0 1px #5b8fb9; }
-.st-desert { background: linear-gradient(160deg, #4a5528 0%, #4a5528 55%, #241a10 55%, #3a2a18 100%); box-shadow: inset 0 0 0 1px #c98a5b; }
-.st-island { background: linear-gradient(160deg, #176b39 0%, #176b39 55%, #0a1a14 55%, #123026 100%); box-shadow: inset 0 0 0 1px #9ad0b0; }
+/* a real look at the ground: stands, crowd, mown grass, centre circle */
+.st-thumb { display: block; width: 84px; height: 60px; border-radius: 8px; margin-inline-start: 0; margin-inline-end: 12px;
+  flex: 0 0 84px; position: relative; overflow: hidden;
+  background-image:
+    radial-gradient(circle at 50% 74%, rgba(0,0,0,0) 0 8.5px, rgba(255,255,255,0.55) 8.5px 9.8px, rgba(0,0,0,0) 9.8px),
+    linear-gradient(90deg, rgba(0,0,0,0) 0 calc(50% - 0.7px), rgba(255,255,255,0.4) calc(50% - 0.7px) calc(50% + 0.7px), rgba(0,0,0,0) calc(50% + 0.7px)),
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.075) 0 11px, rgba(0,0,0,0.06) 11px 22px),
+    linear-gradient(180deg, var(--stand) 0 26%, var(--rim) 26% 30%, var(--grass) 30% 100%);
+}
+.st-thumb::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 6%; height: 18%;
+  background-image:
+    radial-gradient(circle, rgba(255,255,255,0.55) 1px, transparent 1.4px),
+    radial-gradient(circle, var(--crowd) 1px, transparent 1.4px);
+  background-size: 9px 8px, 13px 8px;
+  background-position: 2px 1px, 6px 4px;
+  opacity: 0.75;
+}
+.st-national { --grass: #2f7d4f; --stand: #0d1613; --rim: #2fa465; --crowd: #e8c14a; box-shadow: inset 0 0 0 1px #2fa465; }
+.st-port { --grass: #276b46; --stand: #0d1a26; --rim: #5b8fb9; --crowd: #8fc3e8; box-shadow: inset 0 0 0 1px #5b8fb9; }
+.st-desert { --grass: #6b7a3a; --stand: #241a10; --rim: #c98a5b; --crowd: #e8b06a; box-shadow: inset 0 0 0 1px #c98a5b; }
+.st-island { --grass: #1f8043; --stand: #0a1a14; --rim: #9ad0b0; --crowd: #b8e8c8; box-shadow: inset 0 0 0 1px #9ad0b0; }
+.st-card { min-height: 84px; }
 .st-txt { flex: 1; }
 .st-txt b { display: block; font-size: 15px; }
 .st-txt small { color: #7f9c8a; font-size: 11px; }
@@ -1466,7 +1558,9 @@ var POSES = {
     return P({ lean: 26, rot: 0, yOff: -0.10, tA: 84, sA: -12, tB: -34, sB: -74, uA: 46, fA: 10, uB: -60, fB: 24, head: 10 });
   },
   slide: function () {
-    return P({ lean: 6, rot: -72, yOff: -0.02, tA: 66, sA: -6, tB: 30, sB: -40, uA: 70, fA: -20, uB: -30, fB: 40, head: -6 });
+    /* a slide is a body ON the grass: turn about the hip and drop until the
+       shoulder is on the ground, not a body hanging in the air */
+    return P({ lean: 6, rot: -72, pivot: 0.45, drop: 0.42, yOff: -0.02, tA: 66, sA: -6, tB: 30, sB: -40, uA: 70, fA: -20, uB: -30, fB: 40, head: -6 });
   },
   lunge: function () {
     return P({ lean: 34, rot: 0, yOff: -0.06, tA: 96, sA: -4, tB: -20, sB: -50, uA: 60, fA: -10, uB: -50, fB: 30, head: 12 });
@@ -1583,6 +1677,7 @@ function drawPlayer(ctx, a, t, night) {
   var pose = fn(p.phase, p.poseT);
 
   ctx.save();
+  if (pose.pivot) { ctx.restore(); ctx.save(); ctx.globalAlpha = 0; }
   if (night) {
     ctx.globalAlpha = 0.34;
     ctx.fillStyle = '#04140a';
@@ -1608,8 +1703,22 @@ function drawPlayer(ctx, a, t, night) {
   }
   ctx.globalAlpha = 1;
 
-  ctx.translate(px, py);
+  var pv = (pose.pivot || 0) * size, dr = (pose.drop || 0) * size;
+  ctx.translate(px, py - pv + dr);
   ctx.rotate(deg(pose.rot));
+  if (pv) ctx.translate(0, pv);
+  /* a body lying on the grass carries its own shadow along its length; the
+     round foot shadow belongs to a standing player only */
+  if (pose.pivot) {
+    ctx.save();
+    ctx.globalAlpha = 0.30;
+    ctx.fillStyle = night ? '#04140a' : '#0a2a12';
+    ctx.beginPath();
+    if (ctx.ellipse) ctx.ellipse(-0.30 * size, -0.10 * size, 0.17 * size, 0.60 * size, 0, 0, Math.PI * 2);
+    else ctx.arc(-0.30 * size, -0.10 * size, 0.30 * size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
   var s = size;
   ctx.scale(p.facing < 0 ? -1 : 1, 1);
   ctx.translate(0, -pose.yOff * s);
@@ -1624,6 +1733,9 @@ function drawPlayer(ctx, a, t, night) {
   /* the arms hang from the shoulder joints, so they follow only part of the
      shirt's lean shear; full shear hid the far arm behind the torso */
   var leanA = leanX * 0.40;
+  /* a single dark contour on every shape: white kits pop off the grass the
+     same way the blue ones do, and the figure reads as one drawing */
+  var OUT = 'rgba(10,28,18,0.55)';
 
   /* a bare knee: skin over the joint, then the sock band just below it,
      so the leg is not a shorts capsule butted against a sock capsule */
@@ -1664,8 +1776,8 @@ function drawPlayer(ctx, a, t, night) {
       ctx.fill();
       /* the outline is the shape's own colour darkened, so it sits on the
          grass instead of being a black sticker */
-      ctx.strokeStyle = shadeHex(col, -0.52);
-      ctx.lineWidth = s * 0.009;
+      ctx.strokeStyle = OUT;
+      ctx.lineWidth = s * 0.011;
       ctx.stroke();
       /* a lit edge down the near side */
       ctx.strokeStyle = 'rgba(255,255,255,0.14)';
@@ -1677,8 +1789,8 @@ function drawPlayer(ctx, a, t, night) {
       return [x1, y1];
     }
     ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(6,18,11,0.5)';
-    ctx.lineWidth = w * s * 1.3;
+    ctx.strokeStyle = 'rgba(8,22,14,0.62)';
+    ctx.lineWidth = w * s * 1.4;
     ctx.beginPath();
     ctx.moveTo(x0 * s, y0 * s);
     ctx.lineTo(x1 * s, y1 * s);
@@ -1709,14 +1821,19 @@ function drawPlayer(ctx, a, t, night) {
     ctx.beginPath(); ctx.moveTo(x0 * s, y0 * s); ctx.lineTo(x1 * s, y1 * s); ctx.stroke();
   }
   function arm(sign, shX, shY, upAng, foreAng, near) {
+    /* a reaching arm is never one straight line from shoulder to wrist: past
+       55° from vertical the forearm drops 25° at the elbow */
+    if (Math.abs(upAng) > 55 && Math.abs(foreAng - upAng) < 24) {
+      foreAng = upAng - 25 * (upAng < 0 ? -1 : 1);
+    }
     var upR = deg(upAng), foR = deg(foreAng);
     var el = [shX + Math.sin(upR) * 0.148, shY + Math.cos(upR) * 0.148];
     var wr = [el[0] + Math.sin(foR) * 0.104, el[1] + Math.cos(foR) * 0.104];
     var se = [shX + (el[0] - shX) * 0.60, shY + (el[1] - shY) * 0.60];
-    var sk = near ? skin : shadeHex(skin, -0.16);
+    var sk = near ? skin : shadeHex(skin, -0.26);
     var skL = near ? shadeHex(skin, 0.12) : skin;
     /* sleeve */
-    armSeg(shX, shY, se[0], se[1], 0.056, kit.shirt, shadeHex(kit.shirt, -0.50));
+    armSeg(shX, shY, se[0], se[1], 0.056, kit.shirt, OUT);
     /* cuff band across the sleeve hem */
     ctx.save();
     ctx.translate(se[0] * s, se[1] * s);
@@ -1725,35 +1842,31 @@ function drawPlayer(ctx, a, t, night) {
     ctx.fillRect(-0.029 * s, -0.005 * s, 0.058 * s, 0.011 * s);
     ctx.restore();
     /* bicep */
-    armSeg(se[0], se[1], el[0], el[1], 0.056, sk, shadeHex(sk, -0.34));
+    armSeg(se[0], se[1], el[0], el[1], 0.056, sk, OUT);
     /* elbow: the forearm starts above the joint so no ball shows */
     var fdx = wr[0] - el[0], fdy = wr[1] - el[1];
     var fl = Math.max(0.001, Math.sqrt(fdx * fdx + fdy * fdy));
     var eo = 0.016 / fl;
-    armSeg(el[0] - fdx * eo, el[1] - fdy * eo, wr[0], wr[1], 0.052, sk, shadeHex(sk, -0.34));
+    armSeg(el[0] - fdx * eo, el[1] - fdy * eo, wr[0], wr[1], 0.052, sk, OUT);
     ctx.strokeStyle = skL; ctx.lineWidth = 0.018 * s;
     ctx.beginPath();
     ctx.moveTo((el[0] - sign * 0.006) * s, (el[1] + 0.010) * s);
     ctx.lineTo((wr[0] - sign * 0.006) * s, (wr[1] - 0.004) * s);
     ctx.stroke();
-    /* hand: palm, thumb, knuckles */
-    var ha = [wr[0], wr[1] + 0.026];
+    /* hand: one closed rounded shape with a single thumb split. At this size
+       fingers are noise, and a line nobody can read looks wrong, not detailed */
+    var ha = [wr[0], wr[1] + 0.020];
     ctx.save();
     ctx.translate(ha[0] * s, ha[1] * s);
     ctx.rotate((wr[0] - el[0]) * 1.2);
+    ctx.strokeStyle = 'rgba(70,40,20,0.42)'; ctx.lineWidth = 0.007 * s;
+    ctx.beginPath(); ctx.moveTo(-0.014 * s, -0.018 * s); ctx.lineTo(0.014 * s, -0.018 * s); ctx.stroke();
     ctx.fillStyle = skL;
-    ctx.beginPath(); ctx.ellipse(0, 0.004 * s, 0.026 * s, 0.034 * s, 0, 0, Math.PI * 2); ctx.fill();
-    /* the fingers as a separate pad below the knuckle, so the hand has a break */
+    ctx.beginPath(); ctx.ellipse(0, 0.004 * s, 0.026 * s, 0.030 * s, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = OUT; ctx.lineWidth = 0.008 * s; ctx.stroke();
     ctx.fillStyle = sk;
-    ctx.beginPath(); ctx.ellipse(sign * 0.002 * s, 0.030 * s, 0.022 * s, 0.014 * s, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(90,55,30,0.35)'; ctx.lineWidth = 0.005 * s;
-    ctx.beginPath(); ctx.moveTo(-0.016 * s, 0.020 * s); ctx.quadraticCurveTo(0, 0.026 * s, 0.016 * s, 0.020 * s); ctx.stroke();
-    ctx.fillStyle = sk;
-    ctx.beginPath(); ctx.ellipse(-sign * 0.021 * s, -0.004 * s, 0.012 * s, 0.020 * s, -0.5 * sign, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(sign * 0.014 * s, 0.014 * s, 0.011 * s, 0.014 * s, 0.4 * sign, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(90,55,30,0.42)'; ctx.lineWidth = 0.006 * s;
-    ctx.beginPath(); ctx.moveTo(-0.010 * s, 0.013 * s); ctx.lineTo(0.011 * s, 0.013 * s); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-0.009 * s, 0.022 * s); ctx.lineTo(0.009 * s, 0.022 * s); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(-sign * 0.019 * s, 0.004 * s, 0.011 * s, 0.019 * s, -0.45 * sign, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = OUT; ctx.lineWidth = 0.007 * s; ctx.stroke();
     ctx.restore();
     return ha;
   }
@@ -1777,8 +1890,8 @@ function drawPlayer(ctx, a, t, night) {
   ctx.closePath();
   ctx.fillStyle = kit.shirt;
   ctx.fill();
-  ctx.strokeStyle = shadeHex(kit.shirt, -0.45);
-  ctx.lineWidth = s * 0.009;
+  ctx.strokeStyle = OUT;
+  ctx.lineWidth = s * 0.011;
   ctx.stroke();
   /* the side that turns away from the light carries the heavier edge */
   ctx.beginPath();
@@ -1790,9 +1903,9 @@ function drawPlayer(ctx, a, t, night) {
 
   /* form: light from the upper left, shadow on the right */
   var sh1 = ctx.createLinearGradient((-0.13 + leanX) * s, shY * s, (0.13 + leanX) * s, (hipY + 0.1) * s);
-  sh1.addColorStop(0, 'rgba(255,255,255,0.15)');
-  sh1.addColorStop(0.45, 'rgba(255,255,255,0)');
-  sh1.addColorStop(1, 'rgba(0,0,0,0.22)');
+  sh1.addColorStop(0, 'rgba(255,255,255,0.22)');
+  sh1.addColorStop(0.42, 'rgba(255,255,255,0)');
+  sh1.addColorStop(1, 'rgba(0,0,0,0.30)');
   ctx.fillStyle = sh1;
   ctx.fill();
 
@@ -1838,8 +1951,8 @@ function drawPlayer(ctx, a, t, night) {
   ctx.quadraticCurveTo(-0.110 * s, (hipY + 0.052) * s, -0.094 * s, (hipY - 0.012) * s);
   ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = shadeHex(kit.shorts, -0.45);
-  ctx.lineWidth = s * 0.009;
+  ctx.strokeStyle = OUT;
+  ctx.lineWidth = s * 0.011;
   ctx.stroke();
   ctx.beginPath();
   ctx.moveTo(0.094 * s, (hipY - 0.012) * s);
@@ -1900,8 +2013,8 @@ function drawPlayer(ctx, a, t, night) {
   ctx.fillStyle = hg;
   ctx.fillRect((hx - 0.1) * s, (hy - 0.1) * s, 0.2 * s, 0.2 * s);
   ctx.restore();
-  ctx.strokeStyle = shadeHex(skin, -0.40);
-  ctx.lineWidth = s * 0.008;
+  ctx.strokeStyle = 'rgba(10,28,18,0.42)';
+  ctx.lineWidth = s * 0.010;
   ctx.beginPath();
   if (ctx.ellipse) ctx.ellipse(hx * s, (hy + 0.002) * s, 0.079 * s, 0.086 * s, 0, 0, Math.PI * 2);
   else ctx.arc(hx * s, hy * s, 0.083 * s, 0, Math.PI * 2);
@@ -3342,6 +3455,23 @@ function ui(html) {
 }
 
 function teamName(club) { return LANG === 'ar' ? club.ar : club.en; }
+/* علامة النادي: حرفين من اسمه في دايرة بلونه — علامة مقصودة، مش بلاسهولدر ومش شعار مرسوم. */
+function clubInitials(name) {
+  var parts = String(name).trim().split(/\s+/);
+  if (parts.length >= 2 && parts[0] && parts[1]) return parts[0].charAt(0) + parts[1].charAt(0);
+  return String(name).replace(/\s+/g, '').slice(0, 2);
+}
+function hexLum(hex) {
+  var h = String(hex || '').replace('#', '');
+  if (h.length === 3) h = h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2);
+  var r = parseInt(h.slice(0, 2), 16) || 0, g = parseInt(h.slice(2, 4), 16) || 0, b = parseInt(h.slice(4, 6), 16) || 0;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+}
+function clubBadgeHTML(club) {
+  var col = kitFor(club.c).shirt;
+  var ink = hexLum(col) > 0.62 ? '#0b120e' : '#ffffff';
+  return '<span class="pm-badge" style="background:' + col + ';color:' + ink + '">' + esc(clubInitials(club.en || teamName(club))) + '</span>';
+}
 function divName(d) { return LANG === 'ar' ? d.ar : d.en; }
 
 /* ---------------- state ---------------- */
@@ -3388,14 +3518,19 @@ function uiScreenMenu() {
   var c = Game.save && Game.save.career;
   var h = scoreboardHTML();
   h += '<div class="screen menu">' +
+    '<div class="scene">' +
+      '<div class="scene-sky"></div>' +
+      '<div class="scene-stands"></div>' +
+      '<div class="scene-crowd"></div>' +
+      '<div class="scene-pitch"></div>' +
+      '<div class="scene-line"></div>' +
+    '</div>' +
     '<div class="brand">' +
     '<div class="brand-mark">' +
-      '<svg viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg">' +
-      '<circle cx="48" cy="48" r="44" fill="#0d2a1a" stroke="#2fa465" stroke-width="3"/>' +
-      '<circle cx="48" cy="48" r="38" fill="none" stroke="rgba(47,164,101,0.35)" stroke-width="1.5"/>' +
-      '<path d="M26 56 h16 l7 -10 h13 a8.5 8.5 0 1 1 0 17 H40 A14 14 0 0 1 26 56 z" fill="#FACC15"/>' +
-      '<circle cx="62" cy="54.5" r="4.6" fill="#0d2a1a"/>' +
-      '<rect x="20" y="52" width="8" height="7" rx="2" fill="#FACC15"/>' +
+      '<svg viewBox="16 40 60 38" xmlns="http://www.w3.org/2000/svg">' +
+      '<path d="M26 56 h16 l7 -10 h13 a8.5 8.5 0 1 1 0 17 H40 A14 14 0 0 1 26 56 z" fill="#FACC15" stroke="#0b1a12" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<circle cx="62" cy="54.5" r="4.6" fill="#0b1a12"/>' +
+      '<rect x="20" y="52" width="8" height="7" rx="2" fill="#FACC15" stroke="#0b1a12" stroke-width="1.4"/>' +
       '</svg>' +
     '</div>' +
     '<h1>' + T('title') + '</h1>' +
@@ -3443,22 +3578,28 @@ function uiScreenStadium() {
       '</button>';
   }
   h += '</div><button class="btn btn-primary" data-act="goStadium">' + T('continue') + '</button>' +
-    '<button class="btn btn-ghost" data-act="menu">' + T('back') + '</button></div>';
+    '<button class="btn btn-ghost" data-act="menu">' + T('back') + '</button>' +
+    '</div></div>';
   ui(h);
 }
 
 function uiScreenPreMatch() {
   var m = Game.match;
-  var h = '<div class="screen sheet prematch">' +
+  var stKey = (m.stadium && m.stadium.id) || 'national';
+  var h = '<div class="screen sheet prematch pm-' + esc(stKey) + '">' +
+    '<div class="pm-pitch"></div>' +
+    '<div class="pm-body">' +
+    '<div class="pm-top">' +
     '<div class="pm-league">' + esc(m.mode === 'cup' ? T('cup') + ' · ' + T('round') + ' ' + (m.round + 1) : divName(DIVS[m.division])) + '</div>' +
     '<div class="pm-teams">' +
-    '<div class="pm-team"><span class="shirt" style="background:' + kitFor(m.home.c).shirt + '"></span><b>' + esc(teamName(m.home)) + '</b></div>' +
+    '<div class="pm-team">' + clubBadgeHTML(m.home) + '<b>' + esc(teamName(m.home)) + '</b></div>' +
     '<div class="pm-vs">VS</div>' +
-    '<div class="pm-team"><span class="shirt" style="background:' + kitFor(m.away.c).shirt + '"></span><b>' + esc(teamName(m.away)) + '</b></div>' +
+    '<div class="pm-team">' + clubBadgeHTML(m.away) + '<b>' + esc(teamName(m.away)) + '</b></div>' +
     '</div>' +
     '<p class="pm-note">' + esc(LANG === 'ar' ? m.stadium.ar : m.stadium.en) + ' · ' +
       (m.light === 'night' ? T('night') : T('day')) + '</p>' +
     '<p class="pm-note">' + (LANG === 'ar' ? '٥ حالات · قرارك هو اللي بيتحسب' : '5 incidents · your calls decide it') + '</p>' +
+    '</div>' +
     '<button class="btn btn-primary" data-act="kickoff">' + T('kickoff') + '</button>' +
     '<button class="btn btn-ghost" data-act="menu">' + T('back') + '</button></div>';
   ui(h);
