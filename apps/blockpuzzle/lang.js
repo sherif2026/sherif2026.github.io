@@ -89,7 +89,7 @@
 
   var KEY = 'celia_block_lang';
   var lang = 'ar';
-  try { lang = localStorage.getItem(KEY) === 'en' ? 'en' : 'ar'; } catch (e) { lang = 'ar'; }
+  try { var _s = localStorage.getItem(KEY); lang = _s === 'en' ? 'en' : (_s === 'ar' ? 'ar' : (/^en/i.test((navigator && (navigator.language || navigator.userLanguage)) || 'ar') ? 'en' : 'ar')); } catch (e) { lang = /^en/i.test((navigator && (navigator.language || '')) || 'ar') ? 'en' : 'ar'; }
 
   function look(s) {
     if (!s) return null;

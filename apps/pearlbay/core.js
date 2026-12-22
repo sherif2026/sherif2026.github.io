@@ -31,7 +31,7 @@
     W: W, H: H, WATER_Y: WATER_Y, LOC: LOC, ITEMS: ITEMS,
     scene: 'title',
     t: 0,
-    lang: 'ar',
+    lang: detectLang(),
     // progression
     money: 0,
     best: 0,
@@ -99,6 +99,16 @@
   };
 
   /* ---------------- persistence ---------------- */
+  // The first run follows the phone: an Arabic phone gets Arabic, everything else
+  // gets English. A saved game keeps whatever language the player picked, because
+  // G.load() overwrites this before the first screen is drawn.
+  function detectLang() {
+    try {
+      var n = ((navigator.language || navigator.userLanguage || 'ar') + '').toLowerCase();
+      return n.indexOf('ar') === 0 ? 'ar' : 'en';
+    } catch (e) { return 'ar'; }
+  }
+
   var KEY = 'pearlbay_save_v1';
   G.save = function () {
     try {
