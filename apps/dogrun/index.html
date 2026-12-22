@@ -45,7 +45,7 @@
     position:fixed;top:0;left:0;right:0;bottom:0;z-index:10;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     text-align:center;padding:24px 22px 24px;padding:24px 22px calc(24px + env(safe-area-inset-bottom));
-    background:radial-gradient(120% 80% at 50% 8%, rgba(120,53,15,.55), rgba(22,15,43,.94) 62%, #0d0820);
+    background:radial-gradient(120% 78% at 50% 6%, rgba(120,53,15,.60), rgba(22,15,43,.93) 56%, rgba(13,8,32,.42) 100%);
     backdrop-filter:blur(3px);
   }
   .screen.hide{display:none}
@@ -76,7 +76,7 @@
     transition:transform .12s ease;
   }
   .btn:active{transform:scale(.96)}
-  /* one dog on the menu: the live one behind the words, not an emoji plus a dog */
+  /* one dog on the menu, and it sits at the foot of the screen, not above the title */
   #s-start .icon, #s-over .icon{display:none}
   /* the privacy link sits at the foot of the menu, clear of the dog behind it */
   #btn-privacy{
@@ -138,7 +138,53 @@ html[dir="ltr"] .legend i > :first-child{margin-left:0}
 </div>
 
 <div class="screen" id="s-start">
-  <div class="icon">🐕</div>
+  <div class="icon">
+    <!-- وش الكلب: نفس درجات لون اللاعب، مرسوم مش إيموجي -->
+    <svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="furG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#e8a04c"/>
+          <stop offset="1" stop-color="#c07a2c"/>
+        </linearGradient>
+        <linearGradient id="muzG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fbeccb"/>
+          <stop offset="1" stop-color="#e8cfa0"/>
+        </linearGradient>
+      </defs>
+      <!-- الودان -->
+      <!-- ودان مرتخية على الجنبين: تقرا «كلب» على طول -->
+      <path d="M27 27c-9-4-15 2-14 11 1 9 8 13 12 9 3-3 3-11 2-20z" fill="#8a4d18" stroke="#3a1a04" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M69 27c9-4 15 2 14 11-1 9-8 13-12 9-3-3-3-11-2-20z" fill="#8a4d18" stroke="#3a1a04" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M22 33c-3 1-5 5-4 9 1 4 4 6 6 4 2-2 2-8-2-13z" fill="#a8621f" opacity=".85"/>
+      <path d="M74 33c3 1 5 5 4 9-1 4-4 6-6 4-2-2-2-8 2-13z" fill="#a8621f" opacity=".85"/>
+      <!-- الرأس -->
+      <path d="M48 18c16 0 27 10 27 25 0 16-12 27-27 27S21 59 21 43c0-15 11-25 27-25z" fill="url(#furG)" stroke="#3a1a04" stroke-width="2.6" stroke-linejoin="round"/>
+      <!-- بقعة أغمق على الجبهة -->
+      <path d="M48 18c8 0 14 3 18 8-4-2-10-3-18-3s-14 1-18 3c4-5 10-8 18-8z" fill="#b06f27" opacity=".75"/>
+      <!-- الكمامة -->
+      <ellipse cx="48" cy="54" rx="17" ry="13" fill="url(#muzG)" stroke="#3a1a04" stroke-width="2.2"/>
+      <!-- العيون -->
+      <ellipse cx="37" cy="40" rx="4.6" ry="5.2" fill="#2a1405"/>
+      <ellipse cx="59" cy="40" rx="4.6" ry="5.2" fill="#2a1405"/>
+      <circle cx="38.6" cy="38.2" r="1.7" fill="#fff8ee"/>
+      <circle cx="60.6" cy="38.2" r="1.7" fill="#fff8ee"/>
+      <!-- الحواجب: تعبير مرح -->
+      <path d="M31 32c3-2.4 7-2.6 10-1" stroke="#8a4d18" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <path d="M65 32c-3-2.4-7-2.6-10-1" stroke="#8a4d18" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <!-- الأنف -->
+      <path d="M48 46c4 0 7 2.2 7 4.6 0 2.6-3.4 4.4-7 4.4s-7-1.8-7-4.4c0-2.4 3-4.6 7-4.6z" fill="#2a1405"/>
+      <path d="M46 48.6c1-0.8 3-0.8 4 0" stroke="#6b4a2a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <!-- الفم واللسان -->
+      <path d="M48 55v4" stroke="#3a1a04" stroke-width="2" stroke-linecap="round"/>
+      <path d="M48 59c-2.6 3-6 3-7.4 0.6M48 59c2.6 3 6 3 7.4 0.6" stroke="#3a1a04" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path d="M44 61.5c0-2.4 1.8-3.4 4-3.4s4 1 4 3.4c0 3-1.8 5-4 5s-4-2-4-5z" fill="#ef5f6b" stroke="#a8333d" stroke-width="1.6"/>
+      <!-- الطوق -->
+      <path d="M27 68c6 4 15 6 21 6s15-2 21-6l1.4 6c-6 4-14 6-22.4 6S32 78 25.6 74z" fill="#e11d48" stroke="#8f0f2c" stroke-width="2"/>
+      <circle cx="48" cy="77" r="4.6" fill="#fbbf24" stroke="#a16207" stroke-width="1.8"/>
+      <!-- لمعة -->
+      <ellipse cx="36" cy="25" rx="6" ry="3.4" fill="#fff" opacity=".18" transform="rotate(-20 36 25)"/>
+    </svg>
+  </div>
   <h1>جري الكلب</h1>
   <p class="sub">ثلاثة مسارات لا تنتهي<br>اقفز الحواجز، انزلق تحت العوائق، والتقط العظام</p>
   <button class="btn" id="btn-play" type="button">العب</button>
@@ -198,6 +244,8 @@ var ROAD_HALF = 1.85;    /* نصف عرض الطريق */
 var S0 = 200;            /* مقياس البكسل عند مستوى الكلب */
 var LANE_TOL = 0.60;     /* سماحية مطابقة المسار */
 
+var vigGrad = null;
+
 function resize(){
   DPR = Math.min(window.devicePixelRatio || 1, 2);
   W = window.innerWidth; H = window.innerHeight;
@@ -217,6 +265,7 @@ function resize(){
   var maxLanePx = W * 0.285;
   if (LANE * S0 > maxLanePx) LANE = maxLanePx / S0;
   LANE_TOL = Math.min(0.60, LANE * 0.62);
+  vigGrad = null;   /* التدرّج مربوط بمقاس الشاشة */
   buildScene();
 }
 
@@ -800,8 +849,15 @@ function paintEnv(e){
   sg.addColorStop(1, 'rgba(' + e.orb.c + ',0)');
   A(1); ctx.fillStyle = sg;
   ctx.beginPath(); ctx.arc(sx, sy, rr2, 0, 6.2832); ctx.fill();
-  ctx.fillStyle = 'rgba(255,250,235,.92)';
-  ctx.beginPath(); ctx.arc(sx, sy, H * e.orb.core, 0, 6.2832); ctx.fill();
+  /* قرص الشمس نفسه بحافة ناعمة: قرص أبيض حاد بيبان ستيكر */
+  var core = H * e.orb.core;
+  var cg = ctx.createRadialGradient(sx, sy, core * 0.55, sx, sy, core);
+  cg.addColorStop(0, 'rgba(255,251,238,.96)');
+  cg.addColorStop(0.62, 'rgba(255,246,222,.88)');
+  cg.addColorStop(0.88, 'rgba(255,238,196,.42)');
+  cg.addColorStop(1, 'rgba(255,232,182,0)');
+  ctx.fillStyle = cg;
+  ctx.beginPath(); ctx.arc(sx, sy, core, 0, 6.2832); ctx.fill();
 
   /* الأفق البعيد */
   if (e.far === 'city') farCity();
@@ -846,6 +902,42 @@ function paintEnv(e){
     ctx.fillRect(0, gy - H * 0.009, W, Math.max(1, H * 0.0025));
   })();
 
+  /* العشب: خطوط حشّ متبادلة + حصى صغير، فالمساحة الخضرا مش لون واحد */
+  (function(){
+    var bandLen = 2.6;
+    var bStart = Math.floor(G.dist / bandLen) * bandLen;
+    var wide = ROAD_HALF * 4.2;
+    for (var bz = bStart; bz < G.dist + 120; bz += bandLen){
+      var z = bz - G.dist;
+      if (z < -CAM_BACK + 0.4) continue;
+      var fade = Math.max(0, Math.min(1, 1 - z / 120));
+      if (fade <= 0) continue;
+      var even = (Math.round(bz / bandLen) % 2) === 0;
+      A((even ? 0.055 : 0.030) * fade);
+      quad(proj(z, -wide), proj(z, wide), proj(z + bandLen, wide), proj(z + bandLen, -wide), even ? '#ffffff' : '#000000');
+    }
+    /* حصى وورد صغير على العشب */
+    var dotLen = 1.15;
+    var dStart = Math.floor(G.dist / dotLen) * dotLen;
+    for (var dz = dStart; dz < G.dist + 70; dz += dotLen){
+      var zz = dz - G.dist;
+      if (zz < -CAM_BACK + 0.6) continue;
+      var fd = Math.max(0, Math.min(1, 1 - zz / 70));
+      if (fd <= 0) continue;
+      var sd = (Math.round(dz / dotLen) * 6367 + 383) % 233280 / 233280;
+      var sside = sd > 0.5 ? 1 : -1;
+      var dx = sside * (ROAD_HALF + 0.30 + sd * 2.2);
+      var dp = proj(zz, dx);
+      var rad = Math.max(1, 0.020 * dp.s);
+      A(0.35 * fd);
+      ctx.fillStyle = sd > 0.82 ? '#fde68a' : (sd > 0.66 ? '#fecaca' : '#1f3a24');
+      ctx.beginPath();
+      ctx.ellipse(dp.x, dp.y, rad, rad * 0.72, 0, 0, 6.2832);
+      ctx.fill();
+    }
+    A(1);
+  })();
+
   /* الطريق */
   var far = 220, near = -CAM_BACK + 0.30;
   var fl = proj(far, -ROAD_HALF), fr = proj(far, ROAD_HALF);
@@ -857,6 +949,22 @@ function paintEnv(e){
   quad(proj(far, -shW), proj(far, shW), proj(near, shW), proj(near, -shW), 'rgba(0,0,0,.22)');
 
   A(1); quad(fl, fr, nr, nl, e._road);
+
+  /* تفتيح مع المسافة: الطريق بيقرب من لون الأفق بدل ما يبقى لون واحد */
+  (function(){
+    var fog = ctx.createLinearGradient(0, horizon, 0, H);
+    var base = (e.road && e.road[2]) || '#aeb9c6';
+    fog.addColorStop(0, 'rgba(255,255,255,.34)');
+    fog.addColorStop(0.22, 'rgba(255,255,255,.12)');
+    fog.addColorStop(0.62, 'rgba(0,0,0,0)');
+    fog.addColorStop(1, 'rgba(0,0,0,.10)');
+    A(1);
+    ctx.fillStyle = fog;
+    ctx.beginPath();
+    ctx.moveTo(fl.x, fl.y); ctx.lineTo(fr.x, fr.y);
+    ctx.lineTo(nr.x, nr.y); ctx.lineTo(nl.x, nl.y);
+    ctx.closePath(); ctx.fill();
+  })();
 
   /* نسيج الأسفلت: بقع خفيفة تتحرك مع الطريق */
   var texPeriod = 7.0;
@@ -880,6 +988,26 @@ function paintEnv(e){
   }
   A(1);
 
+  /* حبيبات الأسفلت: نقط صغيرة كتير بتتحرك مع الأرض، فالسطح مش لون مسطّح */
+  (function(){
+    var grain = 0.55;
+    var gstart = Math.floor(G.dist / grain) * grain;
+    for (var gz = gstart; gz < G.dist + 46; gz += grain){
+      var zz = gz - G.dist;
+      if (zz < 1.2) continue;
+      var gs = (Math.round(gz / grain) * 4093 + 7919) % 233280 / 233280;
+      var gx = (gs - 0.5) * 2 * (ROAD_HALF - 0.22);
+      var gp = proj(zz, gx);
+      var gr2 = Math.max(0.6, 0.010 * gp.s);
+      var ga = Math.min(0.16, (1 - zz / 46) * 0.18);
+      if (ga <= 0) continue;
+      A(ga);
+      ctx.fillStyle = gs > 0.5 ? '#ffffff' : '#000000';
+      ctx.beginPath(); ctx.arc(gp.x, gp.y, gr2, 0, 6.2832); ctx.fill();
+    }
+    A(1);
+  })();
+
   /* الأرصفة: بلوكات فاتحة وداكنة تتبادل، فتشعر بالسرعة */
   var kerbW = 0.20, kerbLen = 1.6;
   var kerbStart = Math.floor(G.dist / kerbLen) * kerbLen;
@@ -896,6 +1024,41 @@ function paintEnv(e){
     }
   }
   A(1);
+
+  /* خصلات عشب قريبة من الكاميرا: تتحرك أسرع من كل حاجة، فالكادر بيبقى له مقدمة */
+  (function(){
+    var bladeA = mixHex(e.gnd[0], 0.66, 0);
+    var bladeB = mixHex(e.gnd[0], 1.16, 0);
+    var period = 1.7;
+    var start = Math.floor(G.dist / period) * period;
+    for (var tz = start; tz < G.dist + 24; tz += period){
+      var z = tz - G.dist;
+      if (z < -CAM_BACK + 0.7) continue;
+      var fade = Math.max(0, Math.min(1, (z + 0.2) / 1.8));
+      if (fade <= 0) continue;
+      var sd = (Math.round(tz / period) * 7919 + 104729) % 233280 / 233280;
+      var side = sd > 0.5 ? 1 : -1;
+      var bx = side * (ROAD_HALF + 0.42 + sd * 0.30);
+      var b0 = proj(z, bx);
+      var hgt = (0.16 + sd * 0.20) * b0.s;
+      var sway = Math.sin(G.t * 2.6 + sd * 6.0) * 0.05;
+      ctx.lineCap = 'round';
+      for (var b = 0; b < 3; b++){
+        var off = (b - 1) * 0.030 * b0.s;
+        var hh = hgt * (0.72 + 0.16 * b);
+        var lean = (b - 1) * 0.09 + sway;
+        A((0.55 + 0.35 * (b === 1 ? 1 : 0)) * fade);
+        ctx.strokeStyle = b === 1 ? bladeB : bladeA;
+        ctx.lineWidth = Math.max(1.2, 0.014 * b0.s);
+        ctx.beginPath();
+        ctx.moveTo(b0.x + off, b0.y);
+        ctx.quadraticCurveTo(b0.x + off + lean * hh * 0.5, b0.y - hh * 0.55,
+                             b0.x + off + lean * hh, b0.y - hh);
+        ctx.stroke();
+      }
+    }
+    A(1);
+  })();
 
   /* بلاط الرصيف: خطوط عرضية خفيفة على الكتفين */
   var pvLen = 1.1;
@@ -1030,12 +1193,20 @@ function rr(x, y, w, h, r){
 }
 function shadow(z, x, w, alpha){
   var p = proj(z, x, 0);
-  ctx.globalAlpha = alpha;
-  ctx.fillStyle = '#140b22';
+  var rx = w * p.s * 0.5, ry = w * p.s * 0.16;
+  /* ظل ناعم: الحافة بتسيح بدل ما تقطع */
+  var grd = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, Math.max(1, rx));
+  grd.addColorStop(0, 'rgba(20,11,34,' + (alpha * 1.05).toFixed(3) + ')');
+  grd.addColorStop(0.55, 'rgba(20,11,34,' + (alpha * 0.55).toFixed(3) + ')');
+  grd.addColorStop(1, 'rgba(20,11,34,0)');
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.scale(1, ry / Math.max(1, rx));
+  ctx.fillStyle = grd;
   ctx.beginPath();
-  ctx.ellipse(p.x, p.y, w * p.s * 0.5, w * p.s * 0.16, 0, 0, 6.2832);
+  ctx.arc(0, 0, Math.max(1, rx), 0, 6.2832);
   ctx.fill();
-  ctx.globalAlpha = 1;
+  ctx.restore();
 }
 
 /* ======================= العوائق ======================= */
@@ -1155,7 +1326,205 @@ function drawBone(o){
 }
 
 /* ======================= الكلب ======================= */
+/* وش الكلب على شاشة البداية: هو نفسه اللي بيجري، بس قاعد بيبص للاعب.
+   الكاميرا في اللعب وراه (زي كل عدّاء لا نهائي)، فالوش مكانه الطبيعي هنا. */
+function drawDogFront(){
+  var g0 = proj(0, G.x, 0);
+  if (G.mode === 'ready'){
+    /* شاشة البداية: قاعد في قاع الشاشة، بيبص للاعب */
+    g0 = { x: W / 2, y: H * 0.875, s: H * 0.40 };
+  } else {
+    g0 = { x: g0.x, y: g0.y, s: g0.s * 1.55 };
+  }
+  var s = g0.s;
+  var t = G.t || 0;
+  var br = Math.sin(t * 1.9) * 0.010 * s;        /* النفس */
+  var wag = Math.sin(t * 2.6) * 0.10;
+
+  /* هالة دافية ورا الكلب: شاشة البداية بتعتّم الكانفس، فمن غيرها بيبان ظلّ */
+  var glowR = 0.62 * s;
+  var glow = ctx.createRadialGradient(g0.x, g0.y - 0.36 * s, 0, g0.x, g0.y - 0.36 * s, glowR);
+  glow.addColorStop(0, 'rgba(255,232,182,.46)');
+  glow.addColorStop(0.55, 'rgba(255,206,130,.20)');
+  glow.addColorStop(1, 'rgba(255,206,130,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(g0.x, g0.y - 0.36 * s, glowR, 0, 6.2832);
+  ctx.fill();
+
+  /* الظل */
+  var shW = 0.30 * s;
+  var shg = ctx.createRadialGradient(g0.x, g0.y, 0, g0.x, g0.y, Math.max(1, shW));
+  shg.addColorStop(0, 'rgba(11,6,22,.36)');
+  shg.addColorStop(0.58, 'rgba(11,6,22,.18)');
+  shg.addColorStop(1, 'rgba(11,6,22,0)');
+  ctx.save();
+  ctx.translate(g0.x, g0.y);
+  ctx.scale(1, 0.32);
+  ctx.fillStyle = shg;
+  ctx.beginPath(); ctx.arc(0, 0, Math.max(1, shW), 0, 6.2832); ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(g0.x, g0.y + br);
+
+  /* على شاشة البداية الستارة بتعتّم، فدرجات أفتح شوية عشان الماسكوت يبان */
+  var menu = G.mode === 'ready';
+  var FUR = menu ? '#f0b268' : '#d98f3c', FUR_D = menu ? '#d18b3d' : '#b06f27',
+      FUR_L = '#efb166', CREAM = menu ? '#fff6e2' : '#f8e2bb', EAR = menu ? '#96601f' : '#7d4315',
+      INK = 'rgba(58,26,4,.85)';
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+
+  /* الردفين: قاعدة الجلوس */
+  ctx.fillStyle = FUR_D;
+  ctx.beginPath(); ctx.ellipse(-0.150 * s, -0.090 * s, 0.105 * s, 0.092 * s, 0, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.ellipse( 0.150 * s, -0.090 * s, 0.105 * s, 0.092 * s, 0, 0, 6.2832); ctx.fill();
+
+  /* الجسم */
+  ctx.fillStyle = FUR;
+  ctx.beginPath();
+  ctx.moveTo(-0.130 * s, -0.030 * s);
+  ctx.bezierCurveTo(-0.175 * s, -0.150 * s, -0.130 * s, -0.290 * s, -0.060 * s, -0.330 * s);
+  ctx.lineTo( 0.060 * s, -0.330 * s);
+  ctx.bezierCurveTo( 0.130 * s, -0.290 * s,  0.175 * s, -0.150 * s,  0.130 * s, -0.030 * s);
+  ctx.quadraticCurveTo(0, 0.010 * s, -0.130 * s, -0.030 * s);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.6, 0.010 * s); ctx.stroke();
+
+  /* صدر أفتح */
+  ctx.fillStyle = CREAM;
+  ctx.beginPath();
+  ctx.ellipse(0, -0.165 * s, 0.072 * s, 0.105 * s, 0, 0, 6.2832);
+  ctx.fill();
+
+  /* الأرجل الأمامية */
+  function leg(side){
+    var x = side * 0.088 * s;
+    ctx.fillStyle = FUR;
+    ctx.beginPath();
+    ctx.moveTo(x - 0.036 * s, -0.140 * s);
+    ctx.quadraticCurveTo(x - 0.044 * s, -0.020 * s, x - 0.030 * s, -0.008 * s);
+    ctx.quadraticCurveTo(x, 0.006 * s, x + 0.030 * s, -0.008 * s);
+    ctx.quadraticCurveTo(x + 0.044 * s, -0.020 * s, x + 0.036 * s, -0.140 * s);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.3, 0.008 * s); ctx.stroke();
+    ctx.fillStyle = CREAM;
+    ctx.beginPath(); ctx.ellipse(x, -0.008 * s, 0.034 * s, 0.020 * s, 0, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = 'rgba(176,111,39,.55)'; ctx.lineWidth = Math.max(1, 0.005 * s);
+    ctx.beginPath();
+    ctx.moveTo(x - 0.011 * s, -0.014 * s); ctx.lineTo(x - 0.011 * s, 0);
+    ctx.moveTo(x + 0.011 * s, -0.014 * s); ctx.lineTo(x + 0.011 * s, 0);
+    ctx.stroke();
+  }
+  leg(-1); leg(1);
+
+  /* الودان */
+  function ear(side){
+    ctx.save();
+    ctx.translate(side * 0.118 * s, -0.470 * s);
+    ctx.rotate(side * (0.30 + wag * 0.05));
+    ctx.fillStyle = EAR;
+    ctx.beginPath();
+    ctx.ellipse(0, 0.070 * s, 0.058 * s, 0.105 * s, side * 0.22, 0, 6.2832);
+    ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.4, 0.009 * s); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,214,170,.22)';
+    ctx.beginPath(); ctx.ellipse(side * 0.012 * s, 0.060 * s, 0.026 * s, 0.062 * s, side * 0.22, 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
+  ear(-1); ear(1);
+
+  /* الرأس */
+  var hy = -0.430 * s, hr = 0.128 * s;
+  ctx.fillStyle = FUR;
+  ctx.beginPath();
+  ctx.ellipse(0, hy, hr * 1.04, hr, 0, 0, 6.2832);
+  ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.8, 0.011 * s); ctx.stroke();
+  /* بقعة أغمق على الجبهة */
+  ctx.fillStyle = 'rgba(176,111,39,.55)';
+  ctx.beginPath();
+  ctx.ellipse(0, hy - hr * 0.52, hr * 0.62, hr * 0.34, 0, 0, 6.2832);
+  ctx.fill();
+
+  /* الكمامة */
+  ctx.fillStyle = CREAM;
+  ctx.beginPath();
+  ctx.ellipse(0, hy + hr * 0.46, hr * 0.58, hr * 0.44, 0, 0, 6.2832);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(58,26,4,.55)'; ctx.lineWidth = Math.max(1.2, 0.007 * s); ctx.stroke();
+
+  /* العيون */
+  function eye(side){
+    ctx.fillStyle = '#2a1405';
+    ctx.beginPath(); ctx.ellipse(side * hr * 0.40, hy - hr * 0.10, hr * 0.145, hr * 0.175, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#fff8ee';
+    ctx.beginPath(); ctx.arc(side * hr * 0.44, hy - hr * 0.17, hr * 0.052, 0, 6.2832); ctx.fill();
+    /* حاجب */
+    ctx.strokeStyle = 'rgba(125,67,21,.9)'; ctx.lineWidth = Math.max(1.4, 0.008 * s);
+    ctx.beginPath();
+    ctx.moveTo(side * hr * 0.20, hy - hr * 0.40);
+    ctx.quadraticCurveTo(side * hr * 0.42, hy - hr * 0.50, side * hr * 0.62, hy - hr * 0.40);
+    ctx.stroke();
+  }
+  eye(-1); eye(1);
+
+  /* الأنف والفم */
+  ctx.fillStyle = '#2a1405';
+  ctx.beginPath();
+  ctx.ellipse(0, hy + hr * 0.34, hr * 0.20, hr * 0.145, 0, 0, 6.2832);
+  ctx.fill();
+  ctx.strokeStyle = '#2a1405'; ctx.lineWidth = Math.max(1.3, 0.007 * s);
+  ctx.beginPath();
+  ctx.moveTo(0, hy + hr * 0.48); ctx.lineTo(0, hy + hr * 0.60);
+  ctx.moveTo(0, hy + hr * 0.60);
+  ctx.quadraticCurveTo(-hr * 0.16, hy + hr * 0.74, -hr * 0.26, hy + hr * 0.60);
+  ctx.moveTo(0, hy + hr * 0.60);
+  ctx.quadraticCurveTo(hr * 0.16, hy + hr * 0.74, hr * 0.26, hy + hr * 0.60);
+  ctx.stroke();
+  /* اللسان */
+  ctx.fillStyle = '#ef5f6b';
+  ctx.beginPath();
+  ctx.ellipse(0, hy + hr * 0.78, hr * 0.115, hr * 0.13, 0, 0, 6.2832);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(168,51,61,.9)'; ctx.lineWidth = Math.max(1, 0.005 * s); ctx.stroke();
+
+  /* الباندانا */
+  var bw = hr * 1.22, by = hy + hr * 1.05;
+  var grd = ctx.createLinearGradient(0, by, 0, by + bw * 1.5);
+  grd.addColorStop(0, '#2dd4bf'); grd.addColorStop(1, '#0f766e');
+  ctx.fillStyle = grd;
+  ctx.beginPath();
+  ctx.moveTo(-bw, by);
+  ctx.quadraticCurveTo(0, by - hr * 0.12, bw, by);
+  ctx.lineTo(bw * 0.26, by + bw * 1.45);
+  ctx.quadraticCurveTo(0, by + bw * 1.05, -bw * 0.26, by + bw * 1.45);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(224,255,250,.55)'; ctx.lineWidth = Math.max(1, 0.007 * s); ctx.stroke();
+
+  /* الطوق والحلقة */
+  ctx.fillStyle = '#e11d48';
+  ctx.beginPath();
+  ctx.moveTo(-hr * 0.96, by - hr * 0.06);
+  ctx.quadraticCurveTo(0, by - hr * 0.22, hr * 0.96, by - hr * 0.06);
+  ctx.lineTo(hr * 0.96, by + hr * 0.10);
+  ctx.quadraticCurveTo(0, by - hr * 0.06, -hr * 0.96, by + hr * 0.10);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#fbbf24';
+  ctx.beginPath(); ctx.arc(0, by + hr * 0.14, hr * 0.10, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = '#a16207'; ctx.lineWidth = Math.max(1, 0.005 * s); ctx.stroke();
+
+  /* لمعة على الرأس */
+  ctx.fillStyle = 'rgba(255,236,196,.20)';
+  ctx.beginPath();
+  ctx.ellipse(-hr * 0.42, hy - hr * 0.58, hr * 0.24, hr * 0.13, -0.5, 0, 6.2832);
+  ctx.fill();
+
+  ctx.restore();
+}
+
 function drawDog(){
+  if (G.mode === 'ready'){ drawDogFront(); return; }
   var g0 = proj(0, G.x, 0);
   var s = g0.s;
   var sl = G.slide > 0 ? 1 : 0;
@@ -1163,12 +1532,19 @@ function drawDog(){
 
   /* الظل */
   var shW = 0.34 * (1 - Math.min(0.5, G.y * 0.6));
-  ctx.globalAlpha = Math.max(0.10, 0.32 - G.y * 0.20);
-  ctx.fillStyle = '#0b0616';
+  var sha = Math.max(0.10, 0.34 - G.y * 0.22);
+  var shg = ctx.createRadialGradient(g0.x, g0.y, 0, g0.x, g0.y, Math.max(1, shW * s));
+  shg.addColorStop(0, 'rgba(11,6,22,' + (sha * 1.10).toFixed(3) + ')');
+  shg.addColorStop(0.58, 'rgba(11,6,22,' + (sha * 0.52).toFixed(3) + ')');
+  shg.addColorStop(1, 'rgba(11,6,22,0)');
+  ctx.save();
+  ctx.translate(g0.x, g0.y);
+  ctx.scale(1, 0.34);
+  ctx.fillStyle = shg;
   ctx.beginPath();
-  ctx.ellipse(g0.x, g0.y, shW * s, shW * s * 0.34, 0, 0, 6.2832);
+  ctx.arc(0, 0, Math.max(1, shW * s), 0, 6.2832);
   ctx.fill();
-  ctx.globalAlpha = 1;
+  ctx.restore();
 
   ctx.save();
   ctx.translate(g0.x, g0.y - G.y * s);
@@ -1845,6 +2221,16 @@ function render(dt){
   }
 
   ctx.restore();
+
+  /* فينييت: الأطراف تغمق شوية فالعين تروح على الطريق */
+  if (!vigGrad){
+    vigGrad = ctx.createRadialGradient(cx, H * 0.52, H * 0.30, cx, H * 0.52, H * 0.80);
+    vigGrad.addColorStop(0, 'rgba(10,6,20,0)');
+    vigGrad.addColorStop(0.60, 'rgba(10,6,20,0.02)');
+    vigGrad.addColorStop(1, 'rgba(10,6,20,0.22)');
+  }
+  ctx.fillStyle = vigGrad;
+  ctx.fillRect(0, 0, W, H);
 
   if (G.flash > 0){
     ctx.globalAlpha = G.flash * 0.34;
