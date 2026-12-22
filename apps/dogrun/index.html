@@ -76,6 +76,12 @@
     transition:transform .12s ease;
   }
   .btn:active{transform:scale(.96)}
+  /* الماسكوت مرسوم فوق الستارة: نفس برتقالية الكلب اللي في اللعب، مش سيلويت */
+  #mascot{
+    position:fixed;left:0;right:0;bottom:0;width:100%;height:42vh;
+    z-index:11;pointer-events:none;display:none;
+  }
+  #mascot.on{display:block}
   /* one dog on the menu, and it sits at the foot of the screen, not above the title */
   #s-start .icon, #s-over .icon{display:none}
   /* the privacy link sits at the foot of the menu, clear of the dog behind it */
@@ -129,6 +135,7 @@ html[dir="ltr"] .legend i > :first-child{margin-left:0}
 </head>
 <body>
 <canvas id="c"></canvas>
+<canvas id="mascot" aria-hidden="true"></canvas>
 
 <div id="hud">
   <div class="pill">النقاط <b id="scoreN">0</b></div>
@@ -245,9 +252,14 @@ var S0 = 200;            /* مقياس البكسل عند مستوى الكلب
 var LANE_TOL = 0.60;     /* سماحية مطابقة المسار */
 
 var vigGrad = null;
+var mcv = null, mctx = null, MSCALE = 0;
 
 function resize(){
   DPR = Math.min(window.devicePixelRatio || 1, 2);
+  if (!mcv){
+    mcv = document.getElementById('mascot');
+    if (mcv) mctx = mcv.getContext('2d');
+  }
   W = window.innerWidth; H = window.innerHeight;
   cvs.width = Math.max(1, Math.floor(W * DPR));
   cvs.height = Math.max(1, Math.floor(H * DPR));
@@ -266,6 +278,14 @@ function resize(){
   if (LANE * S0 > maxLanePx) LANE = maxLanePx / S0;
   LANE_TOL = Math.min(0.60, LANE * 0.62);
   vigGrad = null;   /* التدرّج مربوط بمقاس الشاشة */
+  /* كانفس الماسكوت: فوق الستارة، بنفس دقة الشاشة */
+  if (mcv){
+    var mh = Math.round(H * 0.42);
+    mcv.width = Math.max(1, Math.floor(W * DPR));
+    mcv.height = Math.max(1, Math.floor(mh * DPR));
+    mctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    MSCALE = H * 0.40;
+  }
   buildScene();
 }
 
@@ -1332,7 +1352,7 @@ function drawDogFront(){
   var g0 = proj(0, G.x, 0);
   if (G.mode === 'ready'){
     /* شاشة البداية: قاعد في قاع الشاشة، بيبص للاعب */
-    g0 = { x: W / 2, y: H * 0.875, s: H * 0.40 };
+    g0 = { x: W / 2, y: H * 0.78, s: MSCALE || H * 0.40 };
   } else {
     g0 = { x: g0.x, y: g0.y, s: g0.s * 1.55 };
   }
@@ -1344,8 +1364,8 @@ function drawDogFront(){
   /* هالة دافية ورا الكلب: شاشة البداية بتعتّم الكانفس، فمن غيرها بيبان ظلّ */
   var glowR = 0.62 * s;
   var glow = ctx.createRadialGradient(g0.x, g0.y - 0.36 * s, 0, g0.x, g0.y - 0.36 * s, glowR);
-  glow.addColorStop(0, 'rgba(255,232,182,.46)');
-  glow.addColorStop(0.55, 'rgba(255,206,130,.20)');
+  glow.addColorStop(0, 'rgba(255,232,182,.16)');
+  glow.addColorStop(0.55, 'rgba(255,206,130,.08)');
   glow.addColorStop(1, 'rgba(255,206,130,0)');
   ctx.fillStyle = glow;
   ctx.beginPath();
@@ -1369,9 +1389,7 @@ function drawDogFront(){
   ctx.translate(g0.x, g0.y + br);
 
   /* على شاشة البداية الستارة بتعتّم، فدرجات أفتح شوية عشان الماسكوت يبان */
-  var menu = G.mode === 'ready';
-  var FUR = menu ? '#f0b268' : '#d98f3c', FUR_D = menu ? '#d18b3d' : '#b06f27',
-      FUR_L = '#efb166', CREAM = menu ? '#fff6e2' : '#f8e2bb', EAR = menu ? '#96601f' : '#7d4315',
+  var FUR = '#d98f3c', FUR_D = '#b06f27', FUR_L = '#efb166', CREAM = '#f8e2bb', EAR = '#7d4315',
       INK = 'rgba(58,26,4,.85)';
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
 
@@ -1523,8 +1541,17 @@ function drawDogFront(){
   ctx.restore();
 }
 
+function drawMascot(){
+  if (!mctx) return;
+  var sc = ctx, sW = W, sH = H;
+  ctx = mctx; W = mcv.width / DPR; H = mcv.height / DPR;
+  ctx.clearRect(0, 0, W, H);
+  drawDogFront();
+  ctx = sc; W = sW; H = sH;
+}
+
 function drawDog(){
-  if (G.mode === 'ready'){ drawDogFront(); return; }
+  if (G.mode === 'ready') return;   /* الماسكوت على كانفس لوحده فوق الستارة */
   var g0 = proj(0, G.x, 0);
   var s = g0.s;
   var sl = G.slide > 0 ? 1 : 0;
@@ -2187,6 +2214,14 @@ function render(dt){
   }
 
   drawDog();
+
+  if (mcv){
+    var wantMascot = (G.mode === 'ready');
+    if (wantMascot !== mcv.classList.contains('on')){
+      if (wantMascot) mcv.classList.add('on'); else mcv.classList.remove('on');
+    }
+    if (wantMascot) drawMascot();
+  }
 
   /* النصوص الطائرة */
   for (var k = 0; k < G.pops.length; k++){
