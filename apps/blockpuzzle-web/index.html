@@ -607,10 +607,10 @@ function buildSprites() {
   sprites.empty = makeSprite(px, function (g, w) {
     g.clearRect(0, 0, w, w);
     roundRect(g, 1, 1, w - 2, w - 2, r);
-    g.fillStyle = 'rgba(255,255,255,0.055)';
+    g.fillStyle = 'rgba(255,255,255,0.07)';
     g.fill();
     g.lineWidth = Math.max(1, w * 0.012);
-    g.strokeStyle = 'rgba(170,230,240,0.10)';
+    g.strokeStyle = 'rgba(180,240,250,0.15)';
     g.stroke();
   });
   sprites.tiles = COLORS.map(function (col) {
@@ -628,10 +628,14 @@ function buildSprites() {
       gl.addColorStop(1, 'rgba(255,255,255,0)');
       roundRect(g, w * 0.1, w * 0.08, w * 0.8, w * 0.42, r * 0.7);
       g.fillStyle = gl; g.fill();
-      // edge
+      var bs = g.createLinearGradient(0, w * 0.55, 0, w);
+      bs.addColorStop(0, 'rgba(0,0,0,0)');
+      bs.addColorStop(1, 'rgba(0,0,0,0.22)');
+      roundRect(g, w * 0.06, w * 0.5, w * 0.88, w * 0.46, r * 0.75);
+      g.fillStyle = bs; g.fill();
       roundRect(g, 1, 1, w - 2, w - 2, r);
-      g.lineWidth = Math.max(1, w * 0.02);
-      g.strokeStyle = 'rgba(255,255,255,0.28)'; g.stroke();
+      g.lineWidth = Math.max(1, w * 0.022);
+      g.strokeStyle = 'rgba(255,255,255,0.34)'; g.stroke();
     });
   });
   sprites.dot = makeSprite(px * 0.35, function (g, w) {
@@ -656,18 +660,35 @@ function layout() {
   var pad = 10;
   var trayH = Math.round(Math.min(180, Math.max(104, H * 0.2)));
   var bottomPad = 12;
-  var maxBoard = Math.min(W - pad * 2, H - hudH - trayH - 56, 520);
-  var gap = Math.max(3, Math.round(maxBoard * 0.011));
-  var cell = Math.floor((maxBoard - gap * (GRID + 1)) / GRID);
-  var board = cell * GRID + gap * (GRID + 1);
+  var portraitMax = Math.min(W - pad * 2, H - hudH - trayH - 56, 520);
+  L.wide = portraitMax < 300 && W > 560;
+  var gap, cell, board;
 
-  L.cell = cell; L.gap = gap; L.board = board;
-  L.trayH = trayH;
-  L.bx = Math.round((W - board) / 2);
-  var clusterH = board + 16 + trayH;
-  L.by = Math.round(hudH + Math.max(4, (H - hudH - bottomPad - clusterH) / 2));
-  L.trayY = L.by + board + 16;
-  L.slot = Math.floor(board / 3);
+  if (L.wide) {
+    var sideW = Math.max(132, Math.min(210, W * 0.22));
+    var bMax = Math.min(H - hudH - 20, W - sideW - pad * 3, 620);
+    gap = Math.max(3, Math.round(bMax * 0.011));
+    cell = Math.floor((bMax - gap * (GRID + 1)) / GRID);
+    board = cell * GRID + gap * (GRID + 1);
+    L.cell = cell; L.gap = gap; L.board = board;
+    L.trayH = board; L.trayW = sideW;
+    L.bx = Math.round(pad + 4);
+    L.by = Math.round(hudH + Math.max(2, (H - hudH - board) / 2));
+    L.trayX = L.bx + board + pad * 2;
+    L.trayY = L.by;
+    L.slot = Math.floor(board / 3);
+  } else {
+    gap = Math.max(3, Math.round(portraitMax * 0.011));
+    cell = Math.floor((portraitMax - gap * (GRID + 1)) / GRID);
+    board = cell * GRID + gap * (GRID + 1);
+    L.cell = cell; L.gap = gap; L.board = board;
+    L.trayH = trayH;
+    L.bx = Math.round((W - board) / 2);
+    var clusterH = board + 16 + trayH;
+    L.by = Math.round(hudH + Math.max(4, (H - hudH - bottomPad - clusterH) / 2));
+    L.trayY = L.by + board + 16;
+    L.slot = Math.floor(board / 3);
+  }
   buildSprites();
 }
 
@@ -715,7 +736,7 @@ function pickShape(usedKeys) {
   var total = 0, i;
   for (i = 0; i < pool.length; i++) {
     var wgt = shapeWeight(pool[i]);
-    if (pool[i].n >= 5) wgt *= 1 + Math.min(G.wave - 1, 8) * 0.08;
+    if (pool[i].n >= 4) wgt *= 1 + Math.min(G.wave - 1, 10) * 0.07;
     pool[i]._w = wgt; total += wgt;
   }
   var r = Math.random() * total;
@@ -730,17 +751,43 @@ function anyPlacement(shape) {
   return false;
 }
 
+function setBalance(made) {
+  // A hand of three has to be a real choice: not three crumbs, not three slabs.
+  var total = 0, bigs = 0, small = 0, maxn = 0;
+  for (var i = 0; i < made.length; i++) {
+    var n = made[i].shape.n;
+    total += n;
+    if (n >= 6) bigs++;
+    if (n <= 2) small++;
+    if (n > maxn) maxn = n;
+  }
+  if (total < 7 || total > 13) return false;
+  if (bigs > 1) return false;
+  if (small > 2) return false;
+  if (maxn < 3) return false;
+  return true;
+}
+
 function newPieces() {
   var made = [], keys = [], tries = 0, ok = false;
-  while (!ok && tries < 40) {
+  while (!ok && tries < 60) {
     made = []; keys = [];
     for (var i = 0; i < 3; i++) {
       var s = pickShape(keys);
       keys.push(s.key);
       made.push({ shape: s, color: (Math.random() * COLORS.length) | 0 });
     }
-    ok = made.some(function (p) { return anyPlacement(p.shape); });
+    ok = setBalance(made) && made.some(function (p) { return anyPlacement(p.shape); });
     tries++;
+  }
+  if (!ok) {
+    // late game: keep the hand playable even if it cannot be a balanced one
+    made = [];
+    for (var k = 0; k < 3; k++) {
+      var f = pickShape([]);
+      made.push({ shape: f, color: (Math.random() * COLORS.length) | 0 });
+    }
+    ok = made.some(function (p) { return anyPlacement(p.shape); });
   }
   if (!ok) {
     var small = SHAPES.filter(function (s) { return s.n <= 3; });
@@ -784,6 +831,14 @@ function linesFor(shape, r0, c0) {
   return { rows: rows, cols: cols };
 }
 
+function buzz(pattern) {
+  try {
+    if (!navigator.vibrate) return;
+    if (navigator.userActivation && navigator.userActivation.hasBeenActive === false) return;
+    navigator.vibrate(pattern);
+  } catch (e) {}
+}
+
 function addScore(n) {
   G.score += n;
   G.wavePoints += n;
@@ -801,6 +856,7 @@ function placePiece(idx, r0, c0) {
   G.pieces[idx] = null;
   addScore(p.shape.n);
   Snd.place();
+  buzz(8);
 
   var ln = linesFor(p.shape, r0, c0);
   var lines = ln.rows.length + ln.cols.length;
@@ -835,6 +891,7 @@ function placePiece(idx, r0, c0) {
   G.shakeT = 0;
   Snd.clear(lines, G.streak);
   if (lines >= 2) { Snd.big(); }
+  buzz(lines >= 2 ? [18, 30, 24] : 14);
 
   var fx = 0, fy = 0;
   keys.forEach(function (k) {
@@ -850,7 +907,7 @@ function placePiece(idx, r0, c0) {
   }
 
   var snapshot = keys.map(function (k) { return +k; });
-  later(230, function () {
+  later(245, function () {
     var allEmpty = true;
     for (var i2 = 0; i2 < snapshot.length; i2++) G.grid[snapshot[i2]] = 0;
     for (var j = 0; j < G.grid.length; j++) if (G.grid[j]) { allEmpty = false; break; }
@@ -986,15 +1043,15 @@ function cellY(r) { return L.by + L.gap + r * (L.cell + L.gap); }
 function drawBackdrop(dt, showDrift) {
   if (!bgGrad) {
     bgGrad = ctx.createLinearGradient(0, 0, W * 0.35, H);
-    bgGrad.addColorStop(0, '#0a2b3a');
-    bgGrad.addColorStop(0.45, '#072230');
-    bgGrad.addColorStop(1, '#03121a');
+    bgGrad.addColorStop(0, '#08222e');
+    bgGrad.addColorStop(0.45, '#05161f');
+    bgGrad.addColorStop(1, '#020b11');
   }
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, W, H);
 
   var rg = ctx.createRadialGradient(W * 0.5, -H * 0.15, 0, W * 0.5, -H * 0.15, H * 0.9);
-  rg.addColorStop(0, 'rgba(46,196,182,0.16)');
+  rg.addColorStop(0, 'rgba(46,196,182,0.18)');
   rg.addColorStop(1, 'rgba(46,196,182,0)');
   ctx.fillStyle = rg;
   ctx.fillRect(0, 0, W, H);
@@ -1021,21 +1078,32 @@ function drawBackdrop(dt, showDrift) {
 drawBackdrop.reset = function () { bgGrad = null; };
 
 function drawBoard() {
+  var ccx = L.bx + L.board / 2, ccy = L.by + L.board / 2;
   ctx.save();
-  // frame
-  var pad = L.gap;
-  ctx.shadowColor = 'rgba(0,0,0,0.45)';
-  ctx.shadowBlur = 24;
+  var halo = ctx.createRadialGradient(ccx, ccy, L.board * 0.25, ccx, ccy, L.board * 0.95);
+  halo.addColorStop(0, 'rgba(46,196,182,0.15)');
+  halo.addColorStop(0.6, 'rgba(46,196,182,0.05)');
+  halo.addColorStop(1, 'rgba(46,196,182,0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(L.bx - L.board * 0.35, L.by - L.board * 0.35, L.board * 1.7, L.board * 1.7);
+  ctx.restore();
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.55)';
+  ctx.shadowBlur = 26;
   ctx.shadowOffsetY = 10;
   roundRect(ctx, L.bx, L.by, L.board, L.board, L.cell * 0.28);
-  ctx.fillStyle = 'rgba(6,32,44,0.72)';
+  var well = ctx.createLinearGradient(0, L.by, 0, L.by + L.board);
+  well.addColorStop(0, 'rgba(16,62,80,0.92)');
+  well.addColorStop(1, 'rgba(7,34,46,0.92)');
+  ctx.fillStyle = well;
   ctx.fill();
   ctx.restore();
 
   ctx.save();
   roundRect(ctx, L.bx, L.by, L.board, L.board, L.cell * 0.28);
-  ctx.strokeStyle = 'rgba(140,220,235,0.14)';
-  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = 'rgba(150,235,245,0.26)';
+  ctx.lineWidth = 1.6;
   ctx.stroke();
   ctx.restore();
 
@@ -1103,30 +1171,46 @@ function drawShapeAt(shape, colorIdx, x, y, size, alpha, glow) {
   ctx.globalAlpha = 1;
 }
 
+function slotRect(i) {
+  if (L.wide) {
+    var h = L.board / 3;
+    return { x: L.trayX, y: L.by + i * h, w: L.trayW, h: h };
+  }
+  return { x: L.bx + i * L.slot, y: L.trayY, w: L.slot - 6, h: L.trayH - 6 };
+}
+
 function drawTray() {
-  var n = 3;
   ctx.save();
-  roundRect(ctx, L.bx, L.trayY - 4, L.board, L.trayH + 8, 22);
-  ctx.fillStyle = 'rgba(255,255,255,0.028)';
+  if (L.wide) {
+    roundRect(ctx, L.trayX - 10, L.by - 6, L.trayW + 20, L.board + 12, 22);
+  } else {
+    roundRect(ctx, L.bx, L.trayY - 6, L.board, L.trayH + 12, 22);
+  }
+  ctx.fillStyle = 'rgba(255,255,255,0.03)';
   ctx.fill();
-  ctx.strokeStyle = 'rgba(160,220,235,0.07)';
+  ctx.strokeStyle = 'rgba(160,220,235,0.08)';
   ctx.lineWidth = 1;
   ctx.stroke();
   ctx.restore();
-  for (var i = 0; i < n; i++) {
-    var sx = L.bx + i * L.slot;
-    var sw = L.slot - 6;
-    var sy = L.trayY;
-    var sh = L.trayH - 6;
+
+  for (var i = 0; i < 3; i++) {
+    var r = slotRect(i);
+    if (L.wide) {
+      ctx.save();
+      roundRect(ctx, r.x, r.y + 4, r.w, r.h - 8, 16);
+      ctx.fillStyle = 'rgba(255,255,255,0.025)';
+      ctx.fill();
+      ctx.restore();
+    }
     var p = G.pieces[i];
     if (!p) continue;
     if (G.dragging && G.dragging.idx === i) continue;
-    var s = Math.min(L.cell * 0.9, (sw - 18) / p.shape.w, (sh - 18) / p.shape.h);
-    var pw = p.shape.w * s + (p.shape.w - 1) * L.gap * (s / L.cell);
-    var ph = p.shape.h * s + (p.shape.h - 1) * L.gap * (s / L.cell);
+    var s = Math.min(L.cell * (L.wide ? 0.82 : 0.9), (r.w - 18) / p.shape.w, (r.h - 22) / p.shape.h);
     var g2 = L.gap * (s / L.cell);
-    var ox = sx + 3 + (sw - (p.shape.w * s + (p.shape.w - 1) * g2)) / 2;
-    var oy = sy + (sh - (p.shape.h * s + (p.shape.h - 1) * g2)) / 2;
+    var pw = p.shape.w * s + (p.shape.w - 1) * g2;
+    var ph = p.shape.h * s + (p.shape.h - 1) * g2;
+    var ox = r.x + (r.w - pw) / 2;
+    var oy = r.y + (r.h - ph) / 2;
     ctx.save();
     ctx.globalAlpha = G.busy > 0 ? 0.85 : 1;
     for (var k = 0; k < p.shape.cells.length; k++) {
@@ -1280,8 +1364,8 @@ function pos(e) {
 
 function trayHit(pt) {
   for (var i = 0; i < 3; i++) {
-    var sx = L.bx + i * L.slot + 3;
-    if (pt.x >= sx - 8 && pt.x <= sx + L.slot + 2 && pt.y >= L.trayY - 14 && pt.y <= L.trayY + L.trayH + 6) return i;
+    var r = slotRect(i);
+    if (pt.x >= r.x - 10 && pt.x <= r.x + r.w + 10 && pt.y >= r.y - 10 && pt.y <= r.y + r.h + 10) return i;
   }
   return -1;
 }
