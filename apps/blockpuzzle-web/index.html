@@ -638,6 +638,19 @@ function buildSprites() {
       g.strokeStyle = 'rgba(255,255,255,0.34)'; g.stroke();
     });
   });
+  var haloSize = Math.round(L.board * 1.7);
+  sprites.glow = makeSprite(haloSize, function (g, w) {
+    var rg = g.createRadialGradient(w / 2, w / 2, w * 0.147, w / 2, w / 2, w * 0.56);
+    rg.addColorStop(0, 'rgba(46,196,182,0.15)');
+    rg.addColorStop(0.6, 'rgba(46,196,182,0.05)');
+    rg.addColorStop(1, 'rgba(46,196,182,0)');
+    g.fillStyle = rg;
+    g.fillRect(0, 0, w, w);
+  });
+  var well = ctx.createLinearGradient(0, L.by, 0, L.by + L.board);
+  well.addColorStop(0, 'rgba(16,62,80,0.92)');
+  well.addColorStop(1, 'rgba(7,34,46,0.92)');
+  sprites.well = well;
   sprites.dot = makeSprite(px * 0.35, function (g, w) {
     var grd = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
     grd.addColorStop(0, 'rgba(255,255,255,1)');
@@ -1076,25 +1089,15 @@ function drawBackdrop(dt, showDrift) {
 drawBackdrop.reset = function () { bgGrad = null; };
 
 function drawBoard() {
-  var ccx = L.bx + L.board / 2, ccy = L.by + L.board / 2;
-  ctx.save();
-  var halo = ctx.createRadialGradient(ccx, ccy, L.board * 0.25, ccx, ccy, L.board * 0.95);
-  halo.addColorStop(0, 'rgba(46,196,182,0.15)');
-  halo.addColorStop(0.6, 'rgba(46,196,182,0.05)');
-  halo.addColorStop(1, 'rgba(46,196,182,0)');
-  ctx.fillStyle = halo;
-  ctx.fillRect(L.bx - L.board * 0.35, L.by - L.board * 0.35, L.board * 1.7, L.board * 1.7);
-  ctx.restore();
-
+  if (sprites.glow) {
+    ctx.drawImage(sprites.glow, L.bx - L.board * 0.35, L.by - L.board * 0.35, L.board * 1.7, L.board * 1.7);
+  }
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,0.55)';
   ctx.shadowBlur = 26;
   ctx.shadowOffsetY = 10;
   roundRect(ctx, L.bx, L.by, L.board, L.board, L.cell * 0.28);
-  var well = ctx.createLinearGradient(0, L.by, 0, L.by + L.board);
-  well.addColorStop(0, 'rgba(16,62,80,0.92)');
-  well.addColorStop(1, 'rgba(7,34,46,0.92)');
-  ctx.fillStyle = well;
+  ctx.fillStyle = sprites.well || 'rgba(12,48,62,0.92)';
   ctx.fill();
   ctx.restore();
 
