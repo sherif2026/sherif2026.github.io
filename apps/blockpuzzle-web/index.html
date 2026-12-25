@@ -881,16 +881,19 @@ function placePiece(idx, r0, c0) {
   var gain = Math.round(base * mult());
   addScore(gain);
 
-  G.busy++;
   var keys = Object.keys(cellsToClear);
-  var cx = 0, cy = 0;
-  keys.forEach(function (k) {
-    var r = Math.floor(k / GRID), c = k % GRID;
-    G.clears.push({ i: +k, t: 0 });
-    cx += L.bx + L.gap + c * (L.cell + L.gap) + L.cell / 2;
-    cy += L.by + L.gap + r * (L.cell + L.gap) + L.cell / 2;
-  });
-  cx /= keys.length; cy /= keys.length;
+  var cells = [], cx = 0, cy = 0, k, kr, kc, kx, ky;
+  for (var ki = 0; ki < keys.length; ki++) {
+    k = +keys[ki];
+    kr = Math.floor(k / GRID); kc = k % GRID;
+    kx = L.bx + L.gap + kc * (L.cell + L.gap) + L.cell / 2;
+    ky = L.by + L.gap + kr * (L.cell + L.gap) + L.cell / 2;
+    cells.push({ i: k, color: Math.max(0, (G.grid[k] - 1) || 0), x: kx, y: ky });
+    G.clears.push({ i: k, t: 0, color: Math.max(0, (G.grid[k] - 1) || 0) });
+    G.grid[k] = 0;
+    cx += kx; cy += ky;
+  }
+  cx /= cells.length; cy /= cells.length;
 
   G.shake = Math.min(1, 0.35 + lines * 0.22);
   G.shakeT = 0;
@@ -898,36 +901,26 @@ function placePiece(idx, r0, c0) {
   if (lines >= 2) { Snd.big(); }
   buzz(lines >= 2 ? [18, 30, 24] : 14);
 
-  var fx = 0, fy = 0;
-  keys.forEach(function (k) {
-    var r = Math.floor(k / GRID), c = k % GRID;
-    burst(L.bx + L.gap + c * (L.cell + L.gap) + L.cell / 2,
-          L.by + L.gap + r * (L.cell + L.gap) + L.cell / 2,
-          G.grid[+k] - 1 || 0, lines > 1 ? 5 : 4, lines > 1 ? 1.35 : 1);
-  });
-  fx = cx; fy = cy;
+  for (var ci = 0; ci < cells.length; ci++) {
+    burst(cells[ci].x, cells[ci].y, cells[ci].color, lines > 1 ? 5 : 4, lines > 1 ? 1.35 : 1);
+  }
+  var fx = cx, fy = cy;
   addFloat(fx, fy - L.cell * 0.5, '+' + gain, '#ffd166');
   if (G.streak >= 2) {
     addFloat(fx, fy - L.cell * 1.5, t('combo') + ' x' + G.streak, '#7ff0e4');
   }
 
-  var snapshot = keys.map(function (k) { return +k; });
-  later(245, function () {
-    var allEmpty = true;
-    for (var i2 = 0; i2 < snapshot.length; i2++) G.grid[snapshot[i2]] = 0;
-    for (var j = 0; j < G.grid.length; j++) if (G.grid[j]) { allEmpty = false; break; }
-    G.clears.length = 0;
-    G.busy = Math.max(0, G.busy - 1);
-    if (allEmpty) {
-      var bonus = 200;
-      addScore(bonus);
-      addFloat(L.bx + L.board / 2, L.by + L.board / 2, t('perfect') + ' +' + bonus, '#ffd166');
-      G.shake = 1; G.shakeT = 0;
-      Snd.wave();
-      for (var q = 0; q < 26; q++) burst(L.bx + Math.random() * L.board, L.by + Math.random() * L.board, (Math.random() * COLORS.length) | 0, 4, 1.4);
-    }
-    afterMove();
-  });
+  var empty = true;
+  for (var q2 = 0; q2 < G.grid.length; q2++) if (G.grid[q2]) { empty = false; break; }
+  if (empty) {
+    var bonus = 200;
+    addScore(bonus);
+    addFloat(L.bx + L.board / 2, L.by + L.board / 2, t('perfect') + ' +' + bonus, '#ffd166');
+    G.shake = 1; G.shakeT = 0;
+    Snd.wave();
+    for (var q = 0; q < 26; q++) burst(L.bx + Math.random() * L.board, L.by + Math.random() * L.board, (Math.random() * COLORS.length) | 0, 4, 1.4);
+  }
+  afterMove();
 }
 
 function afterMove() {
@@ -951,7 +944,7 @@ function waveUp() {
     for (var c = 0; c < GRID; c++) {
       var idx = r * GRID + c;
       if (G.grid[idx]) {
-        G.clears.push({ i: idx, t: 0 });
+        G.clears.push({ i: idx, t: 0, color: Math.max(0, (G.grid[idx] - 1) || 0) });
         if (Math.random() < 0.35) burst(L.bx + L.gap + c * (L.cell + L.gap) + L.cell / 2, L.by + L.gap + r * (L.cell + L.gap) + L.cell / 2, G.grid[idx] - 1, 3, 1.1);
       }
     }
@@ -1129,20 +1122,12 @@ function drawTiles(dt) {
       var i = r * GRID + c;
       var v = G.grid[i];
       if (!v) continue;
-      var clearing = null;
-      for (var k = 0; k < G.clears.length; k++) if (G.clears[k].i === i) { clearing = G.clears[k]; break; }
       var pop = G.pops[i];
       var scale = 1, alpha = 1, white = 0;
       if (pop) {
         var pp = Math.min(1, pop.t / 0.18);
         scale = 1 + 0.22 * (1 - pp) * (1 - pp);
         if (pp >= 1) delete G.pops[i];
-      }
-      if (clearing) {
-        var cp = Math.min(1, clearing.t / 0.24);
-        scale = 1 - 0.55 * cp;
-        alpha = 1 - cp;
-        white = cp < 0.35 ? cp / 0.35 : (1 - cp) * 0.6;
       }
       var s = L.cell * scale;
       var x = cellX(c) + (L.cell - s) / 2;
@@ -1158,6 +1143,30 @@ function drawTiles(dt) {
     }
   }
   ctx.globalAlpha = 1;
+}
+
+function drawClearing(dt) {
+  for (var k = 0; k < G.clears.length; k++) {
+    var cl = G.clears[k];
+    var p = Math.min(1, cl.t / 0.26);
+    if (p >= 1) continue;
+    var r = Math.floor(cl.i / GRID), c = cl.i % GRID;
+    var sc = 1 - 0.55 * p;
+    var s = L.cell * sc;
+    var x = cellX(c) + (L.cell - s) / 2;
+    var y = cellY(r) + (L.cell - s) / 2;
+    ctx.globalAlpha = 1 - p;
+    ctx.drawImage(sprites.tiles[cl.color], x, y, s, s);
+    var white = p < 0.4 ? p / 0.4 : (1 - p) * 0.5;
+    if (white > 0) {
+      ctx.globalAlpha = (1 - p) * white;
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, x, y, s, s, s * 0.2);
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+  for (var j = G.clears.length - 1; j >= 0; j--) if (G.clears[j].t > 0.3) G.clears.splice(j, 1);
 }
 
 function drawShapeAt(shape, colorIdx, x, y, size, alpha, glow) {
@@ -1347,6 +1356,7 @@ function render(dt) {
   if (playing || G.state === 'over') {
     drawBoard();
     drawTiles(dt);
+    drawClearing(dt);
     drawGhost();
     drawTray();
     drawDragged();
