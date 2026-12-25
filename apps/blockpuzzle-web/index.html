@@ -46,7 +46,7 @@
   .hud-col{flex:1; min-width:0;}
   .hud-col.right{text-align:end;}
   .hud-label{
-    font-size:10px; letter-spacing:.14em; text-transform:uppercase;
+    font-size:11px; letter-spacing:.13em; text-transform:uppercase;
     color:var(--muted); font-weight:700; line-height:1.2;
   }
   .hud-value{
@@ -56,7 +56,7 @@
   }
   .hud-value.small{font-size:17px; font-weight:700; color:#bfe4ec;}
   .hud-best{
-    margin-top:3px; font-size:10px; letter-spacing:.13em; text-transform:uppercase;
+    margin-top:4px; font-size:11px; letter-spacing:.12em; text-transform:uppercase;
     color:var(--muted); font-weight:800;
   }
   .hud-best b{color:var(--gold); font-size:13px; letter-spacing:0; margin-inline-start:4px;}
@@ -195,7 +195,7 @@
     background:rgba(255,255,255,.045); border:1px solid var(--line);
     border-radius:16px; padding:12px 8px;
   }
-  .stat .k{font-size:10px; letter-spacing:.13em; text-transform:uppercase; color:var(--muted); font-weight:800;}
+  .stat .k{font-size:11px; letter-spacing:.13em; text-transform:uppercase; color:var(--muted); font-weight:800;}
   .stat .v{font-size:26px; font-weight:900; font-variant-numeric:tabular-nums; margin-top:3px;}
   .stat.gold .v{color:var(--gold);}
   #newBest{
@@ -672,9 +672,11 @@ function layout() {
     board = cell * GRID + gap * (GRID + 1);
     L.cell = cell; L.gap = gap; L.board = board;
     L.trayH = board; L.trayW = sideW;
-    L.bx = Math.round(pad + 4);
+    var totalW = board + pad * 2 + sideW;
+    L.bx = Math.round((W - totalW) / 2);
     L.by = Math.round(hudH + Math.max(2, (H - hudH - board) / 2));
     L.trayX = L.bx + board + pad * 2;
+    L.hudW = totalW + 24;
     L.trayY = L.by;
     L.slot = Math.floor(board / 3);
   } else {
@@ -688,7 +690,10 @@ function layout() {
     L.by = Math.round(hudH + Math.max(4, (H - hudH - bottomPad - clusterH) / 2));
     L.trayY = L.by + board + 16;
     L.slot = Math.floor(board / 3);
+    L.hudW = board + 24;
   }
+  var hudEl = $('hud');
+  if (hudEl) hudEl.style.maxWidth = (L.wide ? L.hudW : Math.min(640, L.board + 90)) + 'px';
   buildSprites();
 }
 
