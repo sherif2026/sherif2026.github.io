@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Explore the World — Travel & Real Estate</title>
+<link href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet"/>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Inter',sans-serif; background:#0a0a0f; color:#fff; overflow:hidden; }
+
+  #hero { position:fixed; inset:0; z-index:100;
+    background: radial-gradient(ellipse at 60% 40%, #1a0533 0%, #0a0a0f 70%);
+    display:flex; align-items:center; justify-content:center; flex-direction:column; text-align:center; padding:20px; }
+  .hero-bg { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+  .star { position:absolute; border-radius:50%; background:white; animation:twinkle 3s infinite; }
+  @keyframes twinkle { 0%,100%{opacity:0.2} 50%{opacity:1} }
+  .globe-ring { position:absolute; border-radius:50%; border:1px solid rgba(120,80,255,0.15); animation:spinRing 20s linear infinite; }
+  @keyframes spinRing { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+  .hero-icon { font-size:80px; margin-bottom:16px; animation:float 3s ease-in-out infinite; }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+  .hero-title { font-size:clamp(2rem,5vw,3.5rem); font-weight:900;
+    background: linear-gradient(135deg, #fff 0%, #c084fc 50%, #818cf8 100%);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; margin-bottom:12px; line-height:1.2; }
+  .hero-sub { font-size:clamp(0.9rem,2vw,1.15rem); color:rgba(255,255,255,0.6); margin-bottom:36px; max-width:560px; line-height:1.7; }
+  .badges { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:36px; max-width:680px; }
+  .badge { background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.15); padding:6px 12px; border-radius:50px; font-size:0.78rem; color:rgba(255,255,255,0.75); }
+  .start-btn { background: linear-gradient(135deg, #7c3aed, #ec4899); color:white; border:none; padding:16px 48px;
+    font-size:1.05rem; font-family:'Inter',sans-serif; border-radius:50px; cursor:pointer; font-weight:700;
+    box-shadow: 0 0 40px rgba(124,58,237,0.5); transition:all 0.3s; letter-spacing:0.5px; }
+  .start-btn:hover { transform:translateY(-3px) scale(1.02); box-shadow:0 0 60px rgba(124,58,237,0.7); }
+
+  #app { display:none; width:100vw; height:100vh; position:relative; }
+  #app.show { display:block; }
+  #map { width:100%; height:100%; }
+
+  .topbar { position:absolute; top:0; left:0; right:0; z-index:20;
+    display:flex; align-items:center; justify-content:space-between; padding:12px 16px;
+    background:linear-gradient(to bottom, rgba(10,10,15,0.9) 0%, transparent 100%); }
+  .logo { font-size:1.05rem; font-weight:900; color:#fff; letter-spacing:0.5px; }
+  .logo span { color:#c084fc; }
+  .topbar-btns { display:flex; gap:6px; flex-wrap:wrap; }
+  .tbtn { background:rgba(255,255,255,0.1); backdrop-filter:blur(10px);
+    border:1px solid rgba(255,255,255,0.2); color:white; padding:7px 12px; border-radius:8px; cursor:pointer;
+    font-family:'Inter',sans-serif; font-size:0.78rem; font-weight:600; transition:all 0.2s; }
+  .tbtn:hover { background:rgba(255,255,255,0.2); }
+  .tbtn.active { background:rgba(124,58,237,0.6); border-color:#7c3aed; }
+  .tbtn.dash { background:linear-gradient(135deg,#7c3aed,#ec4899); border:none; }
+
+  .filterbar { position:absolute; top:60px; left:16px; right:16px; z-index:15;
+    display:flex; gap:6px; flex-wrap:wrap; }
+  .fbtn { background:rgba(10,10,15,0.85); backdrop-filter:blur(10px);
+    border:1px solid rgba(255,255,255,0.12); color:rgba(255,255,255,0.8);
+    padding:6px 11px; border-radius:20px; cursor:pointer;
+    font-family:'Inter',sans-serif; font-size:0.72rem; font-weight:600; }
+  .fbtn.active { background:rgba(124,58,237,0.4); border-color:#c084fc; color:#fff; }
+
+  .legend { position:absolute; bottom:30px; left:16px; z-index:20;
+    background:rgba(10,10,15,0.85); backdrop-filter:blur(12px);
+    border:1px solid rgba(255,255,255,0.1); border-radius:10px; padding:10px 12px; max-width:200px; }
+  .legend-title { font-size:0.7rem; color:rgba(255,255,255,0.5); margin-bottom:6px; font-weight:600; letter-spacing:0.8px; text-transform:uppercase; }
+  .legend-item { display:flex; align-items:center; gap:7px; font-size:0.72rem; color:rgba(255,255,255,0.75); margin-bottom:4px; }
+  .legend-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+
+  #panel { position:absolute; top:60px; right:16px; bottom:16px; width:340px; z-index:20; display:none;
+    flex-direction:column; background:rgba(10,10,15,0.94); backdrop-filter:blur(16px);
+    border:1px solid rgba(255,255,255,0.1); border-radius:14px; overflow:hidden; }
+  #panel.show { display:flex; }
+  .panel-head { padding:14px; border-bottom:1px solid rgba(255,255,255,0.08);
+    display:flex; justify-content:space-between; align-items:center; flex-shrink:0; }
+  .panel-head h3 { font-size:0.95rem; font-weight:700; color:#fff; }
+  .panel-head span { font-size:0.72rem; color:rgba(255,255,255,0.4); }
+  .close-x { background:none; border:none; color:rgba(255,255,255,0.4); font-size:18px; cursor:pointer; padding:2px 6px; border-radius:4px; }
+  .close-x:hover { color:white; }
+  .panel-body { overflow-y:auto; padding:10px; flex:1; }
+  .scard { background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);
+    border-radius:10px; padding:11px; margin-bottom:7px; cursor:pointer; transition:all 0.2s; }
+  .scard:hover { background:rgba(124,58,237,0.15); border-color:rgba(124,58,237,0.4); transform:translateX(3px); }
+  .scard-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:5px; gap:6px; }
+  .scard-name { font-size:0.82rem; font-weight:700; color:#fff; line-height:1.3; flex:1; }
+  .scard-emoji { font-size:1.1rem; }
+  .scard-loc { font-size:0.72rem; color:rgba(255,255,255,0.4); margin-bottom:5px; }
+  .scard-tag { display:inline-block; padding:2px 7px; border-radius:4px; font-size:0.68rem; font-weight:600; margin-bottom:7px; }
+  .tag-hotel{background:rgba(124,58,237,0.3);color:#c084fc}.tag-tour{background:rgba(236,72,153,0.3);color:#f9a8d4}
+  .tag-cruise{background:rgba(20,184,166,0.3);color:#5eead4}.tag-beach{background:rgba(245,158,11,0.3);color:#fcd34d}
+  .tag-flight{background:rgba(96,165,250,0.3);color:#93c5fd}.tag-train{background:rgba(248,113,113,0.3);color:#fca5a5}
+  .tag-limo{background:rgba(251,146,60,0.3);color:#fdba74}.tag-restaurant{background:rgba(163,230,53,0.3);color:#bef264}
+  .tag-fishing{background:rgba(14,165,233,0.3);color:#7dd3fc}.tag-marine{background:rgba(34,197,94,0.3);color:#86efac}
+  .tag-villa{background:rgba(217,70,239,0.3);color:#f0abfc}.tag-chalet{background:rgba(244,114,182,0.3);color:#fbcfe8}
+  .tag-apartment{background:rgba(99,102,241,0.3);color:#a5b4fc}
+  .scard-prices { display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; }
+  .orig { text-decoration:line-through; color:rgba(255,255,255,0.3); font-size:0.72rem; }
+  .disc-badge { background:#ec4899; color:white; padding:1px 5px; border-radius:4px; font-size:0.65rem; font-weight:700; margin-left:4px; }
+  .final-p { color:#f472b6; font-weight:700; font-size:0.95rem; }
+  .stars { color:#fbbf24; font-size:0.72rem; margin-bottom:7px; }
+  .book-svc-btn { width:100%; background:linear-gradient(135deg,#7c3aed,#ec4899);
+    color:white; border:none; padding:8px; border-radius:8px;
+    font-family:'Inter',sans-serif; font-size:0.78rem; font-weight:700; cursor:pointer; }
+
+  .overlay { position:fixed; inset:0; z-index:200; background:rgba(0,0,0,0.7); backdrop-filter:blur(4px);
+    display:none; align-items:center; justify-content:center; padding:16px; }
+  .overlay.open { display:flex; }
+  .modal { background:#12121a; border:1px solid rgba(255,255,255,0.12);
+    border-radius:18px; padding:24px; width:100%; max-width:480px;
+    max-height:90vh; overflow-y:auto; animation:slideUp 0.3s ease; }
+  .modal-wide { max-width:760px; }
+  @keyframes slideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+  .modal h3 { font-size:1.05rem; font-weight:700; color:#fff; }
+  .mhead { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; padding-bottom:12px; border-bottom:1px solid rgba(255,255,255,0.08); }
+  .fgroup { margin-bottom:12px; }
+  .fgroup label { display:block; font-size:0.78rem; color:rgba(255,255,255,0.5); margin-bottom:5px; font-weight:600; }
+  .fgroup input, .fgroup select { width:100%; padding:10px 12px; border-radius:8px;
+    background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12);
+    color:white; font-family:'Inter',sans-serif; font-size:0.88rem; color-scheme:dark; }
+  .booking-svc-info { background:rgba(124,58,237,0.1); border:1px solid rgba(124,58,237,0.3);
+    border-radius:10px; padding:12px; margin-bottom:14px; }
+  .booking-svc-info .n { font-weight:700; color:#fff; font-size:0.95rem; }
+  .booking-svc-info .l { font-size:0.78rem; color:rgba(255,255,255,0.5); margin-top:2px; }
+  .price-box { background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);
+    border-radius:10px; padding:13px; margin-bottom:14px; }
+  .prow { display:flex; justify-content:space-between; font-size:0.83rem; color:rgba(255,255,255,0.6); margin-bottom:7px; }
+  .prow.comm { color:#4ade80; font-weight:600; }
+  .ptotal { display:flex; justify-content:space-between; font-size:1rem; font-weight:700; color:#f472b6; border-top:1px solid rgba(255,255,255,0.08); padding-top:9px; margin-top:5px; }
+  .pay-methods { display:flex; gap:7px; margin-bottom:14px; }
+  .pm { flex:1; padding:9px 6px; border:1px solid rgba(255,255,255,0.12);
+    border-radius:8px; text-align:center; cursor:pointer;
+    font-size:0.74rem; font-weight:600; color:rgba(255,255,255,0.5); }
+  .pm.active { border-color:#7c3aed; background:rgba(124,58,237,0.2); color:#c084fc; }
+  .pay-now-btn { width:100%; background:linear-gradient(135deg,#7c3aed,#ec4899);
+    color:white; border:none; padding:12px; border-radius:10px;
+    font-family:'Inter',sans-serif; font-size:0.95rem; font-weight:700; cursor:pointer; }
+  .success-box { background:rgba(74,222,128,0.1); border:1px solid rgba(74,222,128,0.3);
+    border-radius:10px; padding:14px; text-align:center;
+    color:#4ade80; font-size:0.88rem; margin-top:12px; line-height:1.7; }
+  .stat-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:18px; }
+  .stat-c { background:rgba(124,58,237,0.15); border:1px solid rgba(124,58,237,0.3);
+    border-radius:10px; padding:13px; text-align:center; }
+  .stat-v { font-size:1.5rem; font-weight:700; color:#c084fc; }
+  .stat-l { font-size:0.72rem; color:rgba(255,255,255,0.5); margin-top:2px; }
+  table { width:100%; border-collapse:collapse; font-size:0.8rem; }
+  th { background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.5); padding:9px; text-align:left; font-weight:600; border-bottom:1px solid rgba(255,255,255,0.08); }
+  td { padding:9px; text-align:left; color:rgba(255,255,255,0.8); border-bottom:1px solid rgba(255,255,255,0.05); }
+  .confirmed { background:rgba(74,222,128,0.2); color:#4ade80; padding:2px 7px; border-radius:4px; font-size:0.72rem; }
+  .maplibregl-popup-content { background:#12121a !important; color:#fff !important;
+    border:1px solid rgba(124,58,237,0.4) !important; border-radius:10px !important; padding:10px 12px !important;
+    font-family:'Inter',sans-serif !important; font-size:12px !important; }
+  .maplibregl-popup-close-button { color:rgba(255,255,255,0.5) !important; }
+  .maplibregl-ctrl-group { background:rgba(10,10,15,0.85) !important; border:1px solid rgba(255,255,255,0.1) !important; }
+  .maplibregl-ctrl button { color:white !important; }
+
+  @media (max-width: 720px) {
+    #panel { width: calc(100vw - 32px); right:16px; left:16px; }
+    .legend { display:none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="hero">
+  <div class="hero-bg" id="heroBg"></div>
+  <div class="hero-icon">🌍</div>
+  <h1 class="hero-title">Explore the World</h1>
+  <p class="hero-sub">Global travel, fishing trips, marine adventures, and premium real estate on an interactive 3D map — with exclusive discounts.</p>
+  <div class="badges">
+    <span class="badge">✈️ Flights</span>
+    <span class="badge">🏨 Luxury Hotels</span>
+    <span class="badge">🗺️ Tours & Landmarks</span>
+    <span class="badge">🚢 Cruises</span>
+    <span class="badge">🎣 Fishing Trips</span>
+    <span class="badge">⛵ Marine Trips</span>
+    <span class="badge">🏖️ Beach Resorts</span>
+    <span class="badge">🏰 Villas & Chalets</span>
+    <span class="badge">🏢 Apartments</span>
+    <span class="badge">🚄 Trains & Metro</span>
+    <span class="badge">🚘 Limousine</span>
+    <span class="badge">🍽️ Restaurants</span>
+  </div>
+  <button class="start-btn" onclick="startApp()">🚀 Explore Now</button>
+</div>
+
+<div id="app">
+  <div id="map"></div>
+
+  <div class="topbar">
+    <div class="logo">✈️ World<span>Travel</span></div>
+    <div class="topbar-btns">
+      <button class="tbtn" onclick="backToHero()">← Back</button>
+      <button class="tbtn" onclick="resetView()">⟳ Reset</button>
+      <button class="tbtn active" id="btn3d" onclick="toggle3D()">3D On</button>
+      <button class="tbtn" id="btnRot" onclick="toggleRotation()">🔄 Rotate</button>
+      <button class="tbtn dash" onclick="openDash()">📊 Dashboard</button>
+    </div>
+  </div>
+
+  <div class="filterbar" id="filterbar"></div>
+
+  <div class="legend">
+    <div class="legend-title">Service Types</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#c084fc"></span>Hotel</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#f472b6"></span>Tour / Landmark</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#5eead4"></span>Cruise</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#fcd34d"></span>Beach Resort</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#7dd3fc"></span>Fishing Trip</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#86efac"></span>Marine Trip</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#60a5fa"></span>Flight</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#f87171"></span>Train / Metro</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#fb923c"></span>Limousine</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#a3e635"></span>Restaurant</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#f0abfc"></span>Villa</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#fbcfe8"></span>Chalet</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#a5b4fc"></span>Apartment</div>
+  </div>
+
+  <div id="panel">
+    <div class="panel-head">
+      <div>
+        <h3>Available Services</h3>
+        <span id="panelLoc"></span>
+      </div>
+      <button class="close-x" onclick="closePanel()">✕</button>
+    </div>
+    <div class="panel-body" id="panelBody"></div>
+  </div>
+</div>
+
+<div class="overlay" id="bookOverlay">
+  <div class="modal">
+    <div class="mhead">
+      <h3>📋 Confirm Booking</h3>
+      <button class="close-x" onclick="closeBooking()">✕</button>
+    </div>
+    <div class="booking-svc-info" id="bookSvcInfo"></div>
+    <div class="fgroup">
+      <label>Number of People / Units</label>
+      <input type="number" id="bookPeople" value="1" min="1" max="20" onchange="updatePrice()">
+    </div>
+    <div class="fgroup">
+      <label>Booking Date</label>
+      <input type="date" id="bookDate">
+    </div>
+    <div class="price-box">
+      <div class="prow"><span>Price per unit:</span><span id="pricePer">$0</span></div>
+      <div class="prow"><span>Quantity:</span><span id="priceCnt">1</span></div>
+      <div class="prow"><span>Discount:</span><span id="priceDisc">-$0</span></div>
+      <div class="prow" style="border-top:1px solid rgba(255,255,255,0.08);padding-top:6px;margin-top:4px"><span>Total Value:</span><span id="priceTotal">$0</span></div>
+      <div class="prow comm" style="color:#4ade80;font-weight:700"><span>🔒 Deposit — pay now (<span id="depPct">15</span>%):</span><span id="priceComm">$0</span></div>
+      <div class="ptotal" style="color:#fbbf24;font-size:.92rem;border-top:1px dashed rgba(255,255,255,0.12)"><span>💵 Pay on arrival (cash):</span><span id="priceRest">$0</span></div>
+    </div>
+    <p style="font-size:12px;color:rgba(255,255,255,0.65);margin:8px 0 12px;line-height:1.6">
+      ℹ️ Pay only the small <b>deposit</b> securely via PayPal now to lock your reservation.
+      The <b>remaining balance</b> is paid in cash directly to the provider when you arrive.
+    </p>
+    <div class="pay-methods">
+      <div class="pm active" onclick="selectPm(this)">💳 PayPal<br><small>Pay fee now</small></div>
+      <div class="pm" onclick="selectPm(this)">💰 Card<br><small>Pay fee now</small></div>
+      <div class="pm" onclick="selectPm(this)">🏦 Bank<br><small>Pay fee now</small></div>
+    </div>
+    <button class="pay-now-btn" onclick="confirmBooking()">Pay Booking Fee & Reserve</button>
+    <div class="success-box" id="successBox" style="display:none">
+      ✅ Booking confirmed successfully!<br>
+      <small id="successDetails"></small>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="dashOverlay">
+  <div class="modal modal-wide">
+    <div class="mhead">
+      <h3>📊 Dashboard — Bookings & Commissions</h3>
+      <button class="close-x" onclick="closeDash()">✕</button>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-c"><div class="stat-v" id="statBook">0</div><div class="stat-l">Total Bookings</div></div>
+      <div class="stat-c"><div class="stat-v" id="statComm">$0</div><div class="stat-l">Total Commissions</div></div>
+      <div class="stat-c"><div class="stat-v" id="statRev">$0</div><div class="stat-l">Total Revenue</div></div>
+    </div>
+    <table>
+      <thead><tr><th>Service</th><th>Country</th><th>Price</th><th>Qty</th><th>Commission</th><th>Date</th><th>Status</th></tr></thead>
+      <tbody id="dashBody"><tr><td colspan="7" style="text-align:center;color:rgba(255,255,255,0.4);padding:30px">No bookings yet</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(function(){
+  const bg = document.getElementById('heroBg');
+  for (let i=0;i<80;i++){
+    const s=document.createElement('div'); s.className='star';
+    const sz=Math.random()*2+1;
+    s.style.width=sz+'px'; s.style.height=sz+'px';
+    s.style.left=Math.random()*100+'%'; s.style.top=Math.random()*100+'%';
+    s.style.animationDelay=(Math.random()*3)+'s';
+    bg.appendChild(s);
+  }
+  for (let i=0;i<4;i++){
+    const r=document.createElement('div'); r.className='globe-ring';
+    const sz=300+i*120;
+    r.style.width=sz+'px'; r.style.height=sz+'px';
+    r.style.left='50%'; r.style.top='50%';
+    r.style.marginLeft=(-sz/2)+'px'; r.style.marginTop=(-sz/2)+'px';
+    r.style.animationDuration=(20+i*8)+'s';
+    bg.appendChild(r);
+  }
+})();
+
+const PAYPAL_USER = 'SherifDev';
+const DEPOSIT_PERCENT = 15; // % of grand total paid online as deposit
+const OPERATOR_PHONE = '201000000000'; // default operator WhatsApp (international, no +)
+
+const SERVICES = [
+  // ===== Egypt - Hotels & Tours =====
+  {name:'Four Seasons Nile Plaza', country:'Egypt', city:'Cairo', type:'hotel', lng:31.2295, lat:30.0376, price:280, discount:15, stars:5, emoji:'🏨'},
+  {name:'Marriott Mena House', country:'Egypt', city:'Giza', type:'hotel', lng:31.1370, lat:29.9844, price:240, discount:18, stars:5, emoji:'🏨'},
+  {name:'The St. Regis Cairo', country:'Egypt', city:'Cairo', type:'hotel', lng:31.2244, lat:30.0596, price:320, discount:12, stars:5, emoji:'🏨'},
+  {name:'Pyramids of Giza & Sphinx Tour', country:'Egypt', city:'Giza', type:'tour', lng:31.1342, lat:29.9792, price:120, discount:10, stars:5, emoji:'🛕'},
+  {name:'Grand Egyptian Museum', country:'Egypt', city:'Giza', type:'tour', lng:31.1190, lat:29.9933, price:60, discount:5, stars:5, emoji:'🏛️'},
+  {name:'Karnak Temple & Valley of Kings', country:'Egypt', city:'Luxor', type:'tour', lng:32.6573, lat:25.7188, price:150, discount:15, stars:5, emoji:'🏺'},
+  {name:'Luxury Nile Cruise (Luxor–Aswan)', country:'Egypt', city:'Luxor', type:'cruise', lng:32.6396, lat:25.6872, price:450, discount:20, stars:5, emoji:'🚢'},
+
+  // ===== Egypt - Red Sea Resorts & Fishing & Marine =====
+  {name:'Rixos Sharm El Sheikh Resort', country:'Egypt', city:'Sharm El Sheikh', type:'beach', lng:34.3300, lat:27.9158, price:200, discount:25, stars:5, emoji:'🏝️'},
+  {name:'Stella Di Mare El Gouna', country:'Egypt', city:'Hurghada', type:'beach', lng:33.6786, lat:27.3956, price:180, discount:22, stars:5, emoji:'🏖️'},
+  {name:'Steigenberger ALDAU Beach', country:'Egypt', city:'Hurghada', type:'beach', lng:33.7700, lat:27.1750, price:160, discount:20, stars:5, emoji:'🏖️'},
+  {name:'Three Corners Resort', country:'Egypt', city:'Marsa Alam', type:'beach', lng:34.8956, lat:25.0676, price:140, discount:25, stars:4, emoji:'🏖️'},
+  {name:'Taba Heights Marriott', country:'Egypt', city:'Taba', type:'beach', lng:34.8083, lat:29.4831, price:170, discount:20, stars:5, emoji:'🏖️'},
+  {name:'Porto Sokhna Resort', country:'Egypt', city:'Ain Sokhna', type:'beach', lng:32.3439, lat:29.6014, price:120, discount:18, stars:4, emoji:'🏖️'},
+  {name:'Almaza Bay Resort', country:'Egypt', city:'Marsa Matrouh', type:'beach', lng:27.4633, lat:31.4500, price:190, discount:22, stars:5, emoji:'🏖️'},
+
+  // Fishing Trips
+  {name:'Deep Sea Fishing Charter', country:'Egypt', city:'Hurghada', type:'fishing', lng:33.8400, lat:27.2275, price:140, discount:15, stars:5, emoji:'🎣'},
+  {name:'Big Game Fishing Trip', country:'Egypt', city:'Sharm El Sheikh', type:'fishing', lng:34.3308, lat:27.8581, price:180, discount:12, stars:5, emoji:'🎣'},
+  {name:'Red Sea Trolling Fishing', country:'Egypt', city:'Marsa Alam', type:'fishing', lng:34.8800, lat:25.0900, price:160, discount:18, stars:5, emoji:'🎣'},
+  {name:'Bay of Suez Fishing Trip', country:'Egypt', city:'Suez', type:'fishing', lng:32.5498, lat:29.9668, price:90, discount:10, stars:4, emoji:'🎣'},
+  {name:'Al-Ataka Coast Fishing', country:'Egypt', city:'Al-Ataka (Suez)', type:'fishing', lng:32.4900, lat:29.8500, price:80, discount:10, stars:4, emoji:'🎣'},
+  {name:'Sadat Port Fishing Trip', country:'Egypt', city:'Sadat Port (Suez)', type:'fishing', lng:32.5550, lat:29.9300, price:75, discount:8, stars:4, emoji:'🎣'},
+  {name:'Mediterranean Fishing Charter', country:'Egypt', city:'Alexandria', type:'fishing', lng:29.9187, lat:31.2001, price:100, discount:12, stars:4, emoji:'🎣'},
+  {name:'Marsa Matrouh Fishing Trip', country:'Egypt', city:'Marsa Matrouh', type:'fishing', lng:27.2373, lat:31.3540, price:95, discount:10, stars:4, emoji:'🎣'},
+  {name:'Taba Gulf Fishing Adventure', country:'Egypt', city:'Taba', type:'fishing', lng:34.8910, lat:29.4900, price:110, discount:12, stars:4, emoji:'🎣'},
+  {name:'Sokhna Reef Fishing', country:'Egypt', city:'Ain Sokhna', type:'fishing', lng:32.3500, lat:29.5800, price:85, discount:10, stars:4, emoji:'🎣'},
+
+  // Marine Trips (snorkeling, diving, yachting)
+  {name:'Ras Mohammed Snorkeling Trip', country:'Egypt', city:'Sharm El Sheikh', type:'marine', lng:34.2483, lat:27.7333, price:65, discount:15, stars:5, emoji:'🤿'},
+  {name:'Tiran Island Boat Trip', country:'Egypt', city:'Sharm El Sheikh', type:'marine', lng:34.5450, lat:27.9500, price:70, discount:12, stars:5, emoji:'⛵'},
+  {name:'Giftun Islands Snorkeling', country:'Egypt', city:'Hurghada', type:'marine', lng:33.9211, lat:27.1903, price:55, discount:15, stars:5, emoji:'🤿'},
+  {name:'Mahmya Island Day Cruise', country:'Egypt', city:'Hurghada', type:'marine', lng:33.9333, lat:27.1833, price:75, discount:18, stars:5, emoji:'⛵'},
+  {name:'Dolphin House Reef Trip', country:'Egypt', city:'Marsa Alam', type:'marine', lng:34.7833, lat:25.4833, price:80, discount:15, stars:5, emoji:'🐬'},
+  {name:'Sataya Reef Dolphin Snorkel', country:'Egypt', city:'Marsa Alam', type:'marine', lng:35.1500, lat:24.0800, price:90, discount:18, stars:5, emoji:'🐬'},
+  {name:'Ain Sokhna Yacht Day Trip', country:'Egypt', city:'Ain Sokhna', type:'marine', lng:32.3400, lat:29.6100, price:120, discount:15, stars:4, emoji:'🛥️'},
+  {name:'Alexandria Eastern Harbor Cruise', country:'Egypt', city:'Alexandria', type:'marine', lng:29.8836, lat:31.2118, price:45, discount:10, stars:4, emoji:'⛵'},
+  {name:'Marsa Matrouh Cleopatra Beach Boat', country:'Egypt', city:'Marsa Matrouh', type:'marine', lng:27.2600, lat:31.3600, price:50, discount:12, stars:4, emoji:'⛵'},
+  {name:'Suez Canal Sightseeing Cruise', country:'Egypt', city:'Suez', type:'marine', lng:32.5670, lat:29.9700, price:60, discount:10, stars:4, emoji:'🚢'},
+  {name:'Taba Glass-Bottom Boat Trip', country:'Egypt', city:'Taba', type:'marine', lng:34.8900, lat:29.4830, price:55, discount:12, stars:4, emoji:'⛵'},
+
+  // ===== Premium Egyptian Yacht & Fishing Companies (real operators) =====
+  // Suez & Ain Sokhna
+  {name:'Fortuna Marine Cruises - Ain Sokhna', country:'Egypt', city:'Ain Sokhna', type:'marine', lng:32.3420, lat:29.6050, price:200, discount:15, stars:5, emoji:'🛥️'},
+  {name:'Ain Sokhna Yacht Rentals', country:'Egypt', city:'Ain Sokhna', type:'marine', lng:32.3460, lat:29.5950, price:180, discount:12, stars:5, emoji:'🛥️'},
+  {name:'Golden Star Fishing Yacht', country:'Egypt', city:'Ain Sokhna', type:'fishing', lng:32.3480, lat:29.6020, price:220, discount:15, stars:5, emoji:'🎣'},
+  {name:'Al Hoda 2 Yacht', country:'Egypt', city:'Ain Sokhna', type:'marine', lng:32.3500, lat:29.6000, price:190, discount:12, stars:5, emoji:'🛥️'},
+  {name:'Attaka Point Fishing', country:'Egypt', city:'Al-Ataka (Suez)', type:'fishing', lng:32.4920, lat:29.8480, price:95, discount:10, stars:4, emoji:'🎣'},
+  {name:'Suez Fish - Sameh El Senny', country:'Egypt', city:'Suez', type:'fishing', lng:32.5500, lat:29.9650, price:85, discount:10, stars:4, emoji:'🎣'},
+
+  // Hurghada — premium charters
+  {name:'Anglers Gate Hurghada', country:'Egypt', city:'Hurghada', type:'fishing', lng:33.8120, lat:27.2380, price:180, discount:15, stars:5, emoji:'🎣'},
+  {name:'Reefer Sport Fishing Hurghada', country:'Egypt', city:'Hurghada', type:'fishing', lng:33.8400, lat:27.2300, price:220, discount:12, stars:5, emoji:'🎣'},
+  {name:'Queen of Life Boat - Private Snorkel & Fishing', country:'Egypt', city:'Hurghada', type:'marine', lng:33.8300, lat:27.2350, price:160, discount:15, stars:5, emoji:'🛥️'},
+
+  // Marsa Alam
+  {name:'OPAL BOAT Marsa Alam', country:'Egypt', city:'Marsa Alam', type:'marine', lng:34.8850, lat:25.0800, price:170, discount:15, stars:5, emoji:'🛥️'},
+  {name:'Opal Yacht Rental Office - Marsa Alam', country:'Egypt', city:'Marsa Alam', type:'marine', lng:34.8830, lat:25.0850, price:185, discount:12, stars:5, emoji:'🛥️'},
+
+  // Sharm El Sheikh
+  {name:'Landmark Marina Sharm', country:'Egypt', city:'Sharm El Sheikh', type:'marine', lng:34.3300, lat:27.8500, price:220, discount:15, stars:5, emoji:'🛥️'},
+  {name:'Naama Bay Yacht Club', country:'Egypt', city:'Sharm El Sheikh', type:'marine', lng:34.3270, lat:27.9180, price:250, discount:12, stars:5, emoji:'🛥️'},
+
+  // Alexandria
+  {name:'Alexandria Sea Cruises', country:'Egypt', city:'Alexandria', type:'marine', lng:29.8850, lat:31.2080, price:70, discount:12, stars:4, emoji:'⛵'},
+  {name:'Alexandria Yacht Rentals - Corniche', country:'Egypt', city:'Alexandria', type:'marine', lng:29.9100, lat:31.2120, price:110, discount:15, stars:5, emoji:'🛥️'},
+
+  // Marsa Matrouh
+  {name:'Yacht Travel Booking Office - Matrouh', country:'Egypt', city:'Marsa Matrouh', type:'marine', lng:27.2380, lat:31.3550, price:90, discount:12, stars:4, emoji:'🛥️'},
+
+  // Dahab & Taba
+  {name:'King Safari Dahab', country:'Egypt', city:'Dahab', type:'marine', lng:34.5130, lat:28.4920, price:65, discount:15, stars:5, emoji:'🤿'},
+  {name:'Dahab Tours - Snorkel & Light Fishing', country:'Egypt', city:'Dahab', type:'fishing', lng:34.5150, lat:28.5000, price:70, discount:12, stars:4, emoji:'🎣'},
+  {name:'Taba Yacht Cruise - Gulf of Aqaba', country:'Egypt', city:'Taba', type:'marine', lng:34.8950, lat:29.4880, price:140, discount:15, stars:5, emoji:'🛥️'},
+
+  // Egypt - Transport & Restaurants
+  {name:'EgyptAir: Cairo → Dubai', country:'Egypt', city:'Cairo', type:'flight', lng:31.4055, lat:30.1219, price:380, discount:8, stars:4, emoji:'✈️'},
+  {name:'High Speed Electric Train', country:'Egypt', city:'New Capital', type:'train', lng:31.7426, lat:30.0254, price:25, discount:5, stars:4, emoji:'🚄'},
+  {name:'Cairo Metro - Day Pass', country:'Egypt', city:'Cairo', type:'train', lng:31.2461, lat:30.0626, price:5, discount:0, stars:4, emoji:'🚇'},
+  {name:'VIP Airport Limousine', country:'Egypt', city:'Cairo', type:'limo', lng:31.4055, lat:30.1219, price:65, discount:10, stars:5, emoji:'🚙'},
+  {name:'Abou El Sid Restaurant', country:'Egypt', city:'Cairo', type:'restaurant', lng:31.2207, lat:30.0626, price:35, discount:10, stars:4, emoji:'🍽️'},
+  {name:'Sequoia - Zamalek', country:'Egypt', city:'Cairo', type:'restaurant', lng:31.2196, lat:30.0617, price:45, discount:12, stars:5, emoji:'🥘'},
+
+  // ===== Egypt - Real Estate (Villas, Chalets, Apartments) =====
+  {name:'Villa for Sale - Marassi N. Coast', country:'Egypt', city:'North Coast', type:'villa', lng:28.5500, lat:30.9700, price:850000, discount:5, stars:5, emoji:'🏰'},
+  {name:'Villa for Rent - Marina El Alamein', country:'Egypt', city:'Marina', type:'villa', lng:28.9000, lat:30.8400, price:1200, discount:10, stars:5, emoji:'🏡'},
+  {name:'Beach Chalet - Hacienda Bay', country:'Egypt', city:'Sidi Abdel Rahman', type:'chalet', lng:28.7700, lat:30.8600, price:180, discount:15, stars:5, emoji:'🏖️'},
+  {name:'Chalet for Rent - Telal Sokhna', country:'Egypt', city:'Ain Sokhna', type:'chalet', lng:32.3400, lat:29.6000, price:120, discount:12, stars:4, emoji:'🏠'},
+  {name:'Apartment - New Cairo Fifth Settlement', country:'Egypt', city:'New Cairo', type:'apartment', lng:31.4913, lat:30.0080, price:185000, discount:5, stars:4, emoji:'🏢'},
+  {name:'Apartment - Sheikh Zayed (Rent)', country:'Egypt', city:'Sheikh Zayed', type:'apartment', lng:30.9716, lat:30.0750, price:650, discount:8, stars:4, emoji:'🏢'},
+  {name:'Villa - Palm Hills October', country:'Egypt', city:'6th October', type:'villa', lng:30.9750, lat:29.9550, price:520000, discount:6, stars:5, emoji:'🏰'},
+  {name:'Studio Chalet - Porto Sokhna', country:'Egypt', city:'Ain Sokhna', type:'chalet', lng:32.3450, lat:29.6000, price:75, discount:10, stars:4, emoji:'🏠'},
+  {name:'Sea-View Apartment - Alexandria', country:'Egypt', city:'Alexandria', type:'apartment', lng:29.9650, lat:31.2350, price:140000, discount:5, stars:4, emoji:'🏢'},
+  {name:'Beach Villa - Hurghada Sahl Hasheesh', country:'Egypt', city:'Hurghada', type:'villa', lng:33.8800, lat:27.0800, price:450000, discount:8, stars:5, emoji:'🏰'},
+  {name:'Chalet - Telal Sahel North Coast', country:'Egypt', city:'North Coast', type:'chalet', lng:28.7000, lat:30.9000, price:150, discount:14, stars:4, emoji:'🏖️'},
+  {name:'Apartment for Sale - Maadi', country:'Egypt', city:'Cairo', type:'apartment', lng:31.2580, lat:29.9602, price:220000, discount:4, stars:4, emoji:'🏢'},
+
+  // ===== UAE =====
+  {name:'Burj Al Arab Jumeirah', country:'UAE', city:'Dubai', type:'hotel', lng:55.1853, lat:25.1412, price:1200, discount:10, stars:5, emoji:'🏨'},
+  {name:'Atlantis The Palm', country:'UAE', city:'Dubai', type:'hotel', lng:54.9979, lat:25.1304, price:650, discount:15, stars:5, emoji:'🏨'},
+  {name:'Emirates Palace Abu Dhabi', country:'UAE', city:'Abu Dhabi', type:'hotel', lng:54.3170, lat:24.4615, price:780, discount:12, stars:5, emoji:'🏰'},
+  {name:'Burj Khalifa - At the Top 148', country:'UAE', city:'Dubai', type:'tour', lng:55.2744, lat:25.1972, price:130, discount:15, stars:5, emoji:'🏙️'},
+  {name:'Sheikh Zayed Grand Mosque', country:'UAE', city:'Abu Dhabi', type:'tour', lng:54.4747, lat:24.4128, price:0, discount:0, stars:5, emoji:'🕌'},
+  {name:'Louvre Abu Dhabi', country:'UAE', city:'Abu Dhabi', type:'tour', lng:54.3982, lat:24.5337, price:35, discount:10, stars:5, emoji:'🎨'},
+  {name:'Dubai Marina Yacht Trip', country:'UAE', city:'Dubai', type:'marine', lng:55.1378, lat:25.0805, price:150, discount:12, stars:5, emoji:'🛥️'},
+  {name:'Deep Sea Fishing - Dubai', country:'UAE', city:'Dubai', type:'fishing', lng:55.1400, lat:25.0700, price:200, discount:10, stars:5, emoji:'🎣'},
+  {name:'Emirates: Dubai → London A380', country:'UAE', city:'Dubai', type:'flight', lng:55.3644, lat:25.2532, price:920, discount:8, stars:5, emoji:'✈️'},
+  {name:'Dubai Metro - Daily Nol Card', country:'UAE', city:'Dubai', type:'train', lng:55.2708, lat:25.2048, price:8, discount:0, stars:4, emoji:'🚇'},
+  {name:'Rolls-Royce Phantom Limousine', country:'UAE', city:'Dubai', type:'limo', lng:55.2708, lat:25.2048, price:280, discount:10, stars:5, emoji:'🚘'},
+  {name:'Pierchic Restaurant - Jumeirah', country:'UAE', city:'Dubai', type:'restaurant', lng:55.1869, lat:25.1322, price:160, discount:10, stars:5, emoji:'🦞'},
+  {name:'Marina Apartment for Rent', country:'UAE', city:'Dubai', type:'apartment', lng:55.1378, lat:25.0805, price:2800, discount:8, stars:5, emoji:'🏢'},
+  {name:'Palm Jumeirah Villa', country:'UAE', city:'Dubai', type:'villa', lng:55.1390, lat:25.1124, price:3500000, discount:5, stars:5, emoji:'🏰'},
+
+  // ===== Saudi Arabia =====
+  {name:'Fairmont Makkah Clock Tower', country:'Saudi Arabia', city:'Makkah', type:'hotel', lng:39.8262, lat:21.4225, price:350, discount:10, stars:5, emoji:'🕋'},
+  {name:'The Faisaliah Riyadh', country:'Saudi Arabia', city:'Riyadh', type:'hotel', lng:46.6856, lat:24.6911, price:290, discount:12, stars:5, emoji:'🏨'},
+  {name:'Red Sea Project Resort', country:'Saudi Arabia', city:'Umluj', type:'beach', lng:37.2658, lat:25.0314, price:520, discount:20, stars:5, emoji:'🏝️'},
+  {name:'AlUla & Hegra Tour', country:'Saudi Arabia', city:'AlUla', type:'tour', lng:37.9252, lat:26.6080, price:180, discount:20, stars:5, emoji:'🏜️'},
+  {name:'Historic Diriyah', country:'Saudi Arabia', city:'Riyadh', type:'tour', lng:46.5736, lat:24.7340, price:50, discount:10, stars:5, emoji:'🏛️'},
+  {name:'Saudia: Jeddah → Cairo', country:'Saudi Arabia', city:'Jeddah', type:'flight', lng:39.1565, lat:21.6796, price:310, discount:7, stars:4, emoji:'✈️'},
+  {name:'Haramain High Speed Train', country:'Saudi Arabia', city:'Makkah', type:'train', lng:39.9035, lat:21.4399, price:55, discount:5, stars:5, emoji:'🚄'},
+  {name:'VIP Limousine to Haram', country:'Saudi Arabia', city:'Makkah', type:'limo', lng:39.8262, lat:21.4225, price:90, discount:8, stars:5, emoji:'🚙'},
+  {name:'Najd Village Restaurant', country:'Saudi Arabia', city:'Riyadh', type:'restaurant', lng:46.6420, lat:24.6488, price:40, discount:10, stars:4, emoji:'🍖'},
+
+  // ===== Turkey =====
+  {name:'Çırağan Palace Kempinski', country:'Turkey', city:'Istanbul', type:'hotel', lng:29.0664, lat:41.0431, price:520, discount:15, stars:5, emoji:'🏨'},
+  {name:'Four Seasons Bosphorus', country:'Turkey', city:'Istanbul', type:'hotel', lng:29.0395, lat:41.0421, price:480, discount:12, stars:5, emoji:'🏨'},
+  {name:'Hagia Sophia & Blue Mosque Tour', country:'Turkey', city:'Istanbul', type:'tour', lng:28.9802, lat:41.0086, price:70, discount:10, stars:5, emoji:'🕌'},
+  {name:'Cappadocia Hot Air Balloon', country:'Turkey', city:'Cappadocia', type:'tour', lng:34.8533, lat:38.6431, price:250, discount:20, stars:5, emoji:'🎈'},
+  {name:'Pamukkale & Thermal Pools', country:'Turkey', city:'Denizli', type:'tour', lng:29.1206, lat:37.9203, price:90, discount:15, stars:5, emoji:'♨️'},
+  {name:'Bosphorus Dinner Cruise', country:'Turkey', city:'Istanbul', type:'marine', lng:29.0094, lat:41.0490, price:65, discount:12, stars:5, emoji:'⛵'},
+  {name:'Turkish Airlines: IST → JED', country:'Turkey', city:'Istanbul', type:'flight', lng:28.7414, lat:41.2753, price:340, discount:9, stars:5, emoji:'✈️'},
+  {name:'Marmaray - Under the Bosphorus', country:'Turkey', city:'Istanbul', type:'train', lng:29.0094, lat:40.9925, price:3, discount:0, stars:4, emoji:'🚇'},
+  {name:'Nusr-Et Steakhouse', country:'Turkey', city:'Istanbul', type:'restaurant', lng:29.0094, lat:41.0490, price:150, discount:5, stars:5, emoji:'🥩'},
+
+  // ===== France =====
+  {name:'The Ritz Paris', country:'France', city:'Paris', type:'hotel', lng:2.3287, lat:48.8683, price:1500, discount:8, stars:5, emoji:'🏨'},
+  {name:'Eiffel Tower Summit Access', country:'France', city:'Paris', type:'tour', lng:2.2945, lat:48.8584, price:75, discount:10, stars:5, emoji:'🗼'},
+  {name:'Louvre Museum', country:'France', city:'Paris', type:'tour', lng:2.3376, lat:48.8606, price:25, discount:5, stars:5, emoji:'🎨'},
+  {name:'Palace of Versailles', country:'France', city:'Versailles', type:'tour', lng:2.1204, lat:48.8049, price:45, discount:10, stars:5, emoji:'🏰'},
+  {name:'Air France: Paris → NYC', country:'France', city:'Paris', type:'flight', lng:2.5479, lat:49.0097, price:680, discount:10, stars:5, emoji:'✈️'},
+  {name:'TGV: Paris → Lyon', country:'France', city:'Paris', type:'train', lng:2.3739, lat:48.8443, price:90, discount:8, stars:5, emoji:'🚄'},
+  {name:'Le Jules Verne (Eiffel Tower)', country:'France', city:'Paris', type:'restaurant', lng:2.2945, lat:48.8584, price:280, discount:5, stars:5, emoji:'🍷'},
+
+  // ===== Maldives =====
+  {name:'Soneva Jani Resort', country:'Maldives', city:'Noonu Atoll', type:'beach', lng:73.4239, lat:5.8736, price:1850, discount:15, stars:5, emoji:'🏝️'},
+  {name:'Cheval Blanc Randheli', country:'Maldives', city:'Malé', type:'beach', lng:73.5093, lat:4.1755, price:850, discount:18, stars:5, emoji:'🏖️'},
+  {name:'Manta Ray Diving Trip', country:'Maldives', city:'Baa Atoll', type:'marine', lng:73.0707, lat:5.1369, price:220, discount:12, stars:5, emoji:'🤿'},
+
+  // ===== Japan =====
+  {name:'Park Hyatt Tokyo', country:'Japan', city:'Tokyo', type:'hotel', lng:139.6917, lat:35.6895, price:680, discount:12, stars:5, emoji:'🏨'},
+  {name:'Senso-ji & Asakusa Tour', country:'Japan', city:'Tokyo', type:'tour', lng:139.7967, lat:35.7148, price:55, discount:10, stars:5, emoji:'⛩️'},
+  {name:'Mt. Fuji & Hakone Day Trip', country:'Japan', city:'Hakone', type:'tour', lng:138.7274, lat:35.3606, price:140, discount:15, stars:5, emoji:'🗻'},
+  {name:'Shinkansen: Tokyo → Kyoto', country:'Japan', city:'Tokyo', type:'train', lng:139.7673, lat:35.6812, price:130, discount:5, stars:5, emoji:'🚄'},
+  {name:'Sukiyabashi Jiro', country:'Japan', city:'Tokyo', type:'restaurant', lng:139.7639, lat:35.6727, price:300, discount:5, stars:5, emoji:'🍣'},
+
+  // ===== USA =====
+  {name:'The Plaza New York', country:'USA', city:'New York', type:'hotel', lng:-73.9745, lat:40.7644, price:720, discount:10, stars:5, emoji:'🏨'},
+  {name:'Statue of Liberty & Ellis Island', country:'USA', city:'New York', type:'tour', lng:-74.0445, lat:40.6892, price:35, discount:8, stars:5, emoji:'🗽'},
+  {name:'Times Square & Broadway Show', country:'USA', city:'New York', type:'tour', lng:-73.9855, lat:40.7580, price:150, discount:12, stars:5, emoji:'🎭'},
+  {name:'Caribbean Cruise 7 Nights', country:'USA', city:'Miami', type:'cruise', lng:-80.1918, lat:25.7617, price:900, discount:22, stars:5, emoji:'🚢'},
+  {name:'Delta: NYC → London', country:'USA', city:'New York', type:'flight', lng:-73.7781, lat:40.6413, price:580, discount:10, stars:4, emoji:'✈️'},
+  {name:'NYC Subway 7-Day Pass', country:'USA', city:'New York', type:'train', lng:-73.9857, lat:40.7484, price:34, discount:0, stars:3, emoji:'🚇'},
+
+  // ===== UK =====
+  {name:'The Savoy London', country:'UK', city:'London', type:'hotel', lng:-0.1208, lat:51.5103, price:780, discount:10, stars:5, emoji:'🏨'},
+  {name:'Tower of London & Crown Jewels', country:'UK', city:'London', type:'tour', lng:-0.0759, lat:51.5081, price:40, discount:8, stars:5, emoji:'🏰'},
+  {name:'London Eye', country:'UK', city:'London', type:'tour', lng:-0.1196, lat:51.5033, price:38, discount:10, stars:5, emoji:'🎡'},
+  {name:'Tube - Oyster Day Pass', country:'UK', city:'London', type:'train', lng:-0.1276, lat:51.5074, price:15, discount:0, stars:4, emoji:'🚇'},
+
+  // ===== Greece =====
+  {name:'Katikies Santorini', country:'Greece', city:'Santorini', type:'beach', lng:25.4615, lat:36.3932, price:480, discount:15, stars:5, emoji:'🏝️'},
+  {name:'Acropolis & Parthenon Tour', country:'Greece', city:'Athens', type:'tour', lng:23.7257, lat:37.9715, price:30, discount:8, stars:5, emoji:'🏛️'},
+
+  // ===== Italy =====
+  {name:'Hotel Danieli Venice', country:'Italy', city:'Venice', type:'hotel', lng:12.3439, lat:45.4339, price:620, discount:12, stars:5, emoji:'🏨'},
+  {name:'Colosseum & Roman Forum', country:'Italy', city:'Rome', type:'tour', lng:12.4922, lat:41.8902, price:55, discount:10, stars:5, emoji:'🏛️'},
+  {name:'Venice Gondola Ride', country:'Italy', city:'Venice', type:'tour', lng:12.3358, lat:45.4341, price:90, discount:8, stars:5, emoji:'🛶'},
+  {name:'Da Vittorio - Milan', country:'Italy', city:'Milan', type:'restaurant', lng:9.1900, lat:45.4642, price:220, discount:8, stars:5, emoji:'🍝'},
+
+  // ===== Spain =====
+  {name:'Hotel Arts Barcelona', country:'Spain', city:'Barcelona', type:'hotel', lng:2.1962, lat:41.3863, price:450, discount:14, stars:5, emoji:'🏨'},
+  {name:'Sagrada Família', country:'Spain', city:'Barcelona', type:'tour', lng:2.1744, lat:41.4036, price:35, discount:10, stars:5, emoji:'⛪'},
+
+  // ===== Egypt - Apartments in New Cities (Sale & Rent) =====
+  {name:'Apartment - New Administrative Capital R7', country:'Egypt', city:'New Administrative Capital', type:'apartment', lng:31.7430, lat:30.0260, price:165000, discount:8, stars:5, emoji:'🏙️'},
+  {name:'Penthouse - New Capital Downtown', country:'Egypt', city:'New Administrative Capital', type:'apartment', lng:31.7510, lat:30.0150, price:285000, discount:6, stars:5, emoji:'🏙️'},
+  {name:'Apartment for Rent - New Capital', country:'Egypt', city:'New Administrative Capital', type:'apartment', lng:31.7390, lat:30.0220, price:850, discount:10, stars:4, emoji:'🏢'},
+  {name:'Apartment - El Shorouk City', country:'Egypt', city:'El Shorouk', type:'apartment', lng:31.6090, lat:30.1232, price:95000, discount:7, stars:4, emoji:'🏢'},
+  {name:'Apartment for Rent - El Shorouk', country:'Egypt', city:'El Shorouk', type:'apartment', lng:31.6100, lat:30.1200, price:420, discount:10, stars:4, emoji:'🏢'},
+  {name:'Apartment - Madinaty B6', country:'Egypt', city:'Madinaty', type:'apartment', lng:31.6510, lat:30.1050, price:140000, discount:6, stars:5, emoji:'🏢'},
+  {name:'Apartment for Rent - Madinaty', country:'Egypt', city:'Madinaty', type:'apartment', lng:31.6520, lat:30.1080, price:600, discount:8, stars:4, emoji:'🏢'},
+  {name:'Apartment - Mountain View iCity NC', country:'Egypt', city:'New Cairo', type:'apartment', lng:31.4900, lat:30.0100, price:195000, discount:5, stars:5, emoji:'🏢'},
+  {name:'Apartment - Mivida 5th Settlement', country:'Egypt', city:'New Cairo', type:'apartment', lng:31.4700, lat:30.0050, price:230000, discount:5, stars:5, emoji:'🏢'},
+  {name:'Apartment for Rent - 5th Settlement', country:'Egypt', city:'New Cairo', type:'apartment', lng:31.4920, lat:30.0090, price:720, discount:9, stars:4, emoji:'🏢'},
+  {name:'Apartment - Hyde Park New Cairo', country:'Egypt', city:'New Cairo', type:'apartment', lng:31.4830, lat:30.0190, price:215000, discount:6, stars:5, emoji:'🏢'},
+  {name:'Apartment - October Gardens', country:'Egypt', city:'6th October', type:'apartment', lng:30.9500, lat:29.9600, price:110000, discount:7, stars:4, emoji:'🏢'},
+  {name:'Apartment - Sheikh Zayed Beverly Hills', country:'Egypt', city:'Sheikh Zayed', type:'apartment', lng:30.9700, lat:30.0760, price:240000, discount:5, stars:5, emoji:'🏢'},
+  {name:'Apartment - New Mansoura', country:'Egypt', city:'New Mansoura', type:'apartment', lng:31.3200, lat:31.4800, price:120000, discount:10, stars:4, emoji:'🏢'},
+  {name:'Apartment - New Alamein Towers', country:'Egypt', city:'New Alamein', type:'apartment', lng:28.8500, lat:30.8300, price:260000, discount:12, stars:5, emoji:'🌊'},
+  {name:'Apartment - New Suez (Al-Malaha)', country:'Egypt', city:'Suez - El Malaha', type:'apartment', lng:32.4600, lat:29.9300, price:85000, discount:8, stars:4, emoji:'🏢'},
+  {name:'Apartment for Rent - Suez Corniche', country:'Egypt', city:'Suez', type:'apartment', lng:32.5500, lat:29.9700, price:300, discount:5, stars:4, emoji:'🏢'},
+  {name:'Apartment - New Ismailia', country:'Egypt', city:'New Ismailia', type:'apartment', lng:32.3000, lat:30.6000, price:95000, discount:8, stars:4, emoji:'🏢'},
+  {name:'Apartment - Capital Gardens Mostakbal', country:'Egypt', city:'Mostakbal City', type:'apartment', lng:31.6200, lat:30.0600, price:135000, discount:7, stars:4, emoji:'🏢'},
+  {name:'Apartment - Badya Palm Hills', country:'Egypt', city:'6th October', type:'apartment', lng:30.9100, lat:29.9400, price:155000, discount:6, stars:5, emoji:'🏢'},
+  {name:'Apartment - New Heliopolis', country:'Egypt', city:'New Heliopolis', type:'apartment', lng:31.6900, lat:30.1500, price:125000, discount:8, stars:4, emoji:'🏢'},
+
+  // ===== Egypt - Beaches & Beach Resorts (Red Sea & Sinai) =====
+  {name:'Telal Sokhna Private Beach', country:'Egypt', city:'Ain Sokhna', type:'beach', lng:32.3400, lat:29.6000, price:60, discount:15, stars:5, emoji:'🏖️'},
+  {name:'Porto Sokhna Beach Resort', country:'Egypt', city:'Ain Sokhna', type:'beach', lng:32.3450, lat:29.5950, price:85, discount:20, stars:5, emoji:'🏖️'},
+  {name:'Movenpick El Sokhna Beach', country:'Egypt', city:'Ain Sokhna', type:'beach', lng:32.3600, lat:29.5700, price:140, discount:18, stars:5, emoji:'🏖️'},
+  {name:'Stella Di Mare Sokhna', country:'Egypt', city:'Ain Sokhna', type:'beach', lng:32.3300, lat:29.6100, price:130, discount:15, stars:5, emoji:'🏖️'},
+  {name:'Sahl Hasheesh Beach - Hurghada', country:'Egypt', city:'Hurghada', type:'beach', lng:33.8900, lat:27.0900, price:120, discount:18, stars:5, emoji:'🏝️'},
+  {name:'Makadi Bay Beach', country:'Egypt', city:'Hurghada', type:'beach', lng:33.8900, lat:27.0600, price:110, discount:20, stars:5, emoji:'🏝️'},
+  {name:'El Gouna Lagoon Beach', country:'Egypt', city:'El Gouna', type:'beach', lng:33.6783, lat:27.3942, price:160, discount:15, stars:5, emoji:'🏖️'},
+  {name:'Soma Bay Beach Resort', country:'Egypt', city:'Safaga', type:'beach', lng:33.9700, lat:26.8500, price:150, discount:17, stars:5, emoji:'🏖️'},
+  {name:'Naama Bay Beach', country:'Egypt', city:'Sharm El Sheikh', type:'beach', lng:34.3300, lat:27.9100, price:100, discount:15, stars:5, emoji:'🏝️'},
+  {name:'Nabq Bay Beach Resort', country:'Egypt', city:'Sharm El Sheikh', type:'beach', lng:34.4200, lat:28.0700, price:130, discount:18, stars:5, emoji:'🏖️'},
+  {name:'Ras Um Sid Cliff Beach', country:'Egypt', city:'Sharm El Sheikh', type:'beach', lng:34.3050, lat:27.8500, price:90, discount:12, stars:5, emoji:'🏝️'},
+  {name:'Dahab Lagoon Beach', country:'Egypt', city:'Dahab', type:'beach', lng:34.5100, lat:28.5000, price:55, discount:15, stars:4, emoji:'🏖️'},
+  {name:'Blue Hole Dahab', country:'Egypt', city:'Dahab', type:'beach', lng:34.5380, lat:28.5740, price:45, discount:10, stars:5, emoji:'🤿'},
+  {name:'Nuweiba Beach Camp', country:'Egypt', city:'Nuweiba', type:'beach', lng:34.6670, lat:29.0300, price:35, discount:15, stars:4, emoji:'🏖️'},
+  {name:'Taba Heights Beach', country:'Egypt', city:'Taba', type:'beach', lng:34.7770, lat:29.4530, price:120, discount:18, stars:5, emoji:'🏖️'},
+  {name:'Marsa Alam Coral Beach', country:'Egypt', city:'Marsa Alam', type:'beach', lng:34.8900, lat:25.0700, price:110, discount:20, stars:5, emoji:'🏝️'},
+
+  // ===== Egypt - More Hotels (Sokhna, Hurghada, Sharm, Dahab) =====
+  {name:'Tolip Resort & Spa Sokhna', country:'Egypt', city:'Ain Sokhna', type:'hotel', lng:32.3550, lat:29.5850, price:130, discount:18, stars:5, emoji:'🏨'},
+  {name:'Steigenberger Al Dau Hurghada', country:'Egypt', city:'Hurghada', type:'hotel', lng:33.8500, lat:27.1800, price:170, discount:15, stars:5, emoji:'🏨'},
+  {name:'Hurghada Marriott Beach Resort', country:'Egypt', city:'Hurghada', type:'hotel', lng:33.8100, lat:27.2400, price:160, discount:14, stars:5, emoji:'🏨'},
+  {name:'Rixos Premium Magawish', country:'Egypt', city:'Hurghada', type:'hotel', lng:33.8200, lat:27.1300, price:210, discount:20, stars:5, emoji:'🏨'},
+  {name:'Four Seasons Sharm El Sheikh', country:'Egypt', city:'Sharm El Sheikh', type:'hotel', lng:34.3160, lat:27.8770, price:380, discount:15, stars:5, emoji:'🏨'},
+  {name:'Rixos Sharm El Sheikh', country:'Egypt', city:'Sharm El Sheikh', type:'hotel', lng:34.4150, lat:28.0680, price:260, discount:18, stars:5, emoji:'🏨'},
+  {name:'Savoy Sharm El Sheikh', country:'Egypt', city:'Sharm El Sheikh', type:'hotel', lng:34.4200, lat:27.9200, price:220, discount:16, stars:5, emoji:'🏨'},
+  {name:'Le Méridien Dahab Resort', country:'Egypt', city:'Dahab', type:'hotel', lng:34.5080, lat:28.4980, price:140, discount:15, stars:5, emoji:'🏨'},
+  {name:'Swiss Inn Dahab Resort', country:'Egypt', city:'Dahab', type:'hotel', lng:34.5120, lat:28.5050, price:95, discount:18, stars:4, emoji:'🏨'},
+
+  // ===== Egypt - More Restaurants =====
+  {name:'Andrea El Mariouteya', country:'Egypt', city:'Cairo', type:'restaurant', lng:31.0800, lat:29.9700, price:25, discount:10, stars:4, emoji:'🍗'},
+  {name:'Zooba - Egyptian Street Food', country:'Egypt', city:'Cairo', type:'restaurant', lng:31.2200, lat:30.0500, price:15, discount:10, stars:4, emoji:'🥙'},
+  {name:'Lucille\'s Burger - Maadi', country:'Egypt', city:'Cairo', type:'restaurant', lng:31.2580, lat:29.9600, price:20, discount:8, stars:4, emoji:'🍔'},
+  {name:'Felfela Restaurant Downtown', country:'Egypt', city:'Cairo', type:'restaurant', lng:31.2400, lat:30.0500, price:18, discount:10, stars:4, emoji:'🥗'},
+  {name:'White & Blue - El Gouna', country:'Egypt', city:'El Gouna', type:'restaurant', lng:33.6800, lat:27.3950, price:40, discount:12, stars:5, emoji:'🦐'},
+  {name:'Farsha Mountain Lounge', country:'Egypt', city:'Sharm El Sheikh', type:'restaurant', lng:34.3050, lat:27.8550, price:35, discount:10, stars:5, emoji:'🍹'},
+  {name:'Pomodoro Restaurant - Hurghada', country:'Egypt', city:'Hurghada', type:'restaurant', lng:33.8200, lat:27.2300, price:30, discount:10, stars:4, emoji:'🍝'},
+
+  // ===== World - More Hotels =====
+  {name:'Marina Bay Sands', country:'Singapore', city:'Singapore', type:'hotel', lng:103.8607, lat:1.2834, price:550, discount:12, stars:5, emoji:'🏨'},
+  {name:'The Peninsula Hong Kong', country:'Hong Kong', city:'Hong Kong', type:'hotel', lng:114.1719, lat:22.2950, price:680, discount:10, stars:5, emoji:'🏨'},
+  {name:'Mandarin Oriental Bangkok', country:'Thailand', city:'Bangkok', type:'hotel', lng:100.5140, lat:13.7220, price:420, discount:14, stars:5, emoji:'🏨'},
+  {name:'Aman Tokyo', country:'Japan', city:'Tokyo', type:'hotel', lng:139.7644, lat:35.6850, price:1100, discount:8, stars:5, emoji:'🏨'},
+  {name:'The Ritz-Carlton Bali', country:'Indonesia', city:'Bali', type:'hotel', lng:115.2160, lat:-8.7820, price:380, discount:18, stars:5, emoji:'🏝️'},
+  {name:'Four Seasons George V Paris', country:'France', city:'Paris', type:'hotel', lng:2.3007, lat:48.8688, price:1450, discount:8, stars:5, emoji:'🏨'},
+  {name:'Hotel de Crillon', country:'France', city:'Paris', type:'hotel', lng:2.3214, lat:48.8676, price:1200, discount:10, stars:5, emoji:'🏨'},
+  {name:'Hassler Roma', country:'Italy', city:'Rome', type:'hotel', lng:12.4830, lat:41.9060, price:580, discount:12, stars:5, emoji:'🏨'},
+  {name:'Hotel Adlon Kempinski', country:'Germany', city:'Berlin', type:'hotel', lng:13.3800, lat:52.5163, price:480, discount:10, stars:5, emoji:'🏨'},
+  {name:'Baur au Lac Zurich', country:'Switzerland', city:'Zurich', type:'hotel', lng:8.5380, lat:47.3650, price:780, discount:8, stars:5, emoji:'🏨'},
+
+  // ===== World - More Restaurants =====
+  {name:'Noma Copenhagen', country:'Denmark', city:'Copenhagen', type:'restaurant', lng:12.6100, lat:55.6830, price:450, discount:5, stars:5, emoji:'🍽️'},
+  {name:'Eleven Madison Park', country:'USA', city:'New York', type:'restaurant', lng:-73.9870, lat:40.7416, price:380, discount:5, stars:5, emoji:'🍽️'},
+  {name:'Gaggan - Bangkok', country:'Thailand', city:'Bangkok', type:'restaurant', lng:100.5450, lat:13.7400, price:200, discount:8, stars:5, emoji:'🍛'},
+  {name:'Ottolenghi - London', country:'UK', city:'London', type:'restaurant', lng:-0.1500, lat:51.5340, price:80, discount:10, stars:5, emoji:'🥗'},
+
+  // ===== World - More Apartments (Rent) =====
+  {name:'Apartment for Rent - Istanbul Şişli', country:'Turkey', city:'Istanbul', type:'apartment', lng:28.9870, lat:41.0600, price:900, discount:8, stars:4, emoji:'🏢'},
+  {name:'Apartment for Rent - Jeddah Corniche', country:'Saudi Arabia', city:'Jeddah', type:'apartment', lng:39.1100, lat:21.5400, price:1500, discount:10, stars:5, emoji:'🏢'},
+  {name:'Apartment for Rent - Riyadh Olaya', country:'Saudi Arabia', city:'Riyadh', type:'apartment', lng:46.6770, lat:24.6920, price:1300, discount:8, stars:4, emoji:'🏢'},
+  {name:'Apartment for Rent - Downtown Dubai', country:'UAE', city:'Dubai', type:'apartment', lng:55.2740, lat:25.1970, price:2500, discount:10, stars:5, emoji:'🏢'},
+  {name:'Apartment for Rent - London Mayfair', country:'UK', city:'London', type:'apartment', lng:-0.1480, lat:51.5100, price:4500, discount:5, stars:5, emoji:'🏢'},
+  {name:'Apartment for Rent - Paris 7e', country:'France', city:'Paris', type:'apartment', lng:2.3100, lat:48.8550, price:3200, discount:8, stars:5, emoji:'🏢'},
+  {name:'Apartment for Rent - Manhattan UES', country:'USA', city:'New York', type:'apartment', lng:-73.9580, lat:40.7740, price:5200, discount:6, stars:5, emoji:'🏢'},
+
+  // ===== Arab Countries — Expanded Coverage =====
+  // Kuwait
+  {name:'Four Seasons Kuwait', country:'Kuwait', city:'Kuwait City', type:'hotel', lng:47.9774, lat:29.3759, price:380, discount:12, stars:5, emoji:'🏨'},
+  {name:'Kuwait Towers Tour', country:'Kuwait', city:'Kuwait City', type:'tour', lng:48.0030, lat:29.3897, price:25, discount:10, stars:4, emoji:'🗼'},
+  {name:'Marina Crescent Yacht Trip', country:'Kuwait', city:'Salmiya', type:'marine', lng:48.0858, lat:29.3375, price:180, discount:15, stars:5, emoji:'🛥️'},
+  {name:'Failaka Island Day Trip', country:'Kuwait', city:'Kuwait City', type:'cruise', lng:48.3300, lat:29.4500, price:90, discount:12, stars:4, emoji:'🚢'},
+
+  // Qatar
+  {name:'Mandarin Oriental Doha', country:'Qatar', city:'Doha', type:'hotel', lng:51.5310, lat:25.2867, price:520, discount:12, stars:5, emoji:'🏨'},
+  {name:'Souq Waqif Tour', country:'Qatar', city:'Doha', type:'tour', lng:51.5333, lat:25.2876, price:35, discount:8, stars:5, emoji:'🛕'},
+  {name:'The Pearl Qatar Apartment', country:'Qatar', city:'Doha', type:'apartment', lng:51.5500, lat:25.3700, price:2200, discount:10, stars:5, emoji:'🏢'},
+  {name:'Dhow Cruise Doha Corniche', country:'Qatar', city:'Doha', type:'marine', lng:51.5300, lat:25.2900, price:60, discount:10, stars:4, emoji:'⛵'},
+  {name:'Qatar Airways: DOH → LHR', country:'Qatar', city:'Doha', type:'flight', lng:51.6080, lat:25.2731, price:780, discount:8, stars:5, emoji:'✈️'},
+
+  // Bahrain
+  {name:'Four Seasons Bahrain Bay', country:'Bahrain', city:'Manama', type:'hotel', lng:50.5860, lat:26.2400, price:340, discount:12, stars:5, emoji:'🏨'},
+  {name:'Bahrain F1 Circuit Tour', country:'Bahrain', city:'Sakhir', type:'tour', lng:50.5106, lat:26.0325, price:55, discount:10, stars:5, emoji:'🏎️'},
+  {name:'Pearl Diving Trip', country:'Bahrain', city:'Manama', type:'marine', lng:50.5860, lat:26.2200, price:120, discount:12, stars:5, emoji:'🤿'},
+
+  // Oman
+  {name:'Six Senses Zighy Bay', country:'Oman', city:'Musandam', type:'beach', lng:56.3500, lat:26.2100, price:780, discount:18, stars:5, emoji:'🏝️'},
+  {name:'Sultan Qaboos Grand Mosque', country:'Oman', city:'Muscat', type:'tour', lng:58.3890, lat:23.5840, price:0, discount:0, stars:5, emoji:'🕌'},
+  {name:'Wahiba Sands Desert Safari', country:'Oman', city:'Wahiba', type:'tour', lng:58.7000, lat:21.5000, price:140, discount:15, stars:5, emoji:'🏜️'},
+  {name:'Dolphin Watching Muscat', country:'Oman', city:'Muscat', type:'marine', lng:58.4000, lat:23.6000, price:55, discount:12, stars:5, emoji:'🐬'},
+  {name:'Musandam Dhow Cruise', country:'Oman', city:'Khasab', type:'cruise', lng:56.2480, lat:26.1820, price:90, discount:15, stars:5, emoji:'🚢'},
+
+  // Jordan
+  {name:'Kempinski Aqaba', country:'Jordan', city:'Aqaba', type:'hotel', lng:35.0050, lat:29.5350, price:260, discount:15, stars:5, emoji:'🏨'},
+  {name:'Petra & Treasury Tour', country:'Jordan', city:'Petra', type:'tour', lng:35.4444, lat:30.3285, price:90, discount:12, stars:5, emoji:'🏛️'},
+  {name:'Wadi Rum Jeep & Camp', country:'Jordan', city:'Wadi Rum', type:'tour', lng:35.4200, lat:29.5800, price:120, discount:15, stars:5, emoji:'🏜️'},
+  {name:'Dead Sea Float Spa', country:'Jordan', city:'Dead Sea', type:'beach', lng:35.5800, lat:31.5500, price:75, discount:10, stars:5, emoji:'🏖️'},
+  {name:'Aqaba Red Sea Diving', country:'Jordan', city:'Aqaba', type:'marine', lng:34.9700, lat:29.4600, price:85, discount:12, stars:5, emoji:'🤿'},
+
+  // Lebanon
+  {name:'Phoenicia Hotel Beirut', country:'Lebanon', city:'Beirut', type:'hotel', lng:35.4938, lat:33.9000, price:230, discount:14, stars:5, emoji:'🏨'},
+  {name:'Jeita Grotto Tour', country:'Lebanon', city:'Jeita', type:'tour', lng:35.6418, lat:33.9450, price:30, discount:10, stars:5, emoji:'🕳️'},
+  {name:'Byblos Old City Tour', country:'Lebanon', city:'Byblos', type:'tour', lng:35.6500, lat:34.1230, price:25, discount:8, stars:5, emoji:'🏛️'},
+  {name:'Em Sherif Restaurant', country:'Lebanon', city:'Beirut', type:'restaurant', lng:35.5050, lat:33.8870, price:120, discount:10, stars:5, emoji:'🥙'},
+
+  // Morocco
+  {name:'La Mamounia Marrakech', country:'Morocco', city:'Marrakech', type:'hotel', lng:-7.9930, lat:31.6240, price:520, discount:15, stars:5, emoji:'🏨'},
+  {name:'Jemaa el-Fna & Souks Tour', country:'Morocco', city:'Marrakech', type:'tour', lng:-7.9893, lat:31.6258, price:35, discount:10, stars:5, emoji:'🛕'},
+  {name:'Sahara Desert Camel Trek', country:'Morocco', city:'Merzouga', type:'tour', lng:-3.9900, lat:31.0980, price:150, discount:15, stars:5, emoji:'🐪'},
+  {name:'Chefchaouen Blue City Tour', country:'Morocco', city:'Chefchaouen', type:'tour', lng:-5.2636, lat:35.1688, price:60, discount:12, stars:5, emoji:'🏘️'},
+  {name:'Royal Air Maroc: CMN → CAI', country:'Morocco', city:'Casablanca', type:'flight', lng:-7.5898, lat:33.3675, price:420, discount:10, stars:4, emoji:'✈️'},
+
+  // Tunisia
+  {name:'Movenpick Sousse Resort', country:'Tunisia', city:'Sousse', type:'beach', lng:10.6411, lat:35.8254, price:130, discount:18, stars:5, emoji:'🏖️'},
+  {name:'Carthage & Sidi Bou Said Tour', country:'Tunisia', city:'Tunis', type:'tour', lng:10.3232, lat:36.8528, price:45, discount:12, stars:5, emoji:'🏛️'},
+  {name:'Djerba Island Boat Trip', country:'Tunisia', city:'Djerba', type:'marine', lng:10.8451, lat:33.8076, price:65, discount:15, stars:4, emoji:'⛵'},
+
+  // Algeria
+  {name:'Sofitel Algiers Hamma Garden', country:'Algeria', city:'Algiers', type:'hotel', lng:3.0700, lat:36.7440, price:180, discount:12, stars:5, emoji:'🏨'},
+  {name:'Casbah of Algiers Tour', country:'Algeria', city:'Algiers', type:'tour', lng:3.0600, lat:36.7830, price:30, discount:10, stars:4, emoji:'🛕'},
+  {name:'Tassili n\'Ajjer Desert Tour', country:'Algeria', city:'Djanet', type:'tour', lng:9.4844, lat:24.5544, price:220, discount:15, stars:5, emoji:'🏜️'},
+
+  // Iraq
+  {name:'Babylon Rotana Baghdad', country:'Iraq', city:'Baghdad', type:'hotel', lng:44.3870, lat:33.3100, price:150, discount:10, stars:5, emoji:'🏨'},
+  {name:'Karbala Holy Shrines Tour', country:'Iraq', city:'Karbala', type:'tour', lng:44.0250, lat:32.6160, price:40, discount:8, stars:5, emoji:'🕌'},
+  {name:'Erbil Citadel Tour', country:'Iraq', city:'Erbil', type:'tour', lng:44.0090, lat:36.1900, price:25, discount:10, stars:4, emoji:'🏛️'},
+
+  // Syria
+  {name:'Four Seasons Damascus', country:'Syria', city:'Damascus', type:'hotel', lng:36.2870, lat:33.5060, price:140, discount:12, stars:5, emoji:'🏨'},
+  {name:'Old Damascus Souk Tour', country:'Syria', city:'Damascus', type:'tour', lng:36.3070, lat:33.5120, price:25, discount:10, stars:4, emoji:'🛕'},
+
+  // Yemen
+  {name:'Socotra Island Eco Tour', country:'Yemen', city:'Socotra', type:'tour', lng:53.8200, lat:12.4634, price:280, discount:15, stars:5, emoji:'🌴'},
+  {name:'Old Sana\'a UNESCO Tour', country:'Yemen', city:'Sana\'a', type:'tour', lng:44.2067, lat:15.3694, price:35, discount:10, stars:5, emoji:'🏛️'},
+
+  // Sudan
+  {name:'Corinthia Khartoum', country:'Sudan', city:'Khartoum', type:'hotel', lng:32.5599, lat:15.5007, price:170, discount:12, stars:5, emoji:'🏨'},
+  {name:'Meroë Pyramids Tour', country:'Sudan', city:'Meroë', type:'tour', lng:33.7220, lat:16.9380, price:90, discount:15, stars:5, emoji:'🏺'},
+
+  // Libya
+  {name:'Corinthia Tripoli', country:'Libya', city:'Tripoli', type:'hotel', lng:13.1810, lat:32.8970, price:160, discount:10, stars:5, emoji:'🏨'},
+  {name:'Leptis Magna Roman Ruins', country:'Libya', city:'Al Khums', type:'tour', lng:14.2900, lat:32.6380, price:55, discount:12, stars:5, emoji:'🏛️'},
+
+  // Palestine
+  {name:'Jacir Palace Bethlehem', country:'Palestine', city:'Bethlehem', type:'hotel', lng:35.1900, lat:31.7050, price:180, discount:12, stars:5, emoji:'🏨'},
+  {name:'Old City of Jerusalem Tour', country:'Palestine', city:'Jerusalem', type:'tour', lng:35.2310, lat:31.7780, price:40, discount:10, stars:5, emoji:'🕌'},
+  {name:'Dome of the Rock Visit', country:'Palestine', city:'Jerusalem', type:'tour', lng:35.2354, lat:31.7780, price:0, discount:0, stars:5, emoji:'🕌'},
+];
+
+const typeColor = {hotel:'#c084fc', tour:'#f472b6', cruise:'#5eead4', beach:'#fcd34d', flight:'#60a5fa', train:'#f87171', limo:'#fb923c', restaurant:'#a3e635', fishing:'#7dd3fc', marine:'#86efac', villa:'#f0abfc', chalet:'#fbcfe8', apartment:'#a5b4fc'};
+const typeLabel = {hotel:'Hotel', tour:'Tour', cruise:'Cruise', beach:'Beach Resort', flight:'Flight', train:'Train/Metro', limo:'Limousine', restaurant:'Restaurant', fishing:'Fishing Trip', marine:'Marine Trip', villa:'Villa', chalet:'Chalet', apartment:'Apartment'};
+const typeTagClass = {hotel:'tag-hotel', tour:'tag-tour', cruise:'tag-cruise', beach:'tag-beach', flight:'tag-flight', train:'tag-train', limo:'tag-limo', restaurant:'tag-restaurant', fishing:'tag-fishing', marine:'tag-marine', villa:'tag-villa', chalet:'tag-chalet', apartment:'tag-apartment'};
+
+const FILTERS = [
+  {key:'all', label:'All'}, {key:'hotel', label:'🏨 Hotels'}, {key:'tour', label:'🗺️ Tours'},
+  {key:'beach', label:'🏖️ Beach'}, {key:'fishing', label:'🎣 Fishing'}, {key:'marine', label:'⛵ Marine'},
+  {key:'cruise', label:'🚢 Cruise'}, {key:'flight', label:'✈️ Flights'}, {key:'train', label:'🚄 Trains'},
+  {key:'limo', label:'🚘 Limo'}, {key:'restaurant', label:'🍽️ Food'},
+  {key:'villa', label:'🏰 Villas'}, {key:'chalet', label:'🏠 Chalets'}, {key:'apartment', label:'🏢 Apartments'}
+];
+
+let map, is3D=true, rotating=false, rotationFrame=null, currentSvc=null, bookings=[], activeFilter='all';
+
+function buildFilters(){
+  const fb = document.getElementById('filterbar');
+  fb.innerHTML = FILTERS.map(f=>`<button class="fbtn ${f.key===activeFilter?'active':''}" data-k="${f.key}" onclick="setFilter('${f.key}')">${f.label}</button>`).join('');
+}
+function setFilter(k){
+  activeFilter = k;
+  document.querySelectorAll('.fbtn').forEach(b=>b.classList.toggle('active', b.dataset.k===k));
+  if (map && map.getSource('svcs')) refreshSource();
+}
+function getFiltered(){ return activeFilter==='all' ? SERVICES : SERVICES.filter(s=>s.type===activeFilter); }
+let svcMarkers = [];
+function refreshSource(){
+  const list = getFiltered();
+  const features = list.map((s)=>({
+    type:'Feature',
+    properties:{ id:SERVICES.indexOf(s), name:s.name, type:s.type, color:typeColor[s.type] },
+    geometry:{ type:'Point', coordinates:[s.lng, s.lat] }
+  }));
+  if (map.getSource('svcs')) map.getSource('svcs').setData({type:'FeatureCollection', features});
+  rebuildEmojiMarkers(list);
+}
+
+function rebuildEmojiMarkers(list){
+  svcMarkers.forEach(m=>m.remove());
+  svcMarkers = [];
+  list.forEach((s)=>{
+    const el = document.createElement('div');
+    el.className = 'emoji-marker';
+    el.title = `${s.name} — ${s.city}, ${s.country}`;
+    el.style.cssText = 'cursor:pointer;width:32px;height:32px;display:flex;align-items:center;justify-content:center;';
+    const inner = document.createElement('span');
+    inner.textContent = s.emoji || '📍';
+    inner.style.cssText = 'font-size:24px;line-height:1;display:inline-block;text-shadow:0 2px 6px rgba(0,0,0,0.65);filter:drop-shadow(0 0 4px rgba(124,58,237,0.55));transition:transform .15s;transform-origin:center;will-change:transform;';
+    el.appendChild(inner);
+    el.addEventListener('mouseenter', ()=>{ inner.style.transform='scale(1.4)'; });
+    el.addEventListener('mouseleave', ()=>{ inner.style.transform='scale(1)'; });
+    el.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      openPanel(s.country + ' • ' + s.city, getFiltered().filter(x=>x.country===s.country));
+      map.flyTo({center:[s.lng,s.lat], zoom:6});
+    });
+    const m = new maplibregl.Marker({element:el, anchor:'center'}).setLngLat([s.lng,s.lat]).addTo(map);
+    svcMarkers.push(m);
+  });
+}
+
+
+function startApp(){
+  document.getElementById('hero').style.display='none';
+  document.getElementById('app').classList.add('show');
+  buildFilters();
+  setTimeout(initMap, 100);
+}
+function backToHero(){
+  document.getElementById('app').classList.remove('show');
+  document.getElementById('hero').style.display='flex';
+  if (rotating) toggleRotation();
+}
+
+function initMap(){
+  map = new maplibregl.Map({
+    container:'map',
+    style:{
+      version:8,
+      glyphs:'https://fonts.openmaptiles.org/{fontstack}/{range}.pbf',
+      sources:{
+        'basemap':{ type:'raster',
+          tiles:[
+            'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
+            'https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
+            'https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
+            'https://d.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png'
+          ],
+          tileSize:256, attribution:'© OpenStreetMap © CARTO' }
+      },
+      layers:[
+        { id:'bg', type:'background', paint:{'background-color':'#0a1929'} },
+        { id:'basemap', type:'raster', source:'basemap', paint:{'raster-opacity':1.0} }
+      ]
+    },
+    center:[20, 20], zoom:1.6, pitch:0, bearing:0
+  });
+  map.addControl(new maplibregl.NavigationControl(), 'bottom-right');
+
+  map.on('load', ()=>{
+    // empty source kept for potential future use; emoji markers handle display
+    map.addSource('svcs', { type:'geojson', data:{type:'FeatureCollection', features:[]} });
+    rebuildEmojiMarkers(getFiltered());
+  });
+}
+
+function openPanel(title, list){
+  document.getElementById('panel').classList.add('show');
+  document.getElementById('panelLoc').textContent = title + ' • ' + list.length + ' results';
+  const body = document.getElementById('panelBody');
+  body.innerHTML = list.map((s)=>{
+    const idx = SERVICES.indexOf(s);
+    const finalP = Math.round(s.price * (1 - s.discount/100));
+    return `
+      <div class="scard" onclick="openBooking(${idx})">
+        <div class="scard-top">
+          <div class="scard-name">${s.name}</div>
+          <div class="scard-emoji">${s.emoji}</div>
+        </div>
+        <div class="scard-loc">📍 ${s.city}, ${s.country}</div>
+        <span class="scard-tag ${typeTagClass[s.type]}">${typeLabel[s.type]}</span>
+        <div class="stars">${'★'.repeat(s.stars)}</div>
+        <div class="scard-prices">
+          <span class="orig">$${s.price.toLocaleString()}</span>
+          <span><span class="disc-badge">-${s.discount}%</span><span class="final-p">$${finalP.toLocaleString()}</span></span>
+        </div>
+        <button class="book-svc-btn">Book Now</button>
+      </div>`;
+  }).join('');
+}
+function closePanel(){ document.getElementById('panel').classList.remove('show'); }
+
+function openBooking(idx){
+  currentSvc = SERVICES[idx];
+  document.getElementById('successBox').style.display='none';
+  document.getElementById('bookSvcInfo').innerHTML = `
+    <div class="n">${currentSvc.emoji} ${currentSvc.name}</div>
+    <div class="l">📍 ${currentSvc.city}, ${currentSvc.country}</div>`;
+  document.getElementById('bookPeople').value = 1;
+  document.getElementById('bookDate').valueAsDate = new Date();
+  updatePrice();
+  document.getElementById('bookOverlay').classList.add('open');
+}
+function closeBooking(){ document.getElementById('bookOverlay').classList.remove('open'); }
+
+function updatePrice(){
+  if (!currentSvc) return;
+  const ppl = parseInt(document.getElementById('bookPeople').value) || 1;
+  const per = currentSvc.price;
+  const sub = per * ppl;
+  const disc = Math.round(sub * currentSvc.discount/100);
+  const grandTotal = sub - disc;
+  const deposit = Math.max(1, Math.round(grandTotal * DEPOSIT_PERCENT/100));
+  const rest = grandTotal - deposit;
+  document.getElementById('pricePer').textContent = '$'+per.toLocaleString();
+  document.getElementById('priceCnt').textContent = ppl;
+  document.getElementById('priceDisc').textContent = '-$'+disc.toLocaleString();
+  document.getElementById('depPct').textContent = DEPOSIT_PERCENT;
+  document.getElementById('priceComm').textContent = '$'+deposit.toLocaleString();
+  document.getElementById('priceRest').textContent = '$'+rest.toLocaleString();
+  document.getElementById('priceTotal').textContent = '$'+grandTotal.toLocaleString();
+}
+function selectPm(el){
+  document.querySelectorAll('.pm').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+}
+function confirmBooking(){
+  const ppl = parseInt(document.getElementById('bookPeople').value) || 1;
+  const date = document.getElementById('bookDate').value || new Date().toISOString().slice(0,10);
+  const per = currentSvc.price;
+  const sub = per * ppl;
+  const disc = Math.round(sub * currentSvc.discount/100);
+  const grandTotal = sub - disc;
+  const deposit = Math.max(1, Math.round(grandTotal * DEPOSIT_PERCENT/100));
+  const rest = grandTotal - deposit;
+  const code = 'WT-' + Math.floor(1000 + Math.random()*9000);
+  bookings.push({ name:currentSvc.name, country:currentSvc.country, price:grandTotal, ppl, comm:deposit, date, total:grandTotal, code });
+
+  const paypalUrl = `https://www.paypal.com/paypalme/${PAYPAL_USER}/${deposit}`;
+  const waText =
+    `🚨 New Booking — WorldTravel\n\n`+
+    `📌 Service: ${currentSvc.emoji} ${currentSvc.name}\n`+
+    `📍 Location: ${currentSvc.city}, ${currentSvc.country}\n`+
+    `📅 Date: ${date}\n`+
+    `🔢 Qty: ${ppl}\n`+
+    `🎟️ Voucher: ${code}\n\n`+
+    `🟩 Deposit paid online: $${deposit}\n`+
+    `🟧 Remaining (cash on arrival): $${rest}\n\n`+
+    `Please prepare the service for the customer.`;
+  const waLink = `https://api.whatsapp.com/send?phone=${OPERATOR_PHONE}&text=${encodeURIComponent(waText)}`;
+  const qrData = encodeURIComponent(`${code}|${currentSvc.name}|Deposit:$${deposit}|Remain:$${rest}|Date:${date}`);
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${qrData}`;
+
+  const box = document.getElementById('successBox');
+  box.style.display = 'block';
+  box.style.background = '#0f0f15';
+  box.style.border = '2px dashed #4ade80';
+  box.style.padding = '14px';
+  box.style.textAlign = 'left';
+  box.style.borderRadius = '10px';
+  box.innerHTML = `
+    <div style="text-align:center;color:#4ade80;font-weight:800;font-size:1rem;margin-bottom:10px">🔒 Deposit Ready — Reservation Held</div>
+    <div style="border-bottom:1px dashed rgba(255,255,255,0.15);padding-bottom:8px;margin-bottom:8px">
+      <span style="color:rgba(255,255,255,0.45);font-size:.7rem;font-weight:700;letter-spacing:.5px">DIGITAL VOUCHER</span>
+      <div style="font-weight:700;font-size:.95rem;color:#fff;margin-top:3px">${currentSvc.emoji} ${currentSvc.name}</div>
+      <div style="font-size:.75rem;color:rgba(255,255,255,0.5)">📍 ${currentSvc.city}, ${currentSvc.country}</div>
+    </div>
+    <div style="display:flex;gap:12px;align-items:flex-start">
+      <div style="flex:1;font-size:.8rem;line-height:1.7;color:rgba(255,255,255,0.9)">
+        📅 <b>Date:</b> ${date}<br>
+        🔢 <b>Qty:</b> ${ppl}<br>
+        🎟️ <b>Code:</b> <span style="color:#c084fc;font-weight:700">${code}</span><br>
+        🟩 <b>Deposit (online):</b> <span style="color:#4ade80;font-weight:700">$${deposit}</span><br>
+        🟧 <b>On arrival (cash):</b> <span style="color:#fbbf24;font-weight:700">$${rest}</span>
+      </div>
+      <img src="${qrUrl}" alt="QR ${code}" style="width:110px;height:110px;background:#fff;border-radius:8px;padding:4px" />
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
+      <a href="${paypalUrl}" target="_blank" rel="noopener" style="background:#0070ba;color:#fff;text-decoration:none;padding:10px;border-radius:8px;font-weight:700;font-size:.8rem;text-align:center">💳 Pay $${deposit} Deposit</a>
+      <a href="${waLink}" target="_blank" rel="noopener" style="background:#25D366;color:#fff;text-decoration:none;padding:10px;border-radius:8px;font-weight:700;font-size:.8rem;text-align:center">💬 Notify Operator</a>
+    </div>
+    <p style="font-size:.65rem;color:rgba(255,255,255,0.45);margin-top:8px;text-align:center">💡 Screenshot this voucher and show it on arrival to claim your service.</p>`;
+}
+
+function openDash(){
+  document.getElementById('statBook').textContent = bookings.length;
+  const totalComm = bookings.reduce((s,b)=>s+b.comm,0);
+  const totalRev = bookings.reduce((s,b)=>s+b.total,0);
+  document.getElementById('statComm').textContent = '$'+totalComm.toLocaleString();
+  document.getElementById('statRev').textContent = '$'+totalRev.toLocaleString();
+  const body = document.getElementById('dashBody');
+  if (!bookings.length){
+    body.innerHTML = '<tr><td colspan="7" style="text-align:center;color:rgba(255,255,255,0.4);padding:30px">No bookings yet</td></tr>';
+  } else {
+    body.innerHTML = bookings.map(b=>`
+      <tr>
+        <td>${b.name}</td><td>${b.country}</td><td>$${b.price.toLocaleString()}</td>
+        <td>${b.ppl}</td><td style="color:#4ade80;font-weight:700">$${b.comm.toLocaleString()}</td>
+        <td>${b.date}</td><td><span class="confirmed">Confirmed</span></td>
+      </tr>`).join('');
+  }
+  document.getElementById('dashOverlay').classList.add('open');
+}
+function closeDash(){ document.getElementById('dashOverlay').classList.remove('open'); }
+
+function resetView(){ if(map) map.flyTo({center:[30,25], zoom:2.2, pitch: is3D?45:0, bearing:0}); }
+function toggle3D(){
+  is3D = !is3D;
+  const btn = document.getElementById('btn3d');
+  btn.textContent = is3D ? '3D On' : '3D Off';
+  btn.classList.toggle('active', is3D);
+  if (map) map.easeTo({ pitch: is3D?45:0 });
+}
+function toggleRotation(){
+  rotating = !rotating;
+  const btn = document.getElementById('btnRot');
+  btn.classList.toggle('active', rotating);
+  if (rotating){
+    const tick = ()=>{
+      if (!rotating || !map) return;
+      map.setBearing((map.getBearing()+0.2)%360);
+      rotationFrame = requestAnimationFrame(tick);
+    };
+    tick();
+  } else if (rotationFrame){ cancelAnimationFrame(rotationFrame); }
+}
+</script>
+</body>
+</html>
