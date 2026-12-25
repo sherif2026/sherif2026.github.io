@@ -9,6 +9,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- Portal SDK: uncomment and set the gameId when the portal account exists.
+<script src="https://html5.api.gamedistribution.com/main.min.js"></script>
+-->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23061a24'/%3E%3Crect x='9' y='9' width='21' height='21' rx='5' fill='%232ec4b6'/%3E%3Crect x='34' y='9' width='21' height='21' rx='5' fill='%23ffb703'/%3E%3Crect x='9' y='34' width='21' height='21' rx='5' fill='%23ef476f'/%3E%3Crect x='34' y='34' width='21' height='21' rx='5' fill='%234cc9f0'/%3E%3C/svg%3E">
 <style>
   :root{
@@ -351,14 +354,17 @@
    Blocktide — a block puzzle for the web.
    Single file, no dependencies, no network calls, no tracking.
 
-   AD INTEGRATION HOOKS (portal-ready):
-     window.BlocktideAds.showRewarded(onReward, onFail)  — rewarded video, calls
-         onReward() when the player earned the reward, onFail() if unavailable.
-         Wired to the "Keep going" (revive) button on the game-over screen.
-     window.BlocktideAds.showInterstitial(onDone)        — between-game ad,
-         called after every 2nd game over. onDone() must be called when it closes.
-   Replace the two stub functions at the bottom of this file with the portal SDK
-   (CrazyGames / GameDistribution / Poki). Nothing else needs to change.
+   PORTAL BRIDGE (one config change connects a portal):
+     Set PORTAL.provider = 'gamedistribution' and PORTAL.gameId = '<id>' near the
+     bottom of this file, then uncomment the SDK <script> in <head>. Nothing else.
+
+     Ad slots already wired:
+       preroll   the Play button, requested inside its press handler
+       midroll   every wave complete, and every game over
+       rewarded  the "Keep going" revive on the game-over screen
+     The bridge honours SDK_READY before the first request, SDK_GAME_PAUSE
+     (freeze the game, mute all audio) and SDK_GAME_START (resume, unmute), and it
+     never runs an ad timer of its own: the SDK throttles ad frequency, we do not.
    ========================================================================== */
 (function () {
 'use strict';
@@ -440,7 +446,12 @@ function t(k) { return (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k; }
 
 /* ------------------------------------------------------------------ audio */
 var Snd = {
-  ac: null, master: null, noiseBuf: null,
+  ac: null, master: null, noiseBuf: null, suspended: false,
+  setSuspended: function (on) {
+    this.suspended = !!on;
+    if (!this.ac) return;
+    try { if (on) this.ac.suspend(); else this.ac.resume(); } catch (e) {}
+  },
   init: function () {
     if (this.ac) { if (this.ac.state === 'suspended') this.ac.resume(); return; }
     var AC = window.AudioContext || window.webkitAudioContext;
@@ -455,7 +466,7 @@ var Snd = {
     for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
   },
   tone: function (o) {
-    if (muted || !this.ac) return;
+    if (muted || this.suspended || !this.ac) return;
     var ac = this.ac, t0 = ac.currentTime + (o.delay || 0);
     var osc = ac.createOscillator(), g = ac.createGain();
     osc.type = o.type || 'sine';
@@ -468,7 +479,7 @@ var Snd = {
     osc.start(t0); osc.stop(t0 + o.d + 0.02);
   },
   noise: function (o) {
-    if (muted || !this.ac || !this.noiseBuf) return;
+    if (muted || this.suspended || !this.ac || !this.noiseBuf) return;
     var ac = this.ac, t0 = ac.currentTime + (o.delay || 0);
     var src = ac.createBufferSource(); src.buffer = this.noiseBuf;
     var f = ac.createBiquadFilter(); f.type = 'bandpass';
@@ -718,6 +729,7 @@ var G = {
   score: 0, shown: 0, streak: 0, wave: 1, wavePoints: 0, goal: 600,
   dragging: null, pops: {}, clears: [], particles: [], floats: [],
   shake: 0, shakeT: 0, busy: 0, timers: [], now: 0, reviveUsed: false,
+  frozen: false, freezeAt: 0,
   overAt: 0, firstMoveDone: false, waveFlash: 0
 };
 
@@ -725,6 +737,24 @@ function goalFor(w) { return 250 + (w - 1) * 200; }
 function mult() { return 1 + 0.25 * Math.min(Math.max(G.streak - 1, 0), 12); }
 
 function later(ms, fn) { G.timers.push({ at: G.now + ms, fn: fn }); }
+
+/* The portal freezes the game while an ad plays: no input, no timers, no audio. */
+function freezeGame() {
+  if (G.frozen) return;
+  G.frozen = true;
+  G.freezeAt = (window.performance && performance.now) ? performance.now() : Date.now();
+  endDrag(false);
+  Snd.setSuspended(true);
+}
+
+function unfreezeGame() {
+  if (!G.frozen) return;
+  G.frozen = false;
+  var nowMs = (window.performance && performance.now) ? performance.now() : Date.now();
+  var delta = nowMs - G.freezeAt;
+  for (var i = 0; i < G.timers.length; i++) G.timers[i].at += delta;
+  Snd.setSuspended(false);
+}
 
 /* ------------------------------------------------------------- particles */
 function burst(x, y, colorIdx, n, power) {
@@ -973,6 +1003,7 @@ function waveUp() {
     newPieces();
     G.busy = Math.max(0, G.busy - 1);
     syncHud();
+    PORTAL.ad('midroll', function () {});   // level complete
   });
 }
 
@@ -1400,7 +1431,7 @@ function startDrag(idx, pt, pointerType) {
 }
 
 canvas.addEventListener('pointerdown', function (e) {
-  if (G.state !== 'play' || G.busy > 0) return;
+  if (G.state !== 'play' || G.busy > 0 || G.frozen) return;
   Snd.init();
   var pt = pos(e);
   var i = trayHit(pt);
@@ -1527,11 +1558,23 @@ function toggleSound() {
   applyLang();
 }
 
-$('btnPlay').addEventListener('click', function () {
-  Snd.init(); Snd.ui();
+var playPending = false;
+function beginGame() {
   if (store(LS_SEEN) !== '1') { showScreen('scrHow'); return; }
   newGame();
-});
+}
+function requestPlay() {
+  if (playPending) return;
+  Snd.init(); Snd.ui();
+  if (store(LS_SEEN) !== '1') { showScreen('scrHow'); return; }
+  playPending = true;
+  // The preroll request sits inside the press handler on purpose: on mobile an
+  // ad asked for outside touchend/mouseup never fires.
+  PORTAL.ad('preroll', function () { playPending = false; beginGame(); });
+}
+$('btnPlay').addEventListener('pointerup', requestPlay);
+$('btnPlay').addEventListener('touchend', function (e) { e.preventDefault(); requestPlay(); }, { passive: false });
+$('btnPlay').addEventListener('click', function (e) { if (!e.detail) requestPlay(); });  // keyboard only
 $('btnHow').addEventListener('click', function () { Snd.init(); Snd.ui(); showScreen('scrHow'); });
 $('btnGotIt').addEventListener('click', function () {
   store(LS_SEEN, '1'); Snd.ui(); newGame();
@@ -1577,6 +1620,8 @@ function frame(ts) {
   var dt = Math.min(0.05, Math.max(0.0005, (ts - lastTs) / 1000));
   lastTs = ts;
   G.now = ts;
+
+  if (G.frozen) { render(0); return; }
 
   if (G.timers.length) {
     for (var i = G.timers.length - 1; i >= 0; i--) {
@@ -1625,28 +1670,120 @@ function onResize() {
 window.addEventListener('resize', onResize);
 window.addEventListener('orientationchange', onResize);
 
-/* ------------------------------------------------------------- ad hooks */
-/* Replace these two stubs with the portal SDK. See the comment at the top. */
-window.BlocktideAds = {
-  showRewarded: function (onReward, onFail) {
-    // Portal: call sdk.rewardedAd.requestAd(...) and invoke onReward() on the
-    // 'adFinished' event, onFail() on 'adError'.
-    setTimeout(onReward, 400);
-  },
-  showInterstitial: function (onDone) {
-    // Portal: call sdk.ad.requestAd('midgame', {adStarted, adFinished, adError}).
-    setTimeout(onDone, 60);
-  }
+/* --------------------------------------------------------- portal bridge */
+/* One config change connects a portal. Set provider and gameId, add the SDK
+   <script> to <head>, and the rest of this file already speaks its language.
+
+   Contract, as GameDistribution documents it:
+     - the SDK fires SDK_READY when it can take ad requests
+     - SDK_GAME_PAUSE means: pause the game and mute everything
+     - SDK_GAME_START means: resume and unmute
+     - the SDK throttles ad requests itself, so we ask when the moment is right
+       and never on our own timer
+     - on mobile the request has to sit inside touchend/mouseup, which is why the
+       Play button requests the preroll from its own pointer handler */
+var PORTAL = {
+  provider: 'none',        // 'gamedistribution' once the account exists
+  gameId: '',
+  sdk: null,
+  ready: false,
+  waiting: [],             // ad requests queued until SDK_READY
+  inAd: false,
+  pendingDone: null,
+  safety: null
 };
 
-/* Interstitial after every second game over (portal-friendly cadence). */
+PORTAL.attach = function () {
+  if (this.provider === 'none') return;
+  var sdk = window.gdsdk || null;
+  if (!sdk) return;                       // script not on the page yet
+  this.sdk = sdk;
+  var self = this;
+  var on = function (name, fn) {
+    try { if (sdk.addEventListener) sdk.addEventListener(name, fn); } catch (e) {}
+  };
+  on('SDK_READY', function () {
+    self.ready = true;
+    var q = self.waiting.slice();
+    self.waiting.length = 0;
+    for (var i = 0; i < q.length; i++) self.fire(q[i].kind, q[i].done);
+  });
+  on('SDK_GAME_PAUSE', function () { freezeGame(); });
+  on('SDK_GAME_START', function () {
+    unfreezeGame();
+    self.inAd = false;
+    if (self.safety) { clearTimeout(self.safety); self.safety = null; }
+    var done = self.pendingDone;
+    self.pendingDone = null;
+    if (done) done(true);
+  });
+  // If the SDK is already ready by the time this runs, catch up.
+  if (sdk.isReady === true || sdk.SDK_READY === true) self.ready = true;
+};
+
+PORTAL.fire = function (kind, done) {
+  var self = this;
+  if (!this.sdk || !this.ready) { done(false); return; }
+  if (this.inAd) { done(false); return; }          // never stack two ads
+  this.inAd = true;
+  this.pendingDone = done;
+  var called = false;
+  try {
+    var type = (kind === 'rewarded')
+      ? (this.sdk.AdType && this.sdk.AdType.Rewarded)
+      : (this.sdk.AdType && this.sdk.AdType.Midroll);
+    if (typeof this.sdk.showAd !== 'function') throw new Error('no showAd');
+    this.sdk.showAd(type);
+    called = true;
+  } catch (e) {
+    called = false;
+  }
+  if (!called) {
+    this.inAd = false;
+    this.pendingDone = null;
+    done(false);
+    return;
+  }
+  // Safety net: if the SDK never sends SDK_GAME_START, resume anyway.
+  this.safety = setTimeout(function () {
+    self.safety = null;
+    self.inAd = false;
+    unfreezeGame();
+    var d = self.pendingDone;
+    self.pendingDone = null;
+    if (d) d(false);
+  }, 60000);
+};
+
+/* kind: 'preroll' | 'midroll' | 'rewarded'. done(played) always runs exactly once. */
+PORTAL.ad = function (kind, done) {
+  var self = this;
+  var finished = false;
+  var finish = function (played) { if (!finished) { finished = true; done(played); } };
+  if (this.provider === 'none' || !this.sdk) { setTimeout(function () { finish(false); }, 0); return; }
+  if (!this.ready) { this.waiting.push({ kind: kind, done: finish }); return; }
+  this.fire(kind, finish);
+};
+
+/* Back-compat names used elsewhere in this file. */
+window.BlocktideAds = {
+  showRewarded: function (onReward, onFail) {
+    // Standalone build (no portal): the revive is free, there is no ad to watch.
+    if (PORTAL.provider === 'none') { setTimeout(onReward, 220); return; }
+    PORTAL.ad('rewarded', function (played) { if (played) onReward(); else onFail(); });
+  },
+  showInterstitial: function (onDone) {
+    PORTAL.ad('midroll', function () { onDone(); });
+  }
+};
+PORTAL.attach();
+
+/* Midroll on every game over. The SDK decides how often one actually plays. */
 var _gameOverHook = gameOver;
 gameOver = function () {
   var wasPlay = G.state === 'play';
   _gameOverHook();
-  if (wasPlay && games > 0 && games % 2 === 0) {
-    window.BlocktideAds.showInterstitial(function () {});
-  }
+  if (wasPlay) PORTAL.ad('midroll', function () {});
 };
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
@@ -1661,7 +1798,8 @@ window.Blocktide = {
   newGame: newGame,
   get state() { return G.state; },
   get score() { return G.score; },
-  _d: { G: G, L: function () { return L; }, place: placePiece, newPieces: newPieces, over: gameOver, canPlace: canPlace }
+  portal: PORTAL,
+  _d: { G: G, L: function () { return L; }, place: placePiece, newPieces: newPieces, over: gameOver, canPlace: canPlace, freeze: freezeGame, unfreeze: unfreezeGame }
 };
 
 boot();
