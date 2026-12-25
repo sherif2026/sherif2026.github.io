@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مكتب السويس للتخليص الجمركي</title>
+<style>
+  :root{
+    --navy:#0e2038; --navy2:#16324f; --teal:#0e7490; --teal2:#0891b2;
+    --bg:#f4f6f9; --card:#ffffff; --line:#e3e8ef; --txt:#12233a; --muted:#6b7c93;
+    --ok:#0f7b4f; --okbg:#e6f5ec; --warn:#8a5a00; --warnbg:#fdf1d6; --bad:#a32020; --badbg:#fdeaea; --info:#0b4a7a; --infobg:#e6f0fa;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg); color:var(--txt); font-family:"Cairo","Noto Kufi Arabic","Segoe UI",Tahoma,system-ui,sans-serif; font-size:15px; line-height:1.6}
+  .app{max-width:520px; margin:0 auto; min-height:100vh; background:var(--bg); padding-bottom:76px; position:relative}
+  header{background:linear-gradient(180deg,var(--navy) 0%,var(--navy2) 100%); color:#fff; padding:14px 16px 16px; position:sticky; top:0; z-index:20}
+  .brand{display:flex; align-items:center; gap:10px}
+  .logo{width:34px;height:34px;border-radius:9px;background:rgba(255,255,255,.12);display:grid;place-items:center;font-size:17px}
+  .brand h1{font-size:15px; margin:0; font-weight:800; letter-spacing:.2px}
+  .brand p{margin:1px 0 0; font-size:11px; color:#a9c0d8}
+  .demo{position:absolute; top:12px; left:12px; font-size:10px; color:#cfe0f0; background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.18); padding:2px 8px; border-radius:999px}
+  .wrap{padding:14px 14px 0}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; box-shadow:0 1px 2px rgba(16,32,56,.04)}
+  .card h2{font-size:14px; margin:0 0 10px; font-weight:800}
+  .muted{color:var(--muted); font-size:12px}
+  .row{display:flex; gap:10px}
+  .row > *{flex:1; min-width:0}
+  label{display:block; font-size:11.5px; color:var(--muted); margin:8px 0 4px; font-weight:700}
+  input,select{width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:10px; font:inherit; font-size:14px; background:#fff; color:var(--txt)}
+  input:focus,select:focus{outline:2px solid #cfe3ef; border-color:var(--teal)}
+  button{font:inherit; cursor:pointer}
+  .btn{width:100%; padding:12px; border:none; border-radius:11px; background:var(--teal); color:#fff; font-weight:800; font-size:14px}
+  .btn.sec{background:#eef2f7; color:var(--navy); border:1px solid var(--line)}
+  .btn.sm{width:auto; padding:8px 14px; font-size:12.5px; border-radius:9px}
+  .pill{display:inline-block; font-size:11px; font-weight:800; padding:3px 9px; border-radius:999px; white-space:nowrap}
+  .p-wait{background:var(--infobg); color:var(--info)}
+  .p-clear{background:var(--warnbg); color:var(--warn)}
+  .p-miss{background:var(--badbg); color:var(--bad)}
+  .p-rel{background:var(--okbg); color:var(--ok)}
+  .p-yard{background:#eae7fb; color:#4a3d9e}
+  .ship{display:block; width:100%; text-align:right; background:var(--card); border:1px solid var(--line); border-radius:13px; padding:12px 13px; margin-bottom:10px}
+  .ship:active{background:#f8fafc}
+  .ship .top{display:flex; justify-content:space-between; align-items:center; gap:8px}
+  .ship .nm{font-weight:800; font-size:14px}
+  .ship .cn{font-size:11.5px; color:var(--muted); font-family:ui-monospace,monospace; letter-spacing:.3px}
+  .ship .meta{display:flex; gap:10px; flex-wrap:wrap; margin-top:7px; font-size:11.5px; color:var(--muted)}
+  .chips{display:flex; gap:7px; overflow-x:auto; padding:2px 0 10px; scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{border:1px solid var(--line); background:#fff; color:var(--muted); padding:6px 12px; border-radius:999px; font-size:12px; font-weight:700; white-space:nowrap}
+  .chip.on{background:var(--navy); color:#fff; border-color:var(--navy)}
+  .doc{display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line)}
+  .doc:last-child{border-bottom:none}
+  .doc .ic{width:22px; height:22px; border-radius:6px; display:grid; place-items:center; font-size:12px; flex:none}
+  .doc .ic.y{background:var(--okbg); color:var(--ok)}
+  .doc .ic.n{background:var(--badbg); color:var(--bad)}
+  .doc .nm{flex:1; font-size:13.5px}
+  .doc .fn{font-size:11px; color:var(--muted); display:block; margin-top:1px; direction:ltr; text-align:right; word-break:break-all}
+  .doc .act{font-size:11.5px; color:var(--teal); font-weight:800; background:none; border:none; padding:6px}
+  nav{position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid var(--line); display:flex; z-index:30; padding-bottom:env(safe-area-inset-bottom)}
+  nav .in{max-width:520px; margin:0 auto; width:100%; display:flex}
+  nav button{flex:1; background:none; border:none; padding:9px 4px 10px; font-size:11px; color:var(--muted); font-weight:700; display:flex; flex-direction:column; align-items:center; gap:2px}
+  nav button .i{font-size:17px; line-height:1}
+  nav button.on{color:var(--teal)}
+  .stat{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .stat .b{background:#fff; border:1px solid var(--line); border-radius:12px; padding:11px 12px}
+  .stat .n{font-size:22px; font-weight:900; line-height:1.1}
+  .stat .l{font-size:11.5px; color:var(--muted); font-weight:700}
+  .list-item{display:flex; justify-content:space-between; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); font-size:13px}
+  .list-item:last-child{border-bottom:none}
+  .empty{text-align:center; color:var(--muted); font-size:13px; padding:18px 0}
+  .back{background:none; border:none; color:#cfe0f0; font-size:13px; font-weight:700; padding:6px 0; display:flex; align-items:center; gap:6px}
+  .kv{display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px solid var(--line); font-size:13.5px}
+  .kv:last-child{border-bottom:none}
+  .kv .k{color:var(--muted); font-size:12.5px}
+  .timeline{list-style:none; margin:6px 0 0; padding:0}
+  .timeline li{position:relative; padding:0 22px 14px 0; font-size:13px}
+  .timeline li:before{content:""; position:absolute; right:4px; top:6px; width:9px; height:9px; border-radius:50%; background:#cfd8e3}
+  .timeline li:after{content:""; position:absolute; right:8px; top:17px; bottom:0; width:2px; background:#e3e8ef}
+  .timeline li:last-child:after{display:none}
+  .timeline li.done:before{background:var(--ok)}
+  .timeline li.cur:before{background:var(--teal); box-shadow:0 0 0 3px #d7eef5}
+  .toast{position:fixed; bottom:88px; left:50%; transform:translateX(-50%) translateY(10px); background:var(--navy); color:#fff; padding:10px 18px; border-radius:999px; font-size:13px; font-weight:700; opacity:0; pointer-events:none; transition:.2s; z-index:50}
+  .toast.on{opacity:1; transform:translateX(-50%) translateY(0)}
+  .client .head{background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; text-align:center; margin-bottom:12px}
+  .client .head .nm{font-size:17px; font-weight:900; margin:6px 0 2px}
+  .client .head .cn{font-family:ui-monospace,monospace; font-size:12px; color:var(--muted); direction:ltr}
+</style>
+</head>
+<body>
+<div class="app">
+  <header id="hdr">
+    <div class="demo">نسخة تجريبية</div>
+    <div class="brand">
+      <div class="logo">⚓</div>
+      <div>
+        <h1>مكتب السويس للتخليص الجمركي</h1>
+        <p>متابعة الشحنات والمستندات ودور الساحة</p>
+      </div>
+    </div>
+    <div id="hdrBack"></div>
+  </header>
+
+  <div id="view"></div>
+
+  <nav>
+    <div class="in">
+      <button data-nav="list" class="on"><span class="i">📦</span>الشحنات</button>
+      <button data-nav="dash"><span class="i">📊</span>لوحة المتابعة</button>
+      <button data-nav="yard"><span class="i">🚛</span>الساحة</button>
+    </div>
+  </nav>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ data ============ */
+const KEY='customs-desk-v1';
+const PORTS=['السخنة','الأدبية','بور توفيق'];
+const STATUS={
+  wait:{t:'بانتظار الوصول', c:'p-wait'},
+  clear:{t:'قيد التخليص', c:'p-clear'},
+  miss:{t:'ناقص مستندات', c:'p-miss'},
+  yard:{t:'في الساحة', c:'p-yard'},
+  rel:{t:'تم الإفراج', c:'p-rel'}
+};
+const DOCS=[
+  {k:'invoice', t:'الفاتورة التجارية'},
+  {k:'packing', t:'قائمة التعبئة'},
+  {k:'bl',      t:'بوليصة الشحن'},
+  {k:'aci',     t:'شهادة ACI'},
+  {k:'release', t:'إذن الإفراج'}
+];
+const STAGES=['وصول الشحنة','تسجيل البيان الجمركي','التخليص','الإفراج','دور الساحة','التسليم'];
+const dOff=(n)=>{const d=new Date(); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10);};
+
+function seed(){
+  const S=[
+    {cn:'SUZ-26-0418', imp:'شركة النيل للتجارة والتوريدات', sup:'Ningbo Hengxin Trading Co., Ltd.', port:'السخنة', cont:2, arr:dOff(-4), st:'clear', docs:{invoice:1,packing:1,bl:1,aci:1,release:0}},
+    {cn:'SUZ-26-0419', imp:'مصانع الدلتا للبلاستيك', sup:'Zhejiang Yongli Machinery', port:'الأدبية', cont:1, arr:dOff(-2), st:'miss', docs:{invoice:1,packing:0,bl:1,aci:0,release:0}},
+    {cn:'SUZ-26-0421', imp:'مجموعة الأهرام للأغذية', sup:'Guangzhou Jietai Foods', port:'السخنة', cont:4, arr:dOff(-7), st:'rel', docs:{invoice:1,packing:1,bl:1,aci:1,release:1}},
+    {cn:'SUZ-26-0423', imp:'الشركة المصرية لقطع غيار السيارات', sup:'Bursa Otomotiv A.Ş.', port:'السخنة', cont:3, arr:dOff(-1), st:'clear', docs:{invoice:1,packing:1,bl:1,aci:1,release:0}},
+    {cn:'SUZ-26-0425', imp:'الوفاء للتجارة الدولية', sup:'Istanbul Tekstil A.Ş.', port:'بور توفيق', cont:1, arr:dOff(2), st:'wait', docs:{invoice:1,packing:1,bl:0,aci:0,release:0}},
+    {cn:'SUZ-26-0426', imp:'بيت الخير للأثاث', sup:'Foshan Home Furniture Co.', port:'الأدبية', cont:2, arr:dOff(4), st:'wait', docs:{invoice:1,packing:0,bl:0,aci:0,release:0}},
+    {cn:'SUZ-26-0428', imp:'الأمل للإلكترونيات', sup:'Shenzhen Kaida Technology', port:'السخنة', cont:5, arr:dOff(-5), st:'yard', docs:{invoice:1,packing:1,bl:1,aci:1,release:1}},
+    {cn:'SUZ-26-0430', imp:'مصنع السويس للبلاستيك', sup:'Guangdong Hongfa Industries', port:'السخنة', cont:2, arr:dOff(1), st:'miss', docs:{invoice:1,packing:1,bl:0,aci:1,release:0}}
+  ];
+  const ships=S.map((s,i)=>({id:'s'+(i+1), ...s, files:{}, created:Date.now()-i*86400000}));
+  const slots=[
+    {id:'y1', sid:'s7', date:dOff(0), time:'09:30', plate:'ط ن ب 4721', driver:'محمود عبد الحميد'},
+    {id:'y2', sid:'s3', date:dOff(0), time:'13:00', plate:'ر س أ 1180', driver:'سيد إبراهيم'},
+    {id:'y3', sid:'s1', date:dOff(1), time:'11:00', plate:'ط ل ب 9034', driver:'أحمد فتحي'}
+  ];
+  return {ships, slots};
+}
+let DB;
+function load(){ try{ DB=JSON.parse(localStorage.getItem(KEY))||seed(); }catch(e){ DB=seed(); } if(!DB.ships||!DB.ships.length) DB=seed(); }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(DB)); }catch(e){} }
+
+/* ============ helpers ============ */
+const $=(s,r=document)=>r.querySelector(s);
+const el=(t,c,h)=>{const n=document.createElement(t); if(c)n.className=c; if(h!=null)n.innerHTML=h; return n;};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const fmtDate=d=>{ if(!d) return '—'; const p=String(d).split('-'); return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:d; };
+const ship=id=>DB.ships.find(s=>s.id===id);
+const slotOf=id=>DB.slots.find(y=>y.sid===id);
+const missing=s=>DOCS.filter(d=>!s.docs[d.k]).length;
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(window.__tt); window.__tt=setTimeout(()=>t.classList.remove('on'),1800); }
+
+/* ============ views ============ */
+let nav='list', curId=null, filter='all', clientId=null;
+
+function setNav(n){ nav=n; curId=null; clientId=null; render(); window.scrollTo(0,0); }
+
+function render(){
+  const v=$('#view'); v.innerHTML=''; $('#hdrBack').innerHTML='';
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.nav===nav));
+  if(clientId) return renderClient();
+  if(curId) return renderShipment();
+  if(nav==='list') return renderList();
+  if(nav==='dash') return renderDash();
+  if(nav==='yard') return renderYard();
+}
+
+/* ---- shipment list ---- */
+function renderList(){
+  const v=$('#view'); const w=el('div','wrap');
+  const add=el('button','btn','＋ شحنة جديدة');
+  add.style.marginBottom='10px';
+  add.onclick=()=>newShipmentSheet();
+  w.appendChild(add);
+  const chips=el('div','chips');
+  const opts=[['all','الكل'],['wait','بانتظار الوصول'],['clear','قيد التخليص'],['miss','ناقص مستندات'],['yard','في الساحة'],['rel','تم الإفراج']];
+  opts.forEach(([k,t])=>{
+    const b=el('button','chip'+(filter===k?' on':''),esc(t));
+    b.onclick=()=>{ filter=k; render(); };
+    chips.appendChild(b);
+  });
+  w.appendChild(chips);
+  const list=DB.ships.filter(s=>filter==='all'||s.st===filter);
+  if(!list.length){ w.appendChild(el('div','card empty','مفيش شحنات في الحالة دي')); }
+  list.forEach(s=>{
+    const b=el('button','ship');
+    b.innerHTML=`
+      <div class="top">
+        <div><div class="nm">${esc(s.imp)}</div><div class="cn">${esc(s.cn)}</div></div>
+        <span class="pill ${STATUS[s.st].c}">${STATUS[s.st].t}</span>
+      </div>
+      <div class="meta">
+        <span>⚓ ${esc(s.port)}</span>
+        <span>🧊 ${s.cont} حاوية</span>
+        <span>📅 وصول ${fmtDate(s.arr)}</span>
+        ${missing(s)?`<span style="color:#a32020">📄 ناقص ${missing(s)}</span>`:'<span style="color:#0f7b4f">📄 المستندات كاملة</span>'}
+      </div>`;
+    b.onclick=()=>{ curId=s.id; render(); window.scrollTo(0,0); };
+    w.appendChild(b);
+  });
+  v.appendChild(w);
+}
+
+/* ---- shipment detail ---- */
+function renderShipment(){
+  const s=ship(curId); if(!s){ curId=null; return renderList(); }
+  const v=$('#view'); const w=el('div','wrap');
+  $('#hdrBack').innerHTML='<button class="back" id="bk">→ رجوع للشحنات</button>';
+  $('#bk').onclick=()=>{ curId=null; render(); };
+
+  const c1=el('div','card');
+  c1.innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+      <div><h2 style="margin:0">${esc(s.imp)}</h2><div class="muted" style="font-family:ui-monospace,monospace;direction:ltr;text-align:right">${esc(s.cn)}</div></div>
+      <span class="pill ${STATUS[s.st].c}">${STATUS[s.st].t}</span>
+    </div>
+    <div style="margin-top:10px">
+      <div class="kv"><span class="k">المورد</span><span>${esc(s.sup)}</span></div>
+      <div class="kv"><span class="k">الميناء</span><span>${esc(s.port)}</span></div>
+      <div class="kv"><span class="k">عدد الحاويات</span><span>${s.cont}</span></div>
+      <div class="kv"><span class="k">تاريخ الوصول</span><span>${fmtDate(s.arr)}</span></div>
+    </div>`;
+  w.appendChild(c1);
+
+  const c2=el('div','card');
+  c2.appendChild(el('h2',null,'المستندات'));
+  DOCS.forEach(d=>{
+    const row=el('div','doc');
+    const has=!!s.docs[d.k];
+    row.innerHTML=`
+      <div class="ic ${has?'y':'n'}">${has?'✓':'✕'}</div>
+      <div class="nm">${esc(d.t)}${s.files[d.k]?`<span class="fn">${esc(s.files[d.k])}</span>`:''}</div>`;
+    const act=el('button','act',has?'استبدال':'إرفاق');
+    const inp=document.createElement('input'); inp.type='file'; inp.style.display='none';
+    inp.onchange=()=>{ const f=inp.files[0]; if(!f) return; s.docs[d.k]=1; s.files[d.k]=f.name; save(); toast('تم إرفاق: '+f.name); render(); };
+    act.onclick=()=>inp.click();
+    row.appendChild(act); row.appendChild(inp);
+    c2.appendChild(row);
+  });
+  w.appendChild(c2);
+
+  const c3=el('div','card');
+  const y=slotOf(s.id);
+  c3.innerHTML=`<h2>دور الساحة</h2>`+(y?`
+    <div class="kv"><span class="k">التاريخ</span><span>${fmtDate(y.date)}</span></div>
+    <div class="kv"><span class="k">الساعة</span><span>${esc(y.time)}</span></div>
+    <div class="kv"><span class="k">رقم اللوحة</span><span>${esc(y.plate)}</span></div>
+    <div class="kv"><span class="k">السواق</span><span>${esc(y.driver)}</span></div>
+  `:`<div class="empty">مفيش دور محجوز للشحنة دي</div>`);
+  const b1=el('button','btn','🚛 حجز دور في الساحة'); b1.style.marginTop='10px';
+  b1.onclick=()=>{ nav='yard'; curId=null; bookingFor=s.id; render(); window.scrollTo(0,0); };
+  c3.appendChild(b1);
+  w.appendChild(c3);
+
+  const c4=el('div','card');
+  c4.appendChild(el('h2',null,'متابعة الحالة'));
+  const st=el('div'); st.style.display='grid'; st.style.gap='8px';
+  Object.keys(STATUS).forEach(k=>{
+    const b=el('button','btn sec'+(s.st===k?' ':''));
+    b.style.cssText='padding:10px;font-size:13px;'+(s.st===k?'border-color:#0e7490;color:#0e7490;font-weight:800':'');
+    b.textContent=STATUS[k].t;
+    b.onclick=()=>{ s.st=k; save(); toast('الحالة اتغيّرت لـ: '+STATUS[k].t); render(); };
+    st.appendChild(b);
+  });
+  c4.appendChild(st);
+  w.appendChild(c4);
+
+  const c5=el('div','card');
+  const b2=el('button','btn','👤 عرض صفحة حالة العميل');
+  b2.onclick=()=>{ clientId=s.id; render(); window.scrollTo(0,0); };
+  c5.appendChild(b2);
+  c5.appendChild(el('p','muted','الصفحة دي بتنبع للعميل على واتساب عشان يعرف شحنته واقفة فين.'));
+  w.appendChild(c5);
+  v.appendChild(w);
+}
+
+/* ---- client status ---- */
+function renderClient(){
+  const s=ship(clientId); if(!s){ clientId=null; return renderList(); }
+  const v=$('#view'); const w=el('div','wrap client');
+  $('#hdrBack').innerHTML='<button class="back" id="bk">→ رجوع</button>';
+  $('#bk').onclick=()=>{ clientId=null; curId=s.id; render(); };
+
+  const y=slotOf(s.id);
+  const head=el('div','head');
+  head.innerHTML=`
+    <div class="muted" style="font-size:11.5px">حالة الشحنة</div>
+    <div class="nm">${esc(s.imp)}</div>
+    <div class="cn">${esc(s.cn)}</div>
+    <div style="margin-top:10px"><span class="pill ${STATUS[s.st].c}" style="font-size:12.5px;padding:5px 14px">${STATUS[s.st].t}</span></div>`;
+  w.appendChild(head);
+
+  const c1=el('div','card');
+  c1.innerHTML=`<h2>بيانات الشحنة</h2>
+    <div class="kv"><span class="k">الميناء</span><span>${esc(s.port)}</span></div>
+    <div class="kv"><span class="k">عدد الحاويات</span><span>${s.cont} حاوية</span></div>
+    <div class="kv"><span class="k">تاريخ الوصول</span><span>${fmtDate(s.arr)}</span></div>`;
+  w.appendChild(c1);
+
+  const stageIdx={wait:1,clear:2,miss:2,yard:4,rel:5}[s.st]||0;
+  const c2=el('div','card');
+  c2.appendChild(el('h2',null,'مراحل الشحنة'));
+  const ul=el('ul','timeline');
+  STAGES.forEach((t,i)=>{
+    const li=el('li', i<stageIdx?'done':(i===stageIdx?'cur':''), esc(t));
+    ul.appendChild(li);
+  });
+  c2.appendChild(ul);
+  w.appendChild(c2);
+
+  const c3=el('div','card');
+  c3.appendChild(el('h2',null,'المستندات'));
+  DOCS.forEach(d=>{
+    const has=!!s.docs[d.k];
+    const row=el('div','doc');
+    row.innerHTML=`<div class="ic ${has?'y':'n'}">${has?'✓':'✕'}</div><div class="nm">${esc(d.t)}</div><span class="muted" style="font-size:11.5px">${has?'موجود':'ناقص'}</span>`;
+    c3.appendChild(row);
+  });
+  w.appendChild(c3);
+
+  const c4=el('div','card');
+  c4.innerHTML=`<h2>دور الساحة</h2>`+(y?`
+    <div class="kv"><span class="k">التاريخ</span><span>${fmtDate(y.date)}</span></div>
+    <div class="kv"><span class="k">الساعة</span><span>${esc(y.time)}</span></div>
+    <div class="kv"><span class="k">رقم اللوحة</span><span>${esc(y.plate)}</span></div>`
+    :`<div class="empty">لسه متحددش دور للساحة</div>`);
+  w.appendChild(c4);
+  w.appendChild(el('p','muted','للاستفسار: مكتب السويس للتخليص الجمركي.'));
+  v.appendChild(w);
+}
+
+/* ---- dashboard ---- */
+function renderDash(){
+  const v=$('#view'); const w=el('div','wrap');
+  const counts={}; Object.keys(STATUS).forEach(k=>counts[k]=0);
+  DB.ships.forEach(s=>counts[s.st]++);
+  const today=new Date().toISOString().slice(0,10);
+  const todaySlots=DB.slots.filter(y=>y.date===today);
+  const missList=DB.ships.filter(s=>missing(s)>0);
+
+  const st=el('div','stat');
+  st.innerHTML=`
+    <div class="b"><div class="n">${DB.ships.length}</div><div class="l">إجمالي الشحنات</div></div>
+    <div class="b"><div class="n" style="color:#8a5a00">${counts.clear}</div><div class="l">قيد التخليص</div></div>
+    <div class="b"><div class="n" style="color:#a32020">${counts.miss}</div><div class="l">ناقص مستندات</div></div>
+    <div class="b"><div class="n" style="color:#0f7b4f">${counts.rel}</div><div class="l">تم الإفراج</div></div>`;
+  w.appendChild(st);
+
+  const c1=el('div','card'); c1.style.marginTop='12px';
+  c1.appendChild(el('h2',null,'دور الساحة النهاردة'));
+  if(!todaySlots.length) c1.appendChild(el('div','empty','مفيش أدوار محجوزة النهاردة'));
+  todaySlots.forEach(y=>{
+    const s=ship(y.sid)||{imp:'—'};
+    const d=el('div','list-item');
+    d.innerHTML=`<span>${esc(y.time)} · ${esc(y.plate)}<br><span class="muted" style="font-size:11.5px">${esc(s.imp)}</span></span><span class="muted" style="font-size:12px">${esc(y.driver)}</span>`;
+    c1.appendChild(d);
+  });
+  w.appendChild(c1);
+
+  const c2=el('div','card');
+  c2.appendChild(el('h2',null,'شحنات ناقصة مستندات'));
+  if(!missList.length) c2.appendChild(el('div','empty','كل المستندات كاملة'));
+  missList.forEach(s=>{
+    const d=el('div','list-item');
+    d.innerHTML=`<span>${esc(s.imp)}<br><span class="muted" style="font-size:11.5px">${esc(s.cn)} · ${esc(s.port)}</span></span><span style="color:#a32020;font-weight:800;font-size:12px">ناقص ${missing(s)}</span>`;
+    d.onclick=()=>{ curId=s.id; render(); window.scrollTo(0,0); };
+    d.style.cursor='pointer';
+    c2.appendChild(d);
+  });
+  w.appendChild(c2);
+  v.appendChild(w);
+}
+
+/* ---- yard ---- */
+let bookingFor=null;
+function renderYard(){
+  const v=$('#view'); const w=el('div','wrap');
+  const c1=el('div','card');
+  c1.appendChild(el('h2',null,'حجز دور في الساحة'));
+  const f=el('div');
+  f.innerHTML=`
+    <label>الشحنة</label>
+    <select id="yShip">${DB.ships.map(s=>`<option value="${s.id}">${esc(s.cn)} — ${esc(s.imp)}</option>`).join('')}</select>
+    <div class="row">
+      <div><label>التاريخ</label><input type="date" id="yDate" value="${new Date().toISOString().slice(0,10)}"></div>
+      <div><label>الساعة</label><input type="time" id="yTime" value="10:00"></div>
+    </div>
+    <div class="row">
+      <div><label>رقم اللوحة</label><input id="yPlate" placeholder="ط ن ب 1234"></div>
+      <div><label>اسم السواق</label><input id="yDriver" placeholder="اسم السواق"></div>
+    </div>`;
+  c1.appendChild(f);
+  const b=el('button','btn','حجز الدور'); b.style.marginTop='12px';
+  b.onclick=()=>{
+    const sid=$('#yShip').value, date=$('#yDate').value, time=$('#yTime').value;
+    const plate=$('#yPlate').value.trim(), driver=$('#yDriver').value.trim();
+    if(!sid||!date||!time||!plate||!driver){ toast('لازم الشحنة والتاريخ والساعة واللوحة واسم السواق'); return; }
+    DB.slots=DB.slots.filter(y=>y.sid!==sid);
+    DB.slots.push({id:'y'+Date.now(), sid, date, time, plate, driver});
+    const s=ship(sid); if(s && (s.st==='rel'||s.st==='yard')) s.st='yard';
+    save(); toast('تم حجز الدور'); bookingFor=null; render(); window.scrollTo(0,0);
+  };
+  c1.appendChild(b);
+  w.appendChild(c1);
+
+  const c2=el('div','card');
+  c2.appendChild(el('h2',null,'الأدوار المحجوزة'));
+  const slots=[...DB.slots].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  if(!slots.length) c2.appendChild(el('div','empty','مفيش أدوار محجوزة'));
+  slots.forEach(y=>{
+    const s=ship(y.sid)||{imp:'—',cn:'—'};
+    const d=el('div','list-item');
+    d.innerHTML=`<span><b>${fmtDate(y.date)} · ${esc(y.time)}</b><br><span class="muted" style="font-size:11.5px">${esc(y.plate)} · ${esc(y.driver)}</span><br><span class="muted" style="font-size:11.5px">${esc(s.cn)} — ${esc(s.imp)}</span></span>`;
+    const del=el('button','act','إلغاء'); del.style.cssText='background:none;border:none;color:#a32020;font-size:12px;font-weight:800';
+    del.onclick=(e)=>{ e.stopPropagation(); DB.slots=DB.slots.filter(x=>x.id!==y.id); save(); toast('اتلغى الدور'); render(); };
+    d.appendChild(del);
+    c2.appendChild(d);
+  });
+  w.appendChild(c2);
+  v.appendChild(w);
+  if(bookingFor){ $('#yShip').value=bookingFor; }
+}
+
+/* ---- new shipment ---- */
+function newShipmentSheet(){
+  const w=el('div','wrap');
+  const c=el('div','card');
+  c.innerHTML=`
+    <h2>شحنة جديدة</h2>
+    <label>رقم الشحنة</label><input id="nCn" placeholder="SUZ-26-0431">
+    <label>المستورد</label><input id="nImp" placeholder="اسم الشركة المستوردة">
+    <label>المورد</label><input id="nSup" placeholder="Supplier name">
+    <div class="row">
+      <div><label>الميناء</label><select id="nPort">${PORTS.map(p=>`<option>${p}</option>`).join('')}</select></div>
+      <div><label>عدد الحاويات</label><input id="nCont" type="number" min="1" value="1"></div>
+    </div>
+    <label>تاريخ الوصول</label><input id="nArr" type="date" value="${new Date().toISOString().slice(0,10)}">
+    <label>الحالة</label><select id="nSt">${Object.keys(STATUS).map(k=>`<option value="${k}">${STATUS[k].t}</option>`).join('')}</select>`;
+  const b=el('button','btn','إضافة الشحنة'); b.style.marginTop='12px';
+  b.onclick=()=>{
+    const cn=$('#nCn').value.trim(), imp=$('#nImp').value.trim(), sup=$('#nSup').value.trim();
+    if(!cn||!imp){ toast('لازم رقم الشحنة واسم المستورد'); return; }
+    DB.ships.unshift({id:'s'+Date.now(), cn, imp, sup:sup||'—', port:$('#nPort').value, cont:Math.max(1,parseInt($('#nCont').value)||1), arr:$('#nArr').value, st:$('#nSt').value, docs:{}, files:{}, created:Date.now()});
+    save(); toast('اتضافت الشحنة'); nav='list'; filter='all'; render(); window.scrollTo(0,0);
+  };
+  c.appendChild(b);
+  const b2=el('button','btn sec','إلغاء'); b2.style.marginTop='8px';
+  b2.onclick=()=>{ render(); };
+  c.appendChild(b2);
+  w.appendChild(c);
+  const v=$('#view'); v.innerHTML=''; v.appendChild(w);
+}
+
+/* ---- nav + add button ---- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>setNav(b.dataset.nav));
+load();
+render();
+/* the add button lives at the top of the shipments list: a floating pill sat on top of a row */
+</script>
+</body>
+</html>
