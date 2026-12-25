@@ -305,9 +305,9 @@
   }
 })();
 
-const PAYPAL_USER = 'SherifDev';
+const PAYPAL_USER = '';       // demo: no payment account connected, the deposit button is inert
 const DEPOSIT_PERCENT = 15; // % of grand total paid online as deposit
-const OPERATOR_PHONE = '201000000000'; // default operator WhatsApp (international, no +)
+const OPERATOR_PHONE = '';    // demo: no operator number, the notify button is inert
 
 const SERVICES = [
   // ===== Egypt - Hotels & Tours =====
@@ -748,13 +748,8 @@ function initMap(){
       glyphs:'https://fonts.openmaptiles.org/{fontstack}/{range}.pbf',
       sources:{
         'basemap':{ type:'raster',
-          tiles:[
-            'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
-            'https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
-            'https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
-            'https://d.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png'
-          ],
-          tileSize:256, attribution:'© OpenStreetMap © CARTO' }
+          tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+          tileSize:256, attribution:'© OpenStreetMap contributors' }
       },
       layers:[
         { id:'bg', type:'background', paint:{'background-color':'#0a1929'} },
@@ -884,8 +879,10 @@ function confirmBooking(){
       <img src="${qrUrl}" alt="QR ${code}" style="width:110px;height:110px;background:#fff;border-radius:8px;padding:4px" />
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
-      <a href="${paypalUrl}" target="_blank" rel="noopener" style="background:#0070ba;color:#fff;text-decoration:none;padding:10px;border-radius:8px;font-weight:700;font-size:.8rem;text-align:center">💳 Pay $${deposit} Deposit</a>
-      <a href="${waLink}" target="_blank" rel="noopener" style="background:#25D366;color:#fff;text-decoration:none;padding:10px;border-radius:8px;font-weight:700;font-size:.8rem;text-align:center">💬 Notify Operator</a>
+      ${PAYPAL_USER ? `<a href="${paypalUrl}" target="_blank" rel="noopener" style="background:#0070ba;color:#fff;text-decoration:none;padding:10px;border-radius:8px;font-weight:700;font-size:.8rem;text-align:center">💳 Pay $${deposit} Deposit</a>`
+        : `<span style="background:#1b2432;color:rgba(255,255,255,.55);padding:10px;border-radius:8px;font-weight:700;font-size:.8rem;text-align:center;border:1px solid rgba(255,255,255,.12)">💳 Demo — no payment connected</span>`}
+      ${OPERATOR_PHONE ? `<a href="${waLink}" target="_blank" rel="noopener" style="background:#25D366;color:#fff;text-decoration:none;padding:10px;border-radius:8px;font-weight:700;font-size:.8rem;text-align:center">💬 Notify Operator</a>`
+        : `<span style="background:#1b2432;color:rgba(255,255,255,.55);padding:10px;border-radius:8px;font-weight:700;font-size:.8rem;text-align:center;border:1px solid rgba(255,255,255,.12)">💬 Demo — operator notify off</span>`}
     </div>
     <p style="font-size:.65rem;color:rgba(255,255,255,0.45);margin-top:8px;text-align:center">💡 Screenshot this voucher and show it on arrival to claim your service.</p>`;
 }
