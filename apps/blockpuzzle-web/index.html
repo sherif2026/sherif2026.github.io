@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Blocktide — a block puzzle for the browser</title>
-<meta name="description" content="Blocktide: drag blocks onto the grid, fill a row or column to clear it, build streaks and ride the tide through the waves. Free, instant, works offline.">
+<title>Bloksu — a block puzzle for the browser</title>
+<meta name="description" content="Bloksu: drag blocks onto the grid, fill a row or column to clear it, build streaks and ride the tide through the waves. Free, instant, works offline.">
 <meta name="theme-color" content="#061a24">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,9 +15,14 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23061a24'/%3E%3Crect x='9' y='9' width='21' height='21' rx='5' fill='%232ec4b6'/%3E%3Crect x='34' y='9' width='21' height='21' rx='5' fill='%23ffb703'/%3E%3Crect x='9' y='34' width='21' height='21' rx='5' fill='%23ef476f'/%3E%3Crect x='34' y='34' width='21' height='21' rx='5' fill='%234cc9f0'/%3E%3C/svg%3E">
 <style>
   :root{
-    --bg0:#04141c; --bg1:#082836; --bg2:#0d3a4c;
+    --bg0:#0b0518; --bg1:#150824; --bg2:#1e0d34;
+    --acc:#f72585; --accL:#ffa8f0; --btnInk:#2b0018; --tag:#c9b6e6;
+    --a10:rgba(247,37,133,.10); --a12:rgba(247,37,133,.12); --a13:rgba(247,37,133,.13);
+    --a22:rgba(247,37,133,.22); --a28:rgba(247,37,133,.28); --a30:rgba(247,37,133,.30);
+    --a32:rgba(247,37,133,.32); --a35:rgba(247,37,133,.35); --a60:rgba(247,37,133,.60); --a70:rgba(247,37,133,.70);
+    --scrB:rgba(21,8,36,.58); --scrA:rgba(8,4,15,.92);
     --ink:#eaf6f8; --muted:#8fb3bf;
-    --gold:#ffc93c; --teal:#2ec4b6; --coral:#ef476f;
+    --gold:#ffc93c; --teal:var(--acc); --coral:#ef476f;
     --card:rgba(9,32,42,.86);
     --line:rgba(160,220,235,.16);
     --font: ui-rounded, "SF Pro Rounded", "Segoe UI", Tahoma, "Noto Kufi Arabic", "Cairo", system-ui, -apple-system, sans-serif;
@@ -26,7 +31,7 @@
   html,body{
     margin:0; padding:0; height:100%; width:100%;
     overflow:hidden; overscroll-behavior:none;
-    background:#04141c; color:var(--ink);
+    background:var(--bg0); color:var(--ink);
     font-family:var(--font);
     -webkit-user-select:none; user-select:none;
     -webkit-text-size-adjust:100%;
@@ -55,7 +60,7 @@
   .hud-value{
     font-size:30px; font-weight:800; line-height:1.05;
     font-variant-numeric:tabular-nums; letter-spacing:-.01em;
-    text-shadow:0 2px 14px rgba(46,196,182,.35);
+    text-shadow:0 2px 14px var(--a35);
   }
   .hud-value.small{font-size:17px; font-weight:700; color:#bfe4ec;}
   .hud-best{
@@ -70,8 +75,8 @@
   #wavePill{
     display:inline-flex; align-items:baseline; gap:6px;
     padding:4px 12px 5px; border-radius:999px;
-    background:rgba(46,196,182,.13);
-    border:1px solid rgba(46,196,182,.3);
+    background:var(--a13);
+    border:1px solid var(--a30);
     font-size:12px; font-weight:800; letter-spacing:.08em;
     color:#9ff0e6; text-transform:uppercase;
   }
@@ -82,7 +87,7 @@
   }
   #goalFill{
     height:100%; width:0%; border-radius:99px;
-    background:linear-gradient(90deg,#2ec4b6,#7ff0e4);
+    background:linear-gradient(90deg,var(--acc),var(--accL));
     transition:width .25s ease;
   }
   #streak{
@@ -118,7 +123,7 @@
     position:fixed; inset:0; z-index:10;
     display:none; align-items:center; justify-content:center;
     padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));
-    background:radial-gradient(120% 80% at 50% 0%, rgba(13,58,76,.55), rgba(4,20,28,.9) 70%);
+    background:radial-gradient(120% 80% at 50% 0%, var(--scrB), var(--scrA) 70%);
     backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px);
     animation:fadeIn .22s ease both;
   }
@@ -135,12 +140,12 @@
   @keyframes pop{from{transform:scale(.94); opacity:.4} to{transform:scale(1); opacity:1}}
   .wordmark{
     font-size:44px; font-weight:900; letter-spacing:-.02em; line-height:1;
-    background:linear-gradient(180deg,#ffffff 10%, #7ff0e4 55%, #2ec4b6 100%);
+    background:linear-gradient(180deg,#ffffff 10%, var(--accL) 55%, var(--acc) 100%);
     -webkit-background-clip:text; background-clip:text; color:transparent;
-    filter:drop-shadow(0 6px 20px rgba(46,196,182,.35));
+    filter:drop-shadow(0 6px 20px var(--a35));
   }
   .tagline{
-    margin-top:8px; font-size:14px; color:#9dc4cf; font-weight:600; letter-spacing:.01em;
+    margin-top:8px; font-size:14px; color:var(--tag); font-weight:600; letter-spacing:.01em;
   }
   .divider{
     height:1px; background:linear-gradient(90deg,transparent,var(--line),transparent);
@@ -149,9 +154,9 @@
   .btn{
     display:block; width:100%; border:0; cursor:pointer;
     font-family:var(--font); font-weight:800; font-size:18px;
-    padding:16px 18px; border-radius:18px; color:#04212b;
-    background:linear-gradient(180deg,#8ff2e6,#2ec4b6);
-    box-shadow:0 10px 24px rgba(46,196,182,.32), inset 0 1px 0 rgba(255,255,255,.5);
+    padding:16px 18px; border-radius:18px; color:var(--btnInk);
+    background:linear-gradient(180deg,var(--accL),var(--acc));
+    box-shadow:0 10px 24px var(--a32), inset 0 1px 0 rgba(255,255,255,.5);
     transition:transform .12s ease, filter .12s ease;
     letter-spacing:.01em;
   }
@@ -199,8 +204,8 @@
   }
   .mode-btn b{display:block; font-size:15px; color:#fff; margin-bottom:2px;}
   .mode-btn.on{
-    background:linear-gradient(180deg, rgba(46,196,182,.28), rgba(46,196,182,.12));
-    border-color:rgba(46,196,182,.6); color:#eafffb;
+    background:linear-gradient(180deg, var(--a28), var(--a12));
+    border-color:var(--a60); color:#eafffb;
   }
   .mode-btn:active{transform:scale(.97);}
   .gift-row{
@@ -250,7 +255,7 @@
   .step + .step{border-top:1px solid rgba(160,220,235,.1);}
   .step-ico{
     flex:0 0 54px; width:54px; height:54px; border-radius:16px;
-    background:rgba(46,196,182,.1); border:1px solid rgba(46,196,182,.22);
+    background:var(--a10); border:1px solid var(--a22);
     display:grid; place-items:center;
   }
   .step-txt{font-size:14px; line-height:1.45; color:#d5ecf1; font-weight:600;}
@@ -282,7 +287,7 @@
     position:fixed; left:50%; top:38%; transform:translate(-50%,-50%) scale(.9);
     z-index:9; pointer-events:none; opacity:0;
     font-size:34px; font-weight:900; letter-spacing:.02em;
-    color:#fff; text-shadow:0 4px 30px rgba(46,196,182,.7), 0 0 3px rgba(0,0,0,.4);
+    color:#fff; text-shadow:0 4px 30px var(--a70), 0 0 3px rgba(0,0,0,.4);
     text-align:center; white-space:nowrap;
   }
   #toast.show{animation:toastIn 1.1s cubic-bezier(.2,1.1,.3,1) both;}
@@ -303,7 +308,7 @@
 </style>
 </head>
 <body>
-<canvas id="game" aria-label="Blocktide board" role="img"></canvas>
+<canvas id="game" aria-label="Bloksu board" role="img"></canvas>
 
 <div id="hud">
   <div class="hud-col">
@@ -330,7 +335,7 @@
 <!-- START -->
 <section class="screen on" id="scrStart">
   <div class="card">
-    <div class="wordmark" id="wmTitle">Blocktide</div>
+    <div class="wordmark" id="wmTitle">Bloksu</div>
     <div class="tagline" id="wmTag">Clear the tide.</div>
     <div class="divider"></div>
     <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
@@ -447,7 +452,7 @@
 
 <script>
 /* ==========================================================================
-   Blocktide — a block puzzle for the web.
+   Bloksu — a block puzzle for the web.
    Single file, no dependencies, no network calls, no tracking.
 
    PORTAL BRIDGE (one config change connects a portal):
@@ -470,6 +475,7 @@ var LS_BEST = 'bt_best', LS_WAVE = 'bt_wave', LS_LANG = 'bt_lang', LS_MUTE = 'bt
 
 var PALETTES = {
   tide: {
+    ui: { acc:'#2ec4b6', accL:'#8ff2e6', btnInk:'#04212b', tag:'#9dc4cf', card:'rgba(9,32,42,.86)', line:'rgba(160,220,235,.16)' },
     label: 'Tide',
     tiles: [
       { l: '#8ff5ea', b: '#2ec4b6', d: '#0b6f68' },
@@ -488,6 +494,7 @@ var PALETTES = {
     edge: 'rgba(150,235,245,0.26)'
   },
   pop: {
+    ui: { acc:'#f72585', accL:'#ffa8f0', btnInk:'#2b0018', tag:'#c9b6e6', card:'rgba(28,12,44,.88)', line:'rgba(240,200,255,.18)' },
     label: 'Pop',
     tiles: [
       { l: '#ffa8f0', b: '#f72585', d: '#9d0f57' },
@@ -506,6 +513,7 @@ var PALETTES = {
     edge: 'rgba(255,180,240,0.30)'
   },
   obsidian: {
+    ui: { acc:'#d9b382', accL:'#f7ebd2', btnInk:'#1a1206', tag:'#a9b4c4', card:'rgba(13,17,23,.9)', line:'rgba(232,200,138,.18)' },
     label: 'Obsidian',
     tiles: [
       { l: '#93f2c9', b: '#10b981', d: '#04543c' },
@@ -524,6 +532,7 @@ var PALETTES = {
     edge: 'rgba(232,200,138,0.26)'
   },
   sunset: {
+    ui: { acc:'#ff6b6b', accL:'#ffbcb0', btnInk:'#2b0a0a', tag:'#d3aeb8', card:'rgba(38,18,34,.88)', line:'rgba(255,205,190,.18)' },
     label: 'Sunset',
     tiles: [
       { l: '#ffbcb0', b: '#ff6b6b', d: '#a83434' },
@@ -543,8 +552,8 @@ var PALETTES = {
   }
 };
 
-var paletteKey = 'tide';
-var PAL = PALETTES.tide;
+var paletteKey = 'pop';
+var PAL = PALETTES.pop;
 
 var COLORS = [
   { l: '#8ff5ea', b: '#2ec4b6', d: '#0b6f68' },
@@ -556,14 +565,31 @@ var COLORS = [
 
 COLORS = PAL.tiles;
 
+function hexRgba(hex, a) {
+  var h = String(hex).replace('#', '');
+  if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  var r = parseInt(h.slice(0,2),16), g = parseInt(h.slice(2,4),16), b = parseInt(h.slice(4,6),16);
+  return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+}
+
 function applyPalette(key) {
-  if (!PALETTES[key]) key = 'tide';
+  if (!PALETTES[key]) key = 'pop';
   paletteKey = key;
   PAL = PALETTES[key];
   COLORS = PAL.tiles;
   bgGrad = null;
   if (typeof document !== 'undefined' && document.documentElement) {
-    document.documentElement.style.setProperty('--gold', PAL.accent);
+    var st = document.documentElement.style, ui = PAL.ui || {}, acc = ui.acc || PAL.accent, accL = ui.accL || PAL.accent;
+    st.setProperty('--acc', acc);
+    st.setProperty('--accL', accL);
+    st.setProperty('--btnInk', ui.btnInk || '#04212b');
+    st.setProperty('--tag', ui.tag || '#9dc4cf');
+    st.setProperty('--card', ui.card || 'rgba(9,32,42,.86)');
+    st.setProperty('--line', ui.line || 'rgba(160,220,235,.16)');
+    if (PAL.bg) { st.setProperty('--bg0', PAL.bg[0]); st.setProperty('--bg1', PAL.bg[1]); st.setProperty('--bg2', PAL.bg[2]);
+      st.setProperty('--scrB', hexRgba(PAL.bg[1], .58)); st.setProperty('--scrA', hexRgba(PAL.bg[2], .92)); }
+    [10,12,13,22,28,30,32,35,60,70].forEach(function (a) { st.setProperty('--a' + a, hexRgba(acc, a/100)); });
+    st.setProperty('--gold', PAL.accent);
   }
   if (typeof buildSprites === 'function' && L && L.cell) buildSprites();
   if (typeof render === 'function' && G) { /* next frame repaints */ }
@@ -571,7 +597,7 @@ function applyPalette(key) {
 
 var I18N = {
   en: {
-    title: 'Blocktide', tag: 'Clear the tide.',
+    title: 'Bloksu', tag: 'Clear the tide.',
     play: 'Play', how: 'How to play', best: 'Best', score: 'Score', wave: 'Wave',
     htpTitle: 'How to play', htpSub: 'Ten seconds, then you are playing.',
     htp1: 'Drag a block onto the grid.',
@@ -595,7 +621,7 @@ var I18N = {
     paidRevive: 'Keep going'
   },
   ar: {
-    title: '\u0628\u0644\u0648\u0643 \u062a\u0627\u064a\u062f',
+    title: '\u0628\u0644\u0648\u0643\u0633\u0648',
     tag: '\u0627\u0645\u0633\u062d \u0627\u0644\u0645\u062f\u0651.',
     play: '\u0627\u0644\u0639\u0628',
     how: '\u0637\u0631\u064a\u0642\u0629 \u0627\u0644\u0644\u0639\u0628',
@@ -1841,7 +1867,7 @@ function applyLang() {
   T = I18N[lang];
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-  document.title = lang === 'ar' ? '\u0628\u0644\u0648\u0643 \u062a\u0627\u064a\u062f \u2014 \u0644\u0639\u0628\u0629 \u0628\u0644\u0648\u0643 \u0628\u0627\u0632\u0644' : 'Blocktide \u2014 a block puzzle for the browser';
+  document.title = lang === 'ar' ? '\u0628\u0644\u0648\u0643\u0633\u0648 \u2014 \u0644\u0639\u0628\u0629 \u0628\u0644\u0648\u0643 \u0628\u0627\u0632\u0644' : 'Bloksu \u2014 a block puzzle for the browser';
   $('wmTitle').textContent = t('title');
   $('wmTag').textContent = t('tag');
   $('btnPlay').textContent = t('play');
@@ -1936,7 +1962,7 @@ $('btnRevive').addEventListener('click', function () {
     revive();
   };
   if (paid) { grant(); return; }   // a paid revive needs no ad
-  window.BlocktideAds.showRewarded(grant, function () {
+  window.BloksuAds.showRewarded(grant, function () {
     b.disabled = false;
     showToast(lang === 'ar' ? '\u0627\u0644\u0625\u0639\u0644\u0627\u0646 \u0645\u0634 \u0645\u062a\u0627\u062d' : 'Ad not available');
   });
@@ -2010,6 +2036,7 @@ function frame(ts) {
 
 /* -------------------------------------------------------------------- boot */
 function boot() {
+  applyPalette(paletteKey);
   layout();
   initDrift();
   loadProf();
@@ -2129,7 +2156,7 @@ PORTAL.ad = function (kind, done) {
 };
 
 /* Back-compat names used elsewhere in this file. */
-window.BlocktideAds = {
+window.BloksuAds = {
   showRewarded: function (onReward, onFail) {
     // Standalone build (no portal): the revive is free, there is no ad to watch.
     if (PORTAL.provider === 'none') { setTimeout(onReward, 220); return; }
@@ -2156,7 +2183,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 }
 
 /* Small public API: useful for portal QA and for automated checks. */
-window.Blocktide = {
+window.Bloksu = {
   version: '1.0.0',
   newGame: newGame,
   get state() { return G.state; },
