@@ -1,6 +1,6 @@
 /* Blocktide service worker: network-first, cache fallback so the game
    keeps working offline after the first load and still updates itself. */
-var CACHE = 'blocktide-v1';
+var CACHE = 'blocktide-v2';
 var ASSETS = ['./', './index.html'];
 
 self.addEventListener('install', function (e) {

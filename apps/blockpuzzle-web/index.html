@@ -468,6 +468,84 @@
 var GRID = 8;
 var LS_BEST = 'bt_best', LS_WAVE = 'bt_wave', LS_LANG = 'bt_lang', LS_MUTE = 'bt_mute', LS_SEEN = 'bt_seen', LS_GAMES = 'bt_games', LS_PROF = 'bt_prof', LS_MODE = 'bt_mode';
 
+var PALETTES = {
+  tide: {
+    label: 'Tide',
+    tiles: [
+      { l: '#8ff5ea', b: '#2ec4b6', d: '#0b6f68' },
+      { l: '#ffdd8f', b: '#ffb703', d: '#9c6600' },
+      { l: '#ffa4b5', b: '#ef476f', d: '#8f1f3e' },
+      { l: '#cabfff', b: '#8f7bff', d: '#43309f' },
+      { l: '#b1edff', b: '#4cc9f0', d: '#0b6f92' },
+      { l: '#c8f7a0', b: '#8ac926', d: '#4f7a12' },
+      { l: '#ffd0a8', b: '#ff8c42', d: '#a04d13' },
+      { l: '#f0c8ff', b: '#c77dff', d: '#7b2fb0' }
+    ],
+    bg: ['#08222e', '#05161f', '#020b11'],
+    well: ['rgba(16,62,80,0.92)', 'rgba(7,34,46,0.92)'],
+    halo: '46,196,182',
+    accent: '#ffd166',
+    edge: 'rgba(150,235,245,0.26)'
+  },
+  pop: {
+    label: 'Pop',
+    tiles: [
+      { l: '#ffa8f0', b: '#f72585', d: '#9d0f57' },
+      { l: '#dcff6e', b: '#a3e635', d: '#5c860f' },
+      { l: '#8dfbff', b: '#22d3ee', d: '#0b6b84' },
+      { l: '#ffc48a', b: '#fb8500', d: '#a04d00' },
+      { l: '#fff6a0', b: '#ffd60a', d: '#a38500' },
+      { l: '#cfb0ff', b: '#8b5cf6', d: '#4a2aa0' },
+      { l: '#ffa8b0', b: '#ef233c', d: '#960c1d' },
+      { l: '#96ffdf', b: '#2dd4bf', d: '#0d6d65' }
+    ],
+    bg: ['#1e0d34', '#150824', '#08040f'],
+    well: ['rgba(48,22,74,0.94)', 'rgba(30,13,46,0.94)'],
+    halo: '247,37,133',
+    accent: '#ffd60a',
+    edge: 'rgba(255,180,240,0.30)'
+  },
+  obsidian: {
+    label: 'Obsidian',
+    tiles: [
+      { l: '#93f2c9', b: '#10b981', d: '#04543c' },
+      { l: '#9cc9ff', b: '#3b82f6', d: '#173fb0' },
+      { l: '#ffa9b6', b: '#e11d48', d: '#7c1030' },
+      { l: '#dcbcff', b: '#a855f7', d: '#5f1c99' },
+      { l: '#ffeaa8', b: '#f59e0b', d: '#85410c' },
+      { l: '#9df6e6', b: '#14b8a6', d: '#0b6a60' },
+      { l: '#f7ebd2', b: '#d9b382', d: '#7f6039' },
+      { l: '#c3d2e8', b: '#64748b', d: '#2c3a4b' }
+    ],
+    bg: ['#0c1118', '#070a0e', '#020408'],
+    well: ['rgba(26,33,42,0.95)', 'rgba(13,17,23,0.95)'],
+    halo: '217,179,130',
+    accent: '#e8c88a',
+    edge: 'rgba(232,200,138,0.26)'
+  },
+  sunset: {
+    label: 'Sunset',
+    tiles: [
+      { l: '#ffbcb0', b: '#ff6b6b', d: '#a83434' },
+      { l: '#ffdca6', b: '#ffa62b', d: '#9c5e00' },
+      { l: '#fff6ac', b: '#ffe066', d: '#a88900' },
+      { l: '#b4f5cf', b: '#4ade80', d: '#1b7f45' },
+      { l: '#a9e6ff', b: '#38bdf8', d: '#025f92' },
+      { l: '#dccdff', b: '#a78bfa', d: '#553ab5' },
+      { l: '#ffcbdb', b: '#fb7185', d: '#9a2436' },
+      { l: '#a6ece6', b: '#2dd4bf', d: '#0d6d65' }
+    ],
+    bg: ['#2a1428', '#1b0c1c', '#0c0510'],
+    well: ['rgba(64,33,56,0.94)', 'rgba(40,19,36,0.94)'],
+    halo: '255,107,107',
+    accent: '#ffd166',
+    edge: 'rgba(255,205,190,0.28)'
+  }
+};
+
+var paletteKey = 'tide';
+var PAL = PALETTES.tide;
+
 var COLORS = [
   { l: '#8ff5ea', b: '#2ec4b6', d: '#0b6f68' },
   { l: '#ffdd8f', b: '#ffb703', d: '#9c6600' },
@@ -475,6 +553,21 @@ var COLORS = [
   { l: '#cabfff', b: '#8f7bff', d: '#43309f' },
   { l: '#b1edff', b: '#4cc9f0', d: '#0b6f92' }
 ];
+
+COLORS = PAL.tiles;
+
+function applyPalette(key) {
+  if (!PALETTES[key]) key = 'tide';
+  paletteKey = key;
+  PAL = PALETTES[key];
+  COLORS = PAL.tiles;
+  bgGrad = null;
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.style.setProperty('--gold', PAL.accent);
+  }
+  if (typeof buildSprites === 'function' && L && L.cell) buildSprites();
+  if (typeof render === 'function' && G) { /* next frame repaints */ }
+}
 
 var I18N = {
   en: {
@@ -772,15 +865,15 @@ function buildSprites() {
   var haloSize = Math.round(L.board * 1.7);
   sprites.glow = makeSprite(haloSize, function (g, w) {
     var rg = g.createRadialGradient(w / 2, w / 2, w * 0.147, w / 2, w / 2, w * 0.56);
-    rg.addColorStop(0, 'rgba(46,196,182,0.15)');
-    rg.addColorStop(0.6, 'rgba(46,196,182,0.05)');
-    rg.addColorStop(1, 'rgba(46,196,182,0)');
+    rg.addColorStop(0, 'rgba(' + PAL.halo + ',0.16)');
+    rg.addColorStop(0.6, 'rgba(' + PAL.halo + ',0.05)');
+    rg.addColorStop(1, 'rgba(' + PAL.halo + ',0)');
     g.fillStyle = rg;
     g.fillRect(0, 0, w, w);
   });
   var well = ctx.createLinearGradient(0, L.by, 0, L.by + L.board);
-  well.addColorStop(0, 'rgba(16,62,80,0.92)');
-  well.addColorStop(1, 'rgba(7,34,46,0.92)');
+  well.addColorStop(0, PAL.well[0]);
+  well.addColorStop(1, PAL.well[1]);
   sprites.well = well;
   sprites.dot = makeSprite(px * 0.35, function (g, w) {
     var grd = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
@@ -1272,16 +1365,16 @@ function cellY(r) { return L.by + L.gap + r * (L.cell + L.gap); }
 function drawBackdrop(dt, showDrift) {
   if (!bgGrad) {
     bgGrad = ctx.createLinearGradient(0, 0, W * 0.35, H);
-    bgGrad.addColorStop(0, '#08222e');
-    bgGrad.addColorStop(0.45, '#05161f');
-    bgGrad.addColorStop(1, '#020b11');
+    bgGrad.addColorStop(0, PAL.bg[0]);
+    bgGrad.addColorStop(0.45, PAL.bg[1]);
+    bgGrad.addColorStop(1, PAL.bg[2]);
   }
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, W, H);
 
   var rg = ctx.createRadialGradient(W * 0.5, -H * 0.15, 0, W * 0.5, -H * 0.15, H * 0.9);
-  rg.addColorStop(0, 'rgba(46,196,182,0.18)');
-  rg.addColorStop(1, 'rgba(46,196,182,0)');
+  rg.addColorStop(0, 'rgba(' + PAL.halo + ',0.18)');
+  rg.addColorStop(1, 'rgba(' + PAL.halo + ',0)');
   ctx.fillStyle = rg;
   ctx.fillRect(0, 0, W, H);
 
@@ -1321,7 +1414,7 @@ function drawBoard() {
 
   ctx.save();
   roundRect(ctx, L.bx, L.by, L.board, L.board, L.cell * 0.28);
-  ctx.strokeStyle = 'rgba(150,235,245,0.26)';
+  ctx.strokeStyle = PAL.edge;
   ctx.lineWidth = 1.6;
   ctx.stroke();
   ctx.restore();
@@ -2069,6 +2162,8 @@ window.Blocktide = {
   get state() { return G.state; },
   get score() { return G.score; },
   portal: PORTAL,
+  palettes: PALETTES,
+  setPalette: applyPalette,
   profile: PROF,
   setMode: setMode,
   refresh: renderProfile,
