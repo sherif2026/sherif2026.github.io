@@ -92,6 +92,11 @@
   }
   #streak.on{display:flex;}
   #streak .flame{font-size:15px;}
+  #coinHud{
+    margin-top:7px; display:inline-flex; align-items:center; gap:5px;
+    font-size:12px; font-weight:900; color:#ffd166; letter-spacing:.02em;
+  }
+  #coinHud .coin{width:11px; height:11px;}
 
   /* ---------- top-right controls ---------- */
   #topBtns{
@@ -172,6 +177,69 @@
   }
   .mini-row .icon-btn{width:auto; min-width:44px; height:40px; padding:0 12px; font-size:13px; font-weight:800; letter-spacing:.04em;}
 
+  /* coins, modes, gifts, leaderboard */
+  .coin-chip{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:6px 12px 6px 10px; border-radius:999px;
+    background:rgba(255,201,60,.12); border:1px solid rgba(255,201,60,.3);
+    font-weight:900; font-size:14px; color:#ffd166; letter-spacing:.02em;
+  }
+  .coin{
+    width:14px; height:14px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #fff2b8, #ffc93c 60%, #c98a00);
+    box-shadow:0 0 8px rgba(255,201,60,.5);
+    display:inline-block;
+  }
+  .modes{display:flex; gap:8px; margin:16px 0 12px;}
+  .mode-btn{
+    flex:1; padding:12px 6px; border-radius:16px; cursor:pointer;
+    background:rgba(255,255,255,.05); border:1px solid var(--line);
+    color:#cfe8ef; font-family:var(--font); font-weight:800; font-size:13px;
+    line-height:1.25; transition:background .12s ease, border-color .12s ease, transform .12s ease;
+  }
+  .mode-btn b{display:block; font-size:15px; color:#fff; margin-bottom:2px;}
+  .mode-btn.on{
+    background:linear-gradient(180deg, rgba(46,196,182,.28), rgba(46,196,182,.12));
+    border-color:rgba(46,196,182,.6); color:#eafffb;
+  }
+  .mode-btn:active{transform:scale(.97);}
+  .gift-row{
+    display:flex; align-items:center; gap:12px; margin-top:14px; text-align:start;
+    padding:12px 14px; border-radius:18px;
+    background:rgba(255,255,255,.04); border:1px solid var(--line);
+  }
+  .gift-ico{
+    width:38px; height:38px; border-radius:12px; flex:0 0 38px;
+    display:grid; place-items:center; font-size:19px;
+    background:rgba(143,123,255,.18); border:1px solid rgba(143,123,255,.4);
+  }
+  .gift-body{flex:1; min-width:0;}
+  .gift-title{font-size:13px; font-weight:800; color:#eaf6f8;}
+  .gift-sub{font-size:11px; color:var(--muted); font-weight:700; margin-top:2px;}
+  .gift-bar{margin-top:6px; height:6px; border-radius:99px; background:rgba(255,255,255,.1); overflow:hidden;}
+  .gift-bar i{display:block; height:100%; width:0%; border-radius:99px; background:linear-gradient(90deg,#8f7bff,#c3b8ff);}
+  .gift-btn{
+    flex:0 0 auto; padding:9px 14px; border-radius:12px; border:0; cursor:pointer;
+    font-family:var(--font); font-weight:900; font-size:12px;
+    background:linear-gradient(180deg,#ffe08a,#ffb703); color:#3a2600;
+  }
+  .gift-btn[disabled]{background:rgba(255,255,255,.08); color:#8fb3bf; cursor:default;}
+  .board-title{
+    margin:18px 0 8px; font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--muted); font-weight:800; text-align:start;
+  }
+  .lb{list-style:none; margin:0; padding:0;}
+  .lb li{
+    display:flex; align-items:center; gap:10px; padding:7px 10px; border-radius:12px;
+    font-size:13px; font-weight:700; color:#d5ecf1;
+  }
+  .lb li:nth-child(odd){background:rgba(255,255,255,.035);}
+  .lb .rk{width:22px; text-align:center; font-weight:900; color:var(--muted); font-size:12px;}
+  .lb li.top .rk{color:var(--gold);}
+  .lb .sc{flex:1; text-align:start; font-variant-numeric:tabular-nums;}
+  .lb .md{font-size:11px; color:var(--muted); font-weight:700;}
+  .lb .empty{color:var(--muted); font-weight:700; font-size:12px; padding:10px; text-align:center;}
+
   /* how to play */
   .htp-title{font-size:24px; font-weight:900; margin:0 0 4px;}
   .htp-sub{font-size:13px; color:var(--muted); margin:0 0 18px;}
@@ -247,6 +315,7 @@
     <div id="wavePill"><span id="lblWave">Wave</span><b id="waveVal">1</b></div>
     <div id="goalBar"><div id="goalFill"></div></div>
     <div id="streak"><span class="flame">&#9650;</span><span id="streakVal">x2</span></div>
+    <div id="coinHud"><span class="coin"></span><span id="coinVal">0</span></div>
   </div>
   <div id="topBtns">
     <button class="icon-btn" id="btnSound" aria-label="Sound">&#9835;</button>
@@ -264,11 +333,37 @@
     <div class="wordmark" id="wmTitle">Blocktide</div>
     <div class="tagline" id="wmTag">Clear the tide.</div>
     <div class="divider"></div>
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+      <div class="coin-chip"><span class="coin"></span><span id="coinStart">0</span></div>
+      <div class="best-line" style="margin:0;"><span id="lblBestStart">Best</span> <b id="bestStart">0</b></div>
+    </div>
+    <div class="modes" id="modeRow">
+      <button class="mode-btn on" id="modeClassic" data-mode="classic"><b id="modeClassicName">Classic</b><span id="modeClassicSub">waves, no clock</span></button>
+      <button class="mode-btn" id="modeRush" data-mode="rush"><b id="modeRushName">Rush</b><span id="modeRushSub">60 seconds</span></button>
+    </div>
     <button class="btn" id="btnPlay">Play</button>
     <button class="btn ghost" id="btnHow">How to play</button>
-    <div class="best-line"><span id="lblBestStart">Best</span> <b id="bestStart">0</b></div>
+    <div class="gift-row">
+      <div class="gift-ico">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <rect x="3" y="10" width="18" height="11" rx="2.5" stroke="#c3b8ff" stroke-width="1.8"/>
+          <path d="M3 14h18" stroke="#c3b8ff" stroke-width="1.8"/>
+          <path d="M12 10v11" stroke="#c3b8ff" stroke-width="1.8"/>
+          <path d="M12 10C12 6.5 9.6 5 8.2 5 6.8 5 6 6 6 7.2 6 9 7.8 10 12 10Z" stroke="#c3b8ff" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M12 10c0-3.5 2.4-5 3.8-5 1.4 0 2.2 1 2.2 2.2C18 9 16.2 10 12 10Z" stroke="#c3b8ff" stroke-width="1.8" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="gift-body">
+        <div class="gift-title" id="giftTitle">Daily gift</div>
+        <div class="gift-sub" id="giftSub">Earn 40 coins to unlock</div>
+        <div class="gift-bar"><i id="giftFill"></i></div>
+      </div>
+      <button class="gift-btn" id="btnGift" disabled>Locked</button>
+    </div>
+    <div class="board-title" id="lbTitle">Best runs</div>
+    <ul class="lb" id="lbList"><li class="empty">No runs yet</li></ul>
     <div class="mini-row">
-      <button class="icon-btn" id="btnLangStart">العربية</button>
+      <button class="icon-btn" id="btnLangStart">&#1575;&#1604;&#1593;&#1585;&#1576;&#1610;&#1577;</button>
       <button class="icon-btn" id="btnSoundStart">&#9835;</button>
     </div>
   </div>
@@ -343,6 +438,7 @@
       <div class="stat"><div class="k" id="lblFinal">Score</div><div class="v" id="finalScore">0</div></div>
       <div class="stat gold"><div class="k" id="lblBestOver">Best</div><div class="v" id="bestOver">0</div></div>
     </div>
+    <div id="overMeta" style="font-size:12px; font-weight:800; color:#9dc4cf; margin:-8px 0 16px; letter-spacing:.03em;"></div>
     <button class="btn" id="btnAgain">Play again</button>
     <button class="btn gold" id="btnRevive">Keep going</button>
     <button class="btn ghost" id="btnHome">Menu</button>
@@ -370,7 +466,7 @@
 'use strict';
 
 var GRID = 8;
-var LS_BEST = 'bt_best', LS_WAVE = 'bt_wave', LS_LANG = 'bt_lang', LS_MUTE = 'bt_mute', LS_SEEN = 'bt_seen', LS_GAMES = 'bt_games';
+var LS_BEST = 'bt_best', LS_WAVE = 'bt_wave', LS_LANG = 'bt_lang', LS_MUTE = 'bt_mute', LS_SEEN = 'bt_seen', LS_GAMES = 'bt_games', LS_PROF = 'bt_prof', LS_MODE = 'bt_mode';
 
 var COLORS = [
   { l: '#8ff5ea', b: '#2ec4b6', d: '#0b6f68' },
@@ -395,7 +491,15 @@ var I18N = {
     again: 'Play again', revive: 'Keep going', home: 'Menu',
     newBest: 'New best!', combo: 'COMBO', perfect: 'PERFECT',
     waveUp: 'WAVE', reviveOnce: 'Once per game',
-    sound: 'Sound', langName: '\u0627\u0644\u0639\u0631\u0628\u064a\u0629'
+    sound: 'Sound', langName: '\u0627\u0644\u0639\u0631\u0628\u064a\u0629',
+    modeClassic: 'Classic', modeClassicSub: 'waves, no clock',
+    modeRush: 'Rush', modeRushSub: '60 seconds',
+    giftTitle: 'Gift box', giftSub: 'Earn 40 coins to unlock',
+    giftReady: 'Gift ready to claim', claim: 'Claim', locked: 'Locked',
+    lbTitle: 'Best runs', lbEmpty: 'No runs yet',
+    coinsEarned: 'coins earned', rankLabel: 'Rank', timeUp: 'Time!',
+    giftClaimed: 'Gift claimed: +50 coins', notEnough: 'Not enough coins',
+    paidRevive: 'Keep going'
   },
   ar: {
     title: '\u0628\u0644\u0648\u0643 \u062a\u0627\u064a\u062f',
@@ -427,7 +531,23 @@ var I18N = {
     waveUp: '\u0645\u0648\u062c\u0629',
     reviveOnce: '\u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629 \u0641\u064a \u0627\u0644\u0644\u0639\u0628\u0629',
     sound: '\u0627\u0644\u0635\u0648\u062a',
-    langName: 'English'
+    langName: 'English',
+    modeClassic: '\u0643\u0644\u0627\u0633\u064a\u0643',
+    modeClassicSub: '\u0645\u0648\u062c\u0627\u062a \u0628\u0644\u0627 \u0648\u0642\u062a',
+    modeRush: '\u0631\u0627\u0634',
+    modeRushSub: '\u0666\u0660 \u062b\u0627\u0646\u064a\u0629',
+    giftTitle: '\u0635\u0646\u062f\u0648\u0642 \u0627\u0644\u0647\u062f\u0627\u064a\u0627',
+    giftSub: '\u0627\u062c\u0645\u0639 \u0664\u0660 \u0639\u0645\u0644\u0629 \u0644\u0641\u062a\u062d\u0647',
+    giftReady: '\u0627\u0644\u0647\u062f\u064a\u0629 \u062c\u0627\u0647\u0632\u0629',
+    claim: '\u0627\u0633\u062a\u0644\u0645', locked: '\u0645\u0642\u0641\u0648\u0644',
+    lbTitle: '\u0623\u0641\u0636\u0644 \u0627\u0644\u062c\u0648\u0644\u0627\u062a',
+    lbEmpty: '\u0645\u0641\u064a\u0634 \u062c\u0648\u0644\u0627\u062a \u0644\u0633\u0647',
+    coinsEarned: '\u0639\u0645\u0644\u0629',
+    rankLabel: '\u0627\u0644\u0645\u0631\u0643\u0632',
+    timeUp: '\u0627\u0644\u0648\u0642\u062a \u062e\u0644\u0635!',
+    giftClaimed: '+\u0665\u0660 \u0639\u0645\u0644\u0629 \u0645\u0646 \u0627\u0644\u0647\u062f\u064a\u0629',
+    notEnough: '\u0645\u0641\u064a\u0634 \u0639\u0645\u0644\u0627\u062a \u0643\u0641\u0627\u064a\u0629',
+    paidRevive: '\u0643\u0645\u0651\u0644 \u0644\u0639\u0628'
   }
 };
 
@@ -729,7 +849,7 @@ var G = {
   score: 0, shown: 0, streak: 0, wave: 1, wavePoints: 0, goal: 600,
   dragging: null, pops: {}, clears: [], particles: [], floats: [],
   shake: 0, shakeT: 0, busy: 0, timers: [], now: 0, reviveUsed: false,
-  frozen: false, freezeAt: 0,
+  frozen: false, freezeAt: 0, mode: 'classic', timeLeft: 0, coinsEarned: 0, reason: '',
   overAt: 0, firstMoveDone: false, waveFlash: 0
 };
 
@@ -776,6 +896,51 @@ function addFloat(x, y, text, color) {
     if (G.floats[i].life < 0.35) lift += L.cell * 0.62;
   }
   G.floats.push({ x: x, y: y - lift, text: text, color: color || '#fff', life: 0, max: 1.0 });
+}
+
+/* --------------------------------------------------------------- profile */
+var PROF = { coins: 0, gift: 0, giftGoal: 40, scores: [] };
+var mode = store(LS_MODE) || 'classic';
+
+function loadProf() {
+  try {
+    var raw = store(LS_PROF);
+    if (!raw) return;
+    var o = JSON.parse(raw);
+    if (!o || typeof o !== 'object') return;
+    PROF.coins = Math.max(0, parseInt(o.coins, 10) || 0);
+    PROF.gift = Math.max(0, parseFloat(o.gift) || 0);
+    PROF.giftGoal = Math.max(10, parseInt(o.giftGoal, 10) || 40);
+    if (Array.isArray(o.scores)) PROF.scores = o.scores.slice(0, 10);
+  } catch (e) {}
+}
+function saveProf() { try { store(LS_PROF, JSON.stringify(PROF)); } catch (e) {} }
+
+function earnCoins(n) {
+  n = Math.round(n);
+  if (!n) return;
+  G.coinsEarned += n;
+  addCoins(n);
+}
+
+function addCoins(n) {
+  n = Math.round(n);
+  if (!n) return;
+  PROF.coins += n;
+  PROF.gift += n;
+  saveProf();
+  renderProfile();
+}
+
+function recordScore(score, wave, m) {
+  if (score <= 0) return 0;
+  var entry = { score: score, wave: wave, mode: m, ts: Date.now() };
+  PROF.scores.push(entry);
+  PROF.scores.sort(function (a, b) { return b.score - a.score; });
+  if (PROF.scores.length > 10) PROF.scores.length = 10;
+  saveProf();
+  var rank = PROF.scores.indexOf(entry) + 1;
+  return rank;
 }
 
 /* ------------------------------------------------------------------ pieces */
@@ -923,6 +1088,7 @@ function placePiece(idx, r0, c0) {
   var base = 25 * lines + 25 * lines * (lines - 1) / 2;
   var gain = Math.round(base * mult());
   addScore(gain);
+  earnCoins(lines);
 
   var keys = Object.keys(cellsToClear);
   var cells = [], cx = 0, cy = 0, k, kr, kc, kx, ky;
@@ -967,7 +1133,7 @@ function placePiece(idx, r0, c0) {
 }
 
 function afterMove() {
-  if (G.wavePoints >= G.goal) { waveUp(); return; }
+  if (G.mode !== 'rush' && G.wavePoints >= G.goal) { waveUp(); return; }
   var remaining = G.pieces.filter(function (p) { return p; });
   if (remaining.length === 0) { newPieces(); remaining = G.pieces; }
   var fits = remaining.some(function (p) { return anyPlacement(p.shape); });
@@ -979,6 +1145,7 @@ function waveUp() {
   G.waveFlash = 1;
   var bonus = 150 * G.wave;
   addScore(bonus);
+  earnCoins(5);
   Snd.wave();
   G.shake = 1; G.shakeT = 0;
   showToast(t('waveUp') + ' ' + (G.wave + 1));
@@ -1007,27 +1174,43 @@ function waveUp() {
   });
 }
 
-function gameOver() {
+function gameOver(reason) {
   if (G.state !== 'play') return;
   G.state = 'over';
+  G.reason = reason || 'board';
   G.overAt = G.now;
   Snd.over();
   games++;
   store(LS_GAMES, String(games));
+  var runCoins = Math.floor(G.score / 120);
+  if (runCoins > 0) earnCoins(runCoins);
   var isBest = G.score > best;
   if (isBest) { best = G.score; store(LS_BEST, String(best)); }
   if (G.wave > bestWave) { bestWave = G.wave; store(LS_WAVE, String(bestWave)); }
-  $('finalScore').textContent = G.score.toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US');
-  $('bestOver').textContent = best.toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US');
+  var rank = recordScore(G.score, G.wave, G.mode);
+  $('finalScore').textContent = fmt(G.score);
+  $('bestOver').textContent = fmt(best);
   $('newBest').className = isBest && G.score > 0 ? 'on' : '';
-  $('btnRevive').style.display = G.reviveUsed ? 'none' : 'block';
+  $('overTitle').textContent = G.reason === 'time' ? t('timeUp') : t('overTitle');
+  $('overSub').textContent = G.reason === 'time'
+    ? (lang === 'ar' ? '\u0627\u0644\u0648\u0642\u062a \u062e\u0644\u0635 \u0648\u0627\u0646\u062a \u0644\u0633\u0647 \u0628\u062a\u0644\u0639\u0628.' : 'The clock ran out.')
+    : t('overSub');
+  var meta = (G.mode === 'rush' ? t('modeRush') + ' 60s' : t('modeClassic'));
+  if (rank) meta += '   \u00b7   ' + t('rankLabel') + ' #' + rank;
+  meta += '   \u00b7   +' + G.coinsEarned + ' ' + t('coinsEarned');
+  $('overMeta').textContent = meta;
+  var canFree = !G.reviveUsed;
+  var canPaid = G.reviveUsed && PROF.coins >= 60;
+  $('btnRevive').style.display = (canFree || canPaid) ? 'block' : 'none';
+  $('btnRevive').textContent = canFree ? t('revive') : (t('revive') + ' \u00b7 60');
   showScreen('scrOver');
   $('hud').className = '';
   $('topBtns').className = '';
+  renderProfile();
 }
 
 function revive() {
-  if (G.reviveUsed) return false;
+  G.revives = (G.revives || 0) + 1;
   G.reviveUsed = true;
   for (var c = 0; c < GRID; c++) {
     for (var r = GRID - 2; r < GRID; r++) {
@@ -1049,6 +1232,10 @@ function revive() {
 }
 
 function newGame() {
+  G.mode = mode;
+  G.timeLeft = (mode === 'rush') ? 60 : 0;
+  G.coinsEarned = 0;
+  G.reason = '';
   G.grid.fill(0);
   G.score = 0; G.shown = 0; G.streak = 0; G.wave = 1; G.wavePoints = 0;
   G.goal = goalFor(1); G.particles.length = 0; G.floats.length = 0;
@@ -1467,7 +1654,7 @@ canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
 
 /* ---------------------------------------------------------------------- ui */
-var lastShownInt = -1, lastBest = -1, lastWave = -1, lastGoalPct = -1, lastStreak = -1;
+var lastShownInt = -1, lastBest = -1, lastWave = -1, lastGoalPct = -1, lastStreak = -1, lastWaveLabel = '', lastWaveLbl = '';
 
 function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
@@ -1475,8 +1662,19 @@ function syncHud() {
   var s = Math.round(G.shown);
   if (s !== lastShownInt) { $('scoreVal').textContent = fmt(s); lastShownInt = s; }
   if (best !== lastBest) { $('bestVal').textContent = fmt(best); $('bestStart').textContent = fmt(best); lastBest = best; }
-  if (G.wave !== lastWave) { $('waveVal').textContent = String(G.wave); lastWave = G.wave; }
-  var pct = Math.max(0, Math.min(100, Math.round(G.wavePoints / G.goal * 100)));
+  var label;
+  if (G.mode === 'rush') {
+    var secs = Math.max(0, Math.ceil(G.timeLeft));
+    label = Math.floor(secs / 60) + ':' + (secs % 60 < 10 ? '0' : '') + (secs % 60);
+  } else {
+    label = String(G.wave);
+  }
+  if (label !== lastWaveLabel) { $('waveVal').textContent = label; lastWaveLabel = label; }
+  var lbl = (G.mode === 'rush') ? (lang === 'ar' ? '\u0627\u0644\u0648\u0642\u062a' : 'TIME') : t('wave');
+  if (lbl !== lastWaveLbl) { $('lblWave').textContent = lbl; lastWaveLbl = lbl; }
+  var pct = (G.mode === 'rush')
+    ? Math.max(0, Math.min(100, Math.round(G.timeLeft / 60 * 100)))
+    : Math.max(0, Math.min(100, Math.round(G.wavePoints / G.goal * 100)));
   if (pct !== lastGoalPct) { $('goalFill').style.width = pct + '%'; lastGoalPct = pct; }
   var st = G.streak;
   if (st !== lastStreak) {
@@ -1487,6 +1685,46 @@ function syncHud() {
 }
 
 var toastTimer = null;
+function renderLeaderboard() {
+  var list = $('lbList');
+  if (!list) return;
+  var rows = PROF.scores.slice(0, 5);
+  if (!rows.length) {
+    list.innerHTML = '<li class="empty">' + t('lbEmpty') + '</li>';
+    return;
+  }
+  var html = '';
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    html += '<li' + (i === 0 ? ' class="top"' : '') + '>'
+      + '<span class="rk">' + (i + 1) + '</span>'
+      + '<span class="sc">' + fmt(r.score) + '</span>'
+      + '<span class="md">' + (r.mode === 'rush' ? t('modeRush') : t('modeClassic')) + '</span>'
+      + '</li>';
+  }
+  list.innerHTML = html;
+}
+
+function renderProfile() {
+  if ($('coinStart')) $('coinStart').textContent = fmt(PROF.coins);
+  if ($('coinVal')) $('coinVal').textContent = fmt(PROF.coins);
+  var ready = PROF.gift >= PROF.giftGoal;
+  if ($('giftFill')) $('giftFill').style.width = Math.min(100, Math.round(PROF.gift / PROF.giftGoal * 100)) + '%';
+  if ($('giftSub')) $('giftSub').textContent = ready ? t('giftReady') : t('giftSub');
+  if ($('btnGift')) {
+    $('btnGift').disabled = !ready;
+    $('btnGift').textContent = ready ? t('claim') : t('locked');
+  }
+  renderLeaderboard();
+}
+
+function setMode(m) {
+  mode = (m === 'rush') ? 'rush' : 'classic';
+  store(LS_MODE, mode);
+  if ($('modeClassic')) $('modeClassic').className = 'mode-btn' + (mode === 'classic' ? ' on' : '');
+  if ($('modeRush')) $('modeRush').className = 'mode-btn' + (mode === 'rush' ? ' on' : '');
+}
+
 function showToast(txt) {
   var el = $('toast');
   el.textContent = txt;
@@ -1545,7 +1783,15 @@ function applyLang() {
   $('btnSoundStart').className = 'icon-btn' + (muted ? ' off' : '');
   $('btnSound').innerHTML = muted ? '&#128263;' : '&#9835;';
   $('btnSoundStart').innerHTML = muted ? '&#128263;' : '&#9835;';
+  if ($('modeClassicName')) $('modeClassicName').textContent = t('modeClassic');
+  if ($('modeClassicSub')) $('modeClassicSub').textContent = t('modeClassicSub');
+  if ($('modeRushName')) $('modeRushName').textContent = t('modeRush');
+  if ($('modeRushSub')) $('modeRushSub').textContent = t('modeRushSub');
+  if ($('giftTitle')) $('giftTitle').textContent = t('giftTitle');
+  if ($('lbTitle')) $('lbTitle').textContent = t('lbTitle');
+  renderProfile();
   lastBest = -1; lastShownInt = -1; lastWave = -1; lastGoalPct = -1; lastStreak = -1;
+  lastWaveLabel = ''; lastWaveLbl = '';
   syncHud();
 }
 
@@ -1588,14 +1834,31 @@ $('btnHome').addEventListener('click', function () { Snd.ui(); G.state = 'start'
 $('btnRevive').addEventListener('click', function () {
   Snd.ui();
   var b = $('btnRevive');
+  var paid = G.reviveUsed;
+  if (paid && PROF.coins < 60) { showToast(t('notEnough')); return; }
   b.disabled = true;
-  window.BlocktideAds.showRewarded(function () {
+  var grant = function () {
     b.disabled = false;
+    if (paid) { PROF.coins -= 60; saveProf(); renderProfile(); }
     revive();
-  }, function () {
+  };
+  if (paid) { grant(); return; }   // a paid revive needs no ad
+  window.BlocktideAds.showRewarded(grant, function () {
     b.disabled = false;
     showToast(lang === 'ar' ? '\u0627\u0644\u0625\u0639\u0644\u0627\u0646 \u0645\u0634 \u0645\u062a\u0627\u062d' : 'Ad not available');
   });
+});
+$('modeClassic').addEventListener('click', function () { setMode('classic'); Snd.ui(); });
+$('modeRush').addEventListener('click', function () { setMode('rush'); Snd.ui(); });
+$('btnGift').addEventListener('click', function () {
+  if (PROF.gift < PROF.giftGoal) return;
+  PROF.coins += 50;
+  PROF.gift = 0;
+  PROF.giftGoal = Math.round(PROF.giftGoal * 1.3);
+  saveProf();
+  renderProfile();
+  showToast(t('giftClaimed'));
+  Snd.wave();
 });
 $('btnPause').addEventListener('click', function () {
   if (G.state !== 'play') return;
@@ -1643,6 +1906,10 @@ function frame(ts) {
     G.shown += diff * Math.min(1, dt * 9);
     if (Math.abs(diff) < 1) G.shown = G.score;
   }
+  if (G.state === 'play' && G.mode === 'rush') {
+    G.timeLeft -= dt;
+    if (G.timeLeft <= 0) { G.timeLeft = 0; syncHud(); gameOver('time'); }
+  }
   if (G.state === 'play' || G.state === 'over') syncHud();
 
   render(dt);
@@ -1652,7 +1919,10 @@ function frame(ts) {
 function boot() {
   layout();
   initDrift();
+  loadProf();
+  setMode(mode);
   applyLang();
+  renderProfile();
   syncHud();
   requestAnimationFrame(frame);
 }
@@ -1780,9 +2050,9 @@ PORTAL.attach();
 
 /* Midroll on every game over. The SDK decides how often one actually plays. */
 var _gameOverHook = gameOver;
-gameOver = function () {
+gameOver = function (reason) {
   var wasPlay = G.state === 'play';
-  _gameOverHook();
+  _gameOverHook(reason);
   if (wasPlay) PORTAL.ad('midroll', function () {});
 };
 
@@ -1799,6 +2069,10 @@ window.Blocktide = {
   get state() { return G.state; },
   get score() { return G.score; },
   portal: PORTAL,
+  profile: PROF,
+  setMode: setMode,
+  refresh: renderProfile,
+  get mode() { return mode; },
   _d: { G: G, L: function () { return L; }, place: placePiece, newPieces: newPieces, over: gameOver, canPlace: canPlace, freeze: freezeGame, unfreeze: unfreezeGame }
 };
 
