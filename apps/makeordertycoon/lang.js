@@ -67,6 +67,7 @@ function walk(node){
     return;
   }
   if (node.nodeType !== 1) return;
+  if (node.getAttribute && node.getAttribute('data-nol10n')) return;
   var tag = node.tagName;
   if (tag === 'SCRIPT' || tag === 'STYLE') return;
   if (node.getAttribute){
@@ -120,7 +121,20 @@ window.setLang = function(l){
   window.applyLang();
   if (window.onLangChanged) window.onLangChanged();
 };
+function snap(node){
+  if (node.nodeType === 3){
+    if (node.__ar === undefined && AR.test(node.nodeValue)) node.__ar = node.nodeValue;
+    return;
+  }
+  if (node.nodeType !== 1) return;
+  if (node.getAttribute && node.getAttribute('data-nol10n')) return;
+  var tg = node.tagName;
+  if (tg === 'SCRIPT' || tg === 'STYLE') return;
+  for (var i = 0; i < node.childNodes.length; i++) snap(node.childNodes[i]);
+}
 function boot(){
+  /* نحفظ النص العربي الأصلي قبل أي ترجمة، فالرجوع للعربي يرجّع كل حاجة */
+  try { snap(document.body); } catch(e){}
   window.applyLang();
   obs = new MutationObserver(function(){ setTimeout(pass, 0); });
   obs.observe(document.body, { childList:true, subtree:true, characterData:true });

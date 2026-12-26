@@ -723,7 +723,7 @@ function applyTheme(id){
   CITY = id;
   var t = THEMES[id] || THEMES.cairo;
   RW = t.rw; B = t.b; P = B + RW; HALF = SK * P + RW/2 + 24;
-  buildCity(); buildStatic(); buildWindows(); buildProps(); buildTrees(); buildCars(); buildMyRest(); buildObstacles();
+  buildCity(); buildStatic(); buildWindows(); buildProps(); buildTrees(); buildCars(); buildMyRest(); buildHome(); buildObstacles();
 }
 
 /* ============================================================
@@ -737,7 +737,7 @@ var S = {
   mis: { d1: 0, d2: 0, d3: 0 }, misDone: { d1: false, d2: false, d3: false },
   cities: { cairo: true }, city: 'cairo',
   assets: { bike: 0, moto: 0, car: 0 }, kitchenLvl: 0, stock: 14, avgManual: 45, lastSeen: 0,
-  fleet: null
+  fleet: null, coToday: 0, coDay: ''
 };
 var VEH = [
   { id:'foot',  name:'ماشي',      spd:0.70, cost:0 },
@@ -772,6 +772,8 @@ function load(){
     S.mis = { d1:0, d2:0, d3:0 };
     S.misDone = { d1:false, d2:false, d3:false };
   }
+  if (S.coToday === undefined) S.coToday = 0;
+  if (S.coDay !== todayKey()){ S.coDay = todayKey(); S.coToday = 0; }
 }
 
 var MAXSPD = [23, 26.5, 30, 33.5];
@@ -1025,6 +1027,11 @@ var PTYPES = [
 ];
 var PLACES = [];
 var MY_REST = null;
+var HOME = null;
+function buildHome(){
+  /* عنوان العميل — نقطة ثابتة على رصيف بلوك بعيد شوية عن المطعم */
+  HOME = { x: P * 1.5, z: P * 2.5 - B/2 + 1.8, name: 'بيت', addr: 'بيت — شارع النيل ١٢ · السويس' };
+}
 function buildMyRest(){
   var bx = P * 0.5, bz = P * 0.5;   /* البلوك اللي جنب أول تقاطع */
   MY_REST = { x: bx, z: bz - B/2 + 1.0, name: 'مطعمك — أبو النور', type: { id:'mine', col:'#ffb020', name:'مطعمك' } };
@@ -1159,7 +1166,7 @@ function showScreen(id){
     t.className = (t.getAttribute('data-base') || 'screen') + ' on';
   }
   var lw = document.getElementById('langwrap');
-  if (lw) lw.style.display = (id && !CM.on && id !== 'screen-lock') ? 'flex' : 'none';
+  if (lw) lw.style.display = (id && id !== 'screen-lock') ? 'flex' : 'none';
   var hud = document.getElementById('hud');
   if (hud && id) hud.style.display = 'none';
   document.body.className = id ? 'screenup' : '';
@@ -1226,8 +1233,13 @@ function renderMissions(){
       '<span class="rw">' + (done ? '✔ ' + m.reward : p + '/' + m.goal) + '</span></div>';
   }
   box.innerHTML = html;
+  /* البطاقة بتتحرك مع كل توصيلة — بتعرض تقدم أول مهمة لسه مخلصتش */
   var st = document.getElementById('mis-state');
-  if (st) st.textContent = c + '/3';
+  if (st){
+    var open = null;
+    for (i = 0; i < MIS_DEF.length; i++){ if (!S.misDone[MIS_DEF[i].id]){ open = MIS_DEF[i]; break; } }
+    st.textContent = open ? Math.min(open.goal, misProgress(open.id)) + '/' + open.goal : '3/3';
+  }
 }
 function renderShop(){
   var box = document.getElementById('shop-list');
@@ -1347,6 +1359,8 @@ function claimDaily(){
   S.bonusDate = todayKey();
   S.cash += 60;
   save();
+  var dsNow = document.getElementById('daily-state');
+  if (dsNow) dsNow.textContent = T('daily_wait');
   banner('مكافأة اليوم +60', 'ترجع بكرة لمكافأة تانية', '#ffd34d');
   coinBurst(60); sfx('win');
   renderTitle(); updateHud();
@@ -2429,11 +2443,17 @@ function cmHomeMap(){
       mk.addTo(HMAP.layer);
     })(i, st);
   }
+  if (HOME){
+    var hm = L.marker(toLL(HOME.x, HOME.z), { icon: pinIcon('#31d18b','store'), interactive:false });
+    hm.bindTooltip('بيت', { permanent:true, direction:'top', className:'mklabel', offset:[0,-12] });
+    hm.addTo(HMAP.layer);
+  }
   var me = L.marker(toLL(bike.x, bike.z), { icon: pinIcon('#111418','cust'), interactive:false });
   me.bindTooltip('موقعك', { permanent:true, direction:'top', className:'mklabel', offset:[0,-12] });
   me.addTo(HMAP.layer);
   var pts = [[GEO.lat + bike.z * GEO.k, GEO.lng + bike.x * GEO.k]];
   for (i = 0; i < STORES.length; i++) pts.push(toLL(STORES[i].x, STORES[i].z));
+  if (HOME) pts.push(toLL(HOME.x, HOME.z));
   setTimeout(function(){
     try {
       HMAP.m.invalidateSize();
@@ -2715,10 +2735,11 @@ function cmPay(){
   CM.driver = cmAssign();
   var st = CM.store || { x: MY_REST.x, z: MY_REST.z };
   var from = { x: st.x, z: st.z };
-  var pl = PLACES[Math.floor(Math.random() * PLACES.length)];
-  if (CM.store && Math.abs(pl.x - st.x) < 1 && Math.abs(pl.z - st.z) < 1) pl = PLACES[(PLACES.length >> 1)];
-  var to = { x: pl.x, z: pl.z };
-  CM.custName = pl.name;
+  if (!HOME) buildHome();
+  /* العنوان اللي في الشاشة الرئيسية هو نفسه عنوان التوصيل — مفيش عنوانين */
+  var to = { x: HOME.x, z: HOME.z };
+  CM.custName = HOME.addr;
+  CM.cbPaid = false;
   CM.path = buildPath(from, to);
   CM.dist = 0;
   for (var j = 1; j < CM.path.length; j++){
@@ -2780,7 +2801,8 @@ function renderTrack(){
           '<div class="cardsub">' + CM.driver.name + ' · ' + CM.driver.tag + ' · ' + TL('إلى', 'to') + ' ' + (CM.custName || TL('عنوانك', 'your address')) + '</div>' +
           '<div class="routebar"><span class="rstate' + (CM.routeState === 'fallback' ? ' est' : '') + '">' + stateTxt + '</span>' +
           '<span class="rleft"><b id="cm-dist">' + (CM.remainM > 999 ? (CM.remainM / 1000).toFixed(1) + TL(' كم', ' km') : CM.remainM + TL(' م', ' m')) + '</b></span></div>' +
-          '<div class="rstatus" id="track-status">' + statusTxt + '</div></div>';
+          '<div class="rstatus" id="track-status">' + statusTxt + '</div>' +
+          (CM.cashback ? '<div class="cardsub">' + (CM.cbPaid ? TL('كاش باك اتحسب في المحفظة +', 'Cashback credited to your wallet +') : TL('كاش باك عند الوصول +', 'Cashback on arrival +')) + CM.cashback + '</div>' : '') + '</div>';
   h += '<div class="card"><div class="timeline">';
   for (var i = 0; i < steps.length; i++){
     h += '<div class="tlrow' + (steps[i].ok ? ' done' : '') + '"><span class="dot"></span><span>' + steps[i].n + '</span></div>';
@@ -2834,10 +2856,13 @@ function cmSubmitRating(stars){
     d.orders++;
     d.rating = Math.round(((d.rating * (d.orders - 1)) + stars) / d.orders * 100) / 100;
   }
-  S.cash += CM.cashback;
-  S.tx = S.tx || [];
-  S.tx.unshift({ t:'كاش باك', a:CM.cashback });
+  /* الكاش باك بيتحسب وقت الوصول — التقييم مش شرط ليه */
   S.customerOrders = (S.customerOrders || 0) + 1;
+  /* أوردر العميل بيغذي مهام اليوم زي الشيفت بالظبط */
+  S.mis.d1 = Math.min(5, S.mis.d1 + 1);
+  if (!CM.late) S.mis.d2 = Math.min(3, S.mis.d2 + 1); else S.mis.d2 = 0;
+  S.deliveries = (S.deliveries || 0) + 1;
+  checkMissions();
   CM.stage = 'home';
   save(); updateHud();
   renderBoard('rating');
@@ -2959,6 +2984,15 @@ function cmArrive(){
     S.rating = Math.max(3, S.rating - 0.1);
     save();
   }
+  /* الكاش باك المعلن في التأكيد بيتحسب هنا — مش معلّق على التقييم */
+  if (!CM.late && CM.cashback > 0 && !CM.cbPaid){
+    CM.cbPaid = true;
+    S.cash += CM.cashback;
+    S.tx = S.tx || [];
+    S.tx.unshift({ t:'كاش باك', a:CM.cashback });
+    if (S.tx.length > 20) S.tx.length = 20;
+    save(); updateHud();
+  }
   var last = (CM.route && CM.route.pts && CM.route.pts.length) ? CM.route.pts[CM.route.pts.length - 1] : null;
   if (CMAP.drv){
     if (last) CMAP.drv.setLatLng(last);
@@ -3036,6 +3070,10 @@ window.onLangChanged = function(){
     }
     var t = document.getElementById('screen-title');
     if (t && t.className.indexOf('on') >= 0) renderTitle();
+    var hm = document.getElementById('screen-home');
+    if (hm && hm.className.indexOf('on') >= 0) renderHome();
+    var cp = document.getElementById('screen-company');
+    if (cp && cp.className.indexOf('on') >= 0 && window.coRender) coRender();
   } catch(e){}
 };
 
@@ -3388,6 +3426,7 @@ function coMapSync(){
 
 function coInit(){
   if (!PLACES.length) buildPlaces();
+  CO.todayCash = S.coToday || 0;
   if (!S.fleet || !S.fleet.length){
     S.fleet = [];
     for (var i = 0; i < 2; i++){
@@ -3478,7 +3517,12 @@ function coComplete(f){
   S.tx = S.tx || [];
   S.tx.unshift({ t:'توصيل — ' + f.name, a: profit });
   if (S.tx.length > 20) S.tx.length = 20;
-  CO.todayCash += profit; CO.completed++;
+  CO.todayCash += profit; S.coToday = CO.todayCash; S.coDay = todayKey(); CO.completed++;
+  /* توصيلة الأسطول بتغذي مهام اليوم كمان */
+  S.mis.d1 = Math.min(5, S.mis.d1 + 1);
+  S.mis.d2 = Math.min(3, S.mis.d2 + 1);
+  S.deliveries = (S.deliveries || 0) + 1;
+  checkMissions();
   f.earned += fee; f.done++;
   if (o.biz && o.food){
     bizInit();

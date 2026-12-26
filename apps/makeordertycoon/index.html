@@ -435,7 +435,7 @@ canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block;backgrou
 #capmap-x{position:absolute;z-index:500;top:6px;right:6px;display:none;width:26px;height:26px;border-radius:9px;
   border:1px solid #2c3a48;background:rgba(10,15,21,.86);color:#dfe9f2;font-size:13px;font-weight:800;font-family:inherit}
 #capmap.big #capmap-x{display:flex;align-items:center;justify-content:center}
-#langwrap{position:absolute;top:2px;inset-inline-end:5px;z-index:75;display:flex;gap:5px}
+#langwrap{position:absolute;top:2px;inset-inline-end:5px;z-index:95;display:flex;gap:5px;pointer-events:auto}
   #langwrap button{min-width:24px;height:19px;padding:0 6px;border-radius:7px;border:1px solid #7a4a1c;
     background:rgba(255,255,255,.14);color:#ffe6c9;font:inherit;font-size:10px;font-weight:800;line-height:1;
     display:flex;align-items:center;justify-content:center;cursor:pointer}
@@ -553,7 +553,7 @@ canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block;backgrou
     <div class="row">
       <button class="mini" id="btn-daily" type="button"><span data-i18n="daily_bonus">مكافأة اليوم</span><b id="daily-state">جاهزة</b></button>
       <button class="mini" id="btn-missions" type="button"><span data-i18n="missions">مهام اليوم</span><b id="mis-state">0/3</b></button>
-      <button class="mini" id="btn-shop" type="button"><span data-i18n="garage">الجراج</span><b id="shop-state">0/5</b></button>
+      <button class="mini" id="btn-shop" type="button"><span data-i18n="garage">الجراج</span><b id="shop-state">0/7</b></button>
     </div>
     <div class="roadmap">وضع التاجر (مطعم أو متجر بيديره اللاعب) — في النسخة الجاية</div>
   </div>
@@ -586,7 +586,7 @@ canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block;backgrou
     </div>
   </div>
 
-  <div id="langwrap">
+  <div id="langwrap" data-nol10n="1">
     <button id="btn-sound" type="button">♪</button>
     <button id="btn-lang" type="button">EN</button>
   </div>
