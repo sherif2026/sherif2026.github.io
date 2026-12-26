@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -22,10 +22,79 @@
   th{background:rgba(255,255,255,.05)}
   a{color:var(--gold)}
   footer{color:var(--muted);font-size:.8rem;margin-top:34px;text-align:center}
+
+  .en-first{direction:ltr;text-align:left}
+  .ar{direction:rtl;text-align:right;border-top:1px solid rgba(255,255,255,.08);margin-top:34px;padding-top:22px}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap"><div class="en-first">
+    <h1>Dog Run — Privacy Policy</h1>
+    <p class="sub">Last updated: 19 December 2026 · Package: <code>com.celiagames.dogrun</code></p>
+    <div class="card">
+      <p>Dog Run is a three-lane runner: jump the barriers, slide under the obstacles, collect the bones. Everything happens on your device. The app is free and supported by ads from two networks, <strong>Unity Ads</strong> and <strong>Petal Ads (HUAWEI Ads)</strong>.</p>
+    </div>
+    <h2>What the app itself does not collect</h2>
+    <ul>
+      <li>No account, no sign-in, no email address, no phone number.</li>
+      <li>No analytics of our own and no tracking of how you use it. Ad measurement happens inside the ad networks.</li>
+      <li>We do not sell data, and the app shares nothing with anyone other than the two ad networks named here.</li>
+      <li>We have no server that receives anything from you.</li>
+    </ul>
+    <h2>What is stored on your device</h2>
+    <ul>
+      <li>Your best score and the bones you collected are stored in the app&#39;s own storage on your device.</li>
+      <li>There is no account and no server of ours; clearing the app&#39;s data erases them.</li>
+    </ul>
+
+    <h2>Ads: what each network collects</h2>
+  <p><strong>Ad status in this version (20 December 2026):</strong> Unity Ads is active. The Petal Ads SDK is built into the app but is not enabled — it neither requests nor shows ads in this version.</p>
+    <p>The app includes the Unity Ads SDK (Unity Technologies) and the Petal Ads SDK (HUAWEI Ads). Either may collect and share the following, to serve and measure ads and to prevent fraud:</p>
+    <p>The app also includes the ironSource Ad Quality SDK (a Unity company), which measures ad quality and helps detect fraudulent or inappropriate ads.</p>
+    <table>
+      <tr><th>Data</th><th>Purpose</th></tr>
+      <tr><td>Advertising identifier (AD_ID / GAID, and OAID on Huawei devices)</td><td>Serving and measuring ads, fraud prevention</td></tr>
+      <tr><td>Approximate location inferred from IP address</td><td>Ads, measurement, security</td></tr>
+      <tr><td>Device model, OS version, language, app version</td><td>Ads and measurement</td></tr>
+      <tr><td>Your interaction with the ad itself (view, click, close)</td><td>Ads, measurement, fraud prevention</td></tr>
+      <tr><td>Precise location, name, email, contacts, installed-app list, photos, microphone</td><td>Not collected</td></tr>
+    </table>
+    <p>Each network may share this with its own ad technology providers under its policies. Unity: <a href="https://unity.com/legal/privacy-policy">unity.com/legal/privacy-policy</a> · Petal Ads: <a href="https://developer.huawei.com/consumer/en/doc/distribution/monetize/policy4-0000001146675575">developer.huawei.com</a></p>
+    <h2>Consent and how to withdraw it</h2>
+    <ul>
+      <li>On first run, in regions whose law requires it, the app asks whether you agree to personalised ads. Neither network starts before your answer.</li>
+      <li>Decline and only non-personalised ads are requested, which may mean no ad at all.</li>
+      <li>To change your answer: clear the app&#39;s data in Android settings so the question appears again, or email us below.</li>
+    </ul>
+
+    <h2>Permissions the app requests</h2>
+    <p>This is every permission the app&#39;s manifest declares, one by one, as it is in the file that goes to the store:</p>
+    <table>
+      <tr><th>Permission</th><th>Why</th></tr>
+      <tr><td><code>android.permission.INTERNET</code></td><td>To fetch ads, and to fetch currency rates or the price feed where the app does that. The game or the book works without a connection.</td></tr>
+      <tr><td><code>android.permission.ACCESS_NETWORK_STATE</code></td><td>To check for a connection before requesting an ad.</td></tr>
+      <tr><td><code>com.google.android.gms.permission.AD_ID</code></td><td>Lets the ad networks read the advertising identifier.</td></tr>
+      <tr><td><code>android.permission.ACCESS_ADSERVICES_TOPICS</code></td><td>Android 14 advertising privacy signals, from the ad SDKs.</td></tr>
+      <tr><td><code>android.permission.ACCESS_ADSERVICES_ATTRIBUTION</code></td><td>Android 14 advertising privacy signals, from the ad SDKs.</td></tr>
+      <tr><td><code>android.permission.WAKE_LOCK</code></td><td>Keeps the screen on while an ad is showing.</td></tr>
+      
+      <tr><td><code>android.permission.FOREGROUND_SERVICE</code></td><td>Declared by the ad SDKs. The app itself starts no background service.</td></tr>
+      <tr><td><code>com.celiagames.dogrun.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code></td><td>An internal Android permission that stops any other app on the device reaching the app&#39;s receivers.</td></tr>
+      
+      <tr><td><code>com.huawei.permission.sec.ACCESS_UDID</code></td><td>Device identifier read by the Petal Ads SDK on Huawei devices.</td></tr>
+      <tr><td><code>com.hihonor.permission.sec.ACCESS_UDID</code></td><td>The same identifier on Honor devices.</td></tr>
+      <tr><td><code>com.celiagames.dogrun.com.huawei.openaliance.ad.app.ins</code></td><td>A permission internal to the Petal Ads SDK; it reaches no data.</td></tr>
+      
+    </table>
+    <p>The device-management (MDM) and package-install permissions declared by the ad SDKs are not in the app.</p>
+<p>The next version removes three permissions this app does not need: Wi-Fi state, vibration and start-on-boot. The ad SDKs declare them and the app itself uses none of them.</p>
+    <h2>Children</h2>
+    <p>This app is not directed at children under 13 and does not knowingly collect data about them.</p>
+    <h2>Changes and contact</h2>
+    <p>When this policy changes, the date above is updated. For any question or request about your data: <a href="mailto:sherifabdelfattah12@yahoo.com">sherifabdelfattah12@yahoo.com</a></p>
+  </div>
+  
+  <div class="ar" dir="rtl">
   <h1>جري الكلب — سياسة الخصوصية</h1>
   <p class="sub">آخر تحديث: 19 ديسمبر 2026 · اسم الحزمة: <code dir="ltr"><bdi>com.celiagames.dogrun</bdi></code></p>
 
@@ -95,72 +164,9 @@
   <h2>التغييرات والتواصل</h2>
   <p>عند تغيير هذه السياسة يُحدَّث تاريخ آخر تحديث أعلى الصفحة. لأي سؤال أو طلب يتعلق ببياناتك: <a href="mailto:sherifabdelfattah12@yahoo.com">sherifabdelfattah12@yahoo.com</a></p>
 
-  <div class="en">
-    <h1>Dog Run — Privacy Policy</h1>
-    <p class="sub">Last updated: 19 December 2026 · Package: <code>com.celiagames.dogrun</code></p>
-    <div class="card">
-      <p>Dog Run is a three-lane runner: jump the barriers, slide under the obstacles, collect the bones. Everything happens on your device. The app is free and supported by ads from two networks, <strong>Unity Ads</strong> and <strong>Petal Ads (HUAWEI Ads)</strong>.</p>
     </div>
-    <h2>What the app itself does not collect</h2>
-    <ul>
-      <li>No account, no sign-in, no email address, no phone number.</li>
-      <li>No analytics of our own and no tracking of how you use it. Ad measurement happens inside the ad networks.</li>
-      <li>We do not sell data, and the app shares nothing with anyone other than the two ad networks named here.</li>
-      <li>We have no server that receives anything from you.</li>
-    </ul>
-    <h2>What is stored on your device</h2>
-    <ul>
-      <li>Your best score and the bones you collected are stored in the app&#39;s own storage on your device.</li>
-      <li>There is no account and no server of ours; clearing the app&#39;s data erases them.</li>
-    </ul>
 
-    <h2>Ads: what each network collects</h2>
-  <p><strong>Ad status in this version (20 December 2026):</strong> Unity Ads is active. The Petal Ads SDK is built into the app but is not enabled — it neither requests nor shows ads in this version.</p>
-    <p>The app includes the Unity Ads SDK (Unity Technologies) and the Petal Ads SDK (HUAWEI Ads). Either may collect and share the following, to serve and measure ads and to prevent fraud:</p>
-    <p>The app also includes the ironSource Ad Quality SDK (a Unity company), which measures ad quality and helps detect fraudulent or inappropriate ads.</p>
-    <table>
-      <tr><th>Data</th><th>Purpose</th></tr>
-      <tr><td>Advertising identifier (AD_ID / GAID, and OAID on Huawei devices)</td><td>Serving and measuring ads, fraud prevention</td></tr>
-      <tr><td>Approximate location inferred from IP address</td><td>Ads, measurement, security</td></tr>
-      <tr><td>Device model, OS version, language, app version</td><td>Ads and measurement</td></tr>
-      <tr><td>Your interaction with the ad itself (view, click, close)</td><td>Ads, measurement, fraud prevention</td></tr>
-      <tr><td>Precise location, name, email, contacts, installed-app list, photos, microphone</td><td>Not collected</td></tr>
-    </table>
-    <p>Each network may share this with its own ad technology providers under its policies. Unity: <a href="https://unity.com/legal/privacy-policy">unity.com/legal/privacy-policy</a> · Petal Ads: <a href="https://developer.huawei.com/consumer/en/doc/distribution/monetize/policy4-0000001146675575">developer.huawei.com</a></p>
-    <h2>Consent and how to withdraw it</h2>
-    <ul>
-      <li>On first run, in regions whose law requires it, the app asks whether you agree to personalised ads. Neither network starts before your answer.</li>
-      <li>Decline and only non-personalised ads are requested, which may mean no ad at all.</li>
-      <li>To change your answer: clear the app&#39;s data in Android settings so the question appears again, or email us below.</li>
-    </ul>
-
-    <h2>Permissions the app requests</h2>
-    <p>This is every permission the app&#39;s manifest declares, one by one, as it is in the file that goes to the store:</p>
-    <table>
-      <tr><th>Permission</th><th>Why</th></tr>
-      <tr><td><code>android.permission.INTERNET</code></td><td>To fetch ads, and to fetch currency rates or the price feed where the app does that. The game or the book works without a connection.</td></tr>
-      <tr><td><code>android.permission.ACCESS_NETWORK_STATE</code></td><td>To check for a connection before requesting an ad.</td></tr>
-      <tr><td><code>com.google.android.gms.permission.AD_ID</code></td><td>Lets the ad networks read the advertising identifier.</td></tr>
-      <tr><td><code>android.permission.ACCESS_ADSERVICES_TOPICS</code></td><td>Android 14 advertising privacy signals, from the ad SDKs.</td></tr>
-      <tr><td><code>android.permission.ACCESS_ADSERVICES_ATTRIBUTION</code></td><td>Android 14 advertising privacy signals, from the ad SDKs.</td></tr>
-      <tr><td><code>android.permission.WAKE_LOCK</code></td><td>Keeps the screen on while an ad is showing.</td></tr>
-      
-      <tr><td><code>android.permission.FOREGROUND_SERVICE</code></td><td>Declared by the ad SDKs. The app itself starts no background service.</td></tr>
-      <tr><td><code>com.celiagames.dogrun.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code></td><td>An internal Android permission that stops any other app on the device reaching the app&#39;s receivers.</td></tr>
-      
-      <tr><td><code>com.huawei.permission.sec.ACCESS_UDID</code></td><td>Device identifier read by the Petal Ads SDK on Huawei devices.</td></tr>
-      <tr><td><code>com.hihonor.permission.sec.ACCESS_UDID</code></td><td>The same identifier on Honor devices.</td></tr>
-      <tr><td><code>com.celiagames.dogrun.com.huawei.openaliance.ad.app.ins</code></td><td>A permission internal to the Petal Ads SDK; it reaches no data.</td></tr>
-      
-    </table>
-    <p>The device-management (MDM) and package-install permissions declared by the ad SDKs are not in the app.</p>
-<p>The next version removes three permissions this app does not need: Wi-Fi state, vibration and start-on-boot. The ad SDKs declare them and the app itself uses none of them.</p>
-    <h2>Children</h2>
-    <p>This app is not directed at children under 13 and does not knowingly collect data about them.</p>
-    <h2>Changes and contact</h2>
-    <p>When this policy changes, the date above is updated. For any question or request about your data: <a href="mailto:sherifabdelfattah12@yahoo.com">sherifabdelfattah12@yahoo.com</a></p>
-  </div>
-  <footer>Dog Run · com.celiagames.dogrun · sherifabdelfattah12@yahoo.com</footer>
+<footer>Dog Run · com.celiagames.dogrun · sherifabdelfattah12@yahoo.com</footer>
 </div>
 </body>
 </html>
