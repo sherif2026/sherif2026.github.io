@@ -138,6 +138,10 @@ function shadeHex(a, k){ var A = hex2rgb(a); return rgb2hex(A[0]*k, A[1]*k, A[2]
 
 var SUN = { x:0.52, y:0.60, z:0.58 };
 var NO_SHADE = { line:1, win:1, grass:1, road:1, side:1, kerb:1 };
+/* طبقات الأرضية بتترسم بترتيب ثابت قبل أي حاجة واقفة:
+   نجيلة → رصيف → حافة → أسفلت → خطوط. كده مستحيل رصيف يغطي الطريق. */
+var GKIND = { grass:1, side:2, kerb:3, road:4, line:5 };
+var KIND_BIAS = {};
 
 function quad(a, b, c, d, col, kind){
   kind = kind || 'w';
@@ -207,7 +211,13 @@ function buildStatic(){
   for (i = 0; i < blocks.length; i++){
     b = blocks[i];
     o = B/2;
-    quad({x:b.x-o,y:0.22,z:b.z-o},{x:b.x+o,y:0.22,z:b.z-o},{x:b.x+o,y:0.22,z:b.z+o},{x:b.x-o,y:0.22,z:b.z+o}, pave, 'side');
+    var ti, tj, tsz = (o * 2) / 3;
+    for (ti = 0; ti < 3; ti++){
+      for (tj = 0; tj < 3; tj++){
+        var tx0 = b.x - o + ti * tsz, tz0 = b.z - o + tj * tsz;
+        quad({x:tx0,y:0.22,z:tz0},{x:tx0+tsz,y:0.22,z:tz0},{x:tx0+tsz,y:0.22,z:tz0+tsz},{x:tx0,y:0.22,z:tz0+tsz}, pave, 'side');
+      }
+    }
     /* حافة الرصيف */
     quad({x:b.x-o,y:0.26,z:b.z-o},{x:b.x+o,y:0.26,z:b.z-o},{x:b.x+o,y:0.26,z:b.z-o+0.7},{x:b.x-o,y:0.26,z:b.z-o+0.7}, kerbCol, 'kerb');
     quad({x:b.x-o,y:0.26,z:b.z+o-0.7},{x:b.x+o,y:0.26,z:b.z+o-0.7},{x:b.x+o,y:0.26,z:b.z+o},{x:b.x-o,y:0.26,z:b.z+o}, kerbCol, 'kerb');
@@ -483,7 +493,7 @@ function collectSprites(){
     if (dx*dx + dz*dz > 150*150) continue;
     if (!toCam(s.x, s.y, s.z)) continue;
     var sxp = sxOf(), syp = syOf(), sc = FOCAL / PZ;
-    VIEW.push({ spr: s.fn, sx: sxp, sy: syp, sc: sc, d: PZ, col: null, p: null });
+    VIEW.push({ spr: s.fn, sx: sxp, sy: syp, sc: sc, d: PZ, col: null, p: null, gk: 9 });
   }
 }
 
@@ -1042,10 +1052,10 @@ function buildPlaces(){
     n = 1 + (r() > 0.5 ? 1 : 0);
     for (s = 0; s < n; s++){
       side = sides[Math.floor(r() * 4)];
-      if (side === 'n') pt = { x: b.x + (r()*2-1) * (B*0.3), z: b.z + B/2 + 1.0 };
-      else if (side === 's') pt = { x: b.x + (r()*2-1) * (B*0.3), z: b.z - B/2 - 1.0 };
-      else if (side === 'e') pt = { x: b.x + B/2 + 1.0, z: b.z + (r()*2-1) * (B*0.3) };
-      else pt = { x: b.x - B/2 - 1.0, z: b.z + (r()*2-1) * (B*0.3) };
+      if (side === 'n') pt = { x: b.x + (r()*2-1) * (B*0.3), z: b.z + B/2 - 1.8 };
+      else if (side === 's') pt = { x: b.x + (r()*2-1) * (B*0.3), z: b.z - B/2 + 1.8 };
+      else if (side === 'e') pt = { x: b.x + B/2 - 1.8, z: b.z + (r()*2-1) * (B*0.3) };
+      else pt = { x: b.x - B/2 + 1.8, z: b.z + (r()*2-1) * (B*0.3) };
       t = PTYPES[Math.floor(r() * PTYPES.length)];
       var pn = pickPlaceName(t.id);
       if (pn.indexOf(t.name + ' ') === 0) pn = pn.slice(t.name.length + 1);
@@ -1188,8 +1198,8 @@ function updateHud(){
   document.getElementById('hud-lvl').textContent = S.lvl;
   var enH = (window.curLang && window.curLang() === 'en');
   document.getElementById('hud-ord').textContent = enH
-    ? (shift.orders + ' of ' + SHIFT_ORDERS + ' · ' + (S.stock||0) + ' in stock')
-    : (shift.orders + ' من ' + SHIFT_ORDERS + ' · ' + (S.stock||0) + ' ص');
+    ? (shift.orders + ' of ' + SHIFT_ORDERS + ' · stock ' + (S.stock||0))
+    : (shift.orders + ' من ' + SHIFT_ORDERS + ' · مخزون ' + (S.stock||0));
   var tb = document.getElementById('timerbox');
   if (order && order.phase === 'toCust'){
     tb.style.display = 'flex';
@@ -1437,11 +1447,14 @@ function collect(){
         sumz += p.z;
       }
       if (maxX < -50 || minX > W + 50 || maxY < -80 || minY > H + 80) continue;
-      VIEW.push({ p: proj, col: f.col, d: sumz / clipped.length });
+      VIEW.push({ p: proj, col: (window.MO_KINDCOL && window.MO_KINDCOL[f.kind]) || f.col, d: sumz / clipped.length, gk: (GKIND[f.kind] || 9) });
     }
   }
   collectSprites();
-  VIEW.sort(function(a, b){ return b.d - a.d; });
+  VIEW.sort(function(a, b){
+    if (a.gk !== b.gk) return a.gk - b.gk;
+    return b.d - a.d;
+  });
 }
 
 function paint(){
@@ -1454,9 +1467,12 @@ function paint(){
   /* شمس */
   ctx.fillStyle = t.sun;
   ctx.beginPath(); ctx.arc(W * 0.76, HOR - 96, 30, 0, 6.284); ctx.fill();
-  ctx.globalAlpha = 0.22;
-  ctx.beginPath(); ctx.arc(W * 0.76, HOR - 96, 56, 0, 6.284); ctx.fill();
-  ctx.globalAlpha = 1;
+  var hg = ctx.createRadialGradient(W * 0.76, HOR - 96, 24, W * 0.76, HOR - 96, 84);
+  hg.addColorStop(0, 'rgba(255,242,205,.55)');
+  hg.addColorStop(0.45, 'rgba(255,236,192,.17)');
+  hg.addColorStop(1, 'rgba(255,236,192,0)');
+  ctx.fillStyle = hg;
+  ctx.beginPath(); ctx.arc(W * 0.76, HOR - 96, 84, 0, 6.284); ctx.fill();
   /* سحاب */
   ctx.fillStyle = 'rgba(255,255,255,.42)';
   cloud(W * 0.18, HOR - 128, 46);
@@ -1527,8 +1543,8 @@ function drawPlace(x, y, sc, place){
   ctx.fillStyle = 'rgba(255,255,255,.35)';
   var st = 1.1 * sc, sx0 = x - w/2;
   while (sx0 < x + w/2){ ctx.fillRect(sx0, y - h - 0.75*sc, st*0.45, 0.8*sc); sx0 += st; }
-  if (sc > 7){
-    var fs = Math.max(7, Math.round(0.8 * sc)), tw, guard = 0;
+  if (sc > 5){
+    var fs = Math.max(8, Math.min(13, Math.round(0.5 * sc))), tw, guard = 0;
     var nm = (window.LT ? window.LT(place.name) : place.name);
     ctx.font = '700 ' + fs + 'px "Noto Kufi Arabic","Noto Sans Arabic",sans-serif';
     tw = ctx.measureText(nm).width + 1.1*sc;
@@ -1537,11 +1553,12 @@ function drawPlace(x, y, sc, place){
       tw = ctx.measureText(nm).width + 1.1*sc;
     }
     var lx = Math.max(tw/2 + 6, Math.min(W - tw/2 - 6, x));
-    ctx.fillStyle = 'rgba(8,12,17,.7)';
-    ctx.fillRect(lx - tw/2, y + 0.35*sc, tw, 1.5*sc);
+    var ly = y - h - 1.35*sc;
+    ctx.fillStyle = 'rgba(8,12,17,.72)';
+    ctx.fillRect(lx - tw/2, ly - 1.35*sc, tw, 1.6*sc);
     ctx.fillStyle = '#eaf3fa';
     ctx.textAlign = 'center';
-    ctx.fillText(nm, lx, y + 1.5*sc);
+    ctx.fillText(nm, lx, ly - 0.25*sc);
   }
   if (shifted) ctx.restore();
 }
