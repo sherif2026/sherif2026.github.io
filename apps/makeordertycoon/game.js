@@ -1002,6 +1002,7 @@ function showScreen(id){
   if (lw) lw.style.display = (id && !CM.on && id !== 'screen-lock') ? 'flex' : 'none';
   var hud = document.getElementById('hud');
   if (hud && id) hud.style.display = 'none';
+  document.body.className = id ? 'screenup' : '';
 }
 var sheetEl = document.getElementById('sheet');
 function showOffer(){
@@ -1917,6 +1918,7 @@ function frame(ts){
   else { stepCars(dt * 0.4); }
   if (CM.on) cmUpdate(dt);
   if (CM.on && CM.stage === 'track') cmMapSync();
+  capMapTick(dt);
   render();
   requestAnimationFrame(frame);
 }
@@ -2174,8 +2176,11 @@ var CASHBACK = 0.02;
 
 var CM = {
   on:false, stage:'home', cart:{}, item:null, store:null, custName:'', driver:null, path:[], seg:0,
-  dist:0, t:0, eta:0, total:0, fee:0, cashback:0, late:false, stars:0, note:''
+  dist:0, t:0, eta:0, total:0, fee:0, cashback:0, late:false, stars:0, note:'',
+  route:null, routeState:'idle', prog:0, slow:1, remainM:0, arriveAt:0, penalty:0
 };
+/* نص حسب اللغة — من غير ما نعتمد على المترجم التلقائي */
+function TL(ar, en){ return (window.curLang && window.curLang() === 'en') ? en : ar; }
 
 function money(n){ return n + ' كوينز'; }
 
@@ -2198,6 +2203,7 @@ function buildCustomerScreens(){
   '</div>' +
   '<div class="screen applight" data-base="screen applight" id="screen-track">' +
     '<div id="cm-map"></div>' +
+    '<div id="cm-mapnote"></div>' +
     '<div class="panelhead"><h2>تتبع الأوردر</h2><button class="back" id="track-back" type="button">رجوع</button></div>' +
     '<div class="list" id="track-body"></div>' +
   '</div>' +
@@ -2431,40 +2437,104 @@ function cmAssign(){
   return pool[Math.floor(Math.random() * pool.length)];
 }
 /* ---------- خريطة التتبع (Leaflet) ---------- */
-var CMAP = { m:null, drv:null, route:null, store:null, cust:null };
+var CMAP = { m:null, route:null, done:null, drv:null, store:null, cust:null, conns:[], tileFail:false, fitSig:'', doneIdx:-1 };
 function cmMapInit(){
   var el = document.getElementById('cm-map');
   if (!el || !window.L) return;
+  if (!el.clientWidth || !el.clientHeight){ setTimeout(cmMapInit, 140); return; }
+  if (CMAP.m && !CMAP.m.getSize().x){
+    try { CMAP.m.remove(); } catch(e){}
+    CMAP.m = null; CMAP.route = null; CMAP.done = null; CMAP.drv = null; CMAP.casing = null;
+    CMAP.store = null; CMAP.cust = null; CMAP.conns = []; CMAP.fitSig = ''; CMAP.doneIdx = -1;
+  }
   if (!CMAP.m){
     var m = L.map(el, { zoomControl:false, attributionControl:true });
     m.setView(toLL(0, 0), 15);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    var tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom:19, minZoom:12, attribution:'&copy; OpenStreetMap'
     }).addTo(m);
-    CMAP.route = L.polyline([], { color:'#f99c00', weight:5, opacity:.9 }).addTo(m);
+    tiles.on('tileerror', function(){ cmMapTilesFailed(); });
+    CMAP.casing = L.polyline([], { color:'#ffffff', weight:10, opacity:.9, lineCap:'round', lineJoin:'round' }).addTo(m);
+    CMAP.route  = L.polyline([], { color:'#ff6b2c', weight:6, opacity:.95, lineCap:'round', lineJoin:'round' }).addTo(m);
+    CMAP.done   = L.polyline([], { color:'#009767', weight:6, opacity:.95, lineCap:'round', lineJoin:'round' }).addTo(m);
     CMAP.m = m;
   }
-  setTimeout(function(){ try { CMAP.m.invalidateSize(); } catch(e){} }, 320);
-  if (CMAP.store){ CMAP.m.removeLayer(CMAP.store); CMAP.store = null; }
-  if (CMAP.cust){ CMAP.m.removeLayer(CMAP.cust); CMAP.cust = null; }
-  if (CM.path && CM.path.length){
-    var s = CM.path[0], e = CM.path[CM.path.length - 1];
-    CMAP.store = L.marker(toLL(s.x, s.z), { icon: pinIcon('#f99c00','store'), interactive:false }).addTo(CMAP.m);
-    CMAP.cust = L.marker(toLL(e.x, e.z), { icon: pinIcon('#009767','cust'), interactive:false }).addTo(CMAP.m);
-    var pts = [], i;
-    for (i = 0; i < CM.path.length; i++) pts.push(toLL(CM.path[i].x, CM.path[i].z));
-    CMAP.route.setLatLngs(pts);
-    if (!CMAP.drv){
-      CMAP.drv = L.marker(toLL(bike.x, bike.z), { icon: vehIcon(1), interactive:false }).addTo(CMAP.m);
-      CMAP.drv.bindTooltip(CM.driver ? CM.driver.name : '', { permanent:true, direction:'top', className:'mklabel', offset:[0,-14] });
-    }
-    var padB = Math.round(((window.innerHeight || 800) * 0.46));
-    try { CMAP.m.fitBounds(L.latLngBounds(pts), { paddingTopLeft:[36, 92], paddingBottomRight:[36, padB], maxZoom:16 }); } catch(e){}
+  cmMapDraw();
+  setTimeout(function(){ try { CMAP.m.invalidateSize(); } catch(e){} CMAP.fitSig = ''; cmMapFit(); }, 360);
+}
+function cmMapTilesFailed(){
+  if (CMAP.tileFail) return;
+  CMAP.tileFail = true;
+  var el = document.getElementById('cm-map');
+  if (el) el.className = 'mapless';
+  var note = document.getElementById('cm-mapnote');
+  if (note){
+    note.style.display = 'block';
+    note.textContent = TL('الخريطة مش بتحمل دلوقتي — الأوردر ماشي والوقت بيعد', 'Map tiles are not loading — the order still moves and the timer still counts');
   }
+}
+function cmMapConn(i, a, b){
+  if (!CMAP.conns[i]) CMAP.conns[i] = L.polyline([], { color:'#111418', weight:2, opacity:.35, dashArray:'3 6' }).addTo(CMAP.m);
+  CMAP.conns[i].setLatLngs((a && b && havM(a, b) > 22) ? [a, b] : []);
+}
+function cmMapDraw(){
+  if (!CMAP.m || !CM.path || CM.path.length < 2) return;
+  var s = CM.path[0], e = CM.path[CM.path.length - 1];
+  var sLL = toLL(s.x, s.z), eLL = toLL(e.x, e.z);
+  if (!CMAP.store) CMAP.store = L.marker(sLL, { icon: pinIcon('#f99c00','store'), interactive:false }).addTo(CMAP.m);
+  else CMAP.store.setLatLng(sLL);
+  if (!CMAP.cust) CMAP.cust = L.marker(eLL, { icon: pinIcon('#009767','cust'), interactive:false }).addTo(CMAP.m);
+  else CMAP.cust.setLatLng(eLL);
+  var pts = [], i;
+  if (CM.route && CM.route.pts && CM.route.pts.length > 1){
+    pts = CM.route.pts;
+    cmMapConn(0, sLL, pts[0]);
+    cmMapConn(1, pts[pts.length - 1], eLL);
+  } else {
+    for (i = 0; i < CM.path.length; i++) pts.push(toLL(CM.path[i].x, CM.path[i].z));
+    cmMapConn(0, null, null); cmMapConn(1, null, null);
+  }
+  CMAP.route.setLatLngs(pts);
+  if (CMAP.casing) CMAP.casing.setLatLngs(pts);
+  CMAP.done.setLatLngs([]);
+  CMAP.doneIdx = -1;
+  if (!CMAP.drv){
+    CMAP.drv = L.marker(pts[0], { icon: courierIcon({ col:'#fe6e00' }), interactive:false, zIndexOffset:600 }).addTo(CMAP.m);
+    CMAP.drv.bindTooltip(CM.driver ? CM.driver.name : '', { permanent:true, direction:'top', className:'mklabel', offset:[0,-18] });
+  } else {
+    CMAP.drv.setLatLng(pts[0]);
+  }
+  var sig = CM.eta + ':' + (CM.custName || '') + ':' + (CM.route ? CM.route.meters : 0) + ':' + pts.length;
+  if (sig !== CMAP.fitSig){ CMAP.fitSig = sig; cmMapFit(); }
+  cmMapSync();
+}
+function cmMapFit(){
+  if (!CMAP.m) return;
+  var pts = (CM.route && CM.route.pts && CM.route.pts.length > 1) ? CM.route.pts : null;
+  if (!pts) return;
+  if (!CMAP.m.getSize().x){ CMAP.fixN = (CMAP.fixN || 0) + 1; if (CMAP.fixN < 12) setTimeout(cmMapFit, 160); return; }
+  try { CMAP.m.invalidateSize(); } catch(e){}
+  var padB = Math.round(((window.innerHeight || 800) * 0.46)) + 64;
+  try {
+    CMAP.m.fitBounds(L.latLngBounds(pts), { paddingTopLeft:[30, 84], paddingBottomRight:[30, padB], maxZoom:16 });
+    CMAP.fitDbg = { z:CMAP.m.getZoom(), size:[CMAP.m.getSize().x, CMAP.m.getSize().y], padB:padB, pts:pts.length,
+                    bodyH:(document.getElementById('track-body') || {}).offsetHeight || 0 };
+  } catch(e){ CMAP.fitDbg = { err:String(e) }; }
 }
 function cmMapSync(){
   if (!CMAP.m || !CMAP.drv) return;
-  CMAP.drv.setLatLng(toLL(bike.x, bike.z));
+  var pts = (CM.route && CM.route.pts && CM.route.pts.length > 1) ? CM.route.pts : null;
+  if (!pts){ CMAP.drv.setLatLng(toLL(bike.x, bike.z)); return; }
+  var at = routeAt(pts, CM.prog);
+  if (!at) return;
+  CMAP.drv.setLatLng(at.ll);
+  rotateCourier(CMAP.drv, at.brg);
+  if (CMAP.doneIdx !== at.i){
+    CMAP.doneIdx = at.i;
+    CMAP.done.setLatLngs(routeSlice(pts, at.i, at.ll));
+  }
+  CM.remainM = Math.max(0, Math.round(CM.route.meters * (1 - CM.prog)));
+  /* الخريطة بتفضل على المسار كله — الدليفري بيمشي جواها لحد العميل */
 }
 
 function cmPay(){
@@ -2487,7 +2557,10 @@ function cmPay(){
   for (var j = 1; j < CM.path.length; j++){
     CM.dist += Math.hypot(CM.path[j].x - CM.path[j-1].x, CM.path[j].z - CM.path[j-1].z);
   }
+  CM.route = null; CM.routeState = 'loading'; CM.prog = 0; CM.remainM = 0;
   CM.eta = Math.max(8, Math.round(CM.dist / (15 * CM.driver.spd)));
+  CM.slow = Math.random() < 0.22 ? 1.16 : 1;
+  CM.late = false;
   bike.x = from.x; bike.z = from.z;
   var h0 = Math.atan2(CM.path[1].x - from.x, CM.path[1].z - from.z);
   bike.h = h0;
@@ -2498,27 +2571,62 @@ function cmPay(){
   save();
   renderTrack(); showScreen('screen-track');
   cmMapInit();
+  routeFetch(toLL(from.x, from.z), toLL(to.x, to.z), function(res){
+    if (CM.stage !== 'track' && CM.stage !== 'arrived') return;
+    cmRouteApply(res);
+  });
+}
+/* المسار وصل من خدمة الطرق (أو البديل) — نحدّث الوقت ونرسم على الخريطة */
+function cmRouteApply(res){
+  if (!res || !res.pts || res.pts.length < 2) return;
+  CM.route = res;
+  CM.routeState = (res.src === 'osrm') ? 'ready' : 'fallback';
+  var base = Math.max(9, Math.min(26, Math.round(res.meters / 90)));
+  var target = Math.round(base * CM.slow);
+  CM.eta = Math.max(CM.eta, target);
+  CM.remainM = res.meters;
+  cmMapDraw();
+  cmMapFit();
+  renderTrack();
 }
 function renderTrack(){
   var box = document.getElementById('track-body');
   if (!box) return;
   var left = Math.max(0, Math.ceil(CM.eta - CM.t));
+  var arrived = (CM.stage === 'arrived' || CM.stage === 'rate');
   var steps = [
-    { n:'اتقبل الأوردر', ok:true },
-    { n:'المطبخ حضّره', ok:CM.t > 1.5 },
-    { n:'الدليفري في الطريق', ok:CM.t > 2.5 },
-    { n:'وصل', ok:CM.stage === 'rate' }
+    { n:TL('اتقبل الأوردر', 'Order accepted'), ok:true },
+    { n:TL('المطبخ حضّره', 'Kitchen prepared it'), ok:CM.t > 1.2 },
+    { n:TL('الدليفري في الطريق', 'Courier on the way'), ok:CM.t > 1.6 },
+    { n:TL('وصل', 'Arrived'), ok:arrived }
   ];
-  var h = '<div class="card"><div class="cardrow"><b>' + (CM.store ? CM.store.name : '') + ' · ' + (CM.item ? CM.item.name : 'أوردر') + '</b>' +
-          '<span class="badge go" id="cm-eta">' + (left > 0 ? left + ' ث' : 'وصل') + '</span></div>' +
-          '<div class="cardsub">' + CM.driver.name + ' · ' + CM.driver.tag + ' · إلى ' + (CM.custName || 'عنوانك') + '</div></div>';
+  var stateTxt;
+  if (CM.routeState === 'ready') stateTxt = TL('مسار على الشوارع', 'Street route');
+  else if (CM.routeState === 'fallback') stateTxt = TL('مسار تقديري — خدمة الطرق مش متاحة', 'Estimated route — road service unavailable');
+  else stateTxt = TL('بنجهّز المسار…', 'Loading the route…');
+  var statusTxt = arrived ? TL('الدليفري وصل', 'The courier arrived')
+    : (CM.prog > 0.85 ? TL('الدليفري على بعد شوية', 'The courier is close')
+    : TL('الدليفري جاي في السكة', 'The courier is on the way'));
+  var etaTxt = arrived ? TL('وصل', 'Arrived') : (left > 0 ? left + TL(' ث', ' s') : TL('قرب يوصل', 'Almost there'));
+  var h = '<div class="card"><div class="cardrow"><b>' + (CM.store ? CM.store.name : '') + ' · ' + (CM.item ? CM.item.name : TL('أوردر', 'order')) + '</b>' +
+          '<span class="badge go" id="cm-eta">' + etaTxt + '</span></div>' +
+          '<div class="cardsub">' + CM.driver.name + ' · ' + CM.driver.tag + ' · ' + TL('إلى', 'to') + ' ' + (CM.custName || TL('عنوانك', 'your address')) + '</div>' +
+          '<div class="routebar"><span class="rstate' + (CM.routeState === 'fallback' ? ' est' : '') + '">' + stateTxt + '</span>' +
+          '<span class="rleft"><b id="cm-dist">' + (CM.remainM > 999 ? (CM.remainM / 1000).toFixed(1) + TL(' كم', ' km') : CM.remainM + TL(' م', ' m')) + '</b></span></div>' +
+          '<div class="rstatus" id="track-status">' + statusTxt + '</div></div>';
   h += '<div class="card"><div class="timeline">';
   for (var i = 0; i < steps.length; i++){
     h += '<div class="tlrow' + (steps[i].ok ? ' done' : '') + '"><span class="dot"></span><span>' + steps[i].n + '</span></div>';
   }
   h += '</div></div>';
   box.innerHTML = h;
+  var note = document.getElementById('cm-mapnote');
+  if (note && CMAP.tileFail){
+    note.style.display = 'block';
+    note.textContent = TL('الخريطة مش بتحمل دلوقتي — الأوردر ماشي والوقت بيعد', 'Map tiles are not loading — the order still moves and the timer still counts');
+  }
 }
+
 
 /* ---------- التقييم ---------- */
 function renderRate(){
@@ -2640,46 +2748,71 @@ function cmExit(){
   showScreen('screen-title');
 }
 function cmUpdate(dt){
-  if (!CM.on || CM.stage !== 'track') return;
+  if (!CM.on) return;
+  if (CM.stage === 'arrived') return;
+  if (CM.stage !== 'track') return;
   CM.t += dt;
-  var step = 15 * CM.driver.spd * dt;
-  while (step > 0 && CM.seg < CM.path.length - 1){
-    var a = CM.path[CM.seg], b = CM.path[CM.seg + 1];
-    var segLen = Math.hypot(b.x - a.x, b.z - a.z);
-    var remain = segLen - (b._p || 0);
-    if (step < remain){ b._p = (b._p || 0) + step; step = 0; }
-    else { step -= remain; b._p = segLen; CM.seg++; }
+  /* لو خدمة الطرق ما ردتش، بنكمل على مسار الشوارع المحلي */
+  if (!CM.route && CM.t > 4.5 && CM.path && CM.path.length > 1){
+    var s0 = CM.path[0], e0 = CM.path[CM.path.length - 1];
+    cmRouteApply(gridRoute(toLL(s0.x, s0.z), toLL(e0.x, e0.z)));
   }
-  var a2 = CM.path[CM.seg], b2 = CM.path[CM.seg + 1];
-  var segLen2 = b2 ? Math.max(0.001, Math.hypot(b2.x - a2.x, b2.z - a2.z)) : 1;
-  var pr = b2 ? Math.max(0, Math.min(1, (b2._p || 0) / segLen2)) : 1;
-  bike.x = a2.x + (b2 ? (b2.x - a2.x) * pr : 0);
-  bike.z = a2.z + (b2 ? (b2.z - a2.z) * pr : 0);
-  bike.h = b2 ? Math.atan2(b2.x - a2.x, b2.z - a2.z) : bike.h;
-  cam.x += (bike.x - Math.sin(cam.h) * cam.back - cam.x) * Math.min(1, dt * 4);
-  cam.z += (bike.z - Math.cos(cam.h) * cam.back - cam.z) * Math.min(1, dt * 4);
-  cam.h += angDiff(bike.h, cam.h) * Math.min(1, dt * 3);
-  if (CM.t > CM.eta + 2) CM.late = true;
-  var stepNow = CM.t > 2.5 ? 3 : (CM.t > 1.5 ? 2 : 1);
-  if (CM.lastStep !== stepNow){ CM.lastStep = stepNow; renderTrack(); }
-  var el = document.getElementById('cm-eta');
-  if (el){
-    var left = Math.max(0, Math.ceil(CM.eta - CM.t));
-    el.textContent = left > 0 ? left + ' ث' : 'وصل';
-  }
-  if (CM.seg >= CM.path.length - 1){
-    CM.stage = 'rate';
-    /* ضغط الوقت: لو اتأخر، الكاش باك بيتشال والتقييم ينزل */
-    if (CM.late){
-      CM.cashback = 0;
-      CM.penalty = Math.round(CM.total * 0.15);
-      S.cash -= CM.penalty;
-      S.rating = Math.max(3, S.rating - 0.1);
-      save();
+  var eta = Math.max(1, CM.eta);
+  CM.prog = Math.max(0, Math.min(1, CM.t / eta));
+  if (CM.route && CM.route.pts && CM.route.pts.length > 1){
+    var at = routeAt(CM.route.pts, CM.prog);
+    if (at){
+      var g = fromLL(at.ll);
+      bike.x = g.x; bike.z = g.z; bike.h = Math.atan2(Math.cos(at.brg * Math.PI / 180), Math.sin(at.brg * Math.PI / 180));
     }
+  }
+  var el = document.getElementById('cm-eta');
+  if (el && CM.stage === 'track'){
+    var left = Math.max(0, Math.ceil(CM.eta - CM.t));
+    el.textContent = left > 0 ? left + TL(' ث', ' s') : TL('قرب يوصل', 'Almost there');
+  }
+  var dist = document.getElementById('cm-dist');
+  if (dist){
+    dist.textContent = CM.remainM > 999 ? (CM.remainM / 1000).toFixed(1) + TL(' كم', ' km') : CM.remainM + TL(' م', ' m');
+  }
+  var stepNow = CM.prog > 0.9 ? 4 : (CM.prog > 0.12 ? 3 : (CM.prog > 0 ? 2 : 1));
+  if (CM.lastStep !== stepNow){ CM.lastStep = stepNow; renderTrack(); }
+  if (CM.prog >= 1) cmArrive();
+}
+/* وصول الدليفري — حالة واضحة قبل شاشة التقييم */
+function cmArrive(){
+  if (CM.stage !== 'track') return;
+  CM.stage = 'arrived';
+  CM.prog = 1;
+  CM.remainM = 0;
+  if (CM.late){
+    CM.cashback = 0;
+    CM.penalty = Math.round(CM.total * 0.15);
+    S.cash -= CM.penalty;
+    S.rating = Math.max(3, S.rating - 0.1);
+    save();
+  }
+  var last = (CM.route && CM.route.pts && CM.route.pts.length) ? CM.route.pts[CM.route.pts.length - 1] : null;
+  if (CMAP.drv){
+    if (last) CMAP.drv.setLatLng(last);
+    CMAP.drv.setIcon(courierIcon({ col:'#009767', arrived:true }));
+  }
+  if (CMAP.route) CMAP.route.setStyle({ color:'#009767', opacity:.6 });
+  if (CMAP.casing) CMAP.casing.setStyle({ color:'#e8f5ee', opacity:.9 });
+  if (CMAP.done && CM.route) CMAP.done.setLatLngs(CM.route.pts);
+  var el = document.getElementById('cm-eta');
+  if (el){ el.textContent = TL('وصل', 'Arrived'); el.className = 'badge open'; }
+  renderTrack();
+  var st = document.getElementById('track-status');
+  if (st) st.textContent = TL('تم التوصيل — الدليفري واقف عند عنوانك', 'Delivered — the courier is at your address');
+  banner(TL('الدليفري وصل', 'Courier arrived'), (CM.driver ? CM.driver.name : '') + ' · ' + TL('الأوردر عند الباب', 'Order at the door'), '#009767', true);
+  sfx('ok');
+  setTimeout(function(){
+    if (CM.stage !== 'arrived') return;
+    CM.stage = 'rate';
     renderRate();
     showScreen('screen-rate');
-  }
+  }, 1900);
 }
 
 
@@ -2723,6 +2856,21 @@ function drawRoute(){
     ctx.stroke();
   }
 }
+
+/* تغيير اللغة يعيد رسم الشاشة المفتوحة */
+window.onLangChanged = function(){
+  try {
+    if (CM.on){
+      if (CM.stage === 'track' || CM.stage === 'arrived') renderTrack();
+      else if (CM.stage === 'home') renderHome();
+      else if (CM.stage === 'store') renderStore();
+      else if (CM.stage === 'confirm') renderConfirm();
+      else if (CM.stage === 'rate') renderRate();
+    }
+    var t = document.getElementById('screen-title');
+    if (t && t.className.indexOf('on') >= 0) renderTitle();
+  } catch(e){}
+};
 
 /* خطافات للتجربة والتصوير */
 window.MO_DEBUG = {
@@ -2776,6 +2924,33 @@ window.MO_DEBUG = {
   cm: function(){ return { stage: CM.stage, cart: CM.cart, total: CM.total, driver: CM.driver && CM.driver.name, eta: CM.eta, t: CM.t }; },
   pay: function(){ cmPay(); },
   cmFast: function(sec){ for (var i=0;i<sec*10;i++) cmUpdate(0.1); return CM.stage; },
+  track: function(){
+    var at = (CM.route && CM.route.pts) ? routeAt(CM.route.pts, CM.prog) : null;
+    return { stage:CM.stage, routeState:CM.routeState, src:CM.route ? CM.route.src : null,
+      meters:CM.route ? CM.route.meters : 0, pts:CM.route ? CM.route.pts.length : 0,
+      snap:CM.route && CM.route.snap ? CM.route.snap : null,
+      prog:Math.round(CM.prog * 1000) / 1000, eta:CM.eta, t:Math.round(CM.t * 10) / 10,
+      remain:CM.remainM, ll:at ? [Math.round(at.ll[0]*1e5)/1e5, Math.round(at.ll[1]*1e5)/1e5] : null,
+      brg:at ? Math.round(at.brg) : null, tileFail:CMAP.tileFail };
+  },
+  capmap: function(){
+    return { on:CAPM.on, big:CAPM.big, pts:CAPM.data && CAPM.data.pts ? CAPM.data.pts.length : 0,
+      src:CAPM.data ? CAPM.data.src : null, remain:CAPM.remain, tileFail:CAPM.tileFail };
+  },
+  capMapToggle: function(){ capMapToggle(); },
+  cmapDbg: function(){
+    if (!CMAP.m) return null;
+    var svg = document.querySelector('#cm-map .leaflet-overlay-pane svg');
+    var el = document.getElementById('cm-map');
+    var sz = CMAP.m.getSize();
+    return { size:[sz.x, sz.y], cw:el.clientWidth, ch:el.clientHeight,
+      zoom:CMAP.m.getZoom(), center:CMAP.m.getCenter(),
+      svg:[svg && svg.getAttribute('width'), svg && svg.getAttribute('height'), svg && svg.getAttribute('viewBox')],
+      svgRect: svg ? svg.getBoundingClientRect().toJSON() : null,
+      pathRect: (function(){ var q = document.querySelector('#cm-map .leaflet-overlay-pane path'); return q ? q.getBoundingClientRect().toJSON() : null; })(),
+      mapRect: el.getBoundingClientRect().toJSON(), fit:CMAP.fitDbg || null };
+  },
+  routeInfo: function(){ return { cache:Object.keys(ROUTE.cache).length }; },
   near: function(){ if (target) MO_DEBUG.snap(target.x, target.z - 3, 0); },
   rate: function(n){ cmSubmitRating(n); },
   theme: function(id){ applyTheme(id); buildPlaces(); buildSprites(); },
@@ -2803,7 +2978,7 @@ window.MO_DEBUG = {
 var CO = { on:false, orders:[], fleet:[], nextOrder:3, completed:0, failed:0, todayCash:0, nid:0, timer:null, tickN:0 };
 
 /* ================= خريطة Leaflet الحقيقية ================= */
-var GEO = { lat: 29.9790, lng: 32.5320, k: 0.000085 };
+var GEO = { lat: 29.9762, lng: 32.5148, k: 0.000085 };
 var LMAP = { m:null, route:null, drivers:{}, stores:{}, custs:{} };
 function toLL(x, z){ return [GEO.lat + z * GEO.k, GEO.lng + x * GEO.k]; }
 function vehSrc(veh){ return veh >= 2 ? 'vehicles/car-clean.png' : (veh === 1 ? 'vehicles/motorcycle-clean.png' : 'vehicles/bicycle-clean.png'); }
@@ -2817,6 +2992,164 @@ var PIN_SVG = {
 function pinIcon(col, glyph){
   var inner = PIN_SVG[glyph] || ('<span>' + glyph + '</span>');
   return L.divIcon({ className:'', html:'<div class="mkpin" style="background:' + col + '"><i>' + inner + '</i></div>', iconSize:[28,28], iconAnchor:[14,28] });
+}
+function fromLL(ll){ return { x:(ll[1] - GEO.lng) / GEO.k, z:(ll[0] - GEO.lat) / GEO.k }; }
+
+/* ================= محرك المسار على الشوارع الحقيقية ================= */
+var ROUTE = { cache:{}, pending:{}, key:'mo_route_cache_v1', loaded:false };
+function routeCacheLoad(){
+  if (ROUTE.loaded) return;
+  ROUTE.loaded = true;
+  try {
+    var raw = localStorage.getItem(ROUTE.key), j, k;
+    if (!raw) return;
+    j = JSON.parse(raw);
+    for (k in j) if (j.hasOwnProperty(k) && j[k] && j[k].pts && j[k].pts.length > 1) ROUTE.cache[k] = j[k];
+  } catch(e){}
+}
+function routeCacheSave(){
+  try {
+    var keys = Object.keys(ROUTE.cache), i;
+    if (keys.length > 20){
+      keys.sort(function(a, b){ return (ROUTE.cache[a].at || 0) - (ROUTE.cache[b].at || 0); });
+      for (i = 0; i < keys.length - 20; i++) delete ROUTE.cache[keys[i]];
+    }
+    localStorage.setItem(ROUTE.key, JSON.stringify(ROUTE.cache));
+  } catch(e){}
+}
+function routeLLKey(a, b){
+  return a[0].toFixed(5) + ',' + a[1].toFixed(5) + '|' + b[0].toFixed(5) + ',' + b[1].toFixed(5);
+}
+function havM(a, b){
+  var R = 6371000, dLat = (b[0] - a[0]) * Math.PI / 180, dLng = (b[1] - a[1]) * Math.PI / 180;
+  var la = a[0] * Math.PI / 180, lb = b[0] * Math.PI / 180;
+  var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(la) * Math.cos(lb) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+function routeLen(pts){
+  var d = 0, i;
+  for (i = 1; i < pts.length; i++) d += havM(pts[i - 1], pts[i]);
+  return d;
+}
+function bearingOf(a, b){
+  var y = Math.sin((b[1] - a[1]) * Math.PI / 180) * Math.cos(b[0] * Math.PI / 180);
+  var x = Math.cos(a[0] * Math.PI / 180) * Math.sin(b[0] * Math.PI / 180) -
+          Math.sin(a[0] * Math.PI / 180) * Math.cos(b[0] * Math.PI / 180) * Math.cos((b[1] - a[1]) * Math.PI / 180);
+  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
+/* مسار بديل من غير شبكة: ماشي على شبكة شوارع المدينة نفسها (مش خط مايل) */
+function gridRoute(a, b){
+  var A = fromLL(a), B2 = fromLL(b);
+  var xs = Math.round(A.x / P) * P, xe = Math.round(B2.x / P) * P;
+  var zm = Math.round(((A.z + B2.z) / 2) / P) * P;
+  var raw = [[A.x, A.z], [xs, A.z], [xs, zm], [xe, zm], [xe, B2.z], [B2.x, B2.z]];
+  var pts = [], i, last = null;
+  for (i = 0; i < raw.length; i++){
+    if (last && Math.abs(raw[i][0] - last[0]) < 0.6 && Math.abs(raw[i][1] - last[1]) < 0.6) continue;
+    last = raw[i];
+    pts.push(toLL(last[0], last[1]));
+  }
+  if (pts.length < 2) pts = [a, b];
+  var m = routeLen(pts);
+  return { pts:pts, meters:Math.round(m), secs:Math.round(m / 7.5), src:'grid', at:Date.now() };
+}
+function osrmURL(host, a, b){
+  return 'https://' + host + '/route/v1/driving/' + a[1].toFixed(5) + ',' + a[0].toFixed(5) + ';' +
+         b[1].toFixed(5) + ',' + b[0].toFixed(5) + '?overview=full&geometries=geojson&alternatives=false&steps=false';
+}
+function routeFetch(a, b, cb){
+  routeCacheLoad();
+  var key = routeLLKey(a, b);
+  if (ROUTE.cache[key]) return cb(ROUTE.cache[key]);
+  if (ROUTE.pending[key]){ ROUTE.pending[key].push(cb); return; }
+  ROUTE.pending[key] = [cb];
+  var hosts = ['router.project-osrm.org', 'routing.openstreetmap.de/routed-car'], hi = 0;
+  function done(res){
+    var q = ROUTE.pending[key] || [], i;
+    delete ROUTE.pending[key];
+    if (res.src === 'osrm'){ ROUTE.cache[key] = res; routeCacheSave(); }
+    for (i = 0; i < q.length; i++) { try { q[i](res); } catch(e){} }
+  }
+  function attempt(){
+    if (hi >= hosts.length){ done(gridRoute(a, b)); return; }
+    var host = hosts[hi++], ctl = null, timer = null;
+    try { ctl = new AbortController(); timer = setTimeout(function(){ try { ctl.abort(); } catch(e){} }, 4500); } catch(e){}
+    fetch(osrmURL(host, a, b), ctl ? { signal:ctl.signal } : {}).then(function(r){
+      if (!r.ok) throw 0;
+      return r.json();
+    }).then(function(j){
+      if (timer) clearTimeout(timer);
+      var r = j && j.routes && j.routes[0];
+      if (!r || !r.geometry || !r.geometry.coordinates || r.geometry.coordinates.length < 2) throw 0;
+      var c = r.geometry.coordinates, pts = [], i;
+      for (i = 0; i < c.length; i++) pts.push([c[i][1], c[i][0]]);
+      var wp = j.waypoints || [];
+      done({ pts:pts, meters:Math.round(r.distance), secs:Math.round(r.duration), src:'osrm',
+             snap:[wp[0] ? Math.round(wp[0].distance) : 0, wp[1] ? Math.round(wp[1].distance) : 0], at:Date.now() });
+    }).catch(function(){
+      if (timer) clearTimeout(timer);
+      attempt();
+    });
+  }
+  attempt();
+}
+/* نقطة على المسار عند نسبة من طوله، ومعاها اتجاه السير */
+function routeAt(pts, frac){
+  if (!pts || pts.length < 2) return null;
+  if (frac <= 0) return { ll:pts[0], brg:bearingOf(pts[0], pts[1]), i:0 };
+  if (frac >= 1) return { ll:pts[pts.length - 1], brg:bearingOf(pts[pts.length - 2], pts[pts.length - 1]), i:pts.length - 1 };
+  var total = 0, segs = [], i, d;
+  for (i = 1; i < pts.length; i++){ d = havM(pts[i - 1], pts[i]); segs.push(d); total += d; }
+  if (total <= 0) return { ll:pts[0], brg:0, i:0 };
+  var want = total * frac, acc = 0;
+  for (i = 0; i < segs.length; i++){
+    if (acc + segs[i] >= want){
+      var t = segs[i] > 0 ? (want - acc) / segs[i] : 0;
+      var p = [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t];
+      return { ll:p, brg:bearingOf(pts[i], pts[i + 1]), i:i + 1 };
+    }
+    acc += segs[i];
+  }
+  return { ll:pts[pts.length - 1], brg:bearingOf(pts[pts.length - 2], pts[pts.length - 1]), i:pts.length - 1 };
+}
+function routeSlice(pts, idx, fracPoint){
+  if (!pts || !pts.length) return [];
+  var out = [], i;
+  for (i = 0; i <= Math.min(idx, pts.length - 1); i++) out.push(pts[i]);
+  if (fracPoint) out.push(fracPoint);
+  return out;
+}
+/* ================= أيقونة الدليفري ================= */
+function courierSVG(col){
+  return '<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">' +
+    '<ellipse cx="20" cy="21.5" rx="11" ry="15.5" fill="rgba(0,0,0,.16)"/>' +
+    '<rect x="15.5" y="1.4" width="9" height="9" rx="4.2" fill="#161b21"/>' +
+    '<rect x="15.5" y="29.6" width="9" height="9" rx="4.2" fill="#161b21"/>' +
+    '<rect x="13.4" y="7.6" width="13.2" height="24.4" rx="6" fill="' + col + '" stroke="#0e1218" stroke-width="1.7"/>' +
+    '<rect x="10.4" y="20.2" width="19.2" height="12.2" rx="3.6" fill="#ffcf4d" stroke="#0e1218" stroke-width="1.9"/>' +
+    '<path d="M12.4 24.4h15.2" stroke="#0e1218" stroke-width="1.4" opacity=".45"/>' +
+    '<circle cx="20" cy="13.6" r="5.1" fill="#2c3947" stroke="#0e1218" stroke-width="1.3"/>' +
+    '<circle cx="20" cy="13.6" r="2.2" fill="#bfe3ff"/>' +
+    '<path d="M9.4 9.4h21.2" stroke="#0e1218" stroke-width="3" stroke-linecap="round"/>' +
+    '<path d="M9.4 9.4h21.2" stroke="#eef3f8" stroke-width="1.3" stroke-linecap="round"/>' +
+    '</svg>';
+}
+function courierIcon(opt){
+  opt = opt || {};
+  var col = opt.col || '#f99c00';
+  return L.divIcon({ className:'courierpin', html:
+    '<div class="crwrap' + (opt.arrived ? ' arrived' : '') + '">' +
+      '<span class="crhalo"></span>' +
+      '<div class="crbody">' + courierSVG(col) + '</div>' +
+      (opt.label ? '<span class="crtag">' + opt.label + '</span>' : '') +
+    '</div>', iconSize:[40,40], iconAnchor:[20,20] });
+}
+function rotateCourier(mk, deg){
+  if (!mk || !mk.getElement) return;
+  var el = mk.getElement();
+  if (!el) return;
+  var b = el.querySelector('.crbody');
+  if (b) b.style.transform = 'rotate(' + Math.round(deg) + 'deg)';
 }
 function coMapInit(){
   if (LMAP.m || !window.L) return;
@@ -3239,6 +3572,133 @@ function coBuildScreens(){
 }
 
 
+
+/* ================= خريطة الكابتن — اللاعب هو اللي ماشي على الخريطة ================= */
+var CAPM = { m:null, line:null, data:null, done:null, drv:null, dest:null, conns:[], on:false, big:false,
+             key:'', origin:null, tileFail:false, tick:0, remain:0, sig:'' };
+function capMapWant(){
+  return !!(running && order && target && !CM.on && S.player && S.player.role === 'captain' &&
+            !document.body.className.match(/screenup/));
+}
+function capMapInit(){
+  if (!window.L) return;
+  var el = document.getElementById('capmap-el');
+  if (!el) return;
+  if (!el.clientWidth || !el.clientHeight){ setTimeout(capMapInit, 140); return; }
+  if (CAPM.m && !CAPM.m.getSize().x){
+    try { CAPM.m.remove(); } catch(e){}
+    CAPM.m = null; CAPM.line = null; CAPM.done = null; CAPM.casing = null; CAPM.drv = null; CAPM.dest = null; CAPM.conns = []; CAPM.sig = ''; CAPM.data = null;
+  }
+  if (CAPM.m) return;
+  var m = L.map(el, { zoomControl:false, attributionControl:true, scrollWheelZoom:false });
+  m.setView(toLL(bike.x, bike.z), 16);
+  var tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom:19, minZoom:12, attribution:'&copy; OSM'
+  }).addTo(m);
+  tiles.on('tileerror', function(){ capMapTilesFailed(); });
+  CAPM.casing = L.polyline([], { color:'#ffffff', weight:9, opacity:.85, lineCap:'round', lineJoin:'round' }).addTo(m);
+  CAPM.line = L.polyline([], { color:'#ff6b2c', weight:5.5, opacity:.95, lineCap:'round', lineJoin:'round' }).addTo(m);
+  CAPM.done  = L.polyline([], { color:'#009767', weight:5.5, opacity:.9, lineCap:'round' }).addTo(m);
+  CAPM.m = m;
+  m.on('click', function(){ if (!CAPM.big) capMapToggle(); });
+  var x = document.getElementById('capmap-x');
+  if (x) x.onclick = function(e){ e.stopPropagation(); if (CAPM.big) capMapToggle(); };
+  setTimeout(function(){ try { m.invalidateSize(); } catch(e){} }, 200);
+}
+function capMapTilesFailed(){
+  if (CAPM.tileFail) return;
+  CAPM.tileFail = true;
+  var el = document.getElementById('capmap');
+  if (el) el.className = (el.className.indexOf('on') >= 0 ? 'on' : '') + (CAPM.big ? ' big' : '') + ' mapless';
+}
+function capMapShow(on){
+  var el = document.getElementById('capmap');
+  if (!el) return;
+  CAPM.on = on;
+  el.className = on ? ('on' + (CAPM.big ? ' big' : '') + (CAPM.tileFail ? ' mapless' : '')) : '';
+  if (on){
+    capMapInit();
+    setTimeout(function(){ try { CAPM.m.invalidateSize(); } catch(e){} CAPM.sized = true; capMapDraw(); capMapFit(); }, 180);
+  }
+}
+function capMapToggle(){
+  if (!CAPM.on) return;
+  CAPM.big = !CAPM.big;
+  var el = document.getElementById('capmap');
+  if (el) el.className = 'on' + (CAPM.big ? ' big' : '') + (CAPM.tileFail ? ' mapless' : '');
+  setTimeout(function(){ try { CAPM.m.invalidateSize(); } catch(e){} capMapFit(); }, 200);
+  sfx('ok');
+}
+function capMapKey(){ return target ? (Math.round(target.x) + ':' + Math.round(target.z)) : ''; }
+function capMapFit(){
+  if (!CAPM.m || !target) return;
+  var pts = [toLL(bike.x, bike.z), toLL(target.x, target.z)], i;
+  if (CAPM.data && CAPM.data.pts) for (i = 0; i < CAPM.data.pts.length; i += 4) pts.push(CAPM.data.pts[i]);
+  try { CAPM.m.fitBounds(L.latLngBounds(pts), { padding:[26, 26], maxZoom:16 }); } catch(e){}
+}
+function capMapDraw(){
+  if (!CAPM.m || !target || !CAPM.data || !CAPM.data.pts || CAPM.data.pts.length < 2) return;
+  if (!CAPM.sized || !CAPM.m.getSize().x){
+    try { CAPM.m.invalidateSize(); } catch(e){}
+    CAPM.sized = (CAPM.m.getSize().x > 0);
+  }
+  var a = toLL(bike.x, bike.z), b = toLL(target.x, target.z), pts = CAPM.data.pts;
+  CAPM.line.setLatLngs(pts);
+  if (CAPM.casing) CAPM.casing.setLatLngs(pts);
+  if (!CAPM.drv) CAPM.drv = L.marker(a, { icon: courierIcon({ col:'#4fd1ff' }), interactive:false, zIndexOffset:600 }).addTo(CAPM.m);
+  if (!CAPM.dest) CAPM.dest = L.marker(b, { icon: pinIcon('#ffd34d', 'cust'), interactive:false }).addTo(CAPM.m);
+  else CAPM.dest.setLatLng(b);
+  if (havM(a, pts[0]) > 22){
+    if (!CAPM.conns[0]) CAPM.conns[0] = L.polyline([], { color:'#111418', weight:2, opacity:.35, dashArray:'3 6' }).addTo(CAPM.m);
+    CAPM.conns[0].setLatLngs([a, pts[0]]);
+  } else if (CAPM.conns[0]) CAPM.conns[0].setLatLngs([]);
+  CAPM.needDraw = false;
+}
+function capMapRoute(){
+  if (!target) return;
+  var o = CAPM.origin;
+  if (CAPM.key === capMapKey() && o && Math.hypot(bike.x - o.x, bike.z - o.z) < 60) return;
+  CAPM.key = capMapKey();
+  CAPM.origin = { x:bike.x, z:bike.z };
+  var a = toLL(bike.x, bike.z), b = toLL(target.x, target.z);
+  routeFetch(a, b, function(res){
+    if (CAPM.key !== capMapKey()) return;
+    CAPM.data = res;
+    CAPM.needDraw = true;
+    if (!CAPM.m) return;
+    capMapDraw();
+    var sig = CAPM.key + ':' + res.meters;
+    if (sig !== CAPM.sig){ CAPM.sig = sig; capMapFit(); }
+  });
+}
+function capMapRemain(pll){
+  if (!CAPM.data || !CAPM.data.pts || CAPM.data.pts.length < 2) return;
+  var pts = CAPM.data.pts, best = 0, bestD = 1e12, i, d;
+  for (i = 0; i < pts.length; i++){ d = havM(pll, pts[i]); if (d < bestD){ bestD = d; best = i; } }
+  var m = 0;
+  for (i = best; i < pts.length - 1; i++) m += havM(pts[i], pts[i + 1]);
+  CAPM.remain = Math.round(m);
+}
+function capMapTick(dt){
+  var want = capMapWant();
+  if (want !== CAPM.on) capMapShow(want);
+  if (!CAPM.on || !CAPM.m) return;
+  var pll = toLL(bike.x, bike.z);
+  if (CAPM.drv){ CAPM.drv.setLatLng(pll); rotateCourier(CAPM.drv, bike.h * 180 / Math.PI); }
+  CAPM.tick += dt;
+  if (CAPM.tick < 0.4) return;
+  CAPM.tick = 0;
+  capMapRoute();
+  if (CAPM.needDraw) capMapDraw();
+  capMapRemain(pll);
+  var b = CAPM.m.getBounds().pad(-0.3);
+  if (!b.contains(pll)){ try { CAPM.m.panTo(pll, { animate:true, duration:.5 }); } catch(e){ try { CAPM.m.panTo(pll); } catch(e2){} } }
+  var chip = document.getElementById('capmap-dist');
+  if (chip){
+    var r = CAPM.remain > 0 ? CAPM.remain : Math.round(havM(pll, toLL(target.x, target.z)));
+    chip.textContent = r > 999 ? (r / 1000).toFixed(1) + TL(' كم', ' km') : r + TL(' م', ' m');
+  }
+}
 
 /* ============================================================
    وضع التاجر — مطعم بيديره اللاعب، وبيحتاج الأسطول يوصّل
