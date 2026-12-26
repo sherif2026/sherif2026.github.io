@@ -25266,12 +25266,15 @@ precision highp float;
 layout(location=0) in vec3 aPos;
 layout(location=1) in vec3 aNormal;
 layout(location=2) in vec2 aUv;
+layout(location=5) in float aAO;
 uniform mat4 uProj, uView, uModel, uLightVP;
 uniform vec2 uUvScale, uUvOffset;
-out vec3 vNormal; out vec3 vWorld; out vec2 vUv; out vec4 vLightPos;
+out vec3 vNormal; out vec3 vWorld; out vec2 vUv; out vec4 vLightPos; out vec3 vObj; out float vAO;
 void main() {
     vec4 world = uModel * vec4(aPos, 1.0);
     vWorld = world.xyz;
+    vObj = aPos;
+    vAO = aAO;
     vNormal = mat3(uModel) * aNormal;
     vUv = aUv * uUvScale + uUvOffset;
     vLightPos = uLightVP * world;
@@ -25284,9 +25287,10 @@ layout(location=1) in vec3 aNormal;
 layout(location=2) in vec2 aUv;
 layout(location=3) in vec4 aJoints;
 layout(location=4) in vec4 aWeights;
+layout(location=5) in float aAO;
 uniform mat4 uProj, uView, uModel, uLightVP;
 uniform mat4 uBones[48];
-out vec3 vNormal; out vec3 vWorld; out vec2 vUv; out vec4 vLightPos;
+out vec3 vNormal; out vec3 vWorld; out vec2 vUv; out vec4 vLightPos; out vec3 vObj; out float vAO;
 void main() {
     mat4 skin = aWeights.x * uBones[int(aJoints.x)]
               + aWeights.y * uBones[int(aJoints.y)]
@@ -25294,6 +25298,8 @@ void main() {
               + aWeights.w * uBones[int(aJoints.w)];
     vec4 world = uModel * skin * vec4(aPos, 1.0);
     vWorld = world.xyz;
+    vObj = aPos;
+    vAO = aAO;
     vNormal = mat3(uModel) * mat3(skin) * aNormal;
     vUv = aUv;
     vLightPos = uLightVP * world;
@@ -25301,8 +25307,9 @@ void main() {
 }`;
 var MESH_FS = `#version 300 es
 precision highp float;
-in vec3 vNormal; in vec3 vWorld; in vec2 vUv; in vec4 vLightPos;
+in vec3 vNormal; in vec3 vWorld; in vec2 vUv; in vec4 vLightPos; in vec3 vObj; in float vAO;
 uniform sampler2D uTex;
+uniform sampler2D uFur;
 uniform sampler2D uShadow;
 uniform vec3 uLightDir, uLightColor, uAmbient, uEye, uFillColor, uRimColor;
 uniform float uTexel;
@@ -25310,40 +25317,127 @@ uniform float uAlphaTest;
 uniform vec3 uTint;
 uniform float uSolid;
 uniform float uSpecular;
+uniform float uExposure;
+uniform float uFurScale;
+uniform float uFurStrength;
+uniform float uHasAO;
 out vec4 fragColor;
-float shadowAt() {
+
+vec3 aces(vec3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+// A studio, in closed form: warm key glow, cool sky above, sand bounce below.
+// No HDR file, no probe, nothing to decode.
+vec3 envColor(vec3 d) {
+    vec3 sky = mix(vec3(0.52, 0.62, 0.80), vec3(0.92, 0.97, 1.06), clamp(d.y * 0.9 + 0.25, 0.0, 1.0));
+    vec3 ground = vec3(0.46, 0.38, 0.28);
+    vec3 c = mix(ground, sky, smoothstep(-0.12, 0.22, d.y));
+    vec3 keyDir = normalize(-uLightDir);
+    c += vec3(1.85, 1.62, 1.30) * pow(max(dot(d, keyDir), 0.0), 28.0);
+    float k2 = max(dot(d, normalize(vec3(keyDir.x, 0.12, keyDir.z))), 0.0);
+    c += vec3(0.30, 0.27, 0.22) * pow(k2, 3.0);
+    return c;
+}
+
+// Karis' analytic fit of the split-sum BRDF: env specular without a LUT.
+vec3 envBRDF(vec3 f0, float rough, float ndv) {
+    vec4 c0 = vec4(-1.0, -0.0275, -0.572, 0.022);
+    vec4 c1 = vec4(1.0, 0.0425, 1.04, -0.04);
+    vec4 r = rough * c0 + c1;
+    float a004 = min(r.x * r.x, exp2(-9.28 * ndv)) * r.x + r.y;
+    vec2 AB = vec2(-1.04, 1.04) * a004 + r.zw;
+    return f0 * AB.x + AB.y;
+}
+
+// Hide and fur detail, triplanar in the mesh's own space: no UVs needed (the
+// animals have none), one shared tile for all twelve, stable while it walks.
+void furSample(vec3 n, out vec3 tn, out float rough) {
+    vec3 an = abs(normalize(n));
+    vec3 bn = an / max(an.x + an.y + an.z, 1e-4);
+    vec3 p = vObj * uFurScale;
+    vec3 tx = texture(uFur, p.yz).xyz * 2.0 - 1.0;
+    vec3 ty = texture(uFur, p.xz).xyz * 2.0 - 1.0;
+    vec3 tz = texture(uFur, p.xy).xyz * 2.0 - 1.0;
+    vec3 nx = vec3(tx.z, tx.y, tx.x);
+    vec3 ny = vec3(ty.x, ty.z, ty.y);
+    vec3 nz = vec3(tz.x, tz.y, tz.z);
+    tn = normalize(nx * bn.x + ny * bn.y + nz * bn.z);
+    float r = texture(uFur, p.xz).a * bn.y + texture(uFur, p.xy).a * bn.z + texture(uFur, p.yz).a * bn.x;
+    rough = clamp(r, 0.35, 0.95);
+}
+
+// Twelve taps on two rings instead of a 25-tap box: softer edge, fewer fetches.
+float shadowAt(float radius) {
     vec3 p = vLightPos.xyz / vLightPos.w * 0.5 + 0.5;
     if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0) return 1.0;
-    float bias = 0.0045;
+    float bias = 0.0030;
     float sum = 0.0;
-    for (int x = -2; x <= 2; x++) {
-        for (int y = -2; y <= 2; y++) {
-            float d = texture(uShadow, p.xy + vec2(float(x), float(y)) * uTexel * 2.2).r;
-            sum += (p.z - bias > d) ? 0.0 : 1.0;
-        }
+    for (int i = 0; i < 12; i++) {
+        float a = (float(i) + 0.5) * 6.2831853 / 12.0;
+        float r = radius * (0.5 + 0.5 * mod(float(i), 2.0));
+        vec2 o = vec2(cos(a), sin(a)) * uTexel * r;
+        sum += (p.z - bias > texture(uShadow, p.xy + o).r) ? 0.0 : 1.0;
     }
-    return 0.45 + 0.55 * (sum / 25.0);
+    return sum / 12.0;
 }
+
 void main() {
-    vec4 base = mix(texture(uTex, vUv), vec4(uTint, 1.0), uSolid);
-    if (uAlphaTest > 0.0 && base.a < uAlphaTest) discard;
-    vec3 n = normalize(vNormal);
-    if (!gl_FrontFacing) n = -n;
-    vec3 l = normalize(-uLightDir);
-    float ndl = max(dot(n, l), 0.0);
-    float sh = shadowAt();
+    vec4 texel = texture(uTex, vUv);
+    if (uAlphaTest > 0.0 && texel.a < uAlphaTest) discard;
+    // flat colour for the animals, the drawing for the rest, both taken as sRGB
+    vec3 albedo = uSolid > 0.5 ? uTint : pow(max(texel.rgb, 0.0), vec3(2.2)) * uTint;
+
+    vec3 n0 = normalize(vNormal);
+    if (!gl_FrontFacing) n0 = -n0;
+
+    // a real coat is darker along the back and lighter underneath
+    albedo *= mix(1.10, 0.90, smoothstep(-0.30, 0.85, clamp(n0.y, -1.0, 1.0)));
+
+    vec3 tn;
+    float rough;
+    furSample(n0, tn, rough);
+    vec3 n = normalize(mix(n0, tn, uFurStrength));
+
     vec3 v = normalize(uEye - vWorld);
-    vec3 h = normalize(l + v);
-    float spec = pow(max(dot(n, h), 0.0), 42.0) * uSpecular;
-    // cheap form shading so a flat colour still turns with the surface
-    float form = mix(0.74, 1.06, clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
-    // cool fill from below and behind so the shadow side never goes black
-    float hemi = 0.5 + 0.5 * n.y;
-    vec3 fill = uFillColor * (0.35 + 0.75 * hemi);
-    // rim light along the silhouette, so the object separates from the backdrop
-    float fres = pow(1.0 - max(dot(n, v), 0.0), 2.2);
-    vec3 rim = uRimColor * fres * 0.30 * (1.0 - ndl);
-    vec3 col = base.rgb * form * (uAmbient + fill + uLightColor * ndl * sh) + vec3(spec) * sh * 1.6 + rim * (0.35 + 0.65 * sh);
+    vec3 keyDir = normalize(-uLightDir);
+    float sh = shadowAt(mix(2.0, 7.0, rough));
+
+    float ndl = max(dot(n, keyDir), 0.0);
+    float ndl0 = max(dot(n0, keyDir), 0.0);
+    float keyTerm = mix(ndl0, ndl, 0.65);
+
+    vec3 lf = normalize(vec3(-keyDir.x, 0.55, -keyDir.z));
+    float ndf = max(dot(n, lf), 0.0) * 0.5 + 0.5 * max(dot(n0, lf), 0.0);
+    vec3 fill = uFillColor * ndf * 1.15;
+
+    vec3 lr = normalize(-v + vec3(0.0, 0.45, 0.0));
+    float ndr = max(dot(n, lr), 0.0);
+    float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
+    vec3 rim = uRimColor * (ndr * 0.55 + fres * 0.55);
+
+    float ao = mix(1.0, clamp(vAO, 0.0, 1.0), uHasAO);
+    ao = pow(ao, 1.35);
+    vec3 envN = envColor(n0);
+    vec3 irr = envN * 0.30 + envColor(vec3(0.0, 1.0, 0.0)) * 0.20;
+    vec3 amb = albedo * (irr * ao + uAmbient * 0.30);
+
+    vec3 diff = albedo * (uLightColor * keyTerm * sh * 1.35
+                        + fill * mix(0.30, 1.0, ao) * 0.90
+                        + rim * 0.35);
+
+    vec3 r = reflect(-v, n);
+    vec3 envSpec = mix(envColor(r), envN * 0.85, rough * rough);
+    vec3 specEnv = envSpec * envBRDF(vec3(0.045), rough, max(dot(n, v), 1e-3));
+    vec3 h = normalize(keyDir + v);
+    float power = mix(140.0, 6.0, rough);
+    float specKey = pow(max(dot(n, h), 0.0), power) * (1.0 - rough) * 1.4 * sh * uSpecular;
+
+    vec3 col = amb + diff + specEnv * mix(0.30, 1.0, ao) + uLightColor * specKey * 0.32;
+
+    col *= uExposure;
+    col = aces(col);
+    col = pow(col, vec3(1.0 / 2.2));
     fragColor = vec4(col, 1.0);
 }`;
 var GROUND_VS = `#version 300 es
@@ -25367,31 +25461,117 @@ in vec3 vNormal; in vec3 vWorld; in vec2 vUv; in vec4 vLightPos;
 uniform sampler2D uTex;
 uniform sampler2D uShadow;
 uniform vec3 uLightDir, uLightColor, uAmbient, uFillColor;
+uniform vec3 uAnimal;
+uniform vec3 uCardCenter;
+uniform float uCardRadius;
+uniform vec3 uCardColour, uCardEdge;
+uniform vec2 uCardHalf;
+uniform float uCardOn;
 uniform float uTexel;
+uniform float uExposure;
+uniform float uContactR;
 out vec4 fragColor;
+
+vec3 aces(vec3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+vec3 envColor(vec3 d) {
+    vec3 sky = mix(vec3(0.52, 0.62, 0.80), vec3(0.92, 0.97, 1.06), clamp(d.y * 0.9 + 0.25, 0.0, 1.0));
+    vec3 ground = vec3(0.46, 0.38, 0.28);
+    vec3 c = mix(ground, sky, smoothstep(-0.12, 0.22, d.y));
+    vec3 keyDir = normalize(-uLightDir);
+    c += vec3(1.85, 1.62, 1.30) * pow(max(dot(d, keyDir), 0.0), 28.0);
+    return c;
+}
 float shadowAt() {
     vec3 p = vLightPos.xyz / vLightPos.w * 0.5 + 0.5;
     if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0) return 1.0;
-    float bias = 0.0035;
+    float bias = 0.0030;
     float sum = 0.0;
-    for (int x = -1; x <= 1; x++) {
-        for (int y = -1; y <= 1; y++) {
-            float d = texture(uShadow, p.xy + vec2(float(x), float(y)) * uTexel).r;
-            sum += (p.z - bias > d) ? 0.0 : 1.0;
-        }
+    for (int i = 0; i < 12; i++) {
+        float a = (float(i) + 0.5) * 6.2831853 / 12.0;
+        float r = 2.4 * (0.5 + 0.5 * mod(float(i), 2.0));
+        vec2 o = vec2(cos(a), sin(a)) * uTexel * r;
+        sum += (p.z - bias > texture(uShadow, p.xy + o).r) ? 0.0 : 1.0;
     }
-    return sum / 9.0;
+    return sum / 12.0;
+}
+// cheap value noise, no sin, no texture
+float h21(vec2 p) {
+    p = fract(p * vec2(127.1, 311.7));
+    p += dot(p, p + 34.23);
+    return fract(p.x * p.y);
+}
+float vn(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = h21(i), b = h21(i + vec2(1.0, 0.0));
+    float c = h21(i + vec2(0.0, 1.0)), d = h21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 void main() {
-    vec3 base = texture(uTex, vUv).rgb;
+    vec2 p = vWorld.xz;
+    // lawn: broad patches, then clumps, then blades. The blade term is stretched
+    // so it reads as strands rather than as speckle.
+    float patchy = vn(p * 0.22);
+    float clump = vn(p * 1.4);
+    // blades: a per-tuft cell value with a shaped value on top of it. The grid
+    // is rotated so the tufts do not line up with the axes and read as squares.
+    vec2 q = p * 36.0;
+    float tuft = h21(floor(q));
+    float blade = tuft * 0.32 + vn(q) * 0.44 + vn(q * 2.3) * 0.24;
+    float grain = vn(p * 110.0);
+    float g = clamp(0.24 * patchy + 0.24 * clump + 0.38 * blade + 0.14 * grain, 0.0, 1.0);
+    vec3 deep = vec3(0.032, 0.080, 0.019);
+    vec3 mid = vec3(0.100, 0.225, 0.052);
+    vec3 tip = vec3(0.235, 0.395, 0.108);
+    vec3 grass = mix(deep, mid, smoothstep(0.10, 0.72, g));
+    grass = mix(grass, tip, 0.85 * smoothstep(0.70, 0.97, g));
+    grass *= 0.94 + 0.14 * grain;
+
     vec3 n = normalize(vNormal);
     vec3 l = normalize(-uLightDir);
     float ndl = max(dot(n, l), 0.0);
     float sh = shadowAt();
+
+    // soft darkness around whatever is standing here, so it is planted
+    float d = length(p - uAnimal.xz);
+    float contact = smoothstep(uContactR * 2.4, uContactR * 0.2, d);
+    float ao = mix(0.45, 1.0, 1.0 - contact);
+
+    // the card sits on the grass: darken a soft band around its edge so it is
+    // planted rather than pasted on
+    if (uCardOn > 0.5) {
+        vec2 d2 = abs(p - uCardCenter.xz) - uCardHalf;
+        float outside = length(max(d2, vec2(0.0))) + min(max(d2.x, d2.y), 0.0);
+        ao *= mix(0.55, 1.0, smoothstep(0.0, 0.42, outside));
+    }
+
+    vec3 irr = envColor(vec3(0.0, 1.0, 0.0)) * 0.62 + envColor(n) * 0.22;
+    vec3 col = grass * (irr * ao + uLightColor * ndl * sh * 0.85 * ao);
+
     float dist = length(vWorld.xz);
-    vec3 col = base * (uAmbient * 0.85 + uFillColor * 0.5 + uLightColor * ndl * sh);
-    col *= 1.0 - 0.22 * smoothstep(3.0, 20.0, dist);
-    col = mix(col, vec3(0.20, 0.17, 0.16), 0.85 * smoothstep(8.0, 70.0, dist));
+    col *= 1.0 - 0.15 * smoothstep(6.0, 26.0, dist);
+    col *= uExposure;
+    col = aces(col);
+    col = pow(col, vec3(1.0 / 2.2));
+    // melt into the page background, which is the same colour the canvas clears to
+    col = mix(col, vec3(0.20, 0.17, 0.16), smoothstep(14.0, 55.0, dist));
+    // the printed card the animal stands on, drawn in the ground shader so it costs
+    // no geometry and no extra draw, and keeps the animal's shadow because sh is the
+    // same shadow term the ground just used
+    if (uCardOn > 0.5) {
+        vec2 q = abs(vWorld.xz - uCardCenter.xz) - uCardHalf + uCardRadius;
+        float sdf = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uCardRadius;
+        if (sdf < 0.0) {
+            vec3 card = uCardColour * (0.86 + 0.14 * sh) * (0.96 + 0.04 * ndl) * mix(0.72, 1.0, ao);
+            float edge = smoothstep(-0.030, -0.014, sdf);
+            card = mix(card, uCardEdge, edge);
+            float key = smoothstep(-0.055, -0.045, sdf) * (1.0 - smoothstep(-0.038, -0.028, sdf));
+            card = mix(card, uCardEdge, key * 0.35);
+            col = card;
+        }
+    }
     fragColor = vec4(col, 1.0);
 }`;
 var BLOB_VS = `#version 300 es
@@ -25508,7 +25688,7 @@ var Stage3D = class {
     this.tmp = mat4();
     this.eye = [0, 1.2, 3];
     this.yaw = -0.95;
-    this.pitch = 0.14;
+    this.pitch = 0.3;
     this.dist = 1.75;
     this.behaviour = "WALK";
     this.seed = 0.37;
@@ -25537,6 +25717,14 @@ var Stage3D = class {
     this.modelSpan = 1;
     this.texModel = null;
     this.texWhite = null;
+    this.texFur = null;
+    /** Set by setCard once the card exists: the grass plants itself around it. */
+    this.cardOn = false;
+    this.cardHalf = [1, 0.7];
+    this.cardColour = [0.9, 0.83, 0.55];
+    this.cardEdge = [0.36, 0.28, 0.14];
+    this.furScale = 12;
+    this.furStrength = 0.25;
     this.modelTextured = false;
     this.skinYOffset = 0;
     this.skinZup = false;
@@ -25558,9 +25746,21 @@ var Stage3D = class {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     this.texWhite = white;
+    this.texFur = this.textureFromCanvas(makeFurCanvas(128), gl.REPEAT);
+    gl.vertexAttrib1f(5, 1);
     const w = window;
     w.__stages = (w.__stages || 0) + 1;
     w.__stage = this;
+  }
+  /** The card exists and is this big: the lawn plants itself around its footprint. */
+  setCard(on, halfX, halfZ) {
+    this.cardOn = on;
+    this.cardHalf = [halfX, halfZ];
+  }
+  /** The card's own colours: the paper and its border. */
+  setCardStyle(face, edge) {
+    this.cardColour = face;
+    this.cardEdge = edge;
   }
   setCueHandler(fn) {
     this.onCue = fn;
@@ -25621,6 +25821,14 @@ var Stage3D = class {
     this.vaoBlob = bvao;
     this.texBlob = this.textureFromCanvas(makeBlobCanvas(128));
   }
+  bufferByte(loc, data, size) {
+    const gl = this.gl;
+    const b = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, size, gl.UNSIGNED_BYTE, true, 0, 0);
+  }
   buffer(loc, data, size) {
     const gl = this.gl;
     const b = gl.createBuffer();
@@ -25629,14 +25837,14 @@ var Stage3D = class {
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
   }
-  textureFromCanvas(c) {
+  textureFromCanvas(c, wrap) {
     const gl = this.gl;
     const t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap || gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap || gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.generateMipmap(gl.TEXTURE_2D);
@@ -25775,7 +25983,11 @@ var Stage3D = class {
     for (const s of this.skinSubs) gl.deleteVertexArray(s.vao);
     this.skinSubs = [];
     let span = 0.5, minY = 1e9, maxY = -1e9;
-    for (const sub of data.subs) {
+    let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+    const aoSubs = bakeAO(data.subs);
+    this.furStrength = furFor(id);
+    for (let si = 0; si < data.subs.length; si++) {
+      const sub = data.subs[si];
       const n = sub.pos.length;
       const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
       const uv = new Float32Array(n * 2), jnt = new Uint16Array(n * 4), wgt = new Float32Array(n * 4);
@@ -25799,6 +26011,10 @@ var Stage3D = class {
         span = Math.max(span, Math.abs(v[0]), Math.abs(v[2]));
         minY = Math.min(minY, v[1]);
         maxY = Math.max(maxY, v[1]);
+        minX = Math.min(minX, v[0]);
+        maxX = Math.max(maxX, v[0]);
+        minZ = Math.min(minZ, v[2]);
+        maxZ = Math.max(maxZ, v[2]);
       }
       const vao = gl.createVertexArray();
       gl.bindVertexArray(vao);
@@ -25811,6 +26027,7 @@ var Stage3D = class {
       gl.enableVertexAttribArray(3);
       gl.vertexAttribPointer(3, 4, gl.UNSIGNED_SHORT, false, 0, 0);
       this.buffer(4, wgt, 4);
+      this.bufferByte(5, aoSubs[si], 1);
       const ib = gl.createBuffer();
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
       const idx = n > 65e3 ? new Uint32Array(sub.idx) : new Uint16Array(sub.idx);
@@ -25851,11 +26068,14 @@ var Stage3D = class {
         if (wz > mxZ) mxZ = wz;
       }
     }
+    const extent = Math.max(maxX - minX, maxY - minY, maxZ - minZ, 1e-6);
+    this.furScale = 12 / extent;
     const h = Math.max(1e-9, mxY - mnY);
     this.skinScale = 1 / h;
     this.skinYOffset = -mnY * this.skinScale;
     this.skinMinZ = 0;
     this.modelSpan = 2 * Math.max(Math.abs(mnX), Math.abs(mxX), Math.abs(mnZ), Math.abs(mxZ)) * this.skinScale;
+    this.setCard(true, Math.max(0.3, this.modelSpan * 0.5), Math.max(0.22, this.modelSpan * 0.34));
     this.standOffset = 0;
     this.lookHeight = 0.5;
     this.alphaTest = 0;
@@ -26030,7 +26250,13 @@ var Stage3D = class {
     const lookY = this.lookHeight + pose.y;
     const px = this.modelSubs.length ? pose.x * 0.45 : pose.x;
     const py = targetY;
-    const dist = this.dist * Math.max(1, this.modelSpan * (this.skinSubs.length ? 1 : 0.62));
+    const aspect = w / Math.max(1, h);
+    const tanY = Math.tan(0.36);
+    const tanX = tanY * aspect;
+    const halfWidth = Math.max(0.34, this.modelSpan * (this.skinSubs.length ? 0.5 : 0.34));
+    const needX = halfWidth / Math.max(1e-4, tanX);
+    const needY = 0.52 / tanY;
+    const dist = Math.max(this.dist * 0.55, Math.max(needX, needY) * 1.06);
     const eyeX = px + dist * Math.cos(this.pitch) * Math.sin(this.yaw);
     const eyeY = lookY + dist * Math.sin(this.pitch);
     const eyeZ = px + dist * Math.cos(this.pitch) * Math.cos(this.yaw);
@@ -26104,6 +26330,15 @@ var Stage3D = class {
     gl.uniform3f(gl.getUniformLocation(this.progGround, "uAmbient"), 0.4, 0.39, 0.4);
     gl.uniform3f(gl.getUniformLocation(this.progGround, "uFillColor"), 0.3, 0.35, 0.46);
     gl.uniform1f(gl.getUniformLocation(this.progGround, "uTexel"), 1 / SHADOW_SIZE);
+    gl.uniform1f(gl.getUniformLocation(this.progGround, "uExposure"), 0.92);
+    gl.uniform3f(gl.getUniformLocation(this.progGround, "uAnimal"), px, 0, 0);
+    gl.uniform1f(gl.getUniformLocation(this.progGround, "uContactR"), Math.max(0.35, this.modelSpan * 0.28));
+    gl.uniform1f(gl.getUniformLocation(this.progGround, "uCardOn"), this.cardOn ? 1 : 0);
+    gl.uniform3f(gl.getUniformLocation(this.progGround, "uCardCenter"), px, 0, 0);
+    gl.uniform2f(gl.getUniformLocation(this.progGround, "uCardHalf"), this.cardHalf[0], this.cardHalf[1]);
+    gl.uniform1f(gl.getUniformLocation(this.progGround, "uCardRadius"), Math.min(this.cardHalf[0], this.cardHalf[1]) * 0.28);
+    gl.uniform3f(gl.getUniformLocation(this.progGround, "uCardColour"), this.cardColour[0], this.cardColour[1], this.cardColour[2]);
+    gl.uniform3f(gl.getUniformLocation(this.progGround, "uCardEdge"), this.cardEdge[0], this.cardEdge[1], this.cardEdge[2]);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.texWood);
     gl.uniform1i(gl.getUniformLocation(this.progGround, "uTex"), 0);
@@ -26153,6 +26388,13 @@ var Stage3D = class {
       gl.uniform1f(U("uAlphaTest"), 0);
       gl.uniform1f(U("uSolid"), 0);
       gl.uniform1f(U("uSpecular"), 0.28);
+      gl.uniform1f(U("uExposure"), 0.7);
+      gl.uniform1f(U("uFurScale"), this.furScale);
+      gl.uniform1f(U("uFurStrength"), this.furStrength);
+      gl.uniform1f(U("uHasAO"), 1);
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, this.texFur);
+      gl.uniform1i(U("uFur"), 2);
       gl.uniform3f(U("uTint"), 1, 1, 1);
       gl.uniform2f(U("uUvScale"), 1, 1);
       gl.uniform2f(U("uUvOffset"), 0, 0);
@@ -26189,6 +26431,13 @@ var Stage3D = class {
       gl.uniform1f(gl.getUniformLocation(this.progMesh, "uAlphaTest"), 0);
       gl.uniform1f(gl.getUniformLocation(this.progMesh, "uSolid"), 0);
       gl.uniform1f(gl.getUniformLocation(this.progMesh, "uSpecular"), 0.34);
+      gl.uniform1f(gl.getUniformLocation(this.progMesh, "uExposure"), 0.85);
+      gl.uniform1f(gl.getUniformLocation(this.progMesh, "uFurScale"), 12);
+      gl.uniform1f(gl.getUniformLocation(this.progMesh, "uFurStrength"), 0.18);
+      gl.uniform1f(gl.getUniformLocation(this.progMesh, "uHasAO"), 0);
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, this.texFur);
+      gl.uniform1i(gl.getUniformLocation(this.progMesh, "uFur"), 2);
       gl.uniform2f(gl.getUniformLocation(this.progMesh, "uUvScale"), 1, 1);
       gl.uniform2f(gl.getUniformLocation(this.progMesh, "uUvOffset"), 0, 0);
       gl.activeTexture(gl.TEXTURE0);
@@ -26223,6 +26472,13 @@ var Stage3D = class {
       gl.uniform1f(gl.getUniformLocation(this.progMesh, "uAlphaTest"), this.alphaTest);
       gl.uniform1f(gl.getUniformLocation(this.progMesh, "uSolid"), 0);
       gl.uniform1f(gl.getUniformLocation(this.progMesh, "uSpecular"), 0.18);
+      gl.uniform1f(gl.getUniformLocation(this.progMesh, "uExposure"), 0.85);
+      gl.uniform1f(gl.getUniformLocation(this.progMesh, "uFurScale"), 12);
+      gl.uniform1f(gl.getUniformLocation(this.progMesh, "uFurStrength"), 0);
+      gl.uniform1f(gl.getUniformLocation(this.progMesh, "uHasAO"), 0);
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, this.texFur);
+      gl.uniform1i(gl.getUniformLocation(this.progMesh, "uFur"), 2);
       gl.uniform3f(gl.getUniformLocation(this.progMesh, "uTint"), 1, 1, 1);
       gl.uniform2f(gl.getUniformLocation(this.progMesh, "uUvScale"), this.uvScale[0], this.uvScale[1]);
       gl.uniform2f(gl.getUniformLocation(this.progMesh, "uUvOffset"), this.uvOffset[0], this.uvOffset[1]);
@@ -26324,6 +26580,180 @@ function makeWoodCanvas(size) {
     g.lineTo(size, y);
     g.stroke();
   }
+  return c;
+}
+function furFor(id) {
+  const t = (id || "").toLowerCase();
+  if (t.includes("husky")) return 0.34;
+  if (t.includes("shiba")) return 0.32;
+  if (t.includes("wolf")) return 0.3;
+  if (t.includes("fox")) return 0.28;
+  if (t.includes("alpaca")) return 0.28;
+  if (t.includes("deer")) return 0.22;
+  if (t.includes("stag")) return 0.22;
+  if (t.includes("donkey")) return 0.18;
+  if (t.includes("horse")) return 0.15;
+  if (t.includes("cow")) return 0.12;
+  if (t.includes("bull")) return 0.1;
+  return 0.25;
+}
+function bakeAO(subs) {
+  const SAMPLES = 320, RADIUS = 0.34, STRENGTH = 0.72, GAMMA = 1.1, FLOOR = 0.18;
+  let total = 0;
+  for (const s of subs) total += s.pos.length;
+  if (!total) return subs.map(() => new Uint8Array(0));
+  const P = new Float32Array(total * 3);
+  const N = new Float32Array(total * 3);
+  const tri = [];
+  const offs = [];
+  let v = 0;
+  for (const s of subs) {
+    offs.push(v);
+    for (const p of s.pos) {
+      P[v * 3] = p[0];
+      P[v * 3 + 1] = p[1];
+      P[v * 3 + 2] = p[2];
+      v++;
+    }
+    for (const i of s.idx) tri.push(i + offs[offs.length - 1]);
+  }
+  for (let t = 0; t + 2 < tri.length; t += 3) {
+    const a = tri[t] * 3, b = tri[t + 1] * 3, c = tri[t + 2] * 3;
+    const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2];
+    const wx = P[c] - P[a], wy = P[c + 1] - P[a + 1], wz = P[c + 2] - P[a + 2];
+    const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+    N[a] += nx;
+    N[a + 1] += ny;
+    N[a + 2] += nz;
+    N[b] += nx;
+    N[b + 1] += ny;
+    N[b + 2] += nz;
+    N[c] += nx;
+    N[c + 1] += ny;
+    N[c + 2] += nz;
+  }
+  for (let i = 0; i < total; i++) {
+    const l = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1;
+    N[i * 3] /= l;
+    N[i * 3 + 1] /= l;
+    N[i * 3 + 2] /= l;
+  }
+  const occ = new Float32Array(total);
+  const step = Math.max(1, Math.floor(total / SAMPLES));
+  for (let i = 0; i < total; i++) {
+    const px = P[i * 3], py = P[i * 3 + 1], pz = P[i * 3 + 2];
+    const nx = N[i * 3], ny = N[i * 3 + 1], nz = N[i * 3 + 2];
+    let sum = 0;
+    for (let j = 0; j < total; j += step) {
+      const dx = P[j * 3] - px, dy = P[j * 3 + 1] - py, dz = P[j * 3 + 2] - pz;
+      const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (d < 1e-4 || d > RADIUS) continue;
+      const f = (dx * nx + dy * ny + dz * nz) / d;
+      if (f <= 0) continue;
+      const w = 1 - d / RADIUS;
+      sum += f * w * w * Math.sqrt(w);
+    }
+    occ[i] = sum;
+  }
+  const sorted = Float32Array.from(occ).sort();
+  const p90 = sorted[Math.min(total - 1, Math.floor(total * 0.9))] + 1e-9;
+  const ao = new Float32Array(total);
+  for (let i = 0; i < total; i++) {
+    ao[i] = 1 - STRENGTH * Math.pow(Math.min(1, occ[i] / p90), GAMMA);
+  }
+  const acc = new Float32Array(total);
+  const cnt = new Float32Array(total);
+  for (let t = 0; t + 2 < tri.length; t += 3) {
+    for (let k = 0; k < 3; k++) {
+      const a = tri[t + k], b = tri[t + (k + 1) % 3];
+      acc[a] += ao[b];
+      cnt[a] += 1;
+      acc[b] += ao[a];
+      cnt[b] += 1;
+    }
+  }
+  const out = [];
+  let base = 0;
+  for (const s of subs) {
+    const bytes = new Uint8Array(s.pos.length);
+    for (let i = 0; i < s.pos.length; i++) {
+      const a = base + i;
+      const sm = cnt[a] > 0 ? acc[a] / cnt[a] : ao[a];
+      const val = 0.5 * ao[a] + 0.5 * sm;
+      bytes[i] = Math.round(Math.min(1, Math.max(FLOOR, val)) * 255);
+    }
+    out.push(bytes);
+    base += s.pos.length;
+  }
+  return out;
+}
+function makeFurCanvas(size) {
+  const S = size;
+  const c = document.createElement("canvas");
+  c.width = S;
+  c.height = S;
+  const g = c.getContext("2d");
+  if (!g) return c;
+  let seed = 11;
+  const rnd = () => {
+    seed = Math.imul(seed, 1664525) + 1013904223 >>> 0;
+    return seed / 4294967296;
+  };
+  const noise = (freq) => {
+    const grid = new Float32Array(freq * freq);
+    for (let i = 0; i < grid.length; i++) grid[i] = rnd();
+    const out = new Float32Array(S * S);
+    for (let y = 0; y < S; y++) {
+      const fy = y / S * freq, y0 = Math.floor(fy) % freq, y1 = (y0 + 1) % freq;
+      const ty = fy - Math.floor(fy), sy = ty * ty * (3 - 2 * ty);
+      for (let x = 0; x < S; x++) {
+        const fx = x / S * freq, x0 = Math.floor(fx) % freq, x1 = (x0 + 1) % freq;
+        const tx = fx - Math.floor(fx), sx = tx * tx * (3 - 2 * tx);
+        const a = grid[y0 * freq + x0], b = grid[y0 * freq + x1];
+        const d = grid[y1 * freq + x0], e = grid[y1 * freq + x1];
+        const top = a + (b - a) * sx, bot = d + (e - d) * sx;
+        out[y * S + x] = top + (bot - top) * sy;
+      }
+    }
+    return out;
+  };
+  const h1 = noise(12), h2 = noise(24), h3 = noise(48), streak = noise(4);
+  const h = new Float32Array(S * S);
+  for (let y = 0; y < S; y++) {
+    const s0 = streak[y * S] * 0.4;
+    for (let x = 0; x < S; x++) {
+      const i = y * S + x;
+      h[i] = (h1[i] * 0.55 + h2[i] * 0.3 + h3[i] * 0.15) * 0.65 + (s0 + streak[y * S + x] * 0.6) * 0.22;
+    }
+  }
+  let mean = 0;
+  for (let i = 0; i < h.length; i++) mean += h[i];
+  mean /= h.length;
+  let sd = 0;
+  for (let i = 0; i < h.length; i++) sd += (h[i] - mean) * (h[i] - mean);
+  sd = Math.sqrt(sd / h.length) || 1;
+  const img = g.createImageData(S, S);
+  const strength = 2.8;
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const i = y * S + x;
+      const xl = y * S + (x + S - 1) % S, xr = y * S + (x + 1) % S;
+      const yu = (y + S - 1) % S * S + x, yd = (y + 1) % S * S + x;
+      let nx = -(h[xr] - h[xl]) * 0.5 * strength;
+      let ny = -(h[yd] - h[yu]) * 0.5 * strength;
+      const nz = 1;
+      const l = Math.hypot(nx, ny, nz);
+      nx /= l;
+      ny /= l;
+      const rough = Math.min(0.95, Math.max(0.3, 0.62 + 0.22 * (h[i] - mean) / sd));
+      const o = i * 4;
+      img.data[o] = Math.round((nx * 0.5 + 0.5) * 255);
+      img.data[o + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+      img.data[o + 2] = Math.round((nz / l * 0.5 + 0.5) * 255);
+      img.data[o + 3] = Math.round(rough * 255);
+    }
+  }
+  g.putImageData(img, 0, 0);
   return c;
 }
 
@@ -26623,7 +27053,8 @@ var SoundBank = class {
     try {
       a.currentTime = 0;
       a.volume = 0.95;
-      void a.play();
+      const started = a.play();
+      if (started && typeof started.catch === "function") started.catch(() => void 0);
     } catch (e) {
     }
   }
@@ -26914,6 +27345,21 @@ function useCreatureStore() {
   }, [setList]);
   return { creatures: safe, add, remove, saved };
 }
+function hexToRgb(h) {
+  const t = h.replace("#", "");
+  const n = parseInt(t.length === 3 ? t.split("").map((c) => c + c).join("") : t, 16);
+  return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
+}
+function cardColours(a) {
+  const base = hexToRgb(a.palette[0]);
+  const warm = [1, 0.87, 0.46];
+  const light = base.map((c, i) => {
+    const tint = c + (1 - c) * 0.55;
+    return Math.min(1, tint * 0.55 + warm[i] * 0.45);
+  });
+  const dark = base.map((c) => Math.max(0.06, c * 0.35));
+  return [light, dark];
+}
 function clipFor(a, b) {
   if (b === "WALK") return a.walkClip;
   if (b === "RUN") return a.runClip;
@@ -26930,6 +27376,10 @@ function AnimalCard({ animal, lang, onPick }) {
 }
 function StageScreen({ creature, lesson, lang, onBack, onSaved }) {
   const t = STR[lang];
+  const startIndex = Math.max(0, ANIMALS.findIndex((a) => a.id === creature.lessonId));
+  const [index, setIndex] = (0, import_react2.useState)(startIndex);
+  const animal = ANIMALS.length ? ANIMALS[index % ANIMALS.length] : findAnimal(creature.lessonId);
+  const swipe = (0, import_react2.useRef)(null);
   const hostRef = (0, import_react2.useRef)(null);
   const canvasRef = (0, import_react2.useRef)(null);
   const stageRef = (0, import_react2.useRef)(null);
@@ -26949,8 +27399,12 @@ function StageScreen({ creature, lesson, lang, onBack, onSaved }) {
     let stage = null;
     try {
       stage = new Stage3D(canvas);
-      const animal = findAnimal(creature.lessonId);
-      const onAnimal = animal ? stage.setSkinned(animal.id, animal.clip) : false;
+      const animal2 = findAnimal(creature.lessonId);
+      const onAnimal = animal2 ? stage.setSkinned(animal2.id, animal2.clip) : false;
+      if (onAnimal && animal2) {
+        const [face, edge] = cardColours(animal2);
+        stage.setCardStyle(face, edge);
+      }
       if (!onAnimal) {
         const onModel = stage.setModel(lesson ? lesson.id : null, lesson ? lesson.palette : []);
         if (!onModel) stage.setDrawing(painted);
@@ -26967,7 +27421,18 @@ function StageScreen({ creature, lesson, lang, onBack, onSaved }) {
     };
   }, [painted]);
   (0, import_react2.useEffect)(() => {
-    const animal = findAnimal(creature.lessonId);
+    if (animal) {
+      const stage = stageRef.current;
+      if (stage) {
+        stage.setSkinned(animal.id, clipFor(animal, behaviour));
+        const [face, edge] = cardColours(animal);
+        stage.setCard(face, edge);
+        stage.setBehaviour(behaviour);
+        sound.playSample(SOUNDS[animal.id]);
+      }
+    }
+  }, [animal && animal.id]);
+  (0, import_react2.useEffect)(() => {
     if (animal) stageRef.current?.setSkinned(animal.id, clipFor(animal, behaviour));
     stageRef.current?.setBehaviour(behaviour);
     sound.stopAllLoops();
@@ -26993,17 +27458,38 @@ function StageScreen({ creature, lesson, lang, onBack, onSaved }) {
         onPointerDown: (e) => {
           sound.unlock();
           drag.current = { x: e.clientX, y: e.clientY };
+          swipe.current = { x: e.clientX, y: e.clientY, t: Date.now(), mode: "undecided" };
           e.target.setPointerCapture?.(e.pointerId);
         },
         onPointerMove: (e) => {
+          const sw = swipe.current;
+          if (sw && sw.mode === "undecided") {
+            const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+            if (Math.hypot(dx, dy) > 10) {
+              sw.mode = Math.abs(dx) > Math.abs(dy) * 1.4 ? "swipe" : "orbit";
+            }
+          }
+          if (sw && sw.mode === "swipe") return;
           if (!drag.current) return;
           stageRef.current?.orbit(e.clientX - drag.current.x, e.clientY - drag.current.y);
           drag.current = { x: e.clientX, y: e.clientY };
         },
-        onPointerUp: () => {
+        onPointerUp: (e) => {
+          const sw = swipe.current;
+          if (sw && sw.mode === "swipe") {
+            const dx = e.clientX - sw.x;
+            const fast = Date.now() - sw.t < 500;
+            const width = hostRef.current?.clientWidth || 360;
+            if (Math.abs(dx) > Math.min(120, width * 0.22) || fast && Math.abs(dx) > 45) {
+              setIndex((i) => dx < 0 ? (i + 1) % ANIMALS.length : (i - 1 + ANIMALS.length) % ANIMALS.length);
+              sound.play("tap");
+            }
+          }
+          swipe.current = null;
           drag.current = null;
         },
         onPointerCancel: () => {
+          swipe.current = null;
           drag.current = null;
         },
         onWheel: (e) => {
@@ -27015,8 +27501,9 @@ function StageScreen({ creature, lesson, lang, onBack, onSaved }) {
         ]
       }
     ),
+    animal && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "d3d-animal-name", children: lang === "ar" ? animal.nameAr : animal.nameEn }),
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "d3d-question", children: t.whatDoesItDo }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "d3d-behaviours", role: "group", "aria-label": t.whatDoesItDo, children: (findAnimal(creature.lessonId) ? ANIMAL_BEHAVIOURS : BEHAVIOURS).map((b) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "d3d-behaviours", role: "group", "aria-label": t.whatDoesItDo, children: (animal ? ANIMAL_BEHAVIOURS : BEHAVIOURS).map((b) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
       "button",
       {
         type: "button",
