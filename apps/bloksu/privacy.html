@@ -55,7 +55,7 @@
   <h2>Ads: the networks and what they collect</h2>
   <ul>
     <li><strong>Unity Ads</strong> (Unity Technologies) serves the ads in this build. There is one interstitial at the end of a run: no ad during play, no ad on the first run of a session, and never two runs in a row. A rewarded ad is requested when you tap <em>Keep going</em> on the game-over screen. No ad is requested when the app starts.</li>
-    <li>The app shell also contains the <strong>Huawei Petal Ads</strong> SDK, the ad service used on Huawei devices and in the AppGallery build. In this build Petal does not start and requests no ad, but its code is in the package, which is why the Huawei permissions appear in the table below.</li>
+    <li>The app shell also contains the <strong>Huawei Petal Ads</strong> SDK, the ad service used on Huawei devices and in the AppGallery build. Our own code never asks Petal for an ad in this build, so it shows none here, but its code is in the package, which is why the Huawei permissions appear in the table below.</li>
   </ul>
   <p>The ad network may collect and share the following, to serve and measure ads and to prevent fraud:</p>
   <table>
@@ -133,7 +133,7 @@
   <h2>الإعلانات: الشبكات وما تجمعه</h2>
   <ul>
     <li><strong>Unity Ads</strong> (Unity Technologies) هي التي تعرض الإعلانات في هذا الإصدار. إعلان بيني واحد عند نهاية الجولة: ولا إعلان أثناء اللعب، ولا إعلان في أول جولة من الجلسة، ولا إعلانان في جولتين متتاليتين. ويُطلب إعلان مكافئ (Rewarded) عند الضغط على «كمّل لعب» في شاشة نهاية الجولة. ولا يُطلب أي إعلان عند تشغيل التطبيق.</li>
-    <li>يحتوي هيكل التطبيق أيضاً على حزمة <strong>Huawei Petal Ads</strong>، وهي خدمة الإعلانات المستخدمة على أجهزة هواوي وفي نسخة AppGallery. في هذا الإصدار لا تبدأ Petal ولا تطلب أي إعلان، لكن كودها موجود في الحزمة، ولهذا تظهر أذونات هواوي في جدول الأذونات أدناه.</li>
+    <li>يحتوي هيكل التطبيق أيضاً على حزمة <strong>Huawei Petal Ads</strong>، وهي خدمة الإعلانات المستخدمة على أجهزة هواوي وفي نسخة AppGallery. وفي هذا الإصدار لا يطلب كود اللعبة منها أي إعلان، فلا تعرض شيئاً، لكن كودها موجود في الحزمة، ولهذا تظهر أذونات هواوي في جدول الأذونات أدناه.</li>
   </ul>
   <p>قد تجمع شبكة الإعلان وتشارك ما يلي، لعرض الإعلانات وقياسها ومنع الغش:</p>
   <table>
