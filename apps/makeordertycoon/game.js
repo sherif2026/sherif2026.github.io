@@ -763,6 +763,7 @@ function load(){
   } catch(e){}
   if (S.misDone === undefined) S.misDone = { d1:false, d2:false, d3:false };
   if (S.mis === undefined) S.mis = { d1:0, d2:0, d3:0 };
+  if (S.mis.d3 === undefined) S.mis.d3 = 0;
   if (!S.assets) S.assets = { bike:0, moto:0, car:0 };
   if (!S.avgManual) S.avgManual = 45;
   if (S.stock === undefined) S.stock = 14;
@@ -944,12 +945,12 @@ function checkCityUnlock(){
 var MIS_DEF = [
   { id:'d1', em:'1', txt:'وصّل 5 طلبات', goal:5, reward:80 },
   { id:'d2', em:'2', txt:'3 توصيلات في الوقت ورا بعض', goal:3, reward:60 },
-  { id:'d3', em:'3', txt:'اجمع 4.5 تقييم أو أعلى', goal:45, reward:50 }
+  { id:'d3', em:'3', txt:'خلّي تقييمك 4.5 أو أعلى في 3 توصيلات', goal:3, reward:50 }
 ];
 function misProgress(id){
-  if (id === 'd1') return S.mis.d1;
-  if (id === 'd2') return S.mis.d2;
-  return Math.round(S.rating * 10);
+  if (id === 'd1') return S.mis.d1 || 0;
+  if (id === 'd2') return S.mis.d2 || 0;
+  return S.mis.d3 || 0;
 }
 function checkMissions(){
   var i, m, p;
@@ -981,6 +982,7 @@ function startShift(){
   document.getElementById('hud').style.display = 'block';
   document.getElementById('controls').style.display = 'flex';
   document.getElementById('minimap').style.display = 'block';
+  resize();   /* المقاسات بتتحسب من جديد بعد ما الشاشة تظهر — مش قبلها */
   updateHud(); renderMissions();
 }
 function endShift(completed){
@@ -2362,6 +2364,15 @@ var CM = {
 };
 /* نص حسب اللغة — من غير ما نعتمد على المترجم التلقائي */
 function TL(ar, en){ return (window.curLang && window.curLang() === 'en') ? en : ar; }
+/* رسالة صريحة فوق أي خريطة التايلز مش بتيجي — نفس اللي في شاشة التتبع */
+function mapNote(host, on){
+  if (!host) return;
+  var n = host.querySelector ? host.querySelector('.mapnote') : null;
+  if (!on){ if (n && n.parentNode) n.parentNode.removeChild(n); return; }
+  if (!n){ n = document.createElement('div'); n.className = 'mapnote'; host.appendChild(n); }
+  n.textContent = TL('الخريطة مش بتحمل دلوقتي — الطلبات والوقت شغالين',
+                     'Map tiles are not loading — orders and timers keep running');
+}
 
 function money(n){ return n + ' كوينز'; }
 
@@ -2419,16 +2430,22 @@ var ICON_SHOP = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="tr
   '<path d="M9.8 20.5v-5.2h4.4v5.2" fill="none" stroke="#ffb020" stroke-width="1.7" stroke-linejoin="round"/>' +
   '</svg>';
 
-var HMAP = { m:null, layer:null };
+var HMAP = { m:null, layer:null, tileFail:false };
 function cmHomeMap(){
   var el = document.getElementById('cm-home-map');
   if (!el || !window.L) return;
   if (!HMAP.m){
     var m = L.map(el, { zoomControl:false, attributionControl:true, dragging:true });
     m.setView(toLL(0, 0), 15);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    var hTiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom:19, minZoom:12, attribution:'&copy; OpenStreetMap'
     }).addTo(m);
+    hTiles.on('tileerror', function(){
+      if (HMAP.tileFail) return;
+      HMAP.tileFail = true;
+      var hEl = document.getElementById('cm-home-map');
+      if (hEl){ hEl.className = 'mapless'; mapNote(hEl, true); }
+    });
     HMAP.layer = L.layerGroup().addTo(m);
     HMAP.m = m;
   }
@@ -2470,7 +2487,7 @@ function renderHome(){
   var h = '';
   /* خريطة المتاجر */
   h += '<div class="card mapcard"><div class="cardrow"><b>المتاجر على الخريطة</b><span class="badge">دوس على المتجر</span></div>' +
-       '<div id="cm-home-map"></div></div>';
+       '<div id="cm-home-map"' + (HMAP.tileFail ? ' class="mapless"' : '') + '></div></div>';
   /* العنوان */
   h += '<div class="card addr"><div class="cardrow"><b>التوصيل إلى</b><span class="badge">بيت</span></div>' +
        '<div class="cardsub">شارع النيل ١٢ — السويس · الدور ٣</div></div>';
@@ -2861,6 +2878,7 @@ function cmSubmitRating(stars){
   /* أوردر العميل بيغذي مهام اليوم زي الشيفت بالظبط */
   S.mis.d1 = Math.min(5, S.mis.d1 + 1);
   if (!CM.late) S.mis.d2 = Math.min(3, S.mis.d2 + 1); else S.mis.d2 = 0;
+  if (S.rating >= 4.5) S.mis.d3 = Math.min(3, (S.mis.d3 || 0) + 1);
   S.deliveries = (S.deliveries || 0) + 1;
   checkMissions();
   CM.stage = 'home';
@@ -3368,6 +3386,7 @@ function coMapInit(){
   tiles.on('tileerror', function(){
     var w = document.querySelector('.mapwrap');
     if (w && w.className.indexOf('mapless') < 0) w.className = 'mapwrap mapless';
+    if (w) mapNote(w, true);
   });
   LMAP.m = m;
   LMAP.route = L.polyline([], { color:'#f99c00', weight:5, opacity:.92 }).addTo(m);
@@ -3521,6 +3540,7 @@ function coComplete(f){
   /* توصيلة الأسطول بتغذي مهام اليوم كمان */
   S.mis.d1 = Math.min(5, S.mis.d1 + 1);
   S.mis.d2 = Math.min(3, S.mis.d2 + 1);
+  if (S.rating >= 4.5) S.mis.d3 = Math.min(3, (S.mis.d3 || 0) + 1);
   S.deliveries = (S.deliveries || 0) + 1;
   checkMissions();
   f.earned += fee; f.done++;
@@ -3819,6 +3839,7 @@ function capMapInit(){
 function capMapTilesFailed(){
   if (CAPM.tileFail) return;
   CAPM.tileFail = true;
+  mapNote(document.getElementById('capmap'), true);
   var el = document.getElementById('capmap');
   if (el) el.className = (el.className.indexOf('on') >= 0 ? 'on' : '') + (CAPM.big ? ' big' : '') + ' mapless';
 }

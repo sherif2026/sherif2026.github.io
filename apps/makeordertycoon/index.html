@@ -222,7 +222,7 @@ canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block;backgrou
 .ghostbtn{background:#141d26;border:1px solid #2b3947;color:#9fb0c0;font-weight:800}
 #screen-track{background:#f6f6f7;pointer-events:none;justify-content:flex-end;padding:0 12px 14px}
 #cm-map{position:absolute;inset:0;z-index:1}
-#cm-home-map{height:210px;border-radius:12px;overflow:hidden;margin-top:8px;background:#eef1f4}
+#cm-home-map{position:relative;height:210px;border-radius:12px;overflow:hidden;margin-top:8px;background:#eef1f4}
 #screen-track .panelhead,#screen-track #track-body{position:relative;z-index:2}
 #screen-track #cm-map .leaflet-container{border-radius:0}
 #screen-track .panelhead{pointer-events:auto;position:absolute;top:27px;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;background:#fff;border:0;border-bottom:1px solid #ececef;border-radius:0;padding:calc(env(safe-area-inset-top, 0px) + 13px) 14px 13px;box-shadow:0 2px 10px rgba(16,18,22,.08);max-width:none;width:auto;height:auto;min-height:0;z-index:3}
@@ -232,7 +232,8 @@ canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block;backgrou
 #screen-track .card{background:#fff;border:1px solid #ececef;box-shadow:none}
 #store-body{padding-bottom:74px}
 #home-body{padding-bottom:46px}
-.mapwrap{width:100%;height:292px;border-radius:14px;overflow:hidden;border:1px solid #26333f;background:#0b1219;margin-bottom:4px}
+.mapwrap{position:relative;width:100%;height:292px;border-radius:14px;overflow:hidden;border:1px solid #26333f;background:#0b1219;margin-bottom:4px}
+.mapnote{position:absolute;left:6px;right:6px;bottom:6px;z-index:600;background:rgba(255,248,236,.96);border:1px solid #ffe0b2;color:#8a5a00;border-radius:9px;padding:4px 8px;font-size:10.5px;font-weight:700;line-height:1.35;text-align:center;pointer-events:none}
 .mapwrap canvas{width:100%;height:100%;display:block}
 .mapwrap .leaflet-container{border-radius:14px}
 .si svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block}
@@ -399,7 +400,7 @@ canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block;backgrou
 #cm-home-map,#cm-map,.leaflet-container{background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><rect width='240' height='240' fill='%23eef1e9'/><g stroke='%23ffffff' stroke-width='16'><path d='M0 60H240M0 180H240M60 0V240M180 0V240'/></g><g stroke='%23dfe4d8' stroke-width='2'><path d='M0 60H240M0 180H240M60 0V240M180 0V240'/></g><g fill='%23e4e9dd'><rect x='74' y='74' width='92' height='92'/><rect x='8' y='8' width='38' height='38'/><rect x='194' y='194' width='38' height='38'/></g></svg>") 0 0/240px 240px repeat !important}
 /* ---------- الدليفري المتحرك على الخريطة ---------- */
 #cm-map{direction:ltr}
-#cm-map.mapless,#capmap.mapless{background:
+#cm-map.mapless,#capmap.mapless,#cm-home-map.mapless{background:
   repeating-linear-gradient(0deg,#e9eaee 0 1px,transparent 1px 26px),
   repeating-linear-gradient(90deg,#e9eaee 0 1px,transparent 1px 26px),#f6f6f7}
 .courierpin{background:none;border:0}
