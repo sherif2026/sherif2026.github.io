@@ -33,7 +33,7 @@
     <p class="sub">Last updated: 19 December 2026 · Package: <code>com.celiagames.placesguide</code></p>
 
     <div class="card">
-      <p>Places and Services Guide maps pharmacies, hospitals, clinics, ATMs, banks, fuel, police, supermarkets, transport, hotels, restaurants, cafés, landmarks and tourist sites across ten countries, with the data bundled inside the app so the map works with no internet inside those countries. The app is free and supported by ads from two networks, <strong>Unity Ads</strong> and <strong>Petal Ads (HUAWEI Ads)</strong>.</p>
+      <p>Places and Services Guide maps pharmacies, hospitals, clinics, ATMs, banks, fuel, police, supermarkets, transport, hotels, restaurants, cafés, landmarks and tourist sites across ten countries, with the data bundled inside the app so the map works with no internet inside those countries. The app is free and supported by ads from <strong>Unity Ads</strong>, and the Huawei Petal Ads SDK is included in the app but not configured to serve ads in this version.</p>
     </div>
 
     <h2>Location: not used</h2>
@@ -63,10 +63,10 @@
     <h2>Where the map data comes from</h2>
     <p>The data comes from <strong>OpenStreetMap</strong> (an open project, ODbL licence) and from <strong>OpenFreeMap</strong> and <strong>OpenMapTiles</strong>. Place names, cities and categories all come from there. Inside the nine bundled countries the app draws the map from files packaged in the APK; panning outside them needs a connection to fetch tiles.</p>
 
-    <h2>Ads: Unity Ads is active, Petal Ads is not in this version</h2>
-    <p>The app includes the Unity Ads SDK (Unity Technologies) and the Petal Ads SDK (HUAWEI Ads). Either may collect and share the following, to serve and measure ads and to prevent fraud:</p>
+    <h2>Ads: what the network collects</h2>
+    <p>The app includes the Unity Ads SDK (Unity Technologies) and the Huawei Petal Ads SDK, which is included in the app but not configured to serve ads in this version. Unity Ads may collect and share the following, to serve and measure ads and to prevent fraud:</p>
     <p>The app also includes the ironSource Ad Quality SDK (a Unity company), which measures ad quality and helps detect fraudulent or inappropriate ads.</p>
-    <p><strong>In this version:</strong> ads are served by Unity Ads only. The Petal Ads SDK is present but not active; it switches on once the app is live on AppGallery and its ad units exist, and this page is updated before any ad from it is served.</p>
+    <p><strong>In this version:</strong> ads are served by Unity Ads. The Huawei Petal Ads SDK is included in the app but is not configured to serve ads in this version.</p>
     <table>
       <tr><th>Data</th><th>Purpose</th></tr>
       <tr><td>Advertising identifier (AD_ID / GAID, and OAID on Huawei devices)</td><td>Serving and measuring ads, fraud prevention</td></tr>
@@ -75,7 +75,7 @@
       <tr><td>Your interaction with the ad itself (view, click, close)</td><td>Ads, measurement, fraud prevention</td></tr>
       <tr><td>Precise device location, name, email, contacts, installed-app list, photos, microphone, camera</td><td>Not collected</td></tr>
     </table>
-    <p>The two networks may share this with their advertising-technology partners under their own policies. Unity policy: <a href="https://unity.com/legal/privacy-policy">unity.com/legal/privacy-policy</a> · Petal Ads policy: <a href="https://developer.huawei.com/consumer/en/doc/distribution/monetize/policy4-0000001146675575">developer.huawei.com</a></p>
+    <p>The two networks may share this with their advertising-technology partners under their own policies. Unity policy: <a href="https://unity.com/legal/privacy-policy">unity.com/legal/privacy-policy</a></p>
 
     <h2>Consent and how to withdraw it</h2>
     <ul>
@@ -96,9 +96,9 @@
       <tr><td><code>android.permission.WAKE_LOCK</code></td><td>Keeps the screen on while an ad is showing.</td></tr>
       <tr><td><code>android.permission.FOREGROUND_SERVICE</code></td><td>Declared by the ad SDKs. The app itself starts no background service.</td></tr>
       <tr><td><code>com.celiagames.placesguide.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code></td><td>An internal Android permission that stops any other app on the device reaching the app's receivers.</td></tr>
-      <tr><td><code>com.huawei.permission.sec.ACCESS_UDID</code></td><td>Device identifier read by the Petal Ads SDK on Huawei devices.</td></tr>
+      <tr><td><code>com.huawei.permission.sec.ACCESS_UDID</code></td><td>Declared by the Huawei components bundled in the app shell; the game itself reads no device identifier.</td></tr>
       <tr><td><code>com.hihonor.permission.sec.ACCESS_UDID</code></td><td>The same identifier on Honor devices.</td></tr>
-      <tr><td><code>com.celiagames.placesguide.com.huawei.openaliance.ad.app.ins</code></td><td>A permission internal to the Petal Ads SDK; it reaches no data.</td></tr>
+      <tr><td><code>com.celiagames.placesguide.com.huawei.openaliance.ad.app.ins</code></td><td>An internal permission of the Huawei components bundled in the app shell; it reaches no data.</td></tr>
     </table>
     <p>There is no camera, microphone, photos, contacts, location or installed-apps permission. The device-management (MDM) and package-install permissions declared by the ad SDKs are not in the app.</p>
 
@@ -114,7 +114,7 @@
   <p class="sub">آخر تحديث: 19 ديسمبر 2026 · اسم الحزمة: <code dir="ltr"><bdi>com.celiagames.placesguide</bdi></code></p>
 
   <div class="card">
-    <p>«دليل الأماكن والخدمات» خريطة للصيدليات والمستشفيات والعيادات وماكينات الصرف والبنوك والبنزين والشرطة والسوبرماركت والمواصلات والفنادق والمطاعم والمقاهي والمعالم والسياحة، في عشر دول، والبيانات مضمَّنة داخل التطبيق فيشتغل من غير إنترنت داخل الدول دي. التطبيق مجاني ومدعوم بإعلانات، <strong>Unity Ads</strong> و<strong>Petal Ads (HUAWEI Ads)</strong>.</p>
+    <p>«دليل الأماكن والخدمات» خريطة للصيدليات والمستشفيات والعيادات وماكينات الصرف والبنوك والبنزين والشرطة والسوبرماركت والمواصلات والفنادق والمطاعم والمقاهي والمعالم والسياحة، في عشر دول، والبيانات مضمَّنة داخل التطبيق فيشتغل من غير إنترنت داخل الدول دي. التطبيق مجاني ومدعوم بإعلانات من <strong>Unity Ads</strong>، وحزمة Huawei Petal Ads مدمجة في التطبيق لكنها غير مهيّأة لعرض إعلانات في هذا الإصدار.</p>
   </div>
 
   <h2>الموقع الجغرافي: غير مستخدم</h2>
@@ -130,7 +130,7 @@
     <li>لا حساب، ولا تسجيل دخول، ولا بريد إلكتروني، ولا رقم هاتف.</li>
     <li>لا موقع جغرافي، ولا جهات اتصال، ولا صور، ولا ميكروفون، ولا كاميرا.</li>
     <li>لا أدوات تحليل من تطويرنا، ولا تتبّع لسلوك الاستخدام. قياس الإعلانات بيحصل داخل شبكة الإعلان نفسها.</li>
-    <li>لا نبيع أي بيانات، ولا يشارك التطبيق أي بيانات مع أي جهة غير شبكتي الإعلانات المذكورتين.</li>
+    <li>لا نبيع أي بيانات، ولا يشارك التطبيق أي بيانات مع أي جهة غير شبكة الإعلان المذكورة أدناه.</li>
     <li>مفيش عندنا خادم بنستقبل عليه أي حاجة منك.</li>
   </ul>
 
@@ -144,10 +144,10 @@
   <h2>مصدر بيانات الخريطة</h2>
   <p>البيانات من <strong>OpenStreetMap</strong> (مشروع مفتوح، رخصة ODbL) ومن <strong>OpenFreeMap</strong> و<strong>OpenMapTiles</strong>. أسماء الأماكن والمدن والفئات كلها من هناك. التطبيق بيعرض الخريطة من ملفات مضمَّنة داخل الـAPK داخل الدول العشر، ولو حرّكت الخريطة خارجها بيحتاج إنترنت لجلب البلاطات.</p>
 
-  <h2>الإعلانات: Unity Ads مفعّلة، وPetal Ads غير مفعّلة في هذا الإصدار</h2>
-  <p>بيشتغل داخل التطبيق SDK لشبكة Unity Ads (Unity Technologies) وSDK لشبكة Petal Ads (HUAWEI Ads). أي منهما قد يجمع ويشارك ما يلي، لعرض الإعلانات وقياسها ومنع الغش:</p>
+  <h2>الإعلانات: الشبكة وما تجمعه</h2>
+  <p>بيشتغل داخل التطبيق SDK لشبكة Unity Ads (Unity Technologies)، وحزمة Huawei Petal Ads مدمجة في التطبيق لكنها غير مهيّأة لعرض إعلانات في هذا الإصدار. شبكة Unity Ads قد تجمع وتشارك ما يلي، لعرض الإعلانات وقياسها ومنع الغش:</p>
   <p>بيشمل التطبيق كمان حزمة ironSource Ad Quality SDK (شركة تابعة لـ Unity)، وبتقيس جودة الإعلانات وتساعد في اكتشاف الإعلانات الاحتيالية أو غير المناسبة.</p>
-  <p><strong>في هذا الإصدار:</strong> الإعلانات اللي بتظهر بتيجي من Unity Ads بس. حزمة Petal Ads موجودة في التطبيق لكنها مش مفعّلة، وهتتفعّل بعد ما التطبيق ينزل على AppGallery وتتكوّن وحدات الإعلان، وقبل ما تظهر أي إعلانات منها هتتحدّث الصفحة دي.</p>
+  <p><strong>في هذا الإصدار:</strong> الإعلانات اللي بتظهر بتيجي من Unity Ads بس. حزمة Huawei Petal Ads مدمجة في التطبيق لكنها غير مهيّأة لعرض إعلانات في هذا الإصدار.</p>
   <table>
     <tr><th>نوع البيانات</th><th>الغرض</th></tr>
     <tr><td>معرّف الإعلانات (AD_ID / GAID، ومعرّف OAID على أجهزة هواوي)</td><td>عرض الإعلانات وقياسها ومنع الغش</td></tr>
@@ -156,11 +156,11 @@
     <tr><td>تفاعلك مع الإعلان نفسه (مشاهدة، نقر، إغلاق)</td><td>الإعلانات والقياس ومنع الغش</td></tr>
     <tr><td>الموقع الدقيق من الجهاز، الاسم، البريد، جهات الاتصال، قائمة التطبيقات المثبّتة، الصور، الميكروفون، الكاميرا</td><td>لا تُجمع</td></tr>
   </table>
-  <p>قد تشارك الشبكتان هذه البيانات مع شركائهما من مزوّدي تقنية الإعلان وفق سياساتهما. سياسة Unity: <a href="https://unity.com/legal/privacy-policy">unity.com/legal/privacy-policy</a> · سياسة Petal Ads: <a href="https://developer.huawei.com/consumer/en/doc/distribution/monetize/policy4-0000001146675575">developer.huawei.com</a></p>
+  <p>قد تشارك الشبكة هذه البيانات مع شركائها من مزوّدي تقنية الإعلان وفق سياستها. سياسة Unity: <a href="https://unity.com/legal/privacy-policy">unity.com/legal/privacy-policy</a></p>
 
   <h2>الموافقة وكيفية سحبها</h2>
   <ul>
-    <li>عند أول تشغيل، وفي الدول التي يطلب قانونها ذلك، يظهر سؤال: هل توافق على الإعلانات المخصصة؟ لا تبدأ أي من الشبكتين قبل إجابتك.</li>
+    <li>عند أول تشغيل، وفي الدول التي يطلب قانونها ذلك، يظهر سؤال: هل توافق على الإعلانات المخصصة؟ لا تبدأ الشبكة قبل إجابتك.</li>
     <li>إذا رفضت، تُطلب إعلانات غير مخصصة فقط، وقد لا يظهر إعلان.</li>
     <li>لتغيير إجابتك: امسح بيانات التطبيق من إعدادات أندرويد ليظهر السؤال مرة أخرى، أو راسلنا على البريد أدناه.</li>
   </ul>
@@ -171,15 +171,15 @@
     <tr><th>الإذن</th><th>السبب</th></tr>
     <tr><td dir="ltr"><code>android.permission.INTERNET</code></td><td>جلب الإعلانات، وتحميل بلاطات الخريطة عند التصفح خارج الدول العشر المضمَّنة. الخريطة داخل الدول العشر شغالة من غير إنترنت.</td></tr>
     <tr><td dir="ltr"><code>android.permission.ACCESS_NETWORK_STATE</code></td><td>معرفة وجود اتصال قبل طلب إعلان.</td></tr>
-    <tr><td dir="ltr"><code>com.google.android.gms.permission.AD_ID</code></td><td>السماح لشبكتي الإعلانات بقراءة معرّف الإعلانات.</td></tr>
+    <tr><td dir="ltr"><code>com.google.android.gms.permission.AD_ID</code></td><td>السماح لشبكة الإعلانات بقراءة معرّف الإعلانات.</td></tr>
     <tr><td dir="ltr"><code>android.permission.ACCESS_ADSERVICES_TOPICS</code></td><td>إشارات الخصوصية في أندرويد 14، من حزم الإعلانات.</td></tr>
     <tr><td dir="ltr"><code>android.permission.ACCESS_ADSERVICES_ATTRIBUTION</code></td><td>إشارات الخصوصية في أندرويد 14، من حزم الإعلانات.</td></tr>
     <tr><td dir="ltr"><code>android.permission.WAKE_LOCK</code></td><td>منع إطفاء الشاشة أثناء عرض الإعلان.</td></tr>
     <tr><td dir="ltr"><code>android.permission.FOREGROUND_SERVICE</code></td><td>تعلنها حزم الإعلانات. التطبيق نفسه مش بيشغّل خدمة في الخلفية.</td></tr>
     <tr><td dir="ltr"><code>com.celiagames.placesguide.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code></td><td>إذن داخلي من أندرويد بيمنع أي تطبيق تاني على الجهاز من الوصول لمستقبلات التطبيق.</td></tr>
-    <tr><td dir="ltr"><code>com.huawei.permission.sec.ACCESS_UDID</code></td><td>معرّف الجهاز اللي بيقراه SDK شبكة Petal Ads على أجهزة هواوي.</td></tr>
+    <tr><td dir="ltr"><code>com.huawei.permission.sec.ACCESS_UDID</code></td><td>بيصرّح بها مكوّنات هواوي المدمجة في هيكل التطبيق؛ واللعبة نفسها مش بتقرا معرّف الجهاز.</td></tr>
     <tr><td dir="ltr"><code>com.hihonor.permission.sec.ACCESS_UDID</code></td><td>نفس المعرّف على أجهزة هونر.</td></tr>
-    <tr><td dir="ltr"><code>com.celiagames.placesguide.com.huawei.openaliance.ad.app.ins</code></td><td>إذن خاص بحزمة Petal Ads، مش بيوصل لأي بيانات.</td></tr>
+    <tr><td dir="ltr"><code>com.celiagames.placesguide.com.huawei.openaliance.ad.app.ins</code></td><td>إذن داخلي لمكوّنات هواوي في هيكل التطبيق، مش بيوصل لأي بيانات.</td></tr>
   </table>
   <p>مفيش إذن كاميرا، ولا ميكروفون، ولا صور، ولا جهات اتصال، ولا موقع، ولا وصول لقائمة التطبيقات المثبّتة. أذونات إدارة الجهاز (MDM) وتثبيت الحزم اللي بتعلنها حزم الإعلانات مش موجودة في التطبيق.</p>
 
