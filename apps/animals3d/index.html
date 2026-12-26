@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f6f1e7" />
+    <title>Animals</title>
+    <style>
+      /* the design tokens the page's stylesheet expects */
+      :root {
+        --ds-page: #f6f1e7;
+        --ds-bg1: #fffdf8;
+        --ds-border: #e2d8c6;
+        --ds-hairline: #ece3d3;
+        --ds-ink: #2f2a24;
+        --ds-ink-2: #5c5347;
+        --ds-ink-3: #8a7f6f;
+      }
+      html, body, #root { margin: 0; min-height: 100%; }
+      body {
+        background: var(--ds-page);
+        color: var(--ds-ink);
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .pf-page { max-width: 1080px; margin: 0 auto; padding: 24px 20px 56px; }
+      .pf-title { font-size: clamp(24px, 4vw, 34px); margin: 0 0 8px; letter-spacing: -0.01em; }
+      .pf-fact { margin: 0 0 6px; color: var(--ds-ink-3); font-size: 14px; }
+      .pf-intro { margin: 0 0 18px; color: var(--ds-ink-2); font-size: 16px; max-width: 46ch; }
+      .pf-closing { margin-top: 28px; color: var(--ds-ink-3); font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <link rel="stylesheet" href="./main.css" />
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
