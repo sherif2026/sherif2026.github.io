@@ -54,8 +54,8 @@
 
   <h2>Ads: the networks and what they collect</h2>
   <ul>
-    <li><strong>Unity Ads</strong> (Unity Technologies) serves the ads in this build. There is one interstitial at the end of a run: no ad during play, no ad on the first run of a session, and never two runs in a row. A rewarded ad is requested when you tap <em>Keep going</em> on the game-over screen. No ad is requested when the app starts.</li>
-    <li>The app shell also contains the <strong>Huawei Petal Ads</strong> SDK, the ad service used on Huawei devices and in the AppGallery build. Our own code never asks Petal for an ad in this build, so it shows none here, but its code is in the package, which is why the Huawei permissions appear in the table below.</li>
+    <li><strong>Unity Ads</strong> (Unity Technologies) is the network the app asks first. There is one interstitial at the end of a run: no ad during play, no ad on the first run of a session, and never two runs in a row. A rewarded ad is requested when you tap <em>Keep going</em> on the game-over screen. No Unity ad is requested when the app starts.</li>
+    <li><strong>Huawei Petal Ads</strong> (Huawei) is the second network in the app, and the one Huawei devices and the AppGallery build use. Both networks are started with the app: the app asks Unity Ads for its banner, its interstitial and its rewarded ad, uses Petal Ads when it is routed to it or when Unity has no ad to show, and on Huawei devices and in the AppGallery build Petal Ads is what serves them. Petal Ads prepares one interstitial in the background at launch, so it contacts Huawei's servers when the app starts even if you never see a Petal ad. Either network may collect and share the data listed below.</li>
   </ul>
   <p>The ad network may collect and share the following, to serve and measure ads and to prevent fraud:</p>
   <table>
@@ -69,7 +69,7 @@
       <tr><td>Precise location, name, email, contacts, app list, photos, microphone, camera</td><td>Not collected</td></tr>
     </tbody>
   </table>
-  <p>The network may share this data with its advertising technology partners under their own policies. Unity's policy: <a href="https://unity.com/legal/privacy-policy" dir="ltr">unity.com/legal/privacy-policy</a></p>
+  <p>The network may share this data with its advertising technology partners under their own policies. Unity's policy: <a href="https://unity.com/legal/privacy-policy" dir="ltr">unity.com/legal/privacy-policy</a>. Huawei's Ads Kit policy: <a href="https://developer.huawei.com/consumer/en/doc/hmscore-guides/whale-hong-kinetic-energy-sdk-privacy-statement-0000001658283582" dir="ltr">developer.huawei.com/consumer/en/doc/hmscore-guides</a></p>
 
   <h2>Controlling ads</h2>
   <ul>
@@ -95,7 +95,7 @@
       <tr><td><code dir="ltr">com.celiagames.blockpuzzle.com.huawei.openaliance.ad.app.ins</code></td><td>A permission the Huawei Ads SDK declares for its own ad components; it gives the app no access to anything else.</td></tr>
     </tbody>
   </table>
-  <p>None of these come from the game's own code: they come from the ad SDKs and Android libraries bundled in the app shell. The Huawei and Honor permissions are there because the Huawei Ads SDK is compiled into the shell, not because the game uses them.</p>
+  <p>None of these come from the game's own code: they come from the ad SDKs and Android libraries bundled in the app shell. The Huawei and Honor permissions are declared by the Huawei Ads SDK, which the app uses for Petal Ads on Huawei devices and in the AppGallery build.</p>
 
   <h2>Children</h2>
   <p>The game is suitable for all ages. The app itself collects no personal data from any user, including children. The ad network may collect the advertising identifier described above, and a parent or guardian can delete the advertising ID in the device settings.</p>
@@ -132,8 +132,8 @@
 
   <h2>الإعلانات: الشبكات وما تجمعه</h2>
   <ul>
-    <li><strong>Unity Ads</strong> (Unity Technologies) هي التي تعرض الإعلانات في هذا الإصدار. إعلان بيني واحد عند نهاية الجولة: ولا إعلان أثناء اللعب، ولا إعلان في أول جولة من الجلسة، ولا إعلانان في جولتين متتاليتين. ويُطلب إعلان مكافئ (Rewarded) عند الضغط على «كمّل لعب» في شاشة نهاية الجولة. ولا يُطلب أي إعلان عند تشغيل التطبيق.</li>
-    <li>يحتوي هيكل التطبيق أيضاً على حزمة <strong>Huawei Petal Ads</strong>، وهي خدمة الإعلانات المستخدمة على أجهزة هواوي وفي نسخة AppGallery. وفي هذا الإصدار لا يطلب كود اللعبة منها أي إعلان، فلا تعرض شيئاً، لكن كودها موجود في الحزمة، ولهذا تظهر أذونات هواوي في جدول الأذونات أدناه.</li>
+    <li><strong>Unity Ads</strong> (Unity Technologies) هي الشبكة التي يطلبها التطبيق أولاً. إعلان بيني واحد عند نهاية الجولة: ولا إعلان أثناء اللعب، ولا إعلان في أول جولة من الجلسة، ولا إعلانان في جولتين متتاليتين. ويُطلب إعلان مكافئ (Rewarded) عند الضغط على «كمّل لعب» في شاشة نهاية الجولة. ولا يُطلب أي إعلان من Unity عند تشغيل التطبيق.</li>
+    <li><strong>Huawei Petal Ads</strong> (هواوي) هي الشبكة الثانية في التطبيق، وهي التي تستخدمها أجهزة هواوي ونسخة AppGallery. الشبكتان تعملان مع تشغيل التطبيق: يطلب التطبيق من Unity Ads إعلانه البيني وإعلانه المكافئ، ويستخدم Petal Ads عندما يُوجَّه إليها أو عندما لا يكون لدى Unity إعلان لتعرضه، وعلى أجهزة هواوي وفي نسخة AppGallery فهي التي تعرضها. وPetal Ads تجهّز إعلاناً بينياً في الخلفية عند التشغيل، فتراسل خوادم هواوي مع بدء التطبيق حتى لو لم ترَ إعلاناً من Petal. وأي من الشبكتين قد تجمع وتشارك البيانات المذكورة أدناه.</li>
   </ul>
   <p>قد تجمع شبكة الإعلان وتشارك ما يلي، لعرض الإعلانات وقياسها ومنع الغش:</p>
   <table>
@@ -147,7 +147,7 @@
       <tr><td>الموقع الدقيق، الاسم، البريد، جهات الاتصال، قائمة التطبيقات، الصور، الميكروفون، الكاميرا</td><td>لا تُجمع</td></tr>
     </tbody>
   </table>
-  <p>قد تشارك الشبكة هذه البيانات مع شركائها من مزوّدي تقنية الإعلان وفق سياساتهم. سياسة Unity: <a href="https://unity.com/legal/privacy-policy" dir="ltr">unity.com/legal/privacy-policy</a></p>
+  <p>قد تشارك الشبكة هذه البيانات مع شركائها من مزوّدي تقنية الإعلان وفق سياساتهم. سياسة Unity: <a href="https://unity.com/legal/privacy-policy" dir="ltr">unity.com/legal/privacy-policy</a>. سياسة Huawei Ads Kit: <a href="https://developer.huawei.com/consumer/en/doc/hmscore-guides/whale-hong-kinetic-energy-sdk-privacy-statement-0000001658283582" dir="ltr">developer.huawei.com/consumer/en/doc/hmscore-guides</a></p>
 
   <h2>التحكم في الإعلانات</h2>
   <ul>
@@ -173,7 +173,7 @@
       <tr><td><code dir="ltr">com.celiagames.blockpuzzle.com.huawei.openaliance.ad.app.ins</code></td><td>إذن تصرّح به حزمة Huawei Ads لمكوّنات إعلاناتها هي، ولا يمنح التطبيق وصولاً إلى أي شيء آخر.</td></tr>
     </tbody>
   </table>
-  <p>هذه الأذونات ليست من كود اللعبة نفسه: تأتي من حزم الإعلانات ومكتبات أندرويد المدمجة في هيكل التطبيق. أذونات هواوي وهونر موجودة لأن حزمة Huawei Ads مدمجة في الهيكل، لا لأن اللعبة تستخدمها.</p>
+  <p>هذه الأذونات ليست من كود اللعبة نفسه: تأتي من حزم الإعلانات ومكتبات أندرويد المدمجة في هيكل التطبيق. أذونات هواوي وهونر تصرّح بها حزمة Huawei Ads، والتطبيق يستخدمها لإعلانات Petal على أجهزة هواوي وفي نسخة AppGallery.</p>
 
   <h2>الأطفال</h2>
   <p>اللعبة مناسبة لكل الأعمار. التطبيق نفسه لا يجمع أي بيانات شخصية من أي مستخدم، ولا من الأطفال. شبكة الإعلانات قد تجمع معرّف الإعلانات كما هو موضح أعلاه، ويمكن لوليّ الأمر حذف معرّف الإعلانات من إعدادات الجهاز.</p>
