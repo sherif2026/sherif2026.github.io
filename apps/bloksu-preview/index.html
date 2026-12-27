@@ -441,7 +441,7 @@
   </div>
   <div id="topBtns">
     <button class="icon-btn" id="btnSkip" aria-label="Skip set" title="Skip set">&#9197;</button>
-    <button class="icon-btn" id="btnSound" aria-label="Sound">&#9835;</button>
+    <button class="icon-btn" id="btnSound" aria-label="Sound">&#128266;</button>
     <button class="icon-btn" id="btnPause" aria-label="Pause">&#10073;&#10073;</button>
   </div>
 </div>
@@ -491,7 +491,7 @@
     </div>
     <div class="mini-row">
       <button class="icon-btn" id="btnLangStart">&#1575;&#1604;&#1593;&#1585;&#1576;&#1610;&#1577;</button>
-      <button class="icon-btn" id="btnSoundStart">&#9835;</button>
+      <button class="icon-btn" id="btnSoundStart">&#128266;</button>
     </div>
   </div>
 </section>
@@ -2298,8 +2298,13 @@ function trayLayout() {
       var h = (hr.y - L.by) / 3;
       out.push({ i: present[k], x: L.trayX, y: L.by + present[k] * h, w: L.trayW, h: h });
     } else {
-      var w = (hr.x - L.bx) / n;
-      out.push({ i: present[k], x: L.bx + k * w, y: L.trayY, w: w - 6, h: L.trayH - 6 });
+      var avail = hr.x - L.bx, tot = 0, kk;
+      for (kk = 0; kk < present.length; kk++) tot += G.pieces[present[kk]].shape.w + 0.6;
+      if (!tot) tot = 1;
+      var cur = L.bx;
+      for (kk = 0; kk < k; kk++) cur += avail * (G.pieces[present[kk]].shape.w + 0.6) / tot;
+      var w = avail * (G.pieces[present[k]].shape.w + 0.6) / tot;
+      out.push({ i: present[k], x: cur, y: L.trayY, w: w - 6, h: L.trayH - 6 });
     }
   }
   return out;
@@ -2753,14 +2758,24 @@ function modeName(m) { return m === 'rush' ? t('modeRush') : (m === 'adventure' 
 function showToast(txt) {
   var el = $('toast');
   el.textContent = txt;
+  el.style.visibility = 'visible';
   el.classList.remove('show');
   void el.offsetWidth;
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(function () { el.classList.remove('show'); }, 1200);
+  toastTimer = setTimeout(function () { el.classList.remove('show'); el.style.visibility = 'hidden'; }, 1200);
+}
+
+function hideToast() {
+  var el = $('toast');
+  if (!el) return;
+  clearTimeout(toastTimer);
+  el.classList.remove('show');
+  el.style.visibility = 'hidden';
 }
 
 function showScreen(id) {
+  hideToast();
   screensOpen = true;
   ['scrStart', 'scrHow', 'scrPause', 'scrOver', 'scrAch', 'scrThemes'].forEach(function (s) {
     $(s).classList.toggle('on', s === id);
@@ -2817,8 +2832,8 @@ function applyLang() {
   $('btnSoundStart').setAttribute('aria-label', t('sound'));
   $('btnSound').className = 'icon-btn' + (muted ? ' off' : '');
   $('btnSoundStart').className = 'icon-btn' + (muted ? ' off' : '');
-  $('btnSound').innerHTML = muted ? '&#128263;' : '&#9835;';
-  $('btnSoundStart').innerHTML = muted ? '&#128263;' : '&#9835;';
+  $('btnSound').innerHTML = muted ? '&#128263;' : '&#128266;';
+  $('btnSoundStart').innerHTML = muted ? '&#128263;' : '&#128266;';
   if ($('modeClassicName')) $('modeClassicName').textContent = t('modeClassic');
   if ($('modeClassicSub')) $('modeClassicSub').textContent = t('modeClassicSub');
   if ($('modeAdventureName')) $('modeAdventureName').textContent = t('modeAdventure');
