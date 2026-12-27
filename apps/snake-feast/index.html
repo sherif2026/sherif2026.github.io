@@ -173,6 +173,10 @@ h1{margin:0;font-size:34px;line-height:1.02;font-weight:800;letter-spacing:-.6px
 #stats .v.dim{font-size:19px;color:#8fa6b6;font-weight:700}
 #bestLine{margin-block-start:12px;font-size:12px;font-weight:700;color:#f0b45a;min-height:16px}
 #overCard .btn{margin-block-start:14px}
+#reviveBtn{display:none;background:linear-gradient(180deg,#9fe6c8,#4fb98c);color:#06231a;
+  box-shadow:0 10px 30px rgba(79,185,140,.35)}
+#reviveBtn.on{display:block}
+#reviveBtn[disabled]{opacity:.6}
 #overCard .row{margin-block-start:8px}
 
 /* how to play / settings */
@@ -344,6 +348,7 @@ body.touch #venomBtn{display:flex}
         <div class="sk" id="stKillsL">kills</div><div class="v num" id="stKills">0</div><div class="v num dim" id="stKillsB">0</div>
       </div>
       <div id="bestLine"></div>
+      <button class="btn" id="reviveBtn">Watch an ad to revive</button>
       <button class="btn" id="againBtn">Play again</button>
       <div class="row tight" style="justify-content:center">
         <button class="mini-btn" id="menuBtn">Menu</button>
@@ -365,6 +370,13 @@ body.touch #venomBtn{display:flex}
 </div>
 
 <div id="load"><div class="mark">Snake Feast</div><div class="bar"><i></i></div></div>
+
+<!-- GamePix SDK. Loaded async on purpose: a slow or unreachable CDN must never
+     hold up the game, and every call into it is guarded in the game script, so
+     this build plays exactly the same on portals that do not use GamePix. -->
+<script>window.GamePixConfig = { lifecycle: 'manual' };</script>
+<script src="https://integration.gamepix.com/sdk/v3/gamepix.sdk.js" async
+        onerror="window.__gpxLoadFailed = true"></script>
 <script>
 'use strict';
 /* =========================================================================
@@ -397,6 +409,7 @@ var STR = {
     overVenom: 'A venom hit finished you.',
     newBest: 'New personal best', shortOfBest: 'short of your best',
     thisGame: 'this game', allTime: 'all time',
+    revive: 'Watch an ad to revive', reviveNo: 'No ad available right now',
     how: 'How to play', howMouse: 'Mouse: steer toward the pointer. Hold the button or Space to boost.',
     howTouch: 'Touch: drag anywhere to steer. Hold the boost button to boost.',
     howGoal: 'Eat the dishes, grow longer, and cut other snakes off. Do not touch them or the edge. Clear the course target to move on to the next course.',
@@ -423,6 +436,7 @@ var STR = {
     overVenom: 'ضربة سم خلّصت عليك.',
     newBest: 'أفضل نتيجة ليك', shortOfBest: 'أقل من أفضل نتيجة',
     thisGame: 'الجولة دي', allTime: 'أحسن نتيجة',
+    revive: 'شاهد إعلان وارجع للحياة', reviveNo: 'مفيش إعلان متاح دلوقتي',
     how: 'طريقة اللعب', howMouse: 'بالفأرة: وجّه نحو المؤشر. اضغط الزرار أو المسافة للاندفاع.',
     howTouch: 'باللمس: اسحب في أي حتة للتوجيه. اضغط زر الاندفاع للاندفاع.',
     howGoal: 'كل الأطباق، طوّل، واقطع الطريق على التعبان التانية. متلمسهاش ومتلمسش الحافة. عدّي هدف الطبق تنتقل للي بعده.',
@@ -1807,7 +1821,7 @@ var el = {};
  'feed', 'banners', 'pops', 'menu', 'over', 'howModal', 'load', 'title', 'tagline',
  'ccCh', 'ccIdx', 'ccName', 'ccDishes', 'ccGoal', 'skins', 'gb', 'bestVal',
  'playBtn', 'againBtn', 'menuBtn', 'howBtn', 'langBtn', 'langBtn2', 'soundBtn',
- 'howClose', 'overTitle', 'cause', 'stScore', 'stLen', 'stKills', 'bestLine',
+ 'howClose', 'overTitle', 'cause', 'stScore', 'stLen', 'stKills', 'bestLine', 'reviveBtn',
  'stScoreB', 'stLenB', 'stKillsB', 'stThisL', 'stAllL',
  'scoreLbl', 'killsLbl', 'lvlLbl', 'lenLbl', 'rankLbl', 'rankOfLbl', 'boostLbl',
  'bestLbl', 'skinsLbl', 'gbLbl', 'perkLbl', 'stScoreL', 'stLenL', 'stKillsL',
@@ -1996,6 +2010,7 @@ function startGame() {
   player.aim = player.angle;
   updateCamera(0, true);
   state = 'play';
+  if (typeof GPX !== 'undefined') { GPX.gameStart(); GPX.clearAd(); }
   el.menu.classList.add('hidden');
   el.over.classList.add('hidden');
   el.hud.classList.remove('hidden');
@@ -2027,8 +2042,10 @@ function showOver() {
   el.stKillsB.textContent = String(bestKills);
   el.bestLine.textContent = isBest ? T('newBest') + ' · ' + best : T('best') + ' ' + best + ' · ' + (best - Math.round(score)) + ' ' + T('shortOfBest');
   el.bestVal.textContent = String(best);
+  if (el.reviveBtn) { el.reviveBtn.textContent = T('revive'); el.reviveBtn.disabled = false; }
   buildGuestBook();
   emit('gameover', { score: Math.round(score), kills: kills });
+  if (typeof GPX !== 'undefined') GPX.interstitial();
 }
 function showMenu() {
   state = 'menu';
@@ -2068,6 +2085,7 @@ var lastT = 0, acc = 0, SIM = 1 / 120;
 var hudT = 0, miniT = 0;
 function frame(ts) {
   requestAnimationFrame(frame);
+  if (typeof GPX !== 'undefined') GPX.tick();
   if (!lastT) { lastT = ts; return; }
   var raw = (ts - lastT) / 1000;
   lastT = ts;
@@ -2213,6 +2231,97 @@ window.SF_DEBUG = {
   growMe: function (m) { if (player) { player.mass = m; player.updateShape(); } }
 };
 
+/* ---------------- GamePix SDK adapter ----------------
+   Optional in every direction. If the SDK script is blocked, slow or absent,
+   every method here is a no-op and the game plays exactly as it does on a
+   portal that does not use GamePix. Nothing in the game depends on it. */
+var GPX = (function () {
+  var sdk = null, attached = false, runStarted = false, lastAd = 0, tries = 0;
+  var adPaused = false, adAt = 0;
+  /* an ad can fail to hand control back (no Player, no fill, a blocked script).
+     The game must never stay frozen because of that, so every ad path clears
+     the pause when it settles, and a watchdog clears it if one never does. */
+  function clearAd() { adPaused = false; paused = false; }
+  function live() { return (window.GamePix && window.GamePix.ads) ? window.GamePix : null; }
+  /* Ads only exist inside a GamePix player, and asking for one anywhere else
+     gets no answer at all, so the request is gated on actually being there.
+     __gpxForceAds is a test hook for exercising the ad path outside a player. */
+  function onGamePix() {
+    if (window.__gpxForceAds) return true;
+    if (/gamepix\.com/i.test(document.referrer || '')) return true;
+    try {
+      var anc = location.ancestorOrigins;
+      if (anc) for (var i = 0; i < anc.length; i++) if (/gamepix\.com/i.test(anc[i])) return true;
+    } catch (e) {}
+    return false;
+  }
+  function guard(fn) { try { fn(); } catch (e) {} }
+  function attach() {
+    var g = live();
+    if (!g) return false;
+    if (attached) return true;
+    attached = true; sdk = g;
+    guard(function () {
+      g.events.on('pause', function () {
+        guard(function () {
+          adPaused = true; adAt = Date.now(); paused = true;
+          stopBoostSound();
+          if (window.SnakeFeast) window.SnakeFeast.audioPause();
+        });
+      });
+      g.events.on('resume', function () {
+        guard(function () {
+          adPaused = false; paused = false;
+          if (state === 'play') graceT = 1.2;
+          audioResume();
+        });
+      });
+    });
+    guard(function () { g.lifecycle.loading(100); g.lifecycle.loaded(); });
+    guard(function () { if (el.reviveBtn && onGamePix()) el.reviveBtn.classList.add('on'); });
+    if (runStarted) guard(function () { g.lifecycle.gameStart(); });
+    return true;
+  }
+  var timer = setInterval(function () {
+    if (attach() || ++tries > 25) clearInterval(timer);   /* stop looking after ~5s */
+  }, 200);
+  return {
+    ready: function () { return !!sdk; },
+    gameStart: function () {
+      runStarted = true;
+      if (sdk) guard(function () { sdk.lifecycle.gameStart(); });
+    },
+    /* an interstitial at the break after a run, never more than one a minute */
+    interstitial: function () {
+      if (!sdk || !onGamePix()) return;
+      var now = Date.now();
+      if (now - lastAd < 60000) return;
+      lastAd = now;
+      guard(function () {
+        var p = sdk.ads.interstitial();
+        if (p && p.then) { p.then(clearAd)['catch'](clearAd); }
+      });
+    },
+    clearAd: clearAd,
+    tick: function () { if (adPaused && Date.now() - adAt > 45000) clearAd(); },
+    /* rewarded: only ever called from the player's own tap on the revive button */
+    reward: function (onOk, onNo) {
+      if (!sdk || !onGamePix()) { if (onNo) onNo(); return; }
+      var settled = false;
+      guard(function () {
+        var p = sdk.ads.reward();
+        if (p && p.then) {
+          p.then(function (r) {
+            settled = true; clearAd();
+            if (r && r.success) { if (onOk) onOk(); } else if (onNo) onNo();
+          })['catch'](function () { clearAd(); if (!settled && onNo) onNo(); });
+        } else if (onNo) onNo();
+      });
+      if (!sdk && onNo) onNo();
+    }
+  };
+})();
+
 /* ---------------- boot ---------------- */
 function boot() {
   buildFloor();
@@ -2223,6 +2332,21 @@ function boot() {
   el.playBtn.onclick = function () { sfxClick(); startGame(); };
   el.againBtn.onclick = function () { sfxClick(); startGame(); };
   el.menuBtn.onclick = function () { sfxClick(); showMenu(); };
+  el.reviveBtn.onclick = function () {
+    sfxClick();
+    function noAd() {
+      el.reviveBtn.disabled = false;
+      el.reviveBtn.textContent = T('reviveNo');
+      setTimeout(function () { el.reviveBtn.textContent = T('revive'); }, 2200);
+    }
+    if (!GPX.ready()) { noAd(); return; }
+    el.reviveBtn.disabled = true;
+    GPX.reward(function () {
+      el.reviveBtn.disabled = false;
+      el.reviveBtn.textContent = T('revive');
+      if (!window.SnakeFeast.grantRevive()) showOver();
+    }, noAd);
+  };
   el.howBtn.onclick = function () { sfxClick(); el.howModal.classList.remove('hidden'); };
   el.howClose.onclick = function () { el.howModal.classList.add('hidden'); };
   el.langBtn.onclick = function () { sfxClick(); lang = lang === 'ar' ? 'en' : 'ar'; lsSet('sf_lang', lang); applyLang(); };
