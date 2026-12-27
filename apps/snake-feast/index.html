@@ -57,7 +57,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;pointe
 /* leaderboard, top-right */
 #hudTR{inset-block-start:12px;inset-inline-end:16px;width:190px}
 #hudTR .cap{font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase;
-  color:#8fa6b6;text-align:end;margin-block-end:5px}
+  color:#8fa6b6;text-align:end;margin-block-end:5px;white-space:nowrap}
 #board{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 #board li{display:flex;align-items:baseline;gap:6px;font-size:12px;line-height:1.45}
 #board .r{width:16px;text-align:end;color:#6e8496;font-size:10px;font-weight:700}
@@ -131,7 +131,10 @@ h1{margin:0;font-size:34px;line-height:1.02;font-weight:800;letter-spacing:-.6px
 .row{display:flex;gap:8px;align-items:center}
 .row.tight{gap:6px}
 .spacer{flex:1}
-.mini-btn{font-size:12px;font-weight:700;letter-spacing:.4px;color:#c3d3df;padding:7px 10px;border-radius:8px;
+/* 44px is the smallest a thumb can reliably hit, so every small control is at
+   least that tall even though the type inside it stays small */
+.mini-btn{font-size:12px;font-weight:700;letter-spacing:.4px;color:#c3d3df;padding:10px 14px;border-radius:8px;
+  min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;
   background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 .mini-btn[aria-pressed="true"]{color:#0c1116;background:#f0b45a}
 
@@ -149,7 +152,8 @@ h1{margin:0;font-size:34px;line-height:1.02;font-weight:800;letter-spacing:-.6px
 
 /* skins */
 #skins{display:flex;gap:7px;margin-block-start:10px;flex-wrap:wrap}
-.skin{width:30px;height:30px;border-radius:50%;position:relative;box-shadow:0 0 0 1px rgba(255,255,255,.14),
+#skins{gap:4px}
+.skin{width:44px;height:44px;border-radius:50%;position:relative;box-shadow:0 0 0 1px rgba(255,255,255,.14),
   inset 0 -3px 6px rgba(0,0,0,.35)}
 .skin[aria-pressed="true"]{box-shadow:0 0 0 2px #f0b45a,0 0 14px rgba(240,180,90,.5)}
 .lbl{font-size:9px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#7c93a4;margin-block-start:14px}
@@ -195,7 +199,8 @@ body.touch #hudBR{inset-block-end:110px}
   box-shadow:0 8px 22px rgba(95,191,58,.35),inset 0 2px 0 rgba(255,255,255,.45);pointer-events:auto}
 body.touch #venomBtn{display:flex}
 #venomBtn.off{opacity:.35}
-body.touch #hudBL{inset-block-end:auto;inset-block-start:64px}
+/* #hudBL stays at the bottom in touch mode: the top-left block is the score and
+   nothing may sit inside it */
 
 /* RTL: the frame is already mirrored by the logical properties above, so only
    the type alignment and the rule beside a feed line need flipping. Numbers
@@ -209,14 +214,43 @@ body.touch #hudBL{inset-block-end:auto;inset-block-start:64px}
 [dir="rtl"] #hudTL{text-align:start;align-items:flex-start}
 @media (max-width:560px){
   #score{font-size:30px}
-  #hudTR{width:140px}
+  #hudTR{width:118px}
   #board li{font-size:11px}
-  #hudTC{width:46vw}
-  #courseName{font-size:9px;letter-spacing:1px}
-  #mini{width:92px;height:92px}
+  /* the course chip drops under the top row instead of fighting the
+     leaderboard for the same 390px of width */
+  /* five rows of leaderboard, then the course chip, then the feed: nothing
+     shares a line with anything else on a 390px screen */
+  #board li:nth-child(n+6){display:none}
+  #hudTC{inset-block-start:126px;left:8px;right:8px;width:auto;transform:none}
+  #courseName{font-size:9.5px;letter-spacing:.6px}
+  #goalTxt{font-size:9px}
+  #feed{inset-block-start:176px;max-width:56vw}
+  #mini{width:88px;height:88px}
   h1{font-size:28px}
   #stats{gap:16px}
   #stats .v{font-size:20px}
+}
+/* short screens: a landscape phone has 390px of height, so the leaderboard
+   shows five and the minimap keeps clear of it */
+@media (max-height:480px){
+  /* a landscape phone is 390px tall: the menu has to fit without scrolling, so
+     the guest book and the tagline step aside and the padding tightens */
+  .screen{padding:8px}
+  .card{padding:12px 14px}
+  #tagline,#gbLbl,#gb{display:none}
+  #courseCard{margin-block-start:8px}
+  #courseCard .foot{display:none}
+  #playBtn{margin-block-start:10px!important}
+  .lbl{margin-block-start:8px}
+  #hudTC{inset-block-start:8px;left:50%;right:auto;transform:translateX(-50%);width:min(300px,40vw)}
+  #courseName{font-size:9px;letter-spacing:.6px}
+  #board li:nth-child(n+6){display:none}
+  #hudTR{width:150px}
+  #hudTR .cap{letter-spacing:1.1px;white-space:nowrap}
+  #mini{width:74px;height:74px}
+  #hudBR{gap:2px}
+  #feed{inset-block-start:92px}
+  h1{font-size:26px}
 }
 </style>
 </head>
@@ -532,6 +566,12 @@ var MIN_MASS = 14;
 var START_MASS = 22;
 var BASE_SPEED = 202;
 var BOOST_MULT = 1.72;
+/* grace: seconds of frozen play after returning from background, so the run
+   does not resume into a wall before a thumb can reach the screen */
+var graceT = 0;
+/* set by SF_DEBUG so scripted steering is not overwritten by the pointer */
+var autoAim = false;
+
 var TURN_RATE = 5.4;
 var BOOST_TURN = 3.6;
 
@@ -1080,10 +1120,12 @@ var keys = {};
 function bindInput() {
   window.addEventListener('pointermove', function (e) {
     pointer.x = e.clientX; pointer.y = e.clientY; pointer.active = true;
+    graceT = 0; autoAim = false;
   }, { passive: true });
   window.addEventListener('pointerdown', function (e) {
     if (e.target && e.target.closest && e.target.closest('button, .screen, .modal')) return;
     pointer.down = true; pointer.x = e.clientX; pointer.y = e.clientY; pointer.active = true;
+    graceT = 0; autoAim = false;
     audioInit(); audioResume();
   }, { passive: true });
   window.addEventListener('pointerup', function () { pointer.down = false; }, { passive: true });
@@ -1301,6 +1343,7 @@ function botThink(s, dt) {
 
 /* ---------------- simulation ---------------- */
 function stepSim(dt) {
+  if (graceT > 0) { graceT -= dt; return; }
   time += dt;
   if (comboT > 0) { comboT -= dt; if (comboT <= 0) combo = 0; }
   if (venomCd > 0) { venomCd = Math.max(0, venomCd - dt); if (venomCd === 0) document.getElementById('venomBtn').classList.remove('off'); }
@@ -1308,7 +1351,7 @@ function stepSim(dt) {
   /* player steering */
   if (player && player.alive && state === 'play') {
     var w = screenToWorld(pointer.x, pointer.y);
-    if (pointer.active) player.aim = Math.atan2(w.y - player.y, w.x - player.x);
+    if (pointer.active && !autoAim) player.aim = Math.atan2(w.y - player.y, w.x - player.x);
     player.boosting = pointer.down && boostMeter > 0.02;
     boostMeter = player.boost;
   }
@@ -1851,7 +1894,11 @@ function updateCourseHud() {
   el.ccDishes.textContent = names.join(' · ');
   var tgt = info.n >= COURSE_MAX ? 0 : info.target;
   el.ccGoal.innerHTML = tgt ? (T('nextAt') + ' <b class="num">' + tgt + '</b>') : T('allGoals');
-  el.courseName.innerHTML = '<span>' + (lang === 'ar' ? ch.ar : ch.en) + '</span> · ' + courseName(info);
+  /* course one is called the same as its chapter, so do not print it twice */
+  var chName = (lang === 'ar' ? ch.ar : ch.en), cName = courseName(info);
+  el.courseName.innerHTML = chName === cName
+    ? '<span>' + chName + '</span>'
+    : '<span>' + chName + '</span> · ' + cName;
   el.bestVal.textContent = String(best);
 }
 
@@ -2092,7 +2139,13 @@ window.SnakeFeast = {
   setLang: function (l) { if (l === 'en' || l === 'ar') { lang = l; lsSet('sf_lang', l); applyLang(); } }
 };
 function pauseForBlur() { paused = true; stopBoostSound(); }
-function resumeFromBlur() { paused = false; audioResume(); }
+function resumeFromBlur() {
+  paused = false;
+  audioResume();
+  /* the world is frozen for a moment on return: coming back from a phone lock
+     straight into a wall is the worst death in the game */
+  if (state === 'play') graceT = 1.8;
+}
 function toggleSound() {
   muted = !muted; lsSet('sf_mute', muted ? '1' : '0');
   applyMute();
@@ -2112,7 +2165,7 @@ window.SF_DEBUG = {
   get fps() { return 1000 / (frameTimes.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, frameTimes.length)); },
   get frames() { return frameTimes.slice(); },
   start: startGame,
-  aimAt: function (wx, wy) { if (player) player.aim = Math.atan2(wy - player.y, wx - player.x); },
+  aimAt: function (wx, wy) { autoAim = true; if (player) player.aim = Math.atan2(wy - player.y, wx - player.x); },
   setBoost: function (v) { pointer.down = !!v; },
   nearestFoodTo: function (x, y) {
     var b = null, bd = Infinity;
@@ -2125,6 +2178,7 @@ window.SF_DEBUG = {
   /* drive the player toward food for a while, in-page, for scripted runs */
   autopilot: function (on) {
     if (window.__ap) { clearInterval(window.__ap); window.__ap = null; }
+    autoAim = !!on;
     if (!on) return false;
     window.__ap = setInterval(function () {
       if (!player || !player.alive) return;
