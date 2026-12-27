@@ -90,6 +90,21 @@
     background:linear-gradient(90deg,var(--acc),var(--accL));
     transition:width .25s ease;
   }
+  #tutBanner{
+    position:fixed; left:0; top:0; z-index:9; pointer-events:none; display:none;
+    align-items:center; justify-content:center; padding:11px 18px; border-radius:99px;
+    background:rgba(9,32,40,.88); border:1px solid var(--a35); color:#eafffb;
+    font-size:13px; font-weight:800; line-height:1.3; text-align:center;
+    max-width:86vw; box-shadow:0 12px 26px rgba(0,0,0,.4);
+  }
+  #tutBanner.on{display:flex;}
+  #tutSkip{
+    position:fixed; z-index:9; display:none; padding:9px 18px; border-radius:99px;
+    cursor:pointer; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.22);
+    color:#dff7f4; font-family:inherit; font-size:12px; font-weight:900;
+    letter-spacing:.08em; text-transform:uppercase;
+  }
+  #tutSkip.on{display:block;}
   #streak{
     direction:ltr;
     margin-top:8px; display:none; align-items:center; justify-content:center; gap:6px;
@@ -187,6 +202,23 @@
     display:flex; gap:8px; margin-top:16px; justify-content:center;
   }
   .mini-row .icon-btn{width:auto; min-width:44px; height:40px; padding:0 12px; font-size:13px; font-weight:800; letter-spacing:.04em;}
+  .ach-list{display:flex; flex-direction:column; gap:8px; margin:14px 0; text-align:start;}
+  .ach-row{display:flex; align-items:center; gap:10px; padding:11px 12px; border-radius:14px;
+    background:rgba(0,0,0,.035); border:1px solid rgba(112,96,68,.18);}
+  .ach-row .t{flex:1; min-width:0;}
+  .ach-row .n{font-weight:800; font-size:13px; color:#243b39;}
+  .ach-row .d{font-size:11.5px; color:#5b6f6b; margin-top:2px; line-height:1.3;}
+  .ach-row .r{font-size:11px; font-weight:900; color:#a5761a; white-space:nowrap;}
+  .ach-row.on{background:rgba(46,196,182,.18); border-color:rgba(46,196,182,.45);}
+  .ach-row.on .r{color:#0d7a6e;}
+  .theme-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:14px 0;}
+  .theme-cell{display:flex; flex-direction:column; gap:7px; padding:10px; border-radius:14px; cursor:pointer;
+    background:rgba(0,0,0,.035); border:1px solid rgba(112,96,68,.18); font-family:inherit; text-align:start;}
+  .theme-cell.on{border-color:#2ec4b6; background:rgba(46,196,182,.18);}
+  .theme-sw{display:flex; gap:4px;}
+  .theme-sw i{width:15px; height:15px; border-radius:4px; display:block;}
+  .theme-cell .lbl{font-size:12px; font-weight:800; color:#243b39;}
+  .theme-cell .st{font-size:10.5px; color:#5b6f6b;}
 
   .coin-chip{
     display:inline-flex; align-items:center; gap:6px;
@@ -393,6 +425,8 @@
 </head>
 <body>
 <canvas id="game" aria-label="Bloksu board" role="img"></canvas>
+<div id="tutBanner"><span id="tutTxt"></span></div>
+<button id="tutSkip">Skip</button>
 
 <div id="hud">
   <div class="hud-col">
@@ -452,6 +486,10 @@
     </div>
     <div class="board-title" id="lbTitle">Best runs</div>
     <ul class="lb" id="lbList"><li class="empty">No runs yet</li></ul>
+    <div class="mini-row" style="margin-top:14px;">
+      <button class="icon-btn" id="btnAch">Trophies</button>
+      <button class="icon-btn" id="btnThemes">Themes</button>
+    </div>
     <div class="mini-row">
       <button class="icon-btn" id="btnLangStart">&#1575;&#1604;&#1593;&#1585;&#1576;&#1610;&#1577;</button>
       <button class="icon-btn" id="btnSoundStart">&#9835;</button>
@@ -531,6 +569,24 @@
 </section>
 
 <!-- PAUSE -->
+<section class="screen" id="scrAch">
+  <div class="card">
+    <h2 class="htp-title" id="achTitle">Trophies</h2>
+    <p class="htp-sub" id="achSub">Clear goals, earn coins.</p>
+    <div class="ach-list" id="achList"></div>
+    <button class="btn ghost" id="btnAchBack">Back</button>
+  </div>
+</section>
+
+<section class="screen" id="scrThemes">
+  <div class="card">
+    <h2 class="htp-title" id="themesTitle">Themes</h2>
+    <p class="htp-sub" id="themesSub">Spend coins on a new look.</p>
+    <div class="theme-grid" id="themeGrid"></div>
+    <button class="btn ghost" id="btnThemesBack">Back</button>
+  </div>
+</section>
+
 <section class="screen" id="scrPause">
   <div class="card">
     <h2 class="htp-title" id="pauseTitle">Paused</h2>
@@ -659,6 +715,44 @@ var PALETTES = {
     halo: '255,107,107',
     accent: '#ffd166',
     edge: 'rgba(255,205,190,0.28)'
+  },
+  berry: {
+    ui: { acc:'#e0518a', accL:'#ffc2dc', btnInk:'#2a0616', tag:'#d8b8c8', card:'rgba(38,10,26,.88)', line:'rgba(255,200,225,.18)' },
+    label: 'Berry',
+    tiles: [
+      { l: '#ffb3d1', b: '#e0518a', d: '#8c1f4c' },
+      { l: '#ffd9a8', b: '#f59e0b', d: '#8a4a06' },
+      { l: '#c9b6ff', b: '#8b5cf6', d: '#42259c' },
+      { l: '#a8f0d8', b: '#2dd4bf', d: '#0c6b62' },
+      { l: '#ffc0c0', b: '#ef4444', d: '#8a1c1c' },
+      { l: '#ffc7e8', b: '#f472b6', d: '#93265f' },
+      { l: '#e2c8a8', b: '#b45309', d: '#5f2b05' },
+      { l: '#cfe0ff', b: '#6366f1', d: '#2f309a' }
+    ],
+    bg: ['#2a0a1c', '#1a0512', '#0a0209'],
+    well: ['rgba(58,22,40,0.94)', 'rgba(38,12,26,0.94)'],
+    halo: '224,81,138',
+    accent: '#ffd166',
+    edge: 'rgba(255,180,215,0.28)'
+  },
+  forest: {
+    ui: { acc:'#5fbf6a', accL:'#c8f0b8', btnInk:'#04210c', tag:'#a9c4b0', card:'rgba(10,32,18,.88)', line:'rgba(190,235,200,.16)' },
+    label: 'Forest',
+    tiles: [
+      { l: '#b7e6a8', b: '#5fbf6a', d: '#2a6b33' },
+      { l: '#e8d79a', b: '#c2a12f', d: '#6b5510' },
+      { l: '#a8d8e8', b: '#3f97b8', d: '#1b4f63' },
+      { l: '#d3b8e6', b: '#9a6fc0', d: '#4d2f6b' },
+      { l: '#e8b8b8', b: '#c0605f', d: '#6b2a2a' },
+      { l: '#a8e6d8', b: '#3fb8a0', d: '#17604f' },
+      { l: '#e6c8a8', b: '#b8804f', d: '#5f3c1b' },
+      { l: '#c8d0a8', b: '#8a9a4f', d: '#414a1b' }
+    ],
+    bg: ['#0c2a16', '#06180d', '#020a05'],
+    well: ['rgba(40,66,46,0.94)', 'rgba(24,42,29,0.94)'],
+    halo: '95,191,106',
+    accent: '#ffd166',
+    edge: 'rgba(170,235,190,0.24)'
   }
 };
 
@@ -708,7 +802,7 @@ function applyPalette(key) {
 var I18N = {
   en: {
     title: 'Bloksu', tag: 'Clear the board.',
-    play: 'Play', how: 'How to play', best: 'Best', score: 'Score', wave: 'Wave',
+    play: 'Play', how: 'How to play', best: 'Best', score: 'Score', wave: 'Wave', level: 'Level',
     htpTitle: 'How to play', htpSub: 'Ten seconds, then you are playing.',
     htp1: 'Drag a block onto the grid. Drop one on the hold box to save it for later.',
     htp2: 'Fill a whole row or column and it clears.',
@@ -717,14 +811,24 @@ var I18N = {
     htp5: 'Adventure: hit the wave goal and the tide washes the board clean.',
     htp6: 'No shape fits? Skip the set. Unlimited.',
     hold: 'Hold', skipSet: 'Skip set', comboLost: 'Combo lost', overSubBoard: 'No space left.',
+    tut1: 'Drag the block into the gap.', tut2: 'Clear again within 3 moves for a combo.', tutSkip: 'Skip', tutWow: 'WOW!',
+    juiceNice: 'NICE', juiceGreat: 'GREAT', juiceInsane: 'INSANE', coinsWord: 'coins', noCoins: 'Not enough coins',
+    achGot: 'Trophy:', trophies: 'Trophies', achSub: 'Clear goals, earn coins.', back: 'Back',
+    themesWord: 'Themes', themesSub: 'Spend coins on a new look.', themeBought: 'Theme unlocked', themeOwn: 'Owned', themeOn: 'On',
+    ach_first: 'First clear', achd_first: 'Clear a row or a column.',
+    ach_combo3: 'Combo x3', achd_combo3: 'Keep a combo going to x3.',
+    ach_level5: 'Level 5', achd_level5: 'Reach level 5 in Classic.',
+    ach_score1k: '1,000 in a run', achd_score1k: 'Score 1,000 in one run.',
+    ach_four: 'Four at once', achd_four: 'Clear four lines with one block.',
+    ach_games10: 'Ten runs', achd_games10: 'Play ten runs.',
     comboTip: 'Clear again within 3 moves to keep the combo.',
     gotIt: 'Got it', pauseTitle: 'Paused', pauseSub: 'Take your time.',
     resume: 'Resume', quit: 'Quit',
-    overTitle: 'No more moves', overSub: 'The tide got you.', bestWave: 'Best wave',
+    overTitle: 'No more moves', overSub: 'The tide got you.', bestWave: 'Best wave', bestLevel: 'Best level',
     again: 'Play again', revive: 'Keep going', home: 'Menu',
     share: 'Share', shareCaption: 'I scored', shareIn: 'in Bloksu.', copied: 'Copied',
     newBest: 'New best!', combo: 'COMBO', perfect: 'PERFECT',
-    waveUp: 'WAVE', reviveOnce: 'Once per game',
+    waveUp: 'WAVE', levelUp: 'LEVEL', reviveOnce: 'Once per game',
     sound: 'Sound', langName: '\u0627\u0644\u0639\u0631\u0628\u064a\u0629',
     modeClassic: 'Classic', modeClassicSub: 'pure puzzle',
     modeAdventure: 'Adventure', modeAdventureSub: 'tide + goals',
@@ -744,6 +848,7 @@ var I18N = {
     best: '\u0627\u0644\u0623\u0641\u0636\u0644',
     score: '\u0627\u0644\u0646\u0642\u0627\u0637',
     wave: '\u0645\u0648\u062c\u0629',
+    level: '\u0645\u0633\u062a\u0648\u0649',
     htpTitle: '\u0637\u0631\u064a\u0642\u0629 \u0627\u0644\u0644\u0639\u0628',
     htpSub: '\u0639\u0634\u0631 \u062b\u0648\u0627\u0646\u064a \u0648\u062a\u0643\u0648\u0646 \u0628\u062a\u0644\u0639\u0628.',
     htp1: '\u0627\u0633\u062d\u0628 \u0627\u0644\u0642\u0637\u0639\u0629 \u0648\u062d\u0637\u0651\u0647\u0627 \u0639\u0644\u0649 \u0627\u0644\u0634\u0628\u0643\u0629\u060c \u0623\u0648 \u0627\u0631\u0645\u064a\u0647\u0627 \u0639\u0644\u0649 \u0635\u0646\u062f\u0648\u0642 \u0627\u0644\u062d\u0641\u0638 \u0644\u062a\u062d\u062a\u0641\u0637 \u0628\u0647\u0627.',
@@ -753,6 +858,16 @@ var I18N = {
     htp5: '\u0623\u062f\u0641\u0646\u0634\u0631: \u0627\u0648\u0635\u0644 \u0644\u0647\u062f\u0641 \u0627\u0644\u0645\u0648\u062c\u0629 \u0648\u0627\u0644\u0645\u062f\u0651 \u064a\u063a\u0633\u0644 \u0627\u0644\u0644\u0648\u062d.',
     htp6: '\u0645\u0641\u064a\u0634 \u0642\u0637\u0639\u0629 \u0628\u062a\u0645\u0634\u064a\u061f \u0633\u0643\u0651\u0628 \u0627\u0644\u0645\u062c\u0645\u0648\u0639\u0629\u060c \u0628\u0644\u0627 \u062d\u062f\u0648\u062f.',
     hold: '\u062d\u0641\u0638', skipSet: '\u0633\u0643\u0651\u0628 \u0627\u0644\u0645\u062c\u0645\u0648\u0639\u0629', comboLost: '\u0627\u0644\u0643\u0648\u0645\u0628\u0648 \u062e\u0644\u0635', overSubBoard: '\u0645\u0641\u064a\u0634 \u0645\u0643\u0627\u0646.',
+    tut1: '\u0627\u0633\u062d\u0628 \u0627\u0644\u0642\u0637\u0639\u0629 \u0641\u064a \u0627\u0644\u0641\u0631\u0627\u063a.', tut2: '\u0627\u0645\u0633\u062d \u062a\u0627\u0646\u064a \u062e\u0644\u0627\u0644 \u0663 \u0646\u0642\u0644\u0627\u062a \u0648\u064a\u0643\u0628\u0631 \u0627\u0644\u0643\u0648\u0645\u0628\u0648.', tutSkip: '\u062a\u062e\u0637\u064a', tutWow: '\u0648\u0627\u0648!',
+    juiceNice: 'حلو', juiceGreat: 'جامد', juiceInsane: 'أسطوري', coinsWord: 'عملة', noCoins: 'مفيش عملات كفاية',
+    achGot: 'جائزة:', trophies: 'الجوائز', achSub: 'حقق الأهداف واكسب عملات.', back: 'رجوع',
+    themesWord: 'الثيمات', themesSub: 'اصرف عملات على شكل جديد.', themeBought: 'الثيم اتفتح', themeOwn: 'متاح', themeOn: 'شغال',
+    ach_first: 'أول مسح', achd_first: 'امسح صف أو عمود.',
+    ach_combo3: 'كومبو ×٣', achd_combo3: 'وصّل الكومبو لـ ٣.',
+    ach_level5: 'المستوى ٥', achd_level5: 'اوصل للمستوى ٥ في كلاسيك.',
+    ach_score1k: '١٠٠٠ في جولة', achd_score1k: 'اجمع ١٠٠٠ في جولة واحدة.',
+    ach_four: '٤ مرة واحدة', achd_four: 'امسح ٤ خطوط بقطعة واحدة.',
+    ach_games10: '١٠ جولات', achd_games10: 'العب ١٠ جولات.',
     comboTip: '\u0627\u0645\u0633\u062d \u062a\u0627\u0646\u064a \u062e\u0644\u0627\u0644 \u0663 \u0646\u0642\u0644\u0627\u062a \u0648\u0627\u0644\u0643\u0648\u0645\u0628\u0648 \u064a\u0643\u0645\u0644.',
     gotIt: '\u0641\u0647\u0645\u062a',
     pauseTitle: '\u062a\u0648\u0642\u0641 \u0645\u0624\u0642\u062a',
@@ -769,6 +884,7 @@ var I18N = {
     combo: '\u0643\u0648\u0645\u0628\u0648',
     perfect: '\u0645\u0633\u062d \u0643\u0627\u0645\u0644',
     waveUp: '\u0645\u0648\u062c\u0629',
+    levelUp: '\u0627\u0644\u0645\u0633\u062a\u0648\u0649',
     reviveOnce: '\u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629 \u0641\u064a \u0627\u0644\u0644\u0639\u0628\u0629',
     sound: '\u0627\u0644\u0635\u0648\u062a',
     langName: 'English',
@@ -784,7 +900,7 @@ var I18N = {
     lbTitle: '\u0623\u0641\u0636\u0644 \u0627\u0644\u062c\u0648\u0644\u0627\u062a',
     lbEmpty: '\u0645\u0641\u064a\u0634 \u062c\u0648\u0644\u0627\u062a \u0644\u0633\u0647',
     coinsEarned: '\u0639\u0645\u0644\u0629',
-    rankLabel: '\u0627\u0644\u0645\u0631\u0643\u0632', bestWave: '\u0623\u0639\u0644\u0649 \u0645\u0648\u062c\u0629',
+    rankLabel: '\u0627\u0644\u0645\u0631\u0643\u0632', bestWave: '\u0623\u0639\u0644\u0649 \u0645\u0648\u062c\u0629', bestLevel: '\u0623\u0639\u0644\u0649 \u0645\u0633\u062a\u0648\u0649',
     timeUp: '\u0627\u0644\u0648\u0642\u062a \u062e\u0644\u0635!',
     giftClaimed: '+\u0665\u0660 \u0639\u0645\u0644\u0629 \u0645\u0646 \u0627\u0644\u0647\u062f\u064a\u0629',
     notEnough: '\u0645\u0641\u064a\u0634 \u0639\u0645\u0644\u0627\u062a \u0643\u0641\u0627\u064a\u0629',
@@ -1157,10 +1273,10 @@ var G = {
   pieces: [null, null, null],
   score: 0, shown: 0, streak: 0, wave: 1, wavePoints: 0, goal: 600,
   dragging: null, pops: {}, clears: [], particles: [], floats: [],
-  shake: 0, shakeT: 0, busy: 0, timers: [], now: 0, reviveUsed: false,
+  shake: 0, shakeT: 0, busy: 0, timers: [], now: 0, reviveUsed: false, flash: 0,
   frozen: false, freezeAt: 0, mode: 'classic', timeLeft: 0, coinsEarned: 0, reason: '',
   overAt: 0, firstMoveDone: false, waveFlash: 0,
-  hold: null, holdLocked: false, cold: 0, skips: 0,
+  hold: null, holdLocked: false, cold: 0, skips: 0, tut: 0, tutT: 0, tutMoves: 0,
 
   tide: 0, tideT: 0, surge: 0, drowned: 0, tidePulse: 0
 };
@@ -1245,6 +1361,7 @@ function tideStep(dt) {
 }
 
 function goalFor(w) { return 250 + (w - 1) * 200; }
+function classicGoalFor(w) { return 150 + (w - 1) * 150; }
 function mult() { return 1 + 0.25 * Math.min(Math.max(G.streak - 1, 0), 12); }
 
 function later(ms, fn) { G.timers.push({ at: G.now + ms, fn: fn }); }
@@ -1307,9 +1424,24 @@ function addFloat(x, y, text, color) {
 }
 
 var PROF = { coins: 0, gift: 0, giftGoal: 40, scores: [] };
+var REVIVE_COINS = 25;
+var THEME_COINS = 120;
+var ACH = [
+  { id: 'first', coins: 20, test: function (s) { return s.lines >= 1; } },
+  { id: 'combo3', coins: 30, test: function (s) { return s.bestStreak >= 3; } },
+  { id: 'level5', coins: 40, test: function (s) { return s.bestLevel >= 5; } },
+  { id: 'score1k', coins: 50, test: function (s) { return s.bestScore >= 1000; } },
+  { id: 'four', coins: 60, test: function (s) { return s.bestLines >= 4; } },
+  { id: 'games10', coins: 70, test: function (s) { return s.games >= 10; } }
+];
+function statsDefault() { return { lines: 0, bestStreak: 0, bestLevel: 1, bestScore: 0, bestLines: 0, games: 0 }; }
 var mode = store(LS_MODE) || 'classic';
 
 function loadProf() {
+  PROF.stats = statsDefault();
+  if (!PROF.ach || typeof PROF.ach !== 'object') PROF.ach = {};
+  if (!PROF.themes || typeof PROF.themes !== 'object') PROF.themes = { tide: 1 };
+  if (!PROF.theme || !PALETTES[PROF.theme]) PROF.theme = 'tide';
   try {
     var raw = store(LS_PROF);
     if (!raw) return;
@@ -1319,6 +1451,13 @@ function loadProf() {
     PROF.gift = Math.max(0, parseFloat(o.gift) || 0);
     PROF.giftGoal = Math.max(10, parseInt(o.giftGoal, 10) || 40);
     if (Array.isArray(o.scores)) PROF.scores = o.scores.slice(0, 10);
+    PROF.stats = statsDefault();
+    if (o.stats && typeof o.stats === 'object') {
+      for (var k in PROF.stats) if (typeof o.stats[k] === 'number') PROF.stats[k] = o.stats[k];
+    }
+    PROF.ach = (o.ach && typeof o.ach === 'object') ? o.ach : {};
+    PROF.themes = (o.themes && typeof o.themes === 'object') ? o.themes : { tide: 1 };
+    PROF.theme = (typeof o.theme === 'string' && PALETTES[o.theme]) ? o.theme : 'tide';
   } catch (e) {}
 }
 function saveProf() { try { store(LS_PROF, JSON.stringify(PROF)); } catch (e) {} }
@@ -1480,6 +1619,15 @@ function placePiece(idx, r0, c0, fromHold) {
   var ln = linesFor(p.shape, r0, c0);
   var lines = ln.rows.length + ln.cols.length;
   if (lines) G.lines = (G.lines || 0) + lines;
+  if (G.tut === 1 && lines > 0) tutStep2();
+  else if (G.tut === 2) {
+    G.tutMoves++;
+    if (lines > 0 || G.tutMoves >= 3) finishTutorial();
+  }
+  if (lines) {
+    PROF.stats.lines += lines;
+    if (lines > PROF.stats.bestLines) PROF.stats.bestLines = lines;
+  }
 
   if (lines === 0) {
     if (G.streak > 0) {
@@ -1495,6 +1643,7 @@ function placePiece(idx, r0, c0, fromHold) {
 
   G.streak++;
   G.cold = 0;
+  if (G.streak > PROF.stats.bestStreak) PROF.stats.bestStreak = G.streak;
   if (G.streak === 2 && store('bt_comboTip') !== '1') { store('bt_comboTip', '1'); showToast(t('comboTip')); }
   if (G.mode === 'rush') {
 
@@ -1543,7 +1692,10 @@ function placePiece(idx, r0, c0, fromHold) {
   addFloat(fx, fy - L.cell * 0.5, '+' + gain, '#ffd166');
   if (G.streak >= 2) {
     addFloat(fx, fy - L.cell * 1.5, t('combo') + ' x' + G.streak, '#7ff0e4');
+    var tier = G.streak >= 6 ? t('juiceInsane') : (G.streak >= 4 ? t('juiceGreat') : (G.streak >= 3 ? t('juiceNice') : ''));
+    if (tier) addFloat(fx, fy - L.cell * 2.5, tier, '#ffd166');
   }
+  if (lines >= 2) { G.flash = Math.min(1, 0.55 + lines * 0.15); }
 
   var empty = true;
   for (var q2 = 0; q2 < G.grid.length; q2++) if (G.grid[q2]) { empty = false; break; }
@@ -1558,8 +1710,51 @@ function placePiece(idx, r0, c0, fromHold) {
   afterMove();
 }
 
+function syncTutChrome() {
+  var on = !!G.tut && !screensOpen;
+  var b = $('tutBanner'), s = $('tutSkip');
+  if (b) b.classList.toggle('on', on);
+  if (s) s.classList.toggle('on', on);
+  if ($('waveWrap')) $('waveWrap').style.visibility = on ? 'hidden' : '';
+}
+
+function tutBanner(txt) {
+  var el = $('tutTxt');
+  if (el) el.textContent = txt;
+  syncTutChrome();
+}
+
+function startTutorial() {
+  G.tut = 1; G.tutT = 0; G.tutMoves = 0;
+  G.grid.fill(0);
+  var row = ROWS - 1, c;
+  for (c = 0; c < COLS - 1; c++) G.grid[row * COLS + c] = (c % 3) + 1;
+  for (c = 0; c < 3; c++) G.grid[(ROWS - 2) * COLS + c] = ((c + 1) % 3) + 1;
+  var one = null;
+  for (c = 0; c < SHAPES.length; c++) if (SHAPES[c].n === 1) { one = SHAPES[c]; break; }
+  G.pieces = [{ shape: one || SHAPES[0], color: 2 }, null, null];
+  G.hold = null; G.holdLocked = false;
+  G.score = 0; G.shown = 0; G.wavePoints = 0; G.streak = 0; G.cold = 0;
+  tutBanner(t('tut1'));
+}
+
+function tutStep2() {
+  G.tut = 2; G.tutT = 0; G.tutMoves = 0;
+  tutBanner(t('tut2'));
+  addFloat(L.bx + L.board / 2, L.by + L.bh * 0.32, t('tutWow'), '#ffd166');
+  for (var i = 0; i < 30; i++) burst(L.bx + Math.random() * L.board, L.by + Math.random() * L.bh, (Math.random() * COLORS.length) | 0, 4, 1.4);
+  Snd.wave(); G.shake = 1; G.shakeT = 0;
+}
+
+function finishTutorial() {
+  G.tut = 0; G.tutMoves = 0;
+  store('bt_tut', '1');
+  syncTutChrome();
+}
+
 function afterMove() {
   if (G.mode === 'adventure' && G.wavePoints >= G.goal) { waveUp(); return; }
+  if (G.mode === 'classic' && G.wavePoints >= G.goal) { waveUp(true); return; }
   var remaining = G.pieces.filter(function (p) { return p; });
   if (remaining.length === 0) { newPieces(); remaining = G.pieces; }
   var fits = remaining.some(function (p) { return anyPlacement(p.shape); });
@@ -1578,15 +1773,15 @@ function skipSet() {
   if (!fits) later(300, gameOver);
 }
 
-function waveUp() {
+function waveUp(isLevel) {
   G.busy++;
   G.waveFlash = 1;
-  var bonus = 150 * G.wave;
+  var bonus = isLevel ? 120 + 80 * G.wave : 150 * G.wave;
   addScore(bonus);
-  earnCoins(5);
+  earnCoins(isLevel ? 8 : 5);
   Snd.wave();
   G.shake = 1; G.shakeT = 0;
-  showToast(t('waveUp') + ' ' + (G.wave + 1));
+  showToast((isLevel ? t('levelUp') : t('waveUp')) + ' ' + (G.wave + 1));
 
   for (var r = 0; r < ROWS; r++) {
     for (var c = 0; c < COLS; c++) {
@@ -1603,10 +1798,10 @@ function waveUp() {
     G.clears.length = 0;
     G.floats.length = 0;
     G.wave++;
+    if (G.wave > PROF.stats.bestLevel) PROF.stats.bestLevel = G.wave;
     G.wavePoints = 0;
-    G.goal = goalFor(G.wave);
-    G.tc = tideFor(G.wave, G.mode);
-    if (G.mode !== 'rush') G.tideT = 0;
+    G.goal = (G.mode === 'classic') ? classicGoalFor(G.wave) : goalFor(G.wave);
+    if (!isLevel) { G.tc = tideFor(G.wave, G.mode); if (G.mode !== 'rush') G.tideT = 0; }
     G.streak = 0;
     newPieces();
     G.busy = Math.max(0, G.busy - 1);
@@ -1624,6 +1819,11 @@ function gameOver(reason) {
   Snd.over();
   games++;
   store(LS_GAMES, String(games));
+  PROF.stats.games++;
+  if (G.score > PROF.stats.bestScore) PROF.stats.bestScore = G.score;
+  if (G.wave > PROF.stats.bestLevel) PROF.stats.bestLevel = G.wave;
+  saveProf();
+  checkAch();
   var runCoins = Math.floor(G.score / 80) + Math.max(0, G.wave - 1) * 2 + Math.floor((G.lines || 0) / 4);
   if (runCoins > 0) earnCoins(runCoins);
   var isBest = G.score > best;
@@ -1640,17 +1840,99 @@ function gameOver(reason) {
   var meta = (G.mode === 'rush' ? t('modeRush') + ' 60s' : modeName(G.mode));
   if (rank) meta += '   \u00b7   ' + t('rankLabel') + ' #' + rank;
   if (G.coinsEarned > 0) meta += '   \u00b7   +' + G.coinsEarned + ' ' + t('coinsEarned');
-  $('overWave').textContent = t('bestWave') + ' ' + bestWave;
-  $('overWave').style.display = (G.mode === 'classic') ? 'none' : '';
+  $('overWave').textContent = (G.mode === 'classic' ? t('bestLevel') : t('bestWave')) + ' ' + bestWave;
+  $('overWave').style.display = '';
   $('overMeta').textContent = meta;
 
   $('btnRevive').style.display = G.reviveUsed ? 'none' : 'block';
-  $('btnRevive').textContent = t('revive');
+  $('btnRevive').textContent = reviveLabel();
   showScreen('scrOver');
   celiaShell('onGameClose');
   $('hud').className = '';
   $('topBtns').className = '';
   renderProfile();
+}
+
+function checkAch() {
+  var got = null;
+  for (var i = 0; i < ACH.length; i++) {
+    var a = ACH[i];
+    if (PROF.ach[a.id]) continue;
+    if (a.test(PROF.stats)) { PROF.ach[a.id] = 1; PROF.coins += a.coins; got = a.id; }
+  }
+  if (got) {
+    saveProf();
+    renderProfile();
+    renderAch();
+    Snd.wave();
+    showToast(t('achGot') + ' ' + t('ach_' + got));
+  }
+  return !!got;
+}
+
+function renderAch() {
+  var list = $('achList');
+  if (!list) return;
+  var h = '', i, a, on;
+  for (i = 0; i < ACH.length; i++) {
+    a = ACH[i];
+    on = !!PROF.ach[a.id];
+    h += '<div class="ach-row' + (on ? ' on' : '') + '"><div class="t"><div class="n">' + t('ach_' + a.id) +
+      '</div><div class="d">' + t('achd_' + a.id) + '</div></div><div class="r">' +
+      (on ? '\u2713' : '+' + a.coins) + '</div></div>';
+  }
+  list.innerHTML = h;
+  if ($('achTitle')) $('achTitle').textContent = t('trophies');
+  if ($('achSub')) $('achSub').textContent = t('achSub');
+  if ($('btnAchBack')) $('btnAchBack').textContent = t('back');
+}
+
+function renderThemes() {
+  var grid = $('themeGrid');
+  if (!grid) return;
+  var keys = Object.keys(PALETTES), h = '', i, k, p, own, on, sw;
+  for (i = 0; i < keys.length; i++) {
+    k = keys[i];
+    p = PALETTES[k];
+    own = !!PROF.themes[k];
+    on = (PROF.theme === k);
+    sw = '';
+    for (var t2 = 0; t2 < p.tiles.length && t2 < 5; t2++) sw += '<i style="background:' + p.tiles[t2].b + '"></i>';
+    h += '<button class="theme-cell' + (on ? ' on' : '') + '" data-k="' + k + '"><div class="theme-sw">' + sw +
+      '</div><div class="lbl">' + (p.label || k) + '</div><div class="st">' +
+      (on ? t('themeOn') : (own ? t('themeOwn') : THEME_COINS + ' ' + t('coinsWord'))) + '</div></button>';
+  }
+  grid.innerHTML = h;
+  if ($('themesTitle')) $('themesTitle').textContent = t('themesWord');
+  if ($('themesSub')) $('themesSub').textContent = t('themesSub');
+  if ($('btnThemesBack')) $('btnThemesBack').textContent = t('back');
+  var cells = grid.querySelectorAll('.theme-cell');
+  for (i = 0; i < cells.length; i++) {
+    cells[i].addEventListener('click', function () { pickTheme(this.getAttribute('data-k')); });
+  }
+}
+
+function pickTheme(k) {
+  if (!PALETTES[k]) return;
+  Snd.init();
+  if (PROF.themes[k]) {
+    PROF.theme = k; applyPalette(k); saveProf(); Snd.ui(); renderThemes(); return;
+  }
+  if (PROF.coins >= THEME_COINS) {
+    PROF.coins -= THEME_COINS;
+    PROF.themes[k] = 1;
+    PROF.theme = k;
+    applyPalette(k);
+    saveProf(); renderProfile(); renderThemes();
+    Snd.wave(); showToast(t('themeBought'));
+  } else {
+    Snd.ui(); showToast(t('noCoins'));
+  }
+}
+
+function reviveLabel() {
+  if (PROF.coins >= REVIVE_COINS) return t('revive') + '  \u00b7  ' + REVIVE_COINS + ' ' + t('coinsWord');
+  return t('revive');
 }
 
 function revive() {
@@ -1690,7 +1972,7 @@ function newGame() {
   G.reason = '';
   G.grid.fill(0);
   G.score = 0; G.shown = 0; G.streak = 0; G.wave = 1; G.wavePoints = 0;
-  G.goal = goalFor(1); G.particles.length = 0; G.floats.length = 0;
+  G.goal = (mode === 'classic') ? classicGoalFor(1) : goalFor(1); G.particles.length = 0; G.floats.length = 0;
   G.clears.length = 0; G.pops = {}; G.timers.length = 0; G.busy = 0;
   G.reviveUsed = false; G.dragging = null; G.shake = 0; G.waveFlash = 0;
   G.hold = null; G.holdLocked = false; G.cold = 0; G.skips = 0;
@@ -1700,6 +1982,7 @@ function newGame() {
   celiaShell('onGameOpen');
   $('hud').className = 'on';
   $('topBtns').className = 'on';
+  if (mode === 'classic' && store('bt_tut') !== '1') startTutorial();
   syncHud();
 }
 
@@ -2109,6 +2392,49 @@ function dragTarget() {
   return { row: row, col: col, ok: ok, off: false };
 }
 
+function drawTutorial(dt) {
+  if (!G.tut || G.state !== 'play') return;
+  G.tutT = (G.tutT || 0) + dt;
+  var el = $('tutBanner'), sk = $('tutSkip');
+  if (el) {
+    el.style.left = (L.bx + L.board / 2) + 'px';
+    el.style.top = Math.max(6, L.by - 54) + 'px';
+    el.style.transform = 'translateX(-50%)';
+  }
+  if (sk) {
+    sk.style.left = (L.bx + L.board / 2) + 'px';
+    sk.style.top = Math.max(6, L.trayY - 46) + 'px';
+    sk.style.transform = 'translateX(-50%)';
+  }
+  if (G.tut !== 1) return;
+  var tr = ROWS - 1, tc = COLS - 1;
+  var tx = cellX(tc) + L.cell / 2, ty = cellY(tr) + L.cell / 2;
+  var lay = trayLayout(), sx = tx, sy = ty;
+  for (var i = 0; i < lay.length; i++) if (lay[i].i === 0) { sx = lay[i].x + lay[i].w / 2; sy = lay[i].y + lay[i].h / 2; }
+  var p = (G.tutT % 1.8) / 1.8;
+  var e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+  var dx = sx + (tx - sx) * e, dy = sy + (ty - sy) * e;
+  var fade = p < 0.72 ? 1 : Math.max(0, 1 - (p - 0.72) / 0.28);
+  ctx.save();
+  ctx.globalAlpha = 0.5;
+  ctx.strokeStyle = 'rgba(159,240,230,0.9)';
+  ctx.lineWidth = Math.max(2, L.cell * 0.055);
+  ctx.setLineDash([L.cell * 0.2, L.cell * 0.16]);
+  ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(tx, ty); ctx.stroke();
+  ctx.setLineDash([]);
+  var pulse = 0.5 + 0.5 * Math.sin(G.tutT * 5.5);
+  ctx.globalAlpha = 0.16 + 0.24 * pulse;
+  ctx.fillStyle = '#9ff0e6';
+  roundRect(ctx, cellX(tc) + 1, cellY(tr) + 1, L.cell - 2, L.cell - 2, L.cell * 0.22);
+  ctx.fill();
+  ctx.globalAlpha = 0.95 * fade;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(dx, dy, L.cell * 0.24, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 0.3 * fade;
+  ctx.beginPath(); ctx.arc(dx, dy, L.cell * (0.24 + 0.2 * (1 - e)), 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
 function drawGhost() {
   var tg = dragTarget();
   if (!tg || !G.dragging) return;
@@ -2234,6 +2560,14 @@ function render(dt) {
     drawTray();
     drawHold();
     drawDragged();
+    drawTutorial(dt);
+    if (G.flash > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.22, G.flash * 0.18);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
   }
   ctx.save();
   ctx.beginPath();
@@ -2340,8 +2674,8 @@ function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 function syncHud() {
   var cls = (G.mode === 'classic');
   if (cls !== lastClassic) {
-    if ($('wavePill')) $('wavePill').style.display = cls ? 'none' : '';
-    if ($('goalBar')) $('goalBar').style.display = cls ? 'none' : '';
+    if ($('wavePill')) $('wavePill').style.display = '';
+    if ($('goalBar')) $('goalBar').style.display = '';
     lastClassic = cls;
   }
   var s = Math.round(G.shown);
@@ -2355,7 +2689,7 @@ function syncHud() {
     label = String(G.wave);
   }
   if (label !== lastWaveLabel) { $('waveVal').textContent = label; lastWaveLabel = label; }
-  var lbl = (G.mode === 'rush') ? (lang === 'ar' ? '\u0627\u0644\u0648\u0642\u062a' : 'TIME') : t('wave');
+  var lbl = (G.mode === 'rush') ? (lang === 'ar' ? '\u0627\u0644\u0648\u0642\u062a' : 'TIME') : (G.mode === 'classic' ? t('level') : t('wave'));
   if (lbl !== lastWaveLbl) { $('lblWave').textContent = lbl; lastWaveLbl = lbl; }
   var pct = (G.mode === 'rush')
     ? Math.max(0, Math.min(100, Math.round(G.timeLeft / 60 * 100)))
@@ -2429,15 +2763,17 @@ function showToast(txt) {
 
 function showScreen(id) {
   screensOpen = true;
-  ['scrStart', 'scrHow', 'scrPause', 'scrOver'].forEach(function (s) {
+  ['scrStart', 'scrHow', 'scrPause', 'scrOver', 'scrAch', 'scrThemes'].forEach(function (s) {
     $(s).classList.toggle('on', s === id);
   });
   syncHoldLabel();
+  syncTutChrome();
 }
 function hideScreens() {
   screensOpen = false;
-  ['scrStart', 'scrHow', 'scrPause', 'scrOver'].forEach(function (s) { $(s).classList.remove('on'); });
+  ['scrStart', 'scrHow', 'scrPause', 'scrOver', 'scrAch', 'scrThemes'].forEach(function (s) { $(s).classList.remove('on'); });
   syncHoldLabel();
+  syncTutChrome();
 }
 
 function applyLang() {
@@ -2452,7 +2788,9 @@ function applyLang() {
   $('lblBestStart').textContent = t('best');
   $('lblScore').textContent = t('score');
   $('lblBest').textContent = t('best');
-  $('lblWave').textContent = t('wave');
+  $('btnAch').textContent = t('trophies');
+  $('btnThemes').textContent = t('themesWord');
+  $('lblWave').textContent = (G.mode === 'classic') ? t('level') : t('wave'); lastWaveLbl = '';
   $('htpTitle').textContent = t('htpTitle');
   $('htpSub').textContent = t('htpSub');
   $('htp1').textContent = t('htp1');
@@ -2469,7 +2807,7 @@ function applyLang() {
   $('overSub').textContent = t('overSub');
   if ($('overWave')) $('overWave').textContent = t('bestWave') + ' ' + bestWave;
   $('btnAgain').textContent = t('again');
-  $('btnRevive').textContent = t('revive');
+  $('btnRevive').textContent = reviveLabel();
   $('btnHome').textContent = t('home');
   $('btnShare').textContent = t('share');
   $('lblFinal').textContent = t('score');
@@ -2543,15 +2881,33 @@ $('btnRevive').addEventListener('click', function () {
     b.disabled = false;
     revive();
   };
+  if (!window.BloksuAds || !window.BloksuAds.showRewarded) {
+    b.disabled = false;
+    if (PROF.coins >= REVIVE_COINS) { PROF.coins -= REVIVE_COINS; saveProf(); renderProfile(); revive(); }
+    else showToast(t('noCoins'));
+    return;
+  }
   window.BloksuAds.showRewarded(grant, function () {
     b.disabled = false;
-    showToast(lang === 'ar' ? '\u0627\u0644\u0625\u0639\u0644\u0627\u0646 \u0645\u0634 \u0645\u062a\u0627\u062d' : 'Ad not available');
+    if (PROF.coins >= REVIVE_COINS) {
+      PROF.coins -= REVIVE_COINS;
+      saveProf();
+      renderProfile();
+      revive();
+      return;
+    }
+    showToast(t('noCoins'));
   });
 });
 $('modeClassic').addEventListener('click', function () { setMode('classic'); Snd.ui(); });
 $('modeRush').addEventListener('click', function () { setMode('rush'); Snd.ui(); });
 $('modeAdventure').addEventListener('click', function () { setMode('adventure'); Snd.ui(); });
 $('btnSkip').addEventListener('click', function () { skipSet(); });
+$('btnAch').addEventListener('click', function () { Snd.ui(); renderAch(); showScreen('scrAch'); });
+$('btnThemes').addEventListener('click', function () { Snd.ui(); renderThemes(); showScreen('scrThemes'); });
+$('btnAchBack').addEventListener('click', function () { Snd.ui(); showScreen('scrStart'); });
+$('btnThemesBack').addEventListener('click', function () { Snd.ui(); showScreen('scrStart'); });
+$('tutSkip').addEventListener('click', function () { Snd.ui(); finishTutorial(); });
 $('btnGift').addEventListener('click', function () {
   if (PROF.gift < PROF.giftGoal) return;
   PROF.coins += 50;
@@ -2601,6 +2957,7 @@ function frame(ts) {
   var keys = Object.keys(G.pops);
   for (var j = 0; j < keys.length; j++) G.pops[keys[j]].t += dt;
   if (G.shake > 0) { G.shake = Math.max(0, G.shake - dt * 2.6); }
+  if (G.flash > 0) { G.flash = Math.max(0, G.flash - dt * 2.4); }
 
   if (G.score !== G.shown) {
     var diff = G.score - G.shown;
@@ -2618,10 +2975,10 @@ function frame(ts) {
 }
 
 function boot() {
-  applyPalette(paletteKey);
+  loadProf();
+  applyPalette(PROF.theme || paletteKey);
   layout();
   initDrift();
-  loadProf();
   setMode(mode);
   applyLang();
   renderProfile();
