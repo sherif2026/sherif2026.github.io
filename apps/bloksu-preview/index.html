@@ -9,8 +9,20 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<!-- Portal SDK: uncomment and set the gameId when the portal account exists.
--->
+<!-- GamePix SDK. Loaded lazily and never a hard dependency: if the CDN is slow, blocked
+     or absent, the game boots and plays exactly as it does on every other portal. -->
+<script>
+(function () {
+  try { window.GamePixConfig = { lifecycle: 'manual' }; } catch (e) {}
+  try {
+    var s = document.createElement('script');
+    s.src = 'https://integration.gamepix.com/sdk/v3/gamepix.sdk.js';
+    s.async = true;
+    s.onerror = function () { window.__gamepixFailed = true; };
+    (document.head || document.documentElement).appendChild(s);
+  } catch (e) {}
+})();
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23061a24'/%3E%3Crect x='9' y='9' width='21' height='21' rx='5' fill='%232ec4b6'/%3E%3Crect x='34' y='9' width='21' height='21' rx='5' fill='%23ffb703'/%3E%3Crect x='9' y='34' width='21' height='21' rx='5' fill='%23ef476f'/%3E%3Crect x='34' y='34' width='21' height='21' rx='5' fill='%234cc9f0'/%3E%3C/svg%3E">
 <style>
   :root{
@@ -619,9 +631,11 @@
    Bloksu — a block puzzle for the web.
    Single file, no dependencies, no network calls, no tracking.
 
-   PORTAL BRIDGE (one config change connects a portal):
-     Set PORTAL.provider = 'gamedistribution' and PORTAL.gameId = '<id>' near the
-     bottom of this file, then uncomment the SDK <script> in <head>. Nothing else.
+   PORTAL BRIDGE (ads, portal-agnostic):
+     GamePix is detected automatically: their SDK script is in <head>, and when
+     window.GamePix appears the bridge attaches, reports lifecycle, and routes the
+     same three ad slots through GamePix.ads. If the SDK never loads, provider stays
+     'none' and the game runs exactly as it does on every other portal.
 
      Ad slots already wired:
        preroll   the Play button, requested inside its press handler
@@ -1980,6 +1994,7 @@ function newGame() {
   newPieces();
   hideScreens();
   celiaShell('onGameOpen');
+  PORTAL.gameStart();
   $('hud').className = 'on';
   $('topBtns').className = 'on';
   if (mode === 'classic' && store('bt_tut') !== '1') startTutorial();
@@ -2998,6 +3013,11 @@ function boot() {
   renderProfile();
   syncHud();
   celiaShell('onGameClose');
+  (function watchGamePix(tries) {
+    if (PORTAL.attachGamePix()) return;
+    if (tries <= 0) return;
+    setTimeout(function () { watchGamePix(tries - 1); }, 500);
+  })(24);
   requestAnimationFrame(frame);
 }
 
@@ -3064,12 +3084,75 @@ PORTAL.attach = function () {
   if (sdk.isReady === true || sdk.SDK_READY === true) self.ready = true;
 };
 
+PORTAL.attachGamePix = function () {
+  var gp = window.GamePix;
+  if (!gp || this.sdk) return false;
+  this.provider = 'gamepix';
+  this.sdk = gp;
+  var self = this;
+  try {
+    if (gp.events && typeof gp.events.on === 'function') {
+      gp.events.on('pause', function () { freezeGame(); });
+      gp.events.on('resume', function () {
+        unfreezeGame();
+        self.inAd = false;
+        if (self.safety) { clearTimeout(self.safety); self.safety = null; }
+        var d = self.pendingDone;
+        self.pendingDone = null;
+        if (d) d(true);
+      });
+    }
+  } catch (e) {}
+  var ready = function () {
+    self.ready = true;
+    var q = self.waiting.slice();
+    self.waiting.length = 0;
+    for (var i = 0; i < q.length; i++) self.fire(q[i].kind, q[i].done);
+  };
+  try {
+    if (gp.lifecycle) {
+      try { gp.lifecycle.loading(100); } catch (e2) {}
+      var p = gp.lifecycle.loaded();
+      if (p && typeof p.then === 'function') p.then(ready, ready);
+      else ready();
+    } else ready();
+  } catch (e) { ready(); }
+  return true;
+};
+
+PORTAL.gameStart = function () {
+  if (this.provider !== 'gamepix' || !this.sdk || !this.sdk.lifecycle) return;
+  try { this.sdk.lifecycle.gameStart(); } catch (e) {}
+};
+
 PORTAL.fire = function (kind, done) {
   var self = this;
   if (!this.sdk || !this.ready) { done(false); return; }
   if (this.inAd) { done(false); return; }
   this.inAd = true;
   this.pendingDone = done;
+  if (this.provider === 'gamepix') {
+    var gp = this.sdk;
+    var fn = (kind === 'rewarded') ? (gp.ads && gp.ads.reward) : (gp.ads && gp.ads.interstitial);
+    var pr = null;
+    if (typeof fn !== 'function') { this.inAd = false; this.pendingDone = null; done(false); return; }
+    try { pr = fn.call(gp.ads); } catch (e) { pr = null; }
+    if (!pr || typeof pr.then !== 'function') { this.inAd = false; this.pendingDone = null; done(false); return; }
+    var settle = function (ok) {
+      self.inAd = false;
+      if (self.safety) { clearTimeout(self.safety); self.safety = null; }
+      var d = self.pendingDone;
+      self.pendingDone = null;
+      if (d) d(ok);
+    };
+    pr.then(function (r) { settle(!!(r && r.success)); }, function () { settle(false); });
+    var wait = (kind === 'preroll') ? 1500 : ((kind === 'midroll') ? 8000 : 60000);
+    this.safety = setTimeout(function () {
+      self.safety = null;
+      if (self.pendingDone) settle(false);
+    }, wait);
+    return;
+  }
   var called = false;
   try {
     var type = (kind === 'rewarded')
