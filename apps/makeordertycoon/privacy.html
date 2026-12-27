@@ -83,6 +83,17 @@
       <h2>٨. تواصل</h2>
       <p>أي سؤال عن الخصوصية: <b>support@celiagames.com</b></p>
 
+      <h2>٩. الأذونات</h2>
+      <p>دي كل الأذونات اللي بيدّعيها ملف التطبيق، واحد واحد:</p>
+      <ul>
+        <li><code>android.permission.INTERNET</code> و<code>android.permission.ACCESS_NETWORK_STATE</code>: لطلب الإعلانات من الشبكة، وللتأكد من وجود اتصال قبل الطلب.</li>
+        <li><code>com.google.android.gms.permission.AD_ID</code>: معرّف الإعلانات، بتقراه شبكات الإعلان لعرض الإعلانات وقياسها.</li>
+        <li><code>android.permission.ACCESS_ADSERVICES_TOPICS</code> و<code>android.permission.ACCESS_ADSERVICES_ATTRIBUTION</code>: إشارات خصوصية أندرويد 14، تعلنها حزم الإعلان.</li>
+        <li><code>android.permission.FOREGROUND_SERVICE</code> و<code>android.permission.WAKE_LOCK</code>: علشان الإعلان يخلص من غير ما الشاشة تنام.</li>
+        <li><code>com.huawei.permission.sec.ACCESS_UDID</code> و<code>com.hihonor.permission.sec.ACCESS_UDID</code>: معرّفات جهاز تطلبها حزمة إعلانات هواوي على هواتف هواوي وهونر. ولا نستخدمها نحن.</li>
+      </ul>
+      <p>والتطبيق ما بيصرّحش بأي إذن للكاميرا أو الموقع أو الميكروفون أو جهات الاتصال أو الصور أو الملفات أو التقويم أو الرسائل.</p>
+
       <div class="note">اللعبة مش تطبيق توصيل حقيقي: مفيش طلبات حقيقية، مفيش فلوس حقيقية، ومفيش مطاعم بتستلم حاجة.</div>
     </section>
   </div>
@@ -129,11 +140,22 @@
       <h2>8. Contact</h2>
       <p>Privacy questions: <b>support@celiagames.com</b></p>
 
+      <h2>9. Permissions</h2>
+      <p>This is every permission the app&#39;s manifest declares, one by one:</p>
+      <ul>
+        <li><code>android.permission.INTERNET</code> and <code>android.permission.ACCESS_NETWORK_STATE</code>: to request ads over the network, and to check for a connection first.</li>
+        <li><code>com.google.android.gms.permission.AD_ID</code>: the advertising identifier, read by the ad networks to serve and measure ads.</li>
+        <li><code>android.permission.ACCESS_ADSERVICES_TOPICS</code> and <code>android.permission.ACCESS_ADSERVICES_ATTRIBUTION</code>: Android 14 Privacy Sandbox signals, declared by the ad SDKs.</li>
+        <li><code>android.permission.FOREGROUND_SERVICE</code> and <code>android.permission.WAKE_LOCK</code>: so an ad can play to its end without the screen sleeping.</li>
+        <li><code>com.huawei.permission.sec.ACCESS_UDID</code> and <code>com.hihonor.permission.sec.ACCESS_UDID</code>: device identifiers that Huawei&#39;s ad SDK asks for on Huawei and Honor phones. We do not use them ourselves.</li>
+      </ul>
+      <p>The app declares no permission for camera, location, microphone, contacts, photos, files, calendar or messages.</p>
+
       <div class="note">This is not a real delivery app: no real orders, no real money, and no restaurant receives anything.</div>
     </section>
   </div>
 
-  <footer><span class="ar">آخر تعديل: ٢٦ ديسمبر ٢٠٢٦</span><span class="en">Last updated: 26 December 2026</span></footer>
+  <footer><span class="ar">آخر تعديل: ٢٧ ديسمبر ٢٠٢٦</span><span class="en">Last updated: 27 December 2026</span></footer>
 </div>
 <script>
 (function(){
