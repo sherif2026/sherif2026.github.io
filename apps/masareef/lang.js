@@ -10,6 +10,17 @@
 /* ---- English table, keyed by the Arabic source string ---- */
 /* BEGIN TABLE */
 window.CELIA_EN = {
+  "العملة": "Currency",
+  "المجموع والسجل يتبعان العملة المختارة. المبالغ القديمة لا تُحوَّل.": "Totals and history follow the chosen currency. Past amounts are not converted.",
+  "العملة اتغيرت": "Currency changed",
+  "جنيه مصري (EGP)": "Egyptian pound (EGP)",
+  "ريال سعودي (SAR)": "Saudi riyal (SAR)",
+  "درهم إماراتي (AED)": "UAE dirham (AED)",
+  "دينار كويتي (KWD)": "Kuwaiti dinar (KWD)",
+  "ريال قطري (QAR)": "Qatari riyal (QAR)",
+  "دولار أمريكي (USD)": "US dollar (USD)",
+  "يورو (EUR)": "Euro (EUR)",
+  "جنيه إسترليني (GBP)": "Pound sterling (GBP)",
   "مصاريفي": "Masareefi",
   "الإعدادات": "Settings",
   "أهلاً بك": "Welcome",
@@ -17,7 +28,7 @@ window.CELIA_EN = {
   "مصروف الشهر": "Spent this month",
   "الشهر السابق": "Previous month",
   "الشهر التالي": "Next month",
-  "ج.م": "EGP",
+  "ج.م": "E£",
   "مصروف اليوم": "Spent today",
   "عدد المصاريف": "Expenses",
   "أكبر مصروف": "Largest expense",

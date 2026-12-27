@@ -304,11 +304,11 @@ html[dir="ltr"] .themes > :first-child{margin-left:0}
           <button id="monthNext" aria-label="الشهر التالي">‹</button>
         </span>
       </div>
-      <div class="sum-amount"><span id="monthTotal">0</span><small>ج.م</small></div>
+      <div class="sum-amount"><span id="monthTotal">0</span><small class="curSym">ج.م</small></div>
       <div class="sum-row">
-        <div class="sum-cell"><div class="k">مصروف اليوم</div><div class="v"><span id="todayTotal">0</span> <span style="font-size:11px;color:var(--muted)">ج.م</span></div></div>
+        <div class="sum-cell"><div class="k">مصروف اليوم</div><div class="v"><span id="todayTotal">0</span> <span class="curSym" style="font-size:11px;color:var(--muted)">ج.م</span></div></div>
         <div class="sum-cell"><div class="k">عدد المصاريف</div><div class="v" id="monthCount">0</div></div>
-        <div class="sum-cell"><div class="k">أكبر مصروف</div><div class="v"><span id="monthMax">0</span> <span style="font-size:11px;color:var(--muted)">ج.م</span></div></div>
+        <div class="sum-cell"><div class="k">أكبر مصروف</div><div class="v"><span id="monthMax">0</span> <span class="curSym" style="font-size:11px;color:var(--muted)">ج.م</span></div></div>
       </div>
     </section>
 
@@ -341,11 +341,11 @@ html[dir="ltr"] .themes > :first-child{margin-left:0}
 
     <div id="rpBody">
       <div class="card rp-card">
-        <div class="rp-total"><span style="color:var(--muted);font-size:12.5px">إجمالي الشهر</span><span class="v"><span id="rpTotal">0</span> <span style="font-size:13px;color:var(--muted)">ج.م</span></span></div>
+        <div class="rp-total"><span style="color:var(--muted);font-size:12.5px">إجمالي الشهر</span><span class="v"><span id="rpTotal">0</span> <span class="curSym" style="font-size:13px;color:var(--muted)">ج.م</span></span></div>
         <div class="rp-meta">
           <div class="sum-cell"><div class="k">عدد المصاريف</div><div class="v" id="rpCount">0</div></div>
-          <div class="sum-cell"><div class="k">متوسط اليوم</div><div class="v"><span id="rpAvg">0</span> <span style="font-size:11px;color:var(--muted)">ج.م</span></div></div>
-          <div class="sum-cell"><div class="k">أعلى يوم</div><div class="v"><span id="rpPeak">0</span> <span style="font-size:11px;color:var(--muted)">ج.م</span></div></div>
+          <div class="sum-cell"><div class="k">متوسط اليوم</div><div class="v"><span id="rpAvg">0</span> <span class="curSym" style="font-size:11px;color:var(--muted)">ج.م</span></div></div>
+          <div class="sum-cell"><div class="k">أعلى يوم</div><div class="v"><span id="rpPeak">0</span> <span class="curSym" style="font-size:11px;color:var(--muted)">ج.م</span></div></div>
         </div>
         <div class="week" id="weekChart"></div>
       </div>
@@ -387,7 +387,7 @@ html[dir="ltr"] .themes > :first-child{margin-left:0}
     <div class="sheet-grab"></div>
     <h3>مصروف جديد</h3>
     <div class="amount-box">
-      <div class="cur">المبلغ بالجنيه</div>
+      <div class="cur">المبلغ</div>
       <div class="val" id="amountVal">0<span class="caret"></span></div>
     </div>
     <div class="chips" id="catChips"></div>
@@ -418,6 +418,10 @@ html[dir="ltr"] .themes > :first-child{margin-left:0}
     <div class="set-row" style="display:block">
       <div class="grow" style="margin-bottom:8px">شكل التطبيق</div>
       <div class="themes" id="themeList"></div>
+    </div>
+    <div class="set-row">
+      <div class="grow">العملة<div class="hint">المجموع والسجل يتبعان العملة المختارة. المبالغ القديمة لا تُحوَّل.</div></div>
+      <select id="curSel" style="padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:13px"><option value="EGP">جنيه مصري (EGP)</option><option value="SAR">ريال سعودي (SAR)</option><option value="AED">درهم إماراتي (AED)</option><option value="KWD">دينار كويتي (KWD)</option><option value="QAR">ريال قطري (QAR)</option><option value="USD">دولار أمريكي (USD)</option><option value="EUR">يورو (EUR)</option><option value="GBP">جنيه إسترليني (GBP)</option></select>
     </div>
     <div class="set-row">
       <div class="grow">سياسة الخصوصية<div class="hint">تفتح في المتصفح</div></div>
@@ -500,6 +504,7 @@ html[dir="ltr"] .themes > :first-child{margin-left:0}
       streak: { last: '', count: 0, best: 0, milestones: [] },
       unlocks: { themes: [], pack: false, reports: false },
       theme: 'light',
+      cur: 'EGP',
       today: { date: '', coins: 0, doubled: false }
     };
   }
@@ -516,6 +521,7 @@ html[dir="ltr"] .themes > :first-child{margin-left:0}
       if (!state.unlocks.themes) state.unlocks.themes = [];
       if (!state.today) state.today = fresh().today;
       if (typeof state.coins !== 'number') state.coins = WELCOME;
+      if (!state.cur) state.cur = 'EGP';
     } catch (e) { state = fresh(); }
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
@@ -528,6 +534,14 @@ html[dir="ltr"] .themes > :first-child{margin-left:0}
   function parseKey(k) { var p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
   function daysInMonth(y, m) { return new Date(y, m + 1, 0).getDate(); }
 
+  var CURRENCIES = [
+    { c: 'EGP', sym: 'ج.م' }, { c: 'SAR', sym: 'ر.س' }, { c: 'AED', sym: 'د.إ' }, { c: 'KWD', sym: 'د.ك' },
+    { c: 'QAR', sym: 'ر.ق' }, { c: 'USD', sym: '$' }, { c: 'EUR', sym: '€' }, { c: 'GBP', sym: '£' }
+  ];
+  function curSym() {
+    for (var i = 0; i < CURRENCIES.length; i++) if (CURRENCIES[i].c === state.cur) return CURRENCIES[i].sym;
+    return CURRENCIES[0].sym;
+  }
   function money(n) {
     var v = Math.round(n * 100) / 100;
     var s = v % 1 === 0 ? String(v) : v.toFixed(2);
@@ -635,6 +649,10 @@ html[dir="ltr"] .themes > :first-child{margin-left:0}
     $('todayLabel').textContent = DAYS[d.getDay()] + ' · ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
     $('monthName').textContent = monthLabel(viewMonth);
     $('rpMonth').textContent = monthLabel(viewMonth);
+    var cs = document.querySelectorAll('.curSym');
+    for (var i = 0; i < cs.length; i++) cs[i].textContent = curSym();
+    var sel = document.getElementById('curSel');
+    if (sel && sel.value !== state.cur) sel.value = state.cur;
   }
 
   function expenseRow(e) {
@@ -646,7 +664,7 @@ html[dir="ltr"] .themes > :first-child{margin-left:0}
       + '<div class="mid"><div class="t">' + esc(title) + '</div>'
       + (sub ? '<div class="s">' + esc(sub) + '</div>' : '')
       + '</div>'
-      + '<div class="amt">' + money(e.amount) + celiaT(' <span style="font-size:11px;color:var(--muted)">ج.م</span></div>')
+      + '<div class="amt">' + money(e.amount) + ' <span style="font-size:11px;color:var(--muted)">' + curSym() + '</span></div>'
       + '<button class="del" data-del="' + e.id + '" aria-label=celiaT("حذف")>✕</button>'
       + '</div>';
   }
@@ -680,7 +698,7 @@ html[dir="ltr"] .themes > :first-child{margin-left:0}
         if (curDay) html += '</div>';
         curDay = e.date;
         var dayTotal = sumOf(list.filter(function (x) { return x.date === curDay; }));
-        html += '<div class="day-group"><div class="day-head"><span>' + dayLabel(curDay) + '</span><span>' + money(dayTotal) + celiaT(' ج.م</span></div>');
+        html += '<div class="day-group"><div class="day-head"><span>' + dayLabel(curDay) + '</span><span>' + money(dayTotal) + ' ' + curSym() + '</span></div>';
       }
       html += expenseRow(e);
     }
@@ -927,6 +945,7 @@ html[dir="ltr"] .themes > :first-child{margin-left:0}
     $('seeAll').onclick = function () { switchTab('reports'); };
     $('btnSettings').onclick = function () { renderThemes(); openSheet('sheetSettings'); };
     $('btnCloseSettings').onclick = function () { closeSheet('sheetSettings'); };
+  $('curSel').onchange = function () { state.cur = this.value; save(); renderAll(); toast(celiaT('العملة اتغيرت')); };
 
     $('keypad').onclick = function (ev) {
       var k = ev.target.getAttribute('data-k');
