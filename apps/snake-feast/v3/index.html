@@ -2011,37 +2011,48 @@ function realHead(g, x, y, a, r, hue, tongue, sp) {
     }
   }
   if (sp.crest) {
-    var cxF = r * 0.14, NQ = 34, q, tp, th, RR, fx, fy, fpts = [];
+    /* basilisk: a hood, not a fan. Curved surface rising from the neck and
+       spreading up and out behind the skull, head in front of it. */
+    var hcx = r * 0.18, NQ = 40, q, tp, th, RR, hx, hy, hpts = [];
     for (q = 0; q <= NQ; q++) {
       tp = q / NQ;
-      th = (-0.96 + 1.92 * tp);                       /* radians, -48deg .. +48deg */
-      RR = r * (1.78 + 0.13 * Math.sin(tp * Math.PI * 5));
-      fx = cxF - Math.cos(th) * RR;
-      fy = Math.sin(th) * RR;
-      fpts.push([fx, fy]);
+      th = (-1.92 + 3.84 * tp);                       /* -110deg .. +110deg */
+      RR = r * (2.05 + 0.15 * Math.sin(tp * Math.PI * 4.5));
+      hx = hcx - Math.cos(th) * RR;
+      hy = Math.sin(th) * RR * 0.98;
+      hpts.push([hx, hy]);
     }
-    var fg = g.createRadialGradient(cxF, 0, r * 0.20, cxF, 0, r * 1.95);
-    fg.addColorStop(0, hsl(hue - 8, 36, 17));
-    fg.addColorStop(0.55, hsl(hue + 2, 38, 36));
-    fg.addColorStop(1, hsl(hue + 14, 30, 70));
+    var hg = g.createRadialGradient(hcx - r * 0.15, 0, r * 0.25, hcx - r * 0.55, 0, r * 2.25);
+    hg.addColorStop(0, hsl(hue - 10, 40, 14));
+    hg.addColorStop(0.42, hsl(hue - 2, 40, 26));
+    hg.addColorStop(0.78, hsl(hue + 8, 36, 44));
+    hg.addColorStop(1, hsl(hue + 16, 30, 66));
     g.beginPath();
-    g.moveTo(fpts[0][0], fpts[0][1]);
-    for (q = 1; q <= NQ; q++) g.lineTo(fpts[q][0], fpts[q][1]);
-    g.lineTo(cxF, 0);
+    g.moveTo(hpts[0][0], hpts[0][1]);
+    for (q = 1; q <= NQ; q++) g.lineTo(hpts[q][0], hpts[q][1]);
+    g.lineTo(hcx + r * 0.15, 0);
     g.closePath();
-    g.fillStyle = fg; g.fill();
-    g.strokeStyle = hsl(hue, 48, 10, 0.92); g.lineWidth = Math.max(1, r * 0.09); g.stroke();
-    /* lit rim along the frill edge */
+    g.fillStyle = hg; g.fill();
+    g.strokeStyle = hsl(hue, 50, 9, 0.92); g.lineWidth = Math.max(1, r * 0.085); g.stroke();
+    /* lit outer edge: the hood catches light along its rim */
     g.beginPath();
-    g.moveTo(fpts[1][0], fpts[1][1]);
-    for (q = 2; q < NQ; q++) g.lineTo(fpts[q][0], fpts[q][1]);
-    g.strokeStyle = 'rgba(226,246,255,.60)'; g.lineWidth = Math.max(0.8, r * 0.055); g.stroke();
-    /* faint ribs, well inside the fill so they never read as bars */
+    g.moveTo(hpts[1][0], hpts[1][1]);
+    for (q = 2; q < NQ; q++) g.lineTo(hpts[q][0], hpts[q][1]);
+    g.strokeStyle = 'rgba(232,250,255,.62)'; g.lineWidth = Math.max(0.9, r * 0.06); g.stroke();
+    /* inner face stays dark so the hood reads as a curved surface with depth */
+    var hg2 = g.createRadialGradient(hcx - r * 0.05, 0, r * 0.15, hcx - r * 0.35, 0, r * 1.45);
+    hg2.addColorStop(0, 'rgba(0,0,0,.42)'); hg2.addColorStop(1, 'rgba(0,0,0,0)');
+    g.beginPath();
+    g.moveTo(hpts[2][0], hpts[2][1]);
+    for (q = 3; q < NQ - 1; q++) g.lineTo(hpts[q][0], hpts[q][1]);
+    g.lineTo(hcx + r * 0.10, 0);
+    g.closePath(); g.fillStyle = hg2; g.fill();
+    /* soft ribs, barely there */
     for (q = 3; q < NQ - 1; q += 5) {
       g.beginPath();
-      g.moveTo(cxF - r * 0.18, 0);
-      g.quadraticCurveTo((cxF + fpts[q][0]) / 2, fpts[q][1] * 0.45, fpts[q][0] * 0.86 + cxF * 0.14, fpts[q][1] * 0.90);
-      g.strokeStyle = hsl(hue, 30, 20, 0.14); g.lineWidth = Math.max(0.5, r * 0.04); g.stroke();
+      g.moveTo(hcx - r * 0.10, 0);
+      g.quadraticCurveTo((hcx + hpts[q][0]) / 2, hpts[q][1] * 0.40, hpts[q][0] * 0.88 + hcx * 0.12, hpts[q][1] * 0.86);
+      g.strokeStyle = hsl(hue, 26, 78, 0.10); g.lineWidth = Math.max(0.6, r * 0.045); g.stroke();
     }
   }
   /* ---- skull ---- */
