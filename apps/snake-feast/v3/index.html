@@ -2011,11 +2011,11 @@ function realHead(g, x, y, a, r, hue, tongue, sp) {
     }
   }
   if (sp.crest) {
-    var cxF = -r * 0.30, NQ = 34, q, tp, th, RR, fx, fy, fpts = [];
+    var cxF = r * 0.14, NQ = 34, q, tp, th, RR, fx, fy, fpts = [];
     for (q = 0; q <= NQ; q++) {
       tp = q / NQ;
-      th = (-1.32 + 2.64 * tp);                       /* radians, -76deg .. +76deg */
-      RR = r * (1.62 + 0.13 * Math.sin(tp * Math.PI * 5));
+      th = (-0.96 + 1.92 * tp);                       /* radians, -48deg .. +48deg */
+      RR = r * (1.78 + 0.13 * Math.sin(tp * Math.PI * 5));
       fx = cxF - Math.cos(th) * RR;
       fy = Math.sin(th) * RR;
       fpts.push([fx, fy]);
