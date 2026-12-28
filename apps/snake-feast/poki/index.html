@@ -1761,6 +1761,294 @@ function render() {
   if (vignette) ctx.drawImage(vignette, 0, 0, cssW, cssH);
 }
 
+
+/* ============================================================
+   v2 realistic renderer (procedural, canvas only)
+   light from the upper left, cylindrical body, scale rows,
+   rim light, contact shadow, volume-shaded head with hood.
+   ============================================================ */
+var REAL = { on: true, stride: 1 };
+function realCatmull(ctl, seg) {
+  var out = [], i, j;
+  for (i = 0; i < ctl.length - 1; i++) {
+    var p0 = ctl[Math.max(0, i - 1)], p1 = ctl[i], p2 = ctl[i + 1], p3 = ctl[Math.min(ctl.length - 1, i + 2)];
+    for (j = 0; j < seg; j++) {
+      var t = j / seg, t2 = t * t, t3 = t2 * t;
+      out.push({
+        x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+        y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3)
+      });
+    }
+  }
+  out.push(ctl[ctl.length - 1]);
+  return out;
+}
+
+var REAL_SPECS = {
+  dragon:     { jw: 1.28, ln: 2.50, tip: 0.55, neck: 0.78, bodyW: 1.00, horns: 1, spines: 1 },
+  anaconda:   { jw: 1.80, ln: 1.95, tip: 1.15, neck: 0.94, bodyW: 1.22 },
+  cobra:      { jw: 1.22, ln: 2.55, tip: 0.30, neck: 0.68, bodyW: 1.00, hood: 1 },
+  sidewinder: { jw: 1.00, ln: 2.85, hd: 15, tip: 0.18, neck: 0.62, bodyW: 0.84 },
+  boa:        { jw: 1.52, ln: 2.40, hd: 11, tip: 0.96, neck: 0.84, bodyW: 1.14 },
+  basilisk:   { jw: 1.16, ln: 2.62, hd: 13, tip: 0.26, neck: 0.72, bodyW: 0.98, crest: 1 }
+};
+function realSpec(id) { return REAL_SPECS[id] || REAL_SPECS.cobra; }
+function realWf(f, neck) {
+  var nk = (neck === undefined) ? 0.70 : neck;
+  if (f < 0.11) return nk + (1 - nk) * (f / 0.11);
+  return 1 - Math.pow(Math.max(0, (f - 0.55) / 0.45), 1.6) * 0.82;
+}
+function realRibbon(g, pts, r, scale, col, dx, dy, alpha, neck) {
+  var n = pts.length, chunks = 7, i, k;
+  g.save();
+  if (alpha !== undefined) g.globalAlpha = alpha;
+  g.strokeStyle = col; g.lineCap = 'round'; g.lineJoin = 'round';
+  for (k = 0; k < chunks; k++) {
+    var a = Math.floor(n * k / chunks), b = Math.min(n - 1, Math.floor(n * (k + 1) / chunks));
+    if (b - a < 1) continue;
+    g.lineWidth = Math.max(0.7, r * 2 * scale * realWf(((a + b) / 2) / (n - 1), neck));
+    g.beginPath(); g.moveTo(pts[a].x + dx, pts[a].y + dy);
+    for (i = a + 1; i <= b; i++) g.lineTo(pts[i].x + dx, pts[i].y + dy);
+    g.stroke();
+  }
+  g.restore();
+}
+function realBody(g, pts, r, hue, detail, sp) {
+  sp = sp || REAL_SPECS.cobra;
+  r = r * sp.bodyW;
+  var neckW = sp.neck;
+  var n = pts.length, i, k, ri;
+  realRibbon(g, pts, r, 1.07, '#000', r * 0.30, r * 0.40, 0.30, neckW);
+  realRibbon(g, pts, r, 1.00, hsl(hue, 46, 7), 0, 0, undefined, neckW);
+  realRibbon(g, pts, r, 0.93, hsl(hue, 44, 20), -r * 0.05, -r * 0.07, undefined, neckW);
+  realRibbon(g, pts, r, 0.80, hsl(hue, 44, 33), -r * 0.16, -r * 0.22, undefined, neckW);
+  realRibbon(g, pts, r, 0.55, hsl(hue + 4, 50, 48), -r * 0.30, -r * 0.40, undefined, neckW);
+  realRibbon(g, pts, r, 0.22, 'rgba(255,255,255,.12)', -r * 0.44, -r * 0.58, undefined, neckW);
+  if (detail) {
+    var rows = [-0.60, -0.30, 0.0, 0.30, 0.60];
+    var step = Math.max(1, Math.round(n / 44));
+    for (ri = 0; ri < rows.length; ri++) {
+      for (i = (ri % 2) * Math.floor(step / 2); i < n - 2; i += step) {
+        var a2 = pts[Math.max(0, i - 2)], b2 = pts[Math.min(n - 1, i + 2)];
+        var ang = Math.atan2(b2.y - a2.y, b2.x - a2.x);
+        var nx = -Math.sin(ang), ny = Math.cos(ang);
+        var ww = r * realWf(i / (n - 1), neckW);
+        var cx = pts[i].x + nx * rows[ri] * ww, cy = pts[i].y + ny * rows[ri] * ww;
+        var rad = ww * 0.27;
+        g.beginPath(); g.arc(cx, cy, rad, ang - 1.25, ang + 1.25);
+        g.strokeStyle = 'rgba(0,0,0,' + (0.14 + 0.10 * Math.max(0, rows[ri])) + ')';
+        g.lineWidth = Math.max(0.5, ww * 0.09); g.stroke();
+        g.beginPath(); g.arc(cx, cy, rad * 0.86, ang - 1.15, ang + 1.15);
+        g.strokeStyle = 'rgba(255,255,255,' + (rows[ri] < 0 ? 0.15 : 0.08) + ')';
+        g.lineWidth = Math.max(0.4, ww * 0.07); g.stroke();
+      }
+    }
+  }
+  realRibbon(g, pts, r, 0.08, 'rgba(235,225,255,.55)', -r * 0.84, -r * 1.00, undefined, neckW);
+  if (sp.spines) {
+    var last = Math.min(n - 5, 30);
+    for (i = 3; i < last; i += 3) {
+      var sa = Math.atan2(pts[i + 1].y - pts[i - 1].y, pts[i + 1].x - pts[i - 1].x);
+      var snx = -Math.sin(sa), sny = Math.cos(sa);
+      var sw = r * realWf(i / (n - 1), neckW);
+      var hgt = sw * (1.85 - 0.95 * (i / last));
+      for (var sd = -1; sd <= 1; sd += 2) {
+        var bx = pts[i].x + snx * sd * sw * 0.34, by = pts[i].y + sny * sd * sw * 0.34;
+        var px2 = bx + snx * sd * hgt, py2 = by + sny * sd * hgt;
+        g.beginPath();
+        g.moveTo(bx - Math.cos(sa) * sw * 0.20, by - Math.sin(sa) * sw * 0.20);
+        g.quadraticCurveTo(bx + snx * sd * hgt * 0.70 - Math.cos(sa) * sw * 0.30,
+                           by + sny * sd * hgt * 0.70 - Math.sin(sa) * sw * 0.30,
+                           px2, py2);
+        g.quadraticCurveTo(bx + snx * sd * hgt * 0.55 + Math.cos(sa) * sw * 0.30,
+                           by + sny * sd * hgt * 0.55 + Math.sin(sa) * sw * 0.30,
+                           bx + Math.cos(sa) * sw * 0.26, by + Math.sin(sa) * sw * 0.26);
+        g.closePath();
+        g.fillStyle = hsl(hue + 8, 42, 58); g.fill();
+        g.strokeStyle = hsl(hue, 48, 9); g.lineWidth = Math.max(0.7, r * 0.07); g.stroke();
+      }
+    }
+  }
+}
+/* species head: one skull, parameterised. Silhouette carries the animal. */
+function realHead(g, x, y, a, r, hue, tongue, sp) {
+  sp = sp || REAL_SPECS.cobra;
+  g.save(); g.translate(x, y); g.rotate(a);
+  var w = sp.jw, ln = sp.ln, tip = sp.tip, hd = sp.hd || 0;
+  /* ---- things that grow out of the skull, behind it ---- */
+  if (sp.hood) {
+    var hg = g.createLinearGradient(r * 0.5, -r * 2.0, -r * 2.4, r * 2.0);
+    hg.addColorStop(0, hsl(hue, 44, 42)); hg.addColorStop(0.5, hsl(hue, 46, 25)); hg.addColorStop(1, hsl(hue, 48, 13));
+    g.beginPath();
+    g.moveTo(r * 0.75, -r * 0.80);
+    g.quadraticCurveTo(-r * 0.55, -r * 2.35, -r * 1.95, -r * 2.05);
+    g.quadraticCurveTo(-r * 2.90, -r * 1.55, -r * 2.90, 0);
+    g.quadraticCurveTo(-r * 2.90, r * 1.55, -r * 1.95, r * 2.05);
+    g.quadraticCurveTo(-r * 0.55, r * 2.35, r * 0.75, r * 0.80);
+    g.closePath();
+    g.fillStyle = hg; g.fill();
+    g.strokeStyle = hsl(hue, 50, 8); g.lineWidth = Math.max(1, r * 0.12); g.stroke();
+    for (var i = -1; i <= 1; i += 2) {
+      g.beginPath();
+      g.moveTo(r * 0.45, i * r * 0.70);
+      g.quadraticCurveTo(-r * 0.95, i * r * 1.70, -r * 2.45, i * r * 1.05);
+      g.strokeStyle = hsl(hue, 22, 76, 0.55); g.lineWidth = Math.max(1.2, r * 0.28); g.lineCap = 'round'; g.stroke();
+      g.beginPath();
+      g.moveTo(r * 0.45, i * r * 0.86);
+      g.quadraticCurveTo(-r * 0.95, i * r * 1.90, -r * 2.50, i * r * 1.20);
+      g.strokeStyle = hsl(hue, 55, 8, 0.5); g.lineWidth = Math.max(1, r * 0.12); g.stroke();
+    }
+  }
+  if (sp.horns) {
+    for (var hn = -1; hn <= 1; hn += 2) {
+      g.beginPath();
+      g.moveTo(-r * 0.30, hn * r * 0.55);
+      g.quadraticCurveTo(-r * 1.30, hn * r * 1.25, -r * 2.35, hn * r * 1.05);
+      g.strokeStyle = hsl(hue, 30, 12); g.lineWidth = Math.max(1.6, r * 0.42); g.lineCap = 'round'; g.stroke();
+      g.strokeStyle = hsl(hue, 26, 62); g.lineWidth = Math.max(1, r * 0.24); g.stroke();
+    }
+  }
+  /* ---- skull ---- */
+  var sg = g.createRadialGradient(r * 0.10, -r * 0.30, r * 0.1, r * 0.15, 0, r * 2.4);
+  sg.addColorStop(0, hsl(hue + 8, 54, 70 + hd * 0.45)); sg.addColorStop(0.40, hsl(hue, 48, 47 + hd)); sg.addColorStop(1, hsl(hue, 52, 19 + hd * 0.45));
+  g.beginPath();
+  g.moveTo(r * ln, -r * tip);
+  g.quadraticCurveTo(r * ln * 0.62, -r * w, r * 0.10, -r * w);
+  g.quadraticCurveTo(-r * 0.92, -r * w * 0.95, -r * 1.00, 0);
+  g.quadraticCurveTo(-r * 0.92, r * w * 0.95, r * 0.10, r * w);
+  g.quadraticCurveTo(r * ln * 0.62, r * w, r * ln, r * tip);
+  g.quadraticCurveTo(r * ln * 1.05, 0, r * ln, -r * tip);
+  g.closePath();
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = r * 0.5; g.shadowOffsetX = r * 0.12; g.shadowOffsetY = r * 0.22;
+  g.fillStyle = sg; g.fill();
+  g.restore();
+  g.strokeStyle = hsl(hue, 52, 8); g.lineWidth = Math.max(1, r * 0.13); g.stroke();
+  /* specular on the top of the skull */
+  g.beginPath(); g.moveTo(r * ln * 0.80, -r * 0.18);
+  g.quadraticCurveTo(r * ln * 0.45, -r * w * 0.62, r * 0.10, -r * w * 0.60);
+  g.strokeStyle = 'rgba(255,255,255,.26)'; g.lineWidth = Math.max(1, r * 0.20); g.lineCap = 'round'; g.stroke();
+  if (sp.crest) {
+    var cn = 5, cf0 = r * 1.95, cf1 = -r * 1.10;
+    g.beginPath();
+    g.moveTo(cf0, 0);
+    for (var c2 = 0; c2 < cn; c2++) {
+      var f1 = cf0 + (cf1 - cf0) * ((c2 + 0.5) / cn), f2 = cf0 + (cf1 - cf0) * ((c2 + 1) / cn);
+      var hgt = r * (1.85 - 0.70 * (c2 / cn));
+      g.lineTo(f1, -hgt); g.lineTo(f2, -r * 0.06);
+    }
+    g.lineTo(cf1, 0);
+    g.closePath();
+    g.fillStyle = hsl(hue + 6, 34, 62); g.fill();
+    g.strokeStyle = hsl(hue, 44, 9); g.lineWidth = Math.max(1, r * 0.11); g.stroke();
+    g.beginPath(); g.moveTo(cf0, -r * 0.05);
+    for (var c3 = 0; c3 < cn; c3++) { var g1 = cf0 + (cf1 - cf0) * ((c3 + 0.5) / cn); g.lineTo(g1, -r * (1.85 - 0.70 * (c3 / cn)) * 0.90); }
+    g.strokeStyle = hsl(hue, 30, 40, 0.55); g.lineWidth = Math.max(1, r * 0.09); g.stroke();
+  }
+  /* mouth line and jaw corner on both sides */
+  for (var m = -1; m <= 1; m += 2) {
+    g.beginPath();
+    g.moveTo(r * ln * 0.95, m * r * tip * 0.55);
+    g.quadraticCurveTo(r * ln * 0.55, m * r * w * 0.60, r * 0.12, m * r * w * 0.92);
+    g.strokeStyle = hsl(hue, 55, 7); g.lineWidth = Math.max(1, r * 0.12); g.lineCap = 'round'; g.stroke();
+    g.beginPath(); g.moveTo(r * 0.12, m * r * w * 0.92); g.lineTo(r * 0.38, m * r * w * 1.06);
+    g.lineWidth = Math.max(1, r * 0.10); g.stroke();
+  }
+  /* eyes at the widest part */
+  for (var e = -1; e <= 1; e += 2) {
+    g.beginPath(); g.arc(r * 0.55, e * r * w * 0.62, r * 0.28, 0, 7); g.fillStyle = '#12060f'; g.fill();
+    g.beginPath(); g.arc(r * 0.55, e * r * w * 0.62, r * 0.28, 0, 7);
+    g.strokeStyle = hsl(hue, 40, 78, 0.5); g.lineWidth = Math.max(0.6, r * 0.06); g.stroke();
+    g.beginPath(); g.arc(r * 0.50, e * r * w * 0.54, r * 0.09, 0, 7); g.fillStyle = 'rgba(255,255,255,.9)'; g.fill();
+  }
+  for (var n2 = -1; n2 <= 1; n2 += 2) {
+    g.beginPath(); g.arc(r * ln * 0.88, n2 * r * Math.max(0.12, tip * 0.5), r * 0.06, 0, 7);
+    g.fillStyle = hsl(hue, 55, 8, 0.85); g.fill();
+  }
+  if (tongue) {
+    g.beginPath(); g.moveTo(r * ln * 0.98, 0); g.lineTo(r * (ln * 0.98 + 0.85), 0);
+    g.strokeStyle = '#e0244a'; g.lineWidth = Math.max(1.5, r * 0.18); g.lineCap = 'round'; g.stroke();
+    g.beginPath(); g.moveTo(r * (ln * 0.98 + 0.85), 0); g.lineTo(r * (ln * 0.98 + 1.32), -r * 0.36);
+    g.moveTo(r * (ln * 0.98 + 0.85), 0); g.lineTo(r * (ln * 0.98 + 1.32), r * 0.36);
+    g.lineWidth = Math.max(1.2, r * 0.14); g.stroke();
+  }
+  g.restore();
+}
+function realHeadScale(s) {
+  var n = s.body ? s.body.length : 0;
+  return 0.74 + 0.26 * Math.min(1, n / 90);
+}
+function realSnakeDraw(s) {
+  var r = s.r, hue = s.hue, i;
+  var pts = [{ x: s.x, y: s.y }];
+  for (i = 0; i < s.body.length; i++) pts.push(s.body[i]);
+  if (pts.length < 3) return;
+  var sp = realSpec(s.skinId);
+  realBody(ctx, pts, r, hue, s === player, sp);
+  realHead(ctx, s.x, s.y, s.angle, r * realHeadScale(s), hue, Math.sin(s.tongue * 3) > 0.72, sp);
+  if (s.boosting) {
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.drawImage(glowSprite('#' + hslToHex(hue, 90, 65)), s.x - r * 3, s.y - r * 3, r * 6, r * 6);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  if (s.protect > 0) {
+    ctx.setLineDash([5, 6]);
+    ctx.strokeStyle = 'rgba(255,255,255,' + (0.10 + 0.08 * Math.sin(time * 6)) + ')';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(s.x, s.y, r * 2.1, 0, TAU); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
+/* the picker swatch: each species gets its own body pose, not just its own head */
+var REAL_POSES = {
+  sidewinder: [[10,22],[24,16],[38,24],[46,40],[38,54],[24,58]],
+  anaconda:   [[12,46],[22,32],[36,28],[50,38]],
+  cobra:      [[12,50],[22,36],[36,32],[48,40],[54,52]],
+  dragon:     [[16,52],[14,44],[24,34],[38,30],[50,34],[54,26]],
+  boa:        [[12,30],[24,24],[38,26],[48,34],[44,46]],
+  basilisk:   [[14,52],[12,36],[20,22],[34,16],[46,22],[48,38]]
+};
+var REAL_COIL_CACHE = {};
+function realCoil(id) {
+  if (REAL_COIL_CACHE[id]) return REAL_COIL_CACHE[id];
+  var raw = REAL_POSES[id] || REAL_POSES.cobra, ctl = [], i;
+  for (i = 0; i < raw.length; i++) ctl.push({ x: raw[i][0], y: raw[i][1] });
+  var out = realCatmull(ctl, 6).reverse();
+  REAL_COIL_CACHE[id] = out;
+  return out;
+}
+function realSwatch(cv, hue, id) {
+  var sp = realSpec(id);
+  var g = cv.getContext('2d'), W = cv.width, H = cv.height, k = H / 80;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+  g.setTransform(k, 0, 0, k, (W - 60 * k) / 2, (H - 68 * k) / 2);
+  var pts = realCoil(id), ZZ = 1.45, cxz = 0, cyz = 0, zi;
+  for (zi = 0; zi < pts.length; zi++) { cxz += pts[zi].x; cyz += pts[zi].y; }
+  cxz /= pts.length; cyz /= pts.length;
+  pts = pts.map(function (q) { return { x: cxz + (q.x - cxz) * ZZ, y: cyz + (q.y - cyz) * ZZ }; });
+  var p0 = pts[0], p3 = pts[3], ha = Math.atan2(p0.y - p3.y, p0.x - p3.x);
+  var hr = 5.1, reach = hr * 1.15, RB = 6.2;
+  var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, i, q;
+  for (i = 0; i < pts.length; i++) {
+    q = pts[i];
+    if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x;
+    if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y;
+  }
+  var bhw = RB * (sp.bodyW || 1) * 1.10 + 6.0;
+  x0 -= bhw; x1 += bhw; y0 -= bhw; y1 += bhw;
+  var hw = hr * Math.max(sp.jw, sp.ln * 0.72) * 1.2;
+  x0 = Math.min(x0, p0.x - hw); x1 = Math.max(x1, p0.x + hw);
+  y0 = Math.min(y0, p0.y - hw); y1 = Math.max(y1, p0.y + hw);
+  var tx = p0.x + Math.cos(ha) * (hr * sp.ln * 0.7 + hr * 1.7);
+  var ty = p0.y + Math.sin(ha) * (hr * sp.ln * 0.7 + hr * 1.7);
+  x0 = Math.min(x0, tx); x1 = Math.max(x1, tx);
+  y0 = Math.min(y0, ty); y1 = Math.max(y1, ty);
+  var pad = 1.6, bw = (x1 - x0) + pad * 2, bh = (y1 - y0) + pad * 2;
+  var k2 = Math.min(W / bw, H / bh);
+  g.setTransform(k2, 0, 0, k2, W / 2 - k2 * (x0 + x1) / 2, H / 2 - k2 * (y0 + y1) / 2);
+  realBody(g, pts, RB, hue, true, sp);
+  realHead(g, p0.x, p0.y, ha, hr, hue, true, sp);
+}
 function strokeTube(s, ox, oy, w, style) {
   var step = s.body.length > 90 ? 2 : 1;
   ctx.beginPath();
@@ -1771,6 +2059,7 @@ function strokeTube(s, ox, oy, w, style) {
   ctx.strokeStyle = style; ctx.lineWidth = w; ctx.stroke();
 }
 function drawSnake(s, vx0, vy0, vx1, vy1) {
+  if (s.real) { realSnakeDraw(s); return; }
   var r = s.r;
   var ball = bodySprite(s.hue, s.pat, false);
   var d = r * 2;
@@ -2076,10 +2365,20 @@ function buildSkins() {
     b.setAttribute('aria-pressed', String(i === skinIdx));
     b.title = lang === 'ar' ? s.ar : s.en;
     b.setAttribute('aria-label', b.title);
+    b.style.background = 'radial-gradient(120% 120% at 50% 38%, hsl(' + s.hue + ',46%,17%) 0%, hsl(' + (s.hue + 18) + ',40%,9%) 62%, rgba(255,255,255,.03) 100%)';
+    b.style.boxShadow = 'inset 0 0 0 1px hsla(' + s.hue + ',60%,60%,.22)';
     b.innerHTML = skinSVG(s) + '<span class="nm">' + (lang === 'ar' ? s.ar : s.en) + '</span>';
+    if (REAL.on) {
+      var rcv = document.createElement('canvas');
+      rcv.width = 420; rcv.height = 240; rcv.className = 'sw';
+      rcv.style.width = '100%'; rcv.style.height = '56px';
+      var svgEl = b.querySelector('svg');
+      if (svgEl) b.replaceChild(rcv, svgEl); else b.insertBefore(rcv, b.firstChild);
+      realSwatch(rcv, s.hue, s.id);
+    }
     b.onclick = function () {
       skinIdx = i; lsSet('sf_skin', String(i)); buildSkins(); sfxClick();
-      if (player) { player.hue = s.hue; player.pat = s.pat; }
+      if (player) { player.hue = s.hue; player.pat = s.pat; player.real = REAL.on ? s.id : null; }
     };
     el.skins.appendChild(b);
   });
@@ -2193,12 +2492,15 @@ function startGame() {
   score = 0; kills = 0; level = 1; combo = 0; comboT = 0;
   boostMeter = 1; venomCd = 0; shake = 0; slowmo = 0; diedCause = 'snake';
   var sk = SKINS[skinIdx];
+  window.__realSkin = REAL.on ? sk.id : null;
   var a = Math.random() * TAU, d = rand(0, WORLD_R * 0.5);
   player = new Snake({
     x: Math.cos(a) * d, y: Math.sin(a) * d, angle: rand(0, TAU),
     mass: START_MASS, hue: sk.hue, pat: sk.pat, protect: 2.4
   });
   player.boost = 1;
+  player.real = window.__realSkin;
+  player.skinId = window.__realSkin;
   snakes.push(player);
   spawnWorld();
   pointer.x = cssW / 2; pointer.y = cssH / 2 - 60; pointer.active = true;
