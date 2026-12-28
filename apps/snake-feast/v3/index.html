@@ -1816,64 +1816,154 @@ function realRibbon(g, pts, r, scale, col, dx, dy, alpha, neck) {
   }
   g.restore();
 }
+function realOutline(pts, r, neckW) {
+  var n = pts.length, L = [], R = [], i;
+  for (i = 0; i < n; i++) {
+    var a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+    var ang = Math.atan2(b.y - a.y, b.x - a.x);
+    var nx = -Math.sin(ang), ny = Math.cos(ang);
+    var w = r * realWf(i / (n - 1), neckW);
+    L.push({ x: pts[i].x + nx * w, y: pts[i].y + ny * w, nx: nx, ny: ny, w: w });
+    R.push({ x: pts[i].x - nx * w, y: pts[i].y - ny * w });
+  }
+  var p = new Path2D();
+  p.moveTo(L[0].x, L[0].y);
+  for (i = 1; i < n; i++) p.lineTo(L[i].x, L[i].y);
+  for (i = n - 1; i >= 0; i--) p.lineTo(R[i].x, R[i].y);
+  p.closePath();
+  return { path: p, L: L, R: R };
+}
 function realBody(g, pts, r, hue, detail, sp) {
   sp = sp || REAL_SPECS.cobra;
   r = r * sp.bodyW;
-  var neckW = sp.neck;
-  var n = pts.length, i, k, ri;
-  realRibbon(g, pts, r, 1.07, '#000', r * 0.30, r * 0.40, 0.30, neckW);
-  realRibbon(g, pts, r, 1.00, hsl(hue, 46, 7), 0, 0, undefined, neckW);
-  realRibbon(g, pts, r, 0.93, hsl(hue, 44, 20), -r * 0.05, -r * 0.07, undefined, neckW);
-  realRibbon(g, pts, r, 0.80, hsl(hue, 44, 33), -r * 0.16, -r * 0.22, undefined, neckW);
-  realRibbon(g, pts, r, 0.55, hsl(hue + 4, 50, 48), -r * 0.30, -r * 0.40, undefined, neckW);
-  realRibbon(g, pts, r, 0.22, 'rgba(255,255,255,.12)', -r * 0.44, -r * 0.58, undefined, neckW);
+  var neckW = sp.neck, n = pts.length, i, k, ri;
+  if (!detail) {
+    /* in play: cheap ribbon stack, same palette, no per-frame path work */
+    realRibbon(g, pts, r, 1.14, 'rgba(0,0,0,.42)', r * 0.30, r * 0.40, 0.40, neckW);
+    realRibbon(g, pts, r, 1.02, hsl(hue, 54, 5), 0, 0, undefined, neckW);
+    realRibbon(g, pts, r, 0.90, hsl(hue + 2, 50, 15), -r * 0.10, -r * 0.14, undefined, neckW);
+    realRibbon(g, pts, r, 0.74, hsl(hue + 5, 48, 26), -r * 0.20, -r * 0.28, undefined, neckW);
+    realRibbon(g, pts, r, 0.52, hsl(hue + 8, 46, 38), -r * 0.32, -r * 0.44, undefined, neckW);
+    realRibbon(g, pts, r, 0.26, hsl(hue + 10, 44, 50), -r * 0.42, -r * 0.58, undefined, neckW);
+    realRibbon(g, pts, r, 0.10, 'rgba(255,255,255,.16)', -r * 0.50, -r * 0.70, undefined, neckW);
+    if (sp.spines) { /* spines still read in play, just cheap */
+      var l2 = Math.min(n - 5, 30);
+      for (i = 3; i < l2; i += 4) {
+        var sa2 = Math.atan2(pts[i + 1].y - pts[i - 1].y, pts[i + 1].x - pts[i - 1].x);
+        var snx2 = -Math.sin(sa2), sny2 = Math.cos(sa2);
+        var sw2 = r * realWf(i / (n - 1), neckW), hg2 = sw2 * (0.95 - 0.55 * (i / l2));
+        g.beginPath();
+        g.moveTo(pts[i].x - Math.cos(sa2) * sw2 * 0.18, pts[i].y - Math.sin(sa2) * sw2 * 0.18);
+        g.lineTo(pts[i].x + snx2 * hg2, pts[i].y + sny2 * hg2);
+        g.lineTo(pts[i].x + Math.cos(sa2) * sw2 * 0.22, pts[i].y + Math.sin(sa2) * sw2 * 0.22);
+        g.closePath(); g.fillStyle = hsl(hue + 8, 40, 62); g.fill();
+        g.strokeStyle = hsl(hue, 48, 9); g.lineWidth = Math.max(0.6, r * 0.06); g.stroke();
+      }
+    }
+    return;
+  }
+  var out = realOutline(pts, r, neckW), path = out.path, L = out.L, R = out.R;
+  var lx = -0.62, ly = -0.78, ll = Math.hypot(lx, ly); lx /= ll; ly /= ll;
+  /* contact shadow on the ground */
   if (detail) {
-    var rows = [-0.60, -0.30, 0.0, 0.30, 0.60];
-    var step = Math.max(1, Math.round(n / 44));
+    g.save(); g.translate(r * 0.26, r * 0.34);
+    g.fillStyle = 'rgba(0,0,0,.38)'; g.filter = 'blur(' + (r * 0.55).toFixed(1) + 'px)'; g.fill(path); g.restore();
+  }
+  /* body: one soft gradient across the whole animal, then light and shade painted along it */
+  var ax = pts[0].x, ay = pts[0].y, bx2 = pts[n - 1].x, by2 = pts[n - 1].y;
+  var dxa = bx2 - ax, dya = by2 - ay, dla = Math.hypot(dxa, dya) || 1; dxa /= dla; dya /= dla;
+  var pxn = -dya, pyn = dxa;
+  if (pxn * lx + pyn * ly < 0) { pxn = -pxn; pyn = -pyn; }
+  var mx2 = (ax + bx2) / 2, my2 = (ay + by2) / 2, ext = r * 3.4;
+  var bg2 = g.createLinearGradient(mx2 + pxn * ext, my2 + pyn * ext, mx2 - pxn * ext, my2 - pyn * ext);
+  bg2.addColorStop(0.00, hsl(hue + 4, 50, 52));
+  bg2.addColorStop(0.18, hsl(hue + 2, 48, 40));
+  bg2.addColorStop(0.46, hsl(hue, 46, 24));
+  bg2.addColorStop(0.72, hsl(hue - 4, 50, 15));
+  bg2.addColorStop(1.00, hsl(hue - 8, 54, 8));
+  g.fillStyle = bg2; g.fill(path);
+  /* everything below stays inside the silhouette */
+  g.save(); g.clip(path);
+  if (detail) {
+    /* overlapping scale plates, rows across the width */
+    var rows = [-0.70, -0.50, -0.30, -0.10, 0.10, 0.30, 0.50, 0.70];
+    var step = Math.max(1, Math.round(n / 60));
     for (ri = 0; ri < rows.length; ri++) {
       for (i = (ri % 2) * Math.floor(step / 2); i < n - 2; i += step) {
         var a2 = pts[Math.max(0, i - 2)], b2 = pts[Math.min(n - 1, i + 2)];
         var ang = Math.atan2(b2.y - a2.y, b2.x - a2.x);
-        var nx = -Math.sin(ang), ny = Math.cos(ang);
+        var ux = -Math.sin(ang), uy = Math.cos(ang);
         var ww = r * realWf(i / (n - 1), neckW);
-        var cx = pts[i].x + nx * rows[ri] * ww, cy = pts[i].y + ny * rows[ri] * ww;
-        var rad = ww * 0.27;
-        g.beginPath(); g.arc(cx, cy, rad, ang - 1.25, ang + 1.25);
-        g.strokeStyle = 'rgba(0,0,0,' + (0.14 + 0.10 * Math.max(0, rows[ri])) + ')';
-        g.lineWidth = Math.max(0.5, ww * 0.09); g.stroke();
-        g.beginPath(); g.arc(cx, cy, rad * 0.86, ang - 1.15, ang + 1.15);
-        g.strokeStyle = 'rgba(255,255,255,' + (rows[ri] < 0 ? 0.15 : 0.08) + ')';
-        g.lineWidth = Math.max(0.4, ww * 0.07); g.stroke();
+        var f = Math.abs(rows[ri]);
+        var cx = pts[i].x + ux * rows[ri] * ww, cy = pts[i].y + uy * rows[ri] * ww;
+        var rad = ww * (0.30 - 0.09 * f);
+        var lit2 = 0.5 + 0.5 * (ux * Math.sign(rows[ri]) * lx + uy * Math.sign(rows[ri]) * ly);
+        g.beginPath(); g.arc(cx, cy, rad, ang - 1.34, ang + 1.34);
+        g.strokeStyle = hsl(hue, 42, 16 + 20 * lit2, 0.55);
+        g.lineWidth = Math.max(0.9, ww * 0.15); g.stroke();
+        g.beginPath(); g.arc(cx, cy, rad * 0.88, ang - 1.18, ang + 0.98);
+        g.strokeStyle = 'rgba(255,255,255,' + (0.05 + 0.11 * lit2) + ')';
+        g.lineWidth = Math.max(0.5, ww * 0.05); g.stroke();
+        g.beginPath(); g.arc(cx, cy, rad * 1.06, ang + 1.28, ang + 1.56);
+        g.strokeStyle = 'rgba(0,0,0,.20)'; g.lineWidth = Math.max(0.6, ww * 0.07); g.stroke();
       }
     }
   }
-  realRibbon(g, pts, r, 0.08, 'rgba(235,225,255,.55)', -r * 0.84, -r * 1.00, undefined, neckW);
+  /* soft specular along the crest */
+  g.save();
+  if (detail) g.filter = 'blur(' + (r * 0.22).toFixed(1) + 'px)';
+  g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = Math.max(1.0, r * 0.10); g.lineCap = 'round';
+  g.beginPath();
+  for (i = 1; i < n; i++) {
+    var hx2 = pts[i].x + L[i].nx * L[i].w * 0.62, hy2 = pts[i].y + L[i].ny * L[i].w * 0.62;
+    if (i === 1) g.moveTo(hx2, hy2); else g.lineTo(hx2, hy2);
+  }
+  g.stroke(); g.restore();
+  /* ambient occlusion where the body meets the ground and along the far edge */
+  g.save();
+  if (detail) g.filter = 'blur(' + (r * 0.30).toFixed(1) + 'px)';
+  g.strokeStyle = 'rgba(0,0,0,.34)'; g.lineWidth = Math.max(1.5, r * 0.34);
+  g.beginPath();
+  for (i = 1; i < n; i++) {
+    var ox2 = pts[i].x - L[i].nx * L[i].w * 0.92 + r * 0.10, oy2 = pts[i].y - L[i].ny * L[i].w * 0.92 + r * 0.14;
+    if (i === 1) g.moveTo(ox2, oy2); else g.lineTo(ox2, oy2);
+  }
+  g.stroke(); g.restore();
+  g.restore();
+  /* rounded tail tip */
+  var tl = pts[n - 1], tlw = r * realWf(1, neckW);
+  g.beginPath(); g.arc(tl.x, tl.y, Math.max(0.6, tlw), 0, 7);
+  g.fillStyle = hsl(hue, 50, 14); g.fill();
+  /* crisp silhouette edge */
+  g.strokeStyle = 'rgba(0,0,0,.26)'; g.lineWidth = Math.max(0.7, r * 0.04); g.stroke(path);
   if (sp.spines) {
     var last = Math.min(n - 5, 30);
     for (i = 3; i < last; i += 3) {
       var sa = Math.atan2(pts[i + 1].y - pts[i - 1].y, pts[i + 1].x - pts[i - 1].x);
       var snx = -Math.sin(sa), sny = Math.cos(sa);
       var sw = r * realWf(i / (n - 1), neckW);
-      var hgt = sw * (1.85 - 0.95 * (i / last));
-      for (var sd = -1; sd <= 1; sd += 2) {
+      var hgt = sw * (0.95 - 0.55 * (i / last));
+      for (var sd = 1; sd <= 1; sd += 2) {
         var bx = pts[i].x + snx * sd * sw * 0.34, by = pts[i].y + sny * sd * sw * 0.34;
         var px2 = bx + snx * sd * hgt, py2 = by + sny * sd * hgt;
         g.beginPath();
         g.moveTo(bx - Math.cos(sa) * sw * 0.20, by - Math.sin(sa) * sw * 0.20);
         g.quadraticCurveTo(bx + snx * sd * hgt * 0.70 - Math.cos(sa) * sw * 0.30,
-                           by + sny * sd * hgt * 0.70 - Math.sin(sa) * sw * 0.30,
-                           px2, py2);
+                           by + sny * sd * hgt * 0.70 - Math.sin(sa) * sw * 0.30, px2, py2);
         g.quadraticCurveTo(bx + snx * sd * hgt * 0.55 + Math.cos(sa) * sw * 0.30,
                            by + sny * sd * hgt * 0.55 + Math.sin(sa) * sw * 0.30,
                            bx + Math.cos(sa) * sw * 0.26, by + Math.sin(sa) * sw * 0.26);
         g.closePath();
-        g.fillStyle = hsl(hue + 8, 42, 58); g.fill();
+        var sg2 = g.createLinearGradient(bx, by, px2, py2);
+        sg2.addColorStop(0, hsl(hue + 6, 40, 44)); sg2.addColorStop(1, hsl(hue + 12, 34, 78));
+        g.fillStyle = sg2; g.fill();
         g.strokeStyle = hsl(hue, 48, 9); g.lineWidth = Math.max(0.7, r * 0.07); g.stroke();
       }
     }
   }
 }
 /* species head: one skull, parameterised. Silhouette carries the animal. */
+var REAL_HQ = false;
 function realHead(g, x, y, a, r, hue, tongue, sp) {
   sp = sp || REAL_SPECS.cobra;
   g.save(); g.translate(x, y); g.rotate(a);
@@ -1907,8 +1997,10 @@ function realHead(g, x, y, a, r, hue, tongue, sp) {
       g.beginPath();
       g.moveTo(-r * 0.30, hn * r * 0.55);
       g.quadraticCurveTo(-r * 1.30, hn * r * 1.25, -r * 2.35, hn * r * 1.05);
-      g.strokeStyle = hsl(hue, 30, 12); g.lineWidth = Math.max(1.6, r * 0.42); g.lineCap = 'round'; g.stroke();
-      g.strokeStyle = hsl(hue, 26, 62); g.lineWidth = Math.max(1, r * 0.24); g.stroke();
+      var hgr = g.createLinearGradient(-r * 0.30, 0, -r * 2.35, hn * r * 1.05);
+      hgr.addColorStop(0, hsl(hue, 24, 16)); hgr.addColorStop(0.6, hsl(hue, 20, 30)); hgr.addColorStop(1, hsl(hue + 10, 14, 62));
+      g.strokeStyle = hgr; g.lineWidth = Math.max(1.4, r * 0.34); g.lineCap = 'round'; g.stroke();
+      g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = Math.max(0.8, r * 0.10); g.stroke();
     }
   }
   /* ---- skull ---- */
@@ -1926,7 +2018,23 @@ function realHead(g, x, y, a, r, hue, tongue, sp) {
   g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = r * 0.5; g.shadowOffsetX = r * 0.12; g.shadowOffsetY = r * 0.22;
   g.fillStyle = sg; g.fill();
   g.restore();
-  g.strokeStyle = hsl(hue, 52, 8); g.lineWidth = Math.max(1, r * 0.13); g.stroke();
+  g.save(); g.filter = 'blur(' + (r * 0.05).toFixed(1) + 'px)';
+  g.strokeStyle = hsl(hue, 52, 9, 0.55); g.lineWidth = Math.max(0.8, r * 0.05); g.stroke(); g.restore();
+  /* scale texture across the skull, clipped to it (picker and art only) */
+  if (REAL_HQ) { g.save(); g.clip();
+  var hs = r * 0.30, hy0;
+  for (var hy = -r * w; hy <= r * w; hy += hs * 0.85) {
+    for (var hx = -r * 1.05; hx <= r * ln * 1.02; hx += hs) {
+      var off = (Math.round(hy / hs) % 2) * hs * 0.5;
+      var rr = hs * 0.42 * (1 - 0.45 * Math.abs(hy) / (r * w));
+      if (rr < 0.2) continue;
+      g.beginPath(); g.arc(hx + off, hy, rr, 0.2, Math.PI - 0.2);
+      g.strokeStyle = 'rgba(0,0,0,.13)'; g.lineWidth = Math.max(0.5, r * 0.035); g.stroke();
+      g.beginPath(); g.arc(hx + off, hy - r * 0.03, rr * 0.92, 0.35, Math.PI - 0.45);
+      g.strokeStyle = 'rgba(255,255,255,.10)'; g.lineWidth = Math.max(0.4, r * 0.03); g.stroke();
+    }
+  }
+  g.restore(); }
   /* specular on the top of the skull */
   g.beginPath(); g.moveTo(r * ln * 0.80, -r * 0.18);
   g.quadraticCurveTo(r * ln * 0.45, -r * w * 0.62, r * 0.10, -r * w * 0.60);
@@ -1959,10 +2067,23 @@ function realHead(g, x, y, a, r, hue, tongue, sp) {
   }
   /* eyes at the widest part */
   for (var e = -1; e <= 1; e += 2) {
-    g.beginPath(); g.arc(r * 0.55, e * r * w * 0.62, r * 0.28, 0, 7); g.fillStyle = '#12060f'; g.fill();
-    g.beginPath(); g.arc(r * 0.55, e * r * w * 0.62, r * 0.28, 0, 7);
-    g.strokeStyle = hsl(hue, 40, 78, 0.5); g.lineWidth = Math.max(0.6, r * 0.06); g.stroke();
-    g.beginPath(); g.arc(r * 0.50, e * r * w * 0.54, r * 0.09, 0, 7); g.fillStyle = 'rgba(255,255,255,.9)'; g.fill();
+    var ex = r * 0.58, ey = e * r * w * 0.60, er = r * 0.30;
+    /* lid socket shadow */
+    g.beginPath(); g.ellipse(ex, ey, er * 1.42, er * 1.18, 0, 0, 7);
+    g.fillStyle = 'rgba(0,0,0,.34)'; g.fill();
+    /* eyeball */
+    var eg = g.createRadialGradient(ex - er * 0.3, ey - er * 0.35, er * 0.1, ex, ey, er);
+    eg.addColorStop(0, '#f6d98a'); eg.addColorStop(0.55, '#c99b2e'); eg.addColorStop(1, '#5a3a06');
+    g.beginPath(); g.arc(ex, ey, er, 0, 7); g.fillStyle = eg; g.fill();
+    /* slit pupil, across the eye */
+    g.beginPath(); g.ellipse(ex + er * 0.10, ey, er * 0.26, er * 0.92, 0.18, 0, 7);
+    g.fillStyle = '#0a0609'; g.fill();
+    /* catchlight */
+    g.beginPath(); g.arc(ex - er * 0.34, ey - er * 0.40, er * 0.30, 0, 7);
+    g.fillStyle = 'rgba(255,255,255,.92)'; g.fill();
+    /* dark lid line over the top */
+    g.beginPath(); g.arc(ex, ey, er * 1.06, Math.PI * 1.12, Math.PI * 1.88);
+    g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = Math.max(0.7, r * 0.05); g.stroke();
   }
   for (var n2 = -1; n2 <= 1; n2 += 2) {
     g.beginPath(); g.arc(r * ln * 0.88, n2 * r * Math.max(0.12, tip * 0.5), r * 0.06, 0, 7);
@@ -1970,7 +2091,7 @@ function realHead(g, x, y, a, r, hue, tongue, sp) {
   }
   if (tongue) {
     g.beginPath(); g.moveTo(r * ln * 0.98, 0); g.lineTo(r * (ln * 0.98 + 0.85), 0);
-    g.strokeStyle = '#e0244a'; g.lineWidth = Math.max(1.5, r * 0.18); g.lineCap = 'round'; g.stroke();
+    g.strokeStyle = '#c8203f'; g.lineWidth = Math.max(1.1, r * 0.11); g.lineCap = 'round'; g.stroke();
     g.beginPath(); g.moveTo(r * (ln * 0.98 + 0.85), 0); g.lineTo(r * (ln * 0.98 + 1.32), -r * 0.36);
     g.moveTo(r * (ln * 0.98 + 0.85), 0); g.lineTo(r * (ln * 0.98 + 1.32), r * 0.36);
     g.lineWidth = Math.max(1.2, r * 0.14); g.stroke();
@@ -2030,7 +2151,7 @@ function realSwatch(cv, hue, id) {
   cxz /= pts.length; cyz /= pts.length;
   pts = pts.map(function (q) { return { x: cxz + (q.x - cxz) * ZZ, y: cyz + (q.y - cyz) * ZZ }; });
   var p0 = pts[0], p3 = pts[3], ha = Math.atan2(p0.y - p3.y, p0.x - p3.x);
-  var hr = 5.1, reach = hr * 1.15, RB = 6.2;
+  var hr = 5.4, reach = hr * 1.15, RB = 6.9;
   var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, i, q;
   for (i = 0; i < pts.length; i++) {
     q = pts[i];
@@ -2049,8 +2170,10 @@ function realSwatch(cv, hue, id) {
   var pad = 1.6, bw = (x1 - x0) + pad * 2, bh = (y1 - y0) + pad * 2;
   var k2 = Math.min(W / bw, H / bh);
   g.setTransform(k2, 0, 0, k2, W / 2 - k2 * (x0 + x1) / 2, H / 2 - k2 * (y0 + y1) / 2);
+  REAL_HQ = true;
   realBody(g, pts, RB, hue, true, sp);
   realHead(g, p0.x, p0.y, ha, hr, hue, true, sp);
+  REAL_HQ = false;
 }
 function strokeTube(s, ox, oy, w, style) {
   var step = s.body.length > 90 ? 2 : 1;
