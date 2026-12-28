@@ -213,6 +213,12 @@ body.touch #hudBR{inset-block-end:180px}
   box-shadow:0 8px 22px rgba(95,191,58,.35),inset 0 2px 0 rgba(255,255,255,.45);pointer-events:auto}
 body.touch #venomBtn{display:flex}
 #venomBtn.off{opacity:.35}
+#abilRow{position:absolute;inset-block-end:250px;inset-inline-end:26px;display:flex;flex-direction:column;gap:10px;z-index:7}
+.abil{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:800;letter-spacing:.5px;color:#0b1116;
+  background:radial-gradient(circle at 50% 32%,#e8f2ff,#7fa8c9);
+  box-shadow:0 8px 22px rgba(127,168,201,.35),inset 0 2px 0 rgba(255,255,255,.5);pointer-events:auto}
+.abil.cool{opacity:.34}
 #fireBtn{position:absolute;inset-block-end:180px;inset-inline-end:30px;width:56px;height:56px;border-radius:50%;
   display:none;align-items:center;justify-content:center;font-size:10px;font-weight:800;letter-spacing:1px;
   text-transform:uppercase;color:#2a0d03;background:radial-gradient(circle at 50% 35%,#ffd27a,#e8621a);
@@ -573,7 +579,9 @@ var SKINS = [
 ];
 var STORE_BUILD = true;
 var PRICE = { dragon: '$3.99', anaconda: '$2.99', basilisk: '$1.99', cobra: '$1.49', boa: '$1.29', sidewinder: '$0.99' };
-var PERKNAME = { dragon: 'Fire breath', anaconda: 'Broodlings', basilisk: 'Molt x3', cobra: 'Molt x2', boa: 'Molt x2', sidewinder: 'Molt x1' };
+var PERKNAME = { dragon: 'Fire breath', anaconda: 'Broodlings', basilisk: 'Stone gaze', cobra: 'Hood flare', boa: 'Constrict', sidewinder: 'Decoy' };
+var PERKNAME_AR = { dragon: 'نار التنين', anaconda: 'صغار', basilisk: 'نظرة الحجر', cobra: 'نفخ', boa: 'عصر', sidewinder: 'طعم' };
+function perkName(id) { return lang === 'ar' ? (PERKNAME_AR[id] || PERKNAME[id]) : PERKNAME[id]; }
 var SHEDS = { dragon: 0, anaconda: 0, basilisk: 3, cobra: 2, boa: 2, sidewinder: 1 };
 var OWNED = (function () { try { return JSON.parse(lsGet('sf_owned', '[]')) || []; } catch (e) { return []; } })();
 function isOwned(id) { return OWNED.indexOf(id) >= 0; }
@@ -610,7 +618,7 @@ function grantSkin(id) {
   if (OWNED.indexOf(id) < 0) OWNED.push(id);
   lsSet('sf_owned', JSON.stringify(OWNED));
   buildSkins();
-  chit(PERKNAME[id] + '  ·  ' + PRICE[id], true);
+  chit(perkName(id) + '  ·  ' + PRICE[id], true);
 }
 function buySkin(id) {
   var pid = IAP.products[id];
@@ -1056,6 +1064,7 @@ Snake.prototype.step = function (dt) {
   var maxT = turn * dt;
   this.angle += clamp(d, -maxT, maxT);
   var sp = BASE_SPEED * (wantBoost ? BOOST_MULT : 1);
+  if (this.freezeT > 0) sp *= 0.05;
   this.x += Math.cos(this.angle) * sp * dt;
   this.y += Math.sin(this.angle) * sp * dt;
 
@@ -1398,6 +1407,19 @@ function spawnBot(fromGuest) {
   return s;
 }
 function botThink(s, dt) {
+  if (s.freezeT > 0) { s.freezeT -= dt; return; }
+  if (s.fleeT > 0) {
+    s.fleeT -= dt;
+    if (player && player.alive) {
+      var fx = s.x - player.x, fy = s.y - player.y, fl = Math.hypot(fx, fy) || 1;
+      s.aim = Math.atan2(fy / fl, fx / fl);
+      return;
+    }
+  }
+  if (window.__decoy && window.__decoy.t > 0 && dist2(s.x, s.y, window.__decoy.x, window.__decoy.y) < 320 * 320) {
+    s.aim = Math.atan2(window.__decoy.y - s.y, window.__decoy.x - s.x);
+    return;
+  }
   if (s.weaveF === undefined) {
     s.weaveF = rand(0.55, 1.15);
     s.weaveA = rand(0.30, 0.54);
@@ -1546,6 +1568,7 @@ function stepSim(dt) {
     if (fireT > 0) { fireT -= dt; burnCone(); }
     updateBroods(dt);
   }
+  if (STORE_BUILD) { tickAbil(dt); tickAbilityEffects(dt); }
   updateParticles(dt);
 
   /* keep the table stocked */
@@ -1717,6 +1740,15 @@ function drawBroods() {
 }
 function killSnake(s, cause, by) {
   if (!s.alive) return;
+  if (STORE_BUILD && s === player && player.shieldT > 0) {
+    player.shieldT = 0;
+    s.protect = Math.max(s.protect || 0, 0.8);
+    ring(s.x, s.y, '#9fe8ff', 16, 150, 0.7);
+    popText(s.x, s.y, 'BLOCK', '#9fe8ff');
+    addFeed('BLOCK');
+    shake = Math.max(shake, 5);
+    return;
+  }
   if (STORE_BUILD && s === player && shedsLeft > 0) {
     shedsLeft--;
     var si = shedsLeft;
@@ -2743,9 +2775,9 @@ function buildSkins() {
     if (STORE_BUILD) {
       var pb = document.createElement('span');
       pb.className = 'lk';
-      pb.textContent = isOwned(s.id) ? PERKNAME[s.id] : PRICE[s.id];
+      pb.textContent = isOwned(s.id) ? perkName(s.id) : PRICE[s.id];
       b.appendChild(pb);
-      b.title = (lang === 'ar' ? s.ar : s.en) + ' - ' + PRICE[s.id] + ' - ' + PERKNAME[s.id];
+      b.title = (lang === 'ar' ? s.ar : s.en) + ' - ' + PRICE[s.id] + ' - ' + perkName(s.id) + (SHEDS[s.id] ? ' - molt ' + SHEDS[s.id] : '');
     }
     if (!open) {
       b.className = 'skin lock';
@@ -2770,7 +2802,7 @@ function buildSkins() {
     if (!skinOpen(SKINS[k2].id) && (!nextUp || skinNeed(SKINS[k2].id) < skinNeed(nextUp.id))) nextUp = SKINS[k2];
   }
   el.skinsLbl.textContent = STORE_BUILD
-    ? T('skin') + '  ·  ' + PERKNAME[SKINS[skinIdx].id] + '  ·  ' + PRICE[SKINS[skinIdx].id]
+    ? T('skin') + '  ·  ' + perkName(SKINS[skinIdx].id) + '  ·  ' + PRICE[SKINS[skinIdx].id]
     : T('skin') + (nextUp ? '  ·  ' + (lang === 'ar' ? nextUp.ar : nextUp.en) + ' ' + skinNeed(nextUp.id) : '');
 }
 function buildGuestBook() {
@@ -2865,6 +2897,128 @@ function chit(text, dark) {
   setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 2300);
 }
 
+/* ---------------- abilities ----------------
+   Every run gets two universal actives; the skin adds one more. Each has its
+   own cooldown, its own button and its own on-screen feedback. */
+var ABIL = [], abilEls = {};
+function abilRow() {
+  var row = document.getElementById('abilRow');
+  if (!row) {
+    row = document.createElement('div'); row.id = 'abilRow';
+    document.body.appendChild(row);
+  }
+  return row;
+}
+function renderAbilBar() {
+  var row = abilRow(); row.innerHTML = ''; abilEls = {};
+  for (var i = 0; i < ABIL.length; i++) {
+    (function (a) {
+      var bt = document.createElement('button');
+      bt.className = 'abil'; bt.id = 'abil_' + a.id;
+      bt.textContent = a.label;
+      bt.setAttribute('aria-label', a.en);
+      bt.onclick = function (e) { if (e) e.preventDefault(); castAbil(a); };
+      row.appendChild(bt);
+      abilEls[a.id] = bt;
+    })(ABIL[i]);
+  }
+}
+function castAbil(a) {
+  if (state !== 'play' || !player || !player.alive) return;
+  if (a.t > 0) return;
+  if (a.cast()) { a.t = a.cd; if (abilEls[a.id]) abilEls[a.id].classList.add('cool'); }
+}
+function tickAbil(dt) {
+  for (var i = 0; i < ABIL.length; i++) {
+    var a = ABIL[i];
+    if (a.t > 0) {
+      a.t = Math.max(0, a.t - dt);
+      var bt = abilEls[a.id];
+      if (bt) {
+        if (a.t === 0) { bt.classList.remove('cool'); bt.textContent = a.label; }
+        else if (Math.ceil(a.t) !== bt.__n) { bt.__n = Math.ceil(a.t); bt.textContent = a.label + ' ' + bt.__n; }
+      }
+    }
+  }
+}
+function buildAbilities() {
+  ABIL.length = 0;
+  ABIL.push({ id: 'shield', label: 'درع', en: 'Shield', cd: 22, t: 0, cast: function () {
+    player.shieldT = 2.2; ring(player.x, player.y, '#9fe8ff', 14, 100, 0.6);
+    popText(player.x, player.y, 'SHIELD', '#9fe8ff'); addFeed('SHIELD'); sfxClick(); return true;
+  } });
+  ABIL.push({ id: 'magnet', label: 'جذب', en: 'Magnet', cd: 16, t: 0, cast: function () {
+    player.magnetT = 3.0; ring(player.x, player.y, '#ffd76a', 12, 150, 0.7);
+    popText(player.x, player.y, 'MAGNET', '#ffd76a'); addFeed('MAGNET'); sfxClick(); return true;
+  } });
+  var pid = window.__perkSkin;
+  if (pid === 'dragon') ABIL.push({ id: 'fire', label: 'نار', en: 'Fire breath', cd: 45, t: 0, cast: function () {
+    if (fireCd > 0) return false;
+    fireCd = 45; fireT = 0.55; sfxVenom(); shake = Math.max(shake, 3); addFeed('FIRE'); return true;
+  } });
+  if (pid === 'anaconda') ABIL.push({ id: 'brood', label: 'صغار', en: 'Broodlings', cd: 20, t: 0, cast: function () {
+    if (broods.length >= 2) return false;
+    spawnBrood(); popText(player.x, player.y, 'BROOD', '#a8f07a'); addFeed('BROOD'); sfxClick(); return true;
+  } });
+  if (pid === 'cobra') ABIL.push({ id: 'hood', label: 'نفخ', en: 'Hood flare', cd: 18, t: 0, cast: function () {
+    player.hoodT = 2.0; ring(player.x, player.y, '#c9a6ff', 16, 120, 0.7);
+    popText(player.x, player.y, 'HISS', '#c9a6ff'); addFeed('HISS'); sfxClick(); return true;
+  } });
+  if (pid === 'basilisk') ABIL.push({ id: 'gaze', label: 'نظرة', en: 'Stone gaze', cd: 18, t: 0, cast: function () {
+    var t = nearestRivalAhead(240, 0.5);
+    if (!t) return false;
+    t.freezeT = 1.4; spark(t.x, t.y, '#bfefff', 16, 120, 0.6, 3);
+    popText(t.x, t.y, 'STONE', '#bfefff'); addFeed('STONE'); sfxClick(); return true;
+  } });
+  if (pid === 'boa') ABIL.push({ id: 'grip', label: 'عصر', en: 'Constrict', cd: 16, t: 0, cast: function () {
+    var t = nearestRivalAhead(90, 3.2);
+    if (!t) return false;
+    var take = Math.min(6, Math.max(0, t.mass - 8));
+    t.mass -= take; player.grow(take); player.score += Math.round(take * 9); score = player.score;
+    spark(t.x, t.y, '#ffb0c8', 16, 150, 0.6, 3);
+    popText(t.x, t.y, '+' + Math.round(take * 9), '#ffb0c8'); addFeed('GRIP'); sfxClick(); return true;
+  } });
+  if (pid === 'sidewinder') ABIL.push({ id: 'decoy', label: 'طعم', en: 'Decoy', cd: 20, t: 0, cast: function () {
+    window.__decoy = { x: player.x + Math.cos(player.angle) * 120, y: player.y + Math.sin(player.angle) * 120, t: 3.0 };
+    ring(window.__decoy.x, window.__decoy.y, '#ffe08a', 10, 90, 0.6);
+    popText(window.__decoy.x, window.__decoy.y, 'DECOY', '#ffe08a'); addFeed('DECOY'); sfxClick(); return true;
+  } });
+  renderAbilBar();
+}
+function nearestRivalAhead(range, halfAngle) {
+  var best = null, bd = 1e9;
+  for (var i = 0; i < snakes.length; i++) {
+    var s2 = snakes[i];
+    if (!s2.alive || s2 === player) continue;
+    var dx = s2.x - player.x, dy = s2.y - player.y, d = Math.hypot(dx, dy);
+    if (d > range + s2.r) continue;
+    var da = Math.atan2(Math.sin(Math.atan2(dy, dx) - player.angle), Math.cos(Math.atan2(dy, dx) - player.angle));
+    if (Math.abs(da) > halfAngle) continue;
+    if (d < bd) { bd = d; best = s2; }
+  }
+  return best;
+}
+function tickAbilityEffects(dt) {
+  if (!player) return;
+  if (player.shieldT > 0) player.shieldT = Math.max(0, player.shieldT - dt);
+  if (player.hoodT > 0) {
+    player.hoodT -= dt;
+    for (var i = 0; i < snakes.length; i++) {
+      var s2 = snakes[i];
+      if (!s2.alive || s2 === player || s2.isBrood) continue;
+      if (dist2(s2.x, s2.y, player.x, player.y) < 190 * 190) s2.fleeT = Math.max(s2.fleeT || 0, 0.5);
+    }
+  }
+  if (player.magnetT > 0) {
+    player.magnetT -= dt;
+    for (var f = 0; f < food.length; f++) {
+      var fo = food[f], dx = player.x - fo.x, dy = player.y - fo.y, d = Math.hypot(dx, dy);
+      if (d < 175 && d > 1) { fo.x += (dx / d) * 420 * dt; fo.y += (dy / d) * 420 * dt; }
+    }
+  }
+  if (window.__decoy) { window.__decoy.t -= dt; if (window.__decoy.t <= 0) window.__decoy = null; }
+}
+
 /* ---------------- game flow ---------------- */
 function clearWorld() {
   snakes.length = 0; food.length = 0; particles.length = 0; pops.length = 0;
@@ -2890,6 +3044,9 @@ function startGame() {
   var sk = SKINS[skinIdx];
   shedsLeft = STORE_BUILD ? (SHEDS[sk.id] || 0) : 0;
   window.__perkSkin = (STORE_BUILD ? isOwned(sk.id) : skinOpen(sk.id)) ? sk.id : null;
+  window.__decoy = null;
+  player = null;
+  buildAbilities();
   broodFed = 0; broods.length = 0; fireCd = 0; fireT = 0;
   var fbtn = document.getElementById('fireBtn');
   if (STORE_BUILD && !fbtn) {
