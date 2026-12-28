@@ -942,6 +942,9 @@ function applyMute() {
 }
 
 /* ---------------- snake ---------------- */
+/* how thick each creature looks. This is a drawing multiplier only: the
+   collision radius stays radiusFor(mass) for every creature. */
+var KIND_W = { long: 0.94, thick: 1.30, heavy: 1.18, slim: 0.82, normal: 1.0 };
 function Snake(o) {
   this.x = o.x; this.y = o.y;
   this.angle = o.angle || 0;
@@ -949,6 +952,13 @@ function Snake(o) {
   this.mass = o.mass;
   this.r = radiusFor(this.mass);
   this.isBot = !!o.isBot;
+  /* the creature only changes how the snake is drawn: `r` stays the collision
+     radius, `visR` is what the eye sees, so a chosen creature can never be
+     easier or harder to kill than any other */
+  this.kind = o.kind || null;
+  this.kindBuild = o.kindBuild || null;
+  this.kindHead = o.kindHead || null;
+  this.visR = this.r * ((typeof KIND_W !== 'undefined' && KIND_W[this.kindBuild]) || 1);
   this.name = o.name || '';
   this.hue = o.hue === undefined ? 190 : o.hue;
   this.pat = o.pat || 'none';
@@ -975,6 +985,7 @@ function Snake(o) {
 Snake.prototype.spacing = function () { return Math.max(3.1, this.r * 0.56); };
 Snake.prototype.updateShape = function () {
   this.r = radiusFor(this.mass);
+  this.visR = this.r * (KIND_W[this.kindBuild] || 1);
   this.segs = Math.round(clamp(10 + this.mass * 1.55, 10, 300));
   if (this.r > this.zoomR) this.zoomR = this.r;
 };
@@ -1922,102 +1933,143 @@ function applyLang() {
   updateHud();
 }
 
-/* Each creature drawn inline in the file's own idiom: a body in its own
-   proportions, its own head, its own pattern. No images, no requests. */
-function skinTube(d, hue, w) {
-  var dark = hsl(hue, 74, 15), base = hsl(hue, 84, 46), core = hsl(hue, 88, 62);
-  return '<path d="' + d + '" fill="none" stroke="' + dark + '" stroke-width="' + (w + 3) +
+/* Six creatures drawn inline. The silhouette has to carry the identity at
+   56px, so posture, head and eye differ, not just the colour. */
+function hsl2(hue, sat, light) { return hsl(hue, sat, light); }
+function tubeOf(d, hue, w) {
+  return '<path d="' + d + '" fill="none" stroke="' + hsl2(hue, 74, 14) + '" stroke-width="' + (w + 3) +
     '" stroke-linecap="round"/>' +
-    '<path d="' + d + '" fill="none" stroke="' + base + '" stroke-width="' + w +
+    '<path d="' + d + '" fill="none" stroke="' + hsl2(hue, 84, 46) + '" stroke-width="' + w +
     '" stroke-linecap="round"/>' +
-    '<path d="' + d + '" fill="none" stroke="' + core + '" stroke-width="' + (w * 0.4) +
+    '<path d="' + d + '" fill="none" stroke="' + hsl2(hue, 88, 62) + '" stroke-width="' + (w * 0.38) +
     '" stroke-linecap="round" opacity=".8"/>';
 }
-function skinPattern(d, hue, w, pat) {
+function patternOf(d, hue, w, pat) {
   if (pat === 'bands') {
-    return '<path d="' + d + '" fill="none" stroke="' + hsl(hue, 70, 24) +
-      '" stroke-width="' + (w * 0.78) + '" stroke-dasharray="4.4 6.2" stroke-linecap="butt"/>';
+    return '<path d="' + d + '" fill="none" stroke="' + hsl2(hue, 70, 22) + '" stroke-width="' +
+      (w * 0.8) + '" stroke-dasharray="4.2 6" stroke-linecap="butt"/>';
   }
   if (pat === 'stripes') {
-    return '<path d="' + d + '" fill="none" stroke="' + hsl(hue, 94, 76) +
-      '" stroke-width="' + (w * 0.42) + '" stroke-dasharray="2.2 5.6" stroke-linecap="butt"/>';
+    return '<path d="' + d + '" fill="none" stroke="' + hsl2(hue, 94, 78) + '" stroke-width="' +
+      (w * 0.4) + '" stroke-dasharray="2 5.4" stroke-linecap="butt"/>';
   }
   return '';
 }
-function skinHead(hx, hy, hr, hue, style) {
-  var dark = hsl(hue, 74, 15), base = hsl(hue, 84, 46), light = hsl(hue, 92, 66);
-  var g = '';
-  if (style === 'horned') {
-    g += '<path d="M' + (hx - 4) + ' ' + (hy - hr + 1) + ' L' + (hx - 8) + ' ' + (hy - hr - 7) +
-      ' L' + (hx - 1) + ' ' + (hy - hr - 2) + ' Z" fill="' + dark + '"/>';
-    g += '<path d="M' + (hx + 4) + ' ' + (hy - hr + 1) + ' L' + (hx + 9) + ' ' + (hy - hr - 6) +
-      ' L' + (hx + 1) + ' ' + (hy - hr - 2) + ' Z" fill="' + dark + '"/>';
-  } else if (style === 'hooded') {
-    /* a cobra hood: narrow at the head, flaring wide at the neck */
-    g += '<path d="M' + hx + ' ' + (hy - hr - 8) + ' C' + (hx - 9) + ' ' + (hy - hr - 5) + ', ' +
-      (hx - 16) + ' ' + (hy + 1) + ', ' + (hx - 15) + ' ' + (hy + hr + 7) + ' C' + (hx - 6) + ' ' +
-      (hy + hr + 11) + ', ' + (hx + 6) + ' ' + (hy + hr + 11) + ', ' + (hx + 15) + ' ' +
-      (hy + hr + 7) + ' C' + (hx + 16) + ' ' + (hy + 1) + ', ' + (hx + 9) + ' ' + (hy - hr - 5) +
-      ', ' + hx + ' ' + (hy - hr - 8) + ' Z" fill="' + base + '" stroke="' + dark +
-      '" stroke-width="1.5"/>' +
-      '<path d="M' + (hx - 7) + ' ' + (hy + hr - 2) + ' C' + (hx - 10) + ' ' + (hy - 2) + ', ' +
-      (hx - 9) + ' ' + (hy - hr - 6) + ', ' + hx + ' ' + (hy - hr - 7) + '" fill="none" stroke="' +
-      light + '" stroke-width="1.4" opacity=".5"/>' +
-      '<path d="M' + (hx + 7) + ' ' + (hy + hr - 2) + ' C' + (hx + 10) + ' ' + (hy - 2) + ', ' +
-      (hx + 9) + ' ' + (hy - hr - 6) + ', ' + hx + ' ' + (hy - hr - 7) + '" fill="none" stroke="' +
-      light + '" stroke-width="1.4" opacity=".5"/>';
-  } else if (style === 'crested') {
-    g += '<path d="M' + (hx - 7) + ' ' + (hy - hr + 3) + ' L' + (hx - 6) + ' ' + (hy - hr - 9) +
-      ' L' + (hx - 2) + ' ' + (hy - hr + 1) + ' L' + (hx + 1) + ' ' + (hy - hr - 11) + ' L' +
-      (hx + 4) + ' ' + (hy - hr + 1) + ' L' + (hx + 8) + ' ' + (hy - hr - 8) + ' L' +
-      (hx + 9) + ' ' + (hy - hr + 4) + ' Z" fill="' + dark + '"/>';
-  } else if (style === 'broad') {
-    g += '<ellipse cx="' + hx + '" cy="' + (hy + hr * 0.25) + '" rx="' + (hr * 1.5) +
-      '" ry="' + (hr * 1.05) + '" fill="' + dark + '"/>';
-  } else if (style === 'sharp') {
-    g += '<path d="M' + (hx + hr * 0.6) + ' ' + hy + ' L' + (hx + hr * 1.9) + ' ' + (hy + 1.4) +
-      ' L' + (hx + hr * 0.6) + ' ' + (hy + hr * 0.9) + ' Z" fill="' + dark + '"/>';
-  } else if (style === 'blunt') {
-    g += '<ellipse cx="' + hx + '" cy="' + hy + '" rx="' + (hr * 1.25) + '" ry="' + (hr * 0.95) +
-      '" fill="' + dark + '"/>';
+/* eyes differ per creature: this is most of what stops the row reading as one
+   animal in six colours */
+function eyesOf(hx, hy, hr, style) {
+  var w = '#f7fbff', p = '#0a0d10';
+  var ex = hr * 0.46, ey = -hr * 0.22, g = '';
+  function one(sx) {
+    var cx = hx + sx * ex, cy = hy + ey;
+    if (style === 'slit') {
+      return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + (hr * 0.40) + '" ry="' + (hr * 0.20) +
+        '" fill="' + w + '"/><rect x="' + (cx - hr * 0.05) + '" y="' + (cy - hr * 0.17) + '" width="' +
+        (hr * 0.10) + '" height="' + (hr * 0.34) + '" fill="' + p + '"/>';
+    }
+    if (style === 'tiny') {
+      return '<circle cx="' + cx + '" cy="' + cy + '" r="' + (hr * 0.20) + '" fill="' + p + '"/>';
+    }
+    if (style === 'cold') {
+      return '<circle cx="' + cx + '" cy="' + cy + '" r="' + (hr * 0.26) + '" fill="' + w + '"/>' +
+        '<circle cx="' + cx + '" cy="' + cy + '" r="' + (hr * 0.13) + '" fill="' + p + '"/>';
+    }
+    if (style === 'lidded') {
+      return '<circle cx="' + cx + '" cy="' + cy + '" r="' + (hr * 0.33) + '" fill="' + w + '"/>' +
+        '<circle cx="' + cx + '" cy="' + (cy + hr * 0.06) + '" r="' + (hr * 0.15) + '" fill="' + p + '"/>' +
+        '<path d="M' + (cx - hr * 0.36) + ' ' + (cy - hr * 0.06) + ' L' + (cx + hr * 0.36) + ' ' +
+        (cy - hr * 0.06) + '" stroke="' + p + '" stroke-width="' + (hr * 0.13) + '" stroke-linecap="round"/>';
+    }
+    if (style === 'browed') {
+      return '<circle cx="' + cx + '" cy="' + cy + '" r="' + (hr * 0.30) + '" fill="' + w + '"/>' +
+        '<circle cx="' + cx + '" cy="' + cy + '" r="' + (hr * 0.14) + '" fill="' + p + '"/>' +
+        '<path d="M' + (cx - hr * 0.34) + ' ' + (cy - hr * 0.34) + ' L' + (cx + hr * 0.34) + ' ' +
+        (cy - hr * 0.30) + '" stroke="' + p + '" stroke-width="' + (hr * 0.10) + '" stroke-linecap="round" opacity=".7"/>';
+    }
+    /* default: plain round */
+    return '<circle cx="' + cx + '" cy="' + cy + '" r="' + (hr * 0.28) + '" fill="' + w + '"/>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="' + (hr * 0.13) + '" fill="' + p + '"/>';
   }
-  g += '<circle cx="' + hx + '" cy="' + hy + '" r="' + hr + '" fill="' + dark + '"/>';
-  g += '<circle cx="' + hx + '" cy="' + hy + '" r="' + (hr * 0.82) + '" fill="' + base + '"/>';
-  g += '<circle cx="' + (hx - hr * 0.42) + '" cy="' + (hy - hr * 0.28) + '" r="' + (hr * 0.3) +
-    '" fill="#fff"/><circle cx="' + (hx + hr * 0.42) + '" cy="' + (hy - hr * 0.28) + '" r="' +
-    (hr * 0.3) + '" fill="#fff"/>';
-  g += '<circle cx="' + (hx - hr * 0.34) + '" cy="' + (hy - hr * 0.2) + '" r="' + (hr * 0.14) +
-    '" fill="#0a0d10"/><circle cx="' + (hx + hr * 0.5) + '" cy="' + (hy - hr * 0.2) + '" r="' +
-    (hr * 0.14) + '" fill="#0a0d10"/>';
+  g += one(-1) + one(1);
   return g;
 }
-var SKIN_SHAPES = {
-  /* dragon: long S, wings and horns */
-  dragon: { d: 'M24 62 C 6 54, 8 32, 27 27 C 46 22, 46 12, 35 10', w: 9, hx: 35, hy: 10, hr: 6.4 },
-  /* anaconda: short and thick, one heavy loop */
-  anaconda: { d: 'M46 60 C 12 60, 6 26, 34 18', w: 15, hx: 34, hy: 18, hr: 8.2 },
-  /* cobra: reared up, hood behind the head */
-  cobra: { d: 'M31 63 C 31 52, 24 46, 26 36 C 28 28, 30 23, 30 20', w: 8.5, hx: 30, hy: 13, hr: 5.6 },
-  /* sidewinder: thin, with the S kink it is named for */
-  sidewinder: { d: 'M15 61 C 38 55, 16 45, 38 37 C 54 31, 42 22, 31 20', w: 5.6, hx: 31, hy: 19, hr: 5.6 },
-  /* boa: heavy, coiled on itself */
-  boa: { d: 'M30 61 C 7 58, 4 37, 24 32 C 46 27, 47 13, 27 12', w: 13, hx: 27, hy: 12, hr: 7.4 },
-  /* basilisk: long, crest running back from the head */
-  basilisk: { d: 'M17 62 C 5 45, 16 26, 36 22 C 50 19, 50 11, 40 9', w: 9, hx: 40, hy: 9, hr: 6 }
+function headBlob(hx, hy, hr, hue, rx, ry) {
+  return '<circle cx="' + hx + '" cy="' + hy + '" r="' + hr + '" fill="' + hsl2(hue, 74, 14) + '"/>' +
+    '<ellipse cx="' + hx + '" cy="' + hy + '" rx="' + (rx || hr * 0.84) + '" ry="' + (ry || hr * 0.84) +
+    '" fill="' + hsl2(hue, 84, 46) + '"/>';
+}
+
+var CREATURE_SVG = {
+  /* dragon: a hooked wing above the body line and a long tapered snout */
+  dragon: function (s) {
+    var h = s.hue, body = 'M20 64 C 5 55, 8 33, 27 29 C 40 26, 44 22, 43 18';
+    var wingD = hsl2(h, 74, 14), wingF = hsl2(h, 80, 38);
+    var wing = '<path d="M26 32 C 12 26, 6 8, 20 0 C 17 10, 22 20, 30 26 Z" fill="' + wingF +
+      '" stroke="' + wingD + '" stroke-width="1.4"/>' +
+      '<path d="M26 32 C 28 18, 36 8, 50 2 C 41 11, 34 20, 31 30 Z" fill="' + wingF +
+      '" stroke="' + wingD + '" stroke-width="1.4"/>' +
+      '<path d="M26 32 C 26 22, 28 12, 32 5" fill="none" stroke="' + wingD +
+      '" stroke-width="1.1" opacity=".6"/>';
+    var snout = '<path d="M43 18 C 50 16, 56 13, 58 9 C 52 10, 46 12, 41 14 Z" fill="' + hsl2(h, 84, 46) +
+      '" stroke="' + wingD + '" stroke-width="1.2"/>';
+    var horns = '<path d="M39 12 L 33 3 L 40 8 Z" fill="' + wingD + '"/>' +
+      '<path d="M45 13 L 47 4 L 43 9 Z" fill="' + wingD + '"/>';
+    return wing + tubeOf(body, h, 9) + patternOf(body, h, 9, s.pat) + snout +
+      headBlob(43, 17, 6.2, h, 5.4, 5.2) + horns + eyesOf(43, 16, 6.2, 'slit');
+  },
+  /* anaconda: short, coiled into a ring, heavy and blunt */
+  anaconda: function (s) {
+    var h = s.hue, body = 'M30 12 C 8 12, 3 44, 27 53 C 49 60, 58 34, 43 22';
+    return tubeOf(body, h, 14) + patternOf(body, h, 14, s.pat) +
+      headBlob(43, 21, 8.4, h, 8.6, 7.2) + eyesOf(43, 20, 8.4, 'lidded');
+  },
+  /* cobra: reared, hood flared wide at the neck */
+  cobra: function (s) {
+    var h = s.hue, body = 'M31 63 C 31 52, 24 46, 26 36 C 28 28, 30 23, 30 21';
+    var hood = '<path d="M30 5 C 21 8, 14 15, 15 24 C 16 31, 23 34, 30 34 C 37 34, 44 31, 45 24 C 46 15, 39 8, 30 5 Z" fill="' +
+      hsl2(h, 84, 44) + '" stroke="' + hsl2(h, 74, 14) + '" stroke-width="1.5"/>' +
+      '<path d="M23 29 C 21 21, 24 13, 30 10" fill="none" stroke="' + hsl2(h, 92, 66) +
+      '" stroke-width="1.4" opacity=".45"/>' +
+      '<path d="M37 29 C 39 21, 36 13, 30 10" fill="none" stroke="' + hsl2(h, 92, 66) +
+      '" stroke-width="1.4" opacity=".45"/>';
+    return hood + tubeOf(body, h, 8.5) + patternOf(body, h, 8.5, s.pat) +
+      headBlob(30, 12, 5.6, h, 5.4, 4.8) + eyesOf(30, 12, 5.6, 'cold');
+  },
+  /* sidewinder: thin, sharp kink, heavier tail */
+  sidewinder: function (s) {
+    var h = s.hue, body = 'M14 60 C 40 56, 14 45, 40 37 C 56 31, 44 22, 32 20';
+    var tail = '<circle cx="13.5" cy="60.5" r="5.4" fill="' + hsl2(h, 74, 14) + '"/>' +
+      '<circle cx="13.5" cy="60.5" r="4.2" fill="' + hsl2(h, 84, 46) + '"/>' +
+      '<path d="M12 60 C 20 60, 24 59, 29 56" fill="none" stroke="' + hsl2(h, 74, 14) +
+      '" stroke-width="9" stroke-linecap="round"/>' +
+      '<path d="M12 60 C 20 60, 24 59, 29 56" fill="none" stroke="' + hsl2(h, 84, 46) +
+      '" stroke-width="6.4" stroke-linecap="round"/>';
+    return tail + tubeOf(body, h, 5.8) + patternOf(body, h, 5.8, s.pat) +
+      headBlob(32, 19, 5.6, h, 5.2, 4.6) + eyesOf(32, 19, 5.6, 'tiny');
+  },
+  /* boa: long, thick, lumpy segments, blunt heavy head */
+  boa: function (s) {
+    var h = s.hue, body = 'M12 64 C 3 44, 18 40, 29 32 C 43 22, 52 26, 49 13';
+    var lumps = '<g fill="' + hsl2(h, 70, 20) + '" opacity=".75">' +
+      '<ellipse cx="17" cy="52" rx="6.4" ry="3.1" transform="rotate(-55 17 52)"/>' +
+      '<ellipse cx="24" cy="39" rx="6.8" ry="3.2" transform="rotate(-35 24 39)"/>' +
+      '<ellipse cx="36" cy="27" rx="6.8" ry="3.2" transform="rotate(-30 36 27)"/>' +
+      '<ellipse cx="46" cy="19" rx="6.4" ry="3.0" transform="rotate(-50 46 19)"/></g>';
+    return tubeOf(body, h, 13.4) + lumps + patternOf(body, h, 13.4, s.pat) +
+      headBlob(49, 12, 7.6, h, 8.2, 6.4) + eyesOf(49, 11, 7.6, 'browed');
+  },
+  /* basilisk: a low jagged fin running back along the neck */
+  basilisk: function (s) {
+    var h = s.hue, body = 'M14 64 C 6 46, 18 30, 34 24 C 46 19, 50 15, 47 11';
+    var fin = '<path d="M28 24 L 25 12 L 31 18 L 30 7 L 36 16 L 38 6 L 41 16 L 45 9 L 46 17 L 49 12 L 48 19 Z" fill="' +
+      hsl2(h, 76, 20) + '" stroke="' + hsl2(h, 92, 66) + '" stroke-width=".9"/>';
+    return tubeOf(body, h, 9) + patternOf(body, h, 9, s.pat) + fin +
+      headBlob(47, 10, 6.2, h, 6.4, 4.8) + eyesOf(47, 10, 6.2, 'cold');
+  }
 };
 function skinSVG(s) {
-  var sh = SKIN_SHAPES[s.id] || SKIN_SHAPES.basilisk;
-  var body = skinTube(sh.d, s.hue, sh.w) + skinPattern(sh.d, s.hue, sh.w, s.pat);
-  var extra = '';
-  if (s.id === 'dragon') {
-    var wing = hsl(s.hue, 76, 34), wingD = hsl(s.hue, 74, 15);
-    extra += '<path d="M20 33 C 5 29, 2 12, 13 8 C 10 18, 12 27, 22 30 Z" fill="' + wing +
-      '" stroke="' + wingD + '" stroke-width="1.2"/>';
-    extra += '<path d="M33 28 C 47 25, 53 10, 42 6 C 44 16, 42 24, 31 26 Z" fill="' + wing +
-      '" stroke="' + wingD + '" stroke-width="1.2"/>';
-  }
-  return '<svg viewBox="0 0 60 68" aria-hidden="true" focusable="false">' +
-    extra + body + skinHead(sh.hx, sh.hy, sh.hr, s.hue, s.head) + '</svg>';
+  var draw = CREATURE_SVG[s.id] || CREATURE_SVG.basilisk;
+  return '<svg viewBox="0 0 60 68" aria-hidden="true" focusable="false">' + draw(s) + '</svg>';
 }
 function buildSkins() {
   el.skins.innerHTML = '';
