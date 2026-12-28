@@ -162,6 +162,10 @@ h1{margin:0;font-size:34px;line-height:1.02;font-weight:800;letter-spacing:-.6px
 .skin[aria-pressed="true"]{background:rgba(240,180,90,.13);
   box-shadow:inset 0 0 0 1.5px #f0b45a,0 0 16px rgba(240,180,90,.18)}
 .skin[aria-pressed="true"] .nm{color:#ffd79a}
+.skin.lock{position:relative}
+.skin .lk{position:absolute;top:4px;inset-inline-end:5px;font-size:9px;font-weight:800;letter-spacing:.4px;
+  padding:1px 5px;border-radius:8px;background:rgba(8,12,18,.82);color:#ffd79a;
+  box-shadow:inset 0 0 0 1px rgba(255,215,154,.35)}
 .lbl{font-size:9px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#7c93a4;margin-block-start:14px}
 .gb{margin-block-start:8px;font-size:11.5px;line-height:1.5;color:#9fb4c4}
 .gb b{color:#dbe7f0}
@@ -564,6 +568,9 @@ var SKINS = [
   { id: 'boa',        en: 'Boa',        ar: 'بوا',      hue: 338, pat: 'spots',   build: 'heavy',  head: 'blunt'   },
   { id: 'basilisk',   en: 'Basilisk',   ar: 'باصيليك',  hue: 194, pat: 'stripes', build: 'normal', head: 'crested' }
 ];
+var LADDER = { sidewinder: 250, boa: 700, cobra: 1500, basilisk: 3000, anaconda: 5500, dragon: 9000 };
+function skinNeed(id) { return LADDER[id] || 0; }
+function skinOpen(id) { return (typeof best === 'number' ? best : 0) >= skinNeed(id); }
 var skinIdx = clamp(parseInt(lsGet('sf_skin', '0'), 10) || 0, 0, SKINS.length - 1);
 
 var BOT_NAMES = ['Naga', 'Cobra', 'Zizu', 'Kaa', 'Mamba', 'Rattle', 'Viper', 'Slink', 'Boa',
@@ -2502,12 +2509,31 @@ function buildSkins() {
       if (svgEl) b.replaceChild(rcv, svgEl); else b.insertBefore(rcv, b.firstChild);
       realSwatch(rcv, s.hue, s.id);
     }
+    var need = skinNeed(s.id), open = skinOpen(s.id);
+    if (!open) {
+      b.className = 'skin lock';
+      b.style.filter = 'grayscale(.55) brightness(.62)';
+      var lb = document.createElement('span');
+      lb.className = 'lk';
+      lb.textContent = String(need);
+      b.appendChild(lb);
+      b.title = (lang === 'ar' ? s.ar : s.en) + ' - ' + need;
+    }
     b.onclick = function () {
+      if (!open) {
+        chit((lang === 'ar' ? 'افتحه عند ' : 'unlocks at ') + need, true);
+        return;
+      }
       skinIdx = i; lsSet('sf_skin', String(i)); buildSkins(); sfxClick();
       if (player) { player.hue = s.hue; player.pat = s.pat; player.real = REAL.on ? s.id : null; }
     };
     el.skins.appendChild(b);
   });
+  var nextUp = null, k2;
+  for (k2 = 0; k2 < SKINS.length; k2++) {
+    if (!skinOpen(SKINS[k2].id) && (!nextUp || skinNeed(SKINS[k2].id) < skinNeed(nextUp.id))) nextUp = SKINS[k2];
+  }
+  el.skinsLbl.textContent = T('skin') + (nextUp ? '  ·  ' + (lang === 'ar' ? nextUp.ar : nextUp.en) + ' ' + skinNeed(nextUp.id) : '');
 }
 function buildGuestBook() {
   var list = regList();
@@ -2614,11 +2640,15 @@ function spawnWorld() {
 }
 function startGame() {
   audioInit(); audioResume();
+  if (!skinOpen(SKINS[skinIdx].id)) skinIdx = 0;
   clearWorld();
   score = 0; kills = 0; level = 1; combo = 0; comboT = 0;
   boostMeter = 1; venomCd = 0; shake = 0; slowmo = 0; diedCause = 'snake';
   var sk = SKINS[skinIdx];
-  window.__realSkin = REAL.on ? sk.id : null;
+  /* a locked skin falls back to the free plain snake: same play, no perk, classic look */
+  var plain = !skinOpen(sk.id);
+  if (plain) sk = { id: 'plain', hue: 150, pat: 'bands' };
+  window.__realSkin = (REAL.on && !plain) ? sk.id : null;
   var a = Math.random() * TAU, d = rand(0, WORLD_R * 0.5);
   player = new Snake({
     x: Math.cos(a) * d, y: Math.sin(a) * d, angle: rand(0, TAU),
