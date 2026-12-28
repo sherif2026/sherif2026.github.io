@@ -728,7 +728,8 @@ var PALETTES = {
     well: ['rgba(48,22,74,0.94)', 'rgba(30,13,46,0.94)'],
     halo: '247,37,133',
     accent: '#ffd60a',
-    edge: 'rgba(255,180,240,0.30)'
+    edge: 'rgba(255,180,240,0.30)',
+    fx: { burst: 'bubble', clear: 'pop', bg: 'bubbles', tint: '#ff4fa3' }
   },
   obsidian: {
     ui: { acc:'#d9b382', accL:'#f7ebd2', btnInk:'#1a1206', tag:'#a9b4c4', card:'rgba(13,17,23,.9)', line:'rgba(232,200,138,.18)' },
@@ -768,7 +769,8 @@ var PALETTES = {
     well: ['rgba(64,33,56,0.94)', 'rgba(40,19,36,0.94)'],
     halo: '255,107,107',
     accent: '#ffd166',
-    edge: 'rgba(255,205,190,0.28)'
+    edge: 'rgba(255,205,190,0.28)',
+    fx: { burst: 'mote', clear: 'wash', bg: 'motes', tint: '#ff8a5b' }
   },
   berry: {
     ui: { acc:'#e0518a', accL:'#ffc2dc', btnInk:'#2a0616', tag:'#d8b8c8', card:'rgba(38,10,26,.88)', line:'rgba(255,200,225,.18)' },
@@ -787,7 +789,9 @@ var PALETTES = {
     well: ['rgba(58,22,40,0.94)', 'rgba(38,12,26,0.94)'],
     halo: '224,81,138',
     accent: '#ffd166',
-    edge: 'rgba(255,180,215,0.28)'
+    edge: 'rgba(255,180,215,0.28)',
+    menu: 'dark',
+    fx: { burst: 'droplet', clear: 'dissolve', bg: 'bubbles', tint: '#ff5f9e' }
   },
   forest: {
     ui: { acc:'#5fbf6a', accL:'#c8f0b8', btnInk:'#04210c', tag:'#a9c4b0', card:'rgba(10,32,18,.88)', line:'rgba(190,235,200,.16)' },
@@ -895,7 +899,9 @@ var I18N = {
     lbTitle: 'Best runs', lbEmpty: 'No runs yet',
     coinsEarned: 'coins earned', rankLabel: 'Rank', timeUp: 'Time!',
     giftClaimed: 'Gift claimed: +50 coins', notEnough: 'Not enough coins',
-    paidRevive: 'Keep going'
+    paidRevive: 'Keep going',
+    menu: 'dark',
+    fx: { burst: 'leaf', clear: 'flutter', bg: 'leaves', tint: '#7fd68a' }
   },
   ar: {
     title: '\u0628\u0644\u0648\u0643\u0633\u0648',
@@ -1442,19 +1448,38 @@ function unfreezeGame() {
 
 function burst(x, y, colorIdx, n, power) {
   var col = COLORS[colorIdx % COLORS.length];
-  var ember = !!(PAL.fx && PAL.fx.burst === 'ember');
+  var kind = (PAL.fx && PAL.fx.burst) || 'spark';
+  var tint = (PAL.fx && PAL.fx.tint) || col.b;
   for (var i = 0; i < n; i++) {
     var a = Math.random() * Math.PI * 2, sp = (0.5 + Math.random() * 1.1) * (power || 1) * 150;
-    G.particles.push({
-      x: x, y: y,
-      vx: Math.cos(a) * sp * (ember ? 0.45 : 1),
-      vy: ember ? (-60 - Math.random() * 150) : (Math.sin(a) * sp - 90),
-      life: 0, max: ember ? (0.7 + Math.random() * 0.7) : (0.34 + Math.random() * 0.34),
-      size: (0.14 + Math.random() * 0.2) * L.cell * (ember ? 0.7 : 1),
-      col: ember ? (Math.random() < 0.35 ? '#fff3c4' : (PAL.fx.tint || '#ffb347'))
-                 : (Math.random() < 0.25 ? '#ffffff' : col.b),
-      glow: ember, grav: ember ? -40 : 1500
-    });
+    var p = {
+      x: x, y: y, life: 0, kind: kind,
+      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 90,
+      max: 0.34 + Math.random() * 0.34,
+      size: (0.14 + Math.random() * 0.2) * L.cell,
+      col: Math.random() < 0.25 ? '#ffffff' : col.b,
+      grav: 1500, glow: false, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 6
+    };
+    if (kind === 'ember') {
+      p.vx *= 0.45; p.vy = -60 - Math.random() * 150; p.max = 0.7 + Math.random() * 0.7;
+      p.size *= 0.7; p.glow = true; p.grav = -40;
+      p.col = Math.random() < 0.35 ? '#fff3c4' : tint;
+    } else if (kind === 'bubble') {
+      p.vx *= 0.5; p.vy = -40 - Math.random() * 90; p.max = 0.6 + Math.random() * 0.5;
+      p.size *= 1.15; p.grav = -120; p.col = Math.random() < 0.3 ? '#ffffff' : tint;
+      p.wob = Math.random() * 6.28;
+    } else if (kind === 'mote') {
+      p.vx = (Math.random() - 0.3) * 90; p.vy = -20 - Math.random() * 50; p.max = 0.5 + Math.random() * 0.5;
+      p.size *= 0.6; p.grav = -25; p.col = Math.random() < 0.4 ? '#fff2d6' : tint;
+    } else if (kind === 'droplet') {
+      p.vx *= 0.55; p.vy = -30 - Math.random() * 80; p.max = 0.5 + Math.random() * 0.45;
+      p.size *= 0.9; p.grav = 2200; p.col = Math.random() < 0.3 ? '#ffe3f0' : tint;
+    } else if (kind === 'leaf') {
+      p.vx = (Math.random() - 0.5) * 110; p.vy = -20 - Math.random() * 60; p.max = 0.7 + Math.random() * 0.6;
+      p.size *= 0.85; p.grav = 420; p.col = Math.random() < 0.35 ? '#e9ffd9' : tint;
+      p.wob = Math.random() * 6.28;
+    }
+    G.particles.push(p);
   }
   if (G.particles.length > 320) G.particles.splice(0, G.particles.length - 320);
 }
@@ -2087,23 +2112,34 @@ function drawBackdrop(dt, showDrift) {
   ctx.fillStyle = rg;
   ctx.fillRect(0, 0, W, H);
 
-  if (PAL.fx && PAL.fx.bg === 'embers') {
+  var bgKind = (PAL.fx && PAL.fx.bg) || 'drift';
+  if (bgKind === 'embers' || bgKind === 'bubbles' || bgKind === 'motes' || bgKind === 'leaves') {
     if (!emberDots.length) {
-      for (var e = 0; e < 26; e++) {
+      var count = bgKind === 'bubbles' ? 18 : (bgKind === 'leaves' ? 16 : 26);
+      for (var e = 0; e < count; e++) {
         emberDots.push({ x: Math.random() * W, y: Math.random() * H, s: 1 + Math.random() * 2.6,
-          v: 7 + Math.random() * 26, a: 0.16 + Math.random() * 0.4, ph: Math.random() * 6.28 });
+          v: 7 + Math.random() * 26, a: 0.16 + Math.random() * 0.4, ph: Math.random() * 6.28,
+          rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.9 });
       }
     }
-    ctx.fillStyle = PAL.fx.tint || '#ffb347';
+    ctx.fillStyle = (PAL.fx && PAL.fx.tint) || '#ffb347';
     for (var ei = 0; ei < emberDots.length; ei++) {
       var ed = emberDots[ei];
       ed.y -= ed.v * dt;
       ed.x += Math.sin((G.now / 1000) + ed.ph) * 6 * dt;
-      if (ed.y < -12) { ed.y = H + 12; ed.x = Math.random() * W; }
+      ed.rot += ed.vr * dt;
+      if (ed.y < -14) { ed.y = H + 14; ed.x = Math.random() * W; }
       ctx.globalAlpha = ed.a * (0.55 + 0.45 * Math.sin(G.now / 700 + ed.ph));
-      ctx.beginPath();
-      ctx.arc(ed.x, ed.y, ed.s, 0, Math.PI * 2);
-      ctx.fill();
+      if (bgKind === 'bubbles') {
+        ctx.beginPath(); ctx.arc(ed.x, ed.y, ed.s * 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha *= 0.5; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1;
+        ctx.stroke();
+      } else if (bgKind === 'leaves') {
+        ctx.save(); ctx.translate(ed.x, ed.y); ctx.rotate(ed.rot);
+        roundRect(ctx, -ed.s * 1.6, -ed.s * 0.9, ed.s * 3.2, ed.s * 1.8, ed.s); ctx.fill(); ctx.restore();
+      } else {
+        ctx.beginPath(); ctx.arc(ed.x, ed.y, ed.s, 0, Math.PI * 2); ctx.fill();
+      }
     }
     ctx.globalAlpha = 1;
   }
@@ -2285,6 +2321,51 @@ function drawClearing(dt) {
     if (p >= 1) continue;
     var r = Math.floor(cl.i / COLS), c = cl.i % COLS;
 
+    var ck = (PAL.fx && PAL.fx.clear) || 'shrink';
+    var cTint = (PAL.fx && PAL.fx.tint) || ((PAL.tiles && PAL.tiles[cl.color]) ? PAL.tiles[cl.color].b : '#ffffff');
+    if (ck === 'pop') {
+      var sc3 = p < 0.35 ? 1 + 0.3 * (p / 0.35) : 1.3 * (1 - (p - 0.35) / 0.65);
+      var s3 = L.cell * Math.max(0, sc3);
+      ctx.globalAlpha = 1 - p * p;
+      ctx.drawImage(sprites.tiles[cl.color], cellX(c) + (L.cell - s3) / 2, cellY(r) + (L.cell - s3) / 2, s3, s3);
+      if (p > 0.2) {
+        ctx.globalAlpha = (1 - p) * 0.8;
+        ctx.strokeStyle = cTint; ctx.lineWidth = Math.max(1.5, L.cell * 0.07);
+        ctx.beginPath(); ctx.arc(cellX(c) + L.cell / 2, cellY(r) + L.cell / 2, L.cell * (0.4 + p * 0.9), 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      continue;
+    }
+    if (ck === 'wash') {
+      ctx.globalAlpha = (1 - p) * 0.95;
+      ctx.drawImage(sprites.tiles[cl.color], cellX(c) + p * L.cell * 1.3, cellY(r), L.cell * (1 - p * 0.25), L.cell * (1 - p * 0.25));
+      ctx.globalAlpha = 1;
+      continue;
+    }
+    if (ck === 'dissolve') {
+      var sc4 = 1 - p * 0.55 + Math.sin(p * 18) * 0.06;
+      var s4 = L.cell * sc4;
+      ctx.globalAlpha = 1 - p;
+      ctx.drawImage(sprites.tiles[cl.color], cellX(c) + (L.cell - s4) / 2, cellY(r) + (L.cell - s4) / 2, s4, s4);
+      ctx.globalAlpha = (1 - p) * 0.55;
+      ctx.strokeStyle = cTint; ctx.lineWidth = Math.max(1.2, L.cell * 0.06);
+      ctx.beginPath(); ctx.arc(cellX(c) + L.cell / 2, cellY(r) + L.cell / 2, L.cell * (0.45 + p * 0.8), 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+      continue;
+    }
+    if (ck === 'flutter') {
+      for (var fq = 0; fq < 2; fq++) {
+        ctx.save();
+        ctx.translate(cellX(c) + L.cell / 2 + (fq ? 1 : -1) * p * L.cell * 0.35, cellY(r) + L.cell / 2 + p * p * L.cell * 1.6);
+        ctx.rotate(p * 2.4 * (fq ? 1 : -1));
+        ctx.globalAlpha = (1 - p) * 0.95;
+        ctx.fillStyle = cTint;
+        ctx.fillRect(-L.cell * 0.26, -L.cell * 0.18, L.cell * 0.52, L.cell * 0.36);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+      continue;
+    }
     if (PAL.fx && PAL.fx.clear === 'shatter') {
       var hh = L.cell / 2, tint = (PAL.tiles && PAL.tiles[cl.color]) ? PAL.tiles[cl.color].b : '#ffffff';
       for (var q = 0; q < 4; q++) {
@@ -2603,14 +2684,37 @@ function drawParticles(dt) {
     p.vy += (p.grav === undefined ? 1500 : p.grav) * dt;
     p.x += p.vx * dt;
     p.y += p.vy * dt;
+    if (p.wob !== undefined) p.x += Math.sin(p.life * 9 + p.wob) * 26 * dt;
+    if (p.vr) p.rot += p.vr * dt;
     var k = 1 - p.life / p.max;
+    var s = p.size * (0.5 + k * 0.5);
     ctx.globalAlpha = k * 0.9;
     ctx.fillStyle = p.col;
     if (p.glow) { ctx.shadowColor = p.col; ctx.shadowBlur = 12; }
-    var s = p.size * (0.5 + k * 0.5);
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, s / 2, 0, Math.PI * 2);
-    ctx.fill();
+    if (p.kind === 'leaf') {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      roundRect(ctx, -s / 2, -s / 2, s, s * 0.62, s * 0.3);
+      ctx.fill();
+      ctx.restore();
+    } else if (p.kind === 'droplet') {
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, s * 0.38, s * 0.62, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (p.kind === 'bubble') {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, s * 0.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = k * 0.5;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = Math.max(1, s * 0.12);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, s / 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
     if (p.glow) { ctx.shadowBlur = 0; ctx.shadowColor = 'transparent'; }
   }
   ctx.globalAlpha = 1;
