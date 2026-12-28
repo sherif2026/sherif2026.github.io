@@ -78,8 +78,10 @@
   .hud-best{
     margin-top:5px; font-size:10px; letter-spacing:.2em; text-transform:uppercase;
     color:var(--muted); font-weight:800;
+    display:flex; align-items:baseline; gap:5px; white-space:nowrap;
   }
-  .hud-best b{color:var(--gold); font-size:14px; letter-spacing:0; margin-inline-start:5px;}
+  .hud-best span{white-space:nowrap;}
+  .hud-best b{color:var(--gold); font-size:14px; letter-spacing:0; margin-inline-start:0;}
   #waveWrap{
     flex:0 1 150px; min-width:104px; text-align:center;
     padding-top:2px;
