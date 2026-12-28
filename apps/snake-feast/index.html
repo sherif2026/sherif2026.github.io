@@ -823,6 +823,7 @@ var snakes = [], food = [], particles = [], pops = [], feed = [];
 var player = null;
 var cam = { x: 0, y: 0, scale: 1 };
 var shake = 0, time = 0, slowmo = 0;
+var lastNear = -9;
 var score = 0, kills = 0, level = 1, combo = 0, comboT = 0;
 var boostMeter = 1, venomCd = 0;
 var best = parseInt(lsGet('sf_best', '0'), 10) || 0;
@@ -843,7 +844,7 @@ function audioInit() {
   master.connect(actx.destination);
 }
 function audioResume() { try { if (actx && actx.state === 'suspended' && !muted) actx.resume(); } catch (e) {} }
-function tone(freq, dur, type, gain, slide, delay) {
+function tone(freq, dur, type, gain, slide, delay, pan) {
   if (!actx || muted) return;
   var t0 = actx.currentTime + (delay || 0);
   var o = actx.createOscillator(), g = actx.createGain();
@@ -853,7 +854,14 @@ function tone(freq, dur, type, gain, slide, delay) {
   g.gain.setValueAtTime(0.0001, t0);
   g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain === undefined ? 0.18 : gain), t0 + Math.min(0.02, dur * 0.3));
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  o.connect(g); g.connect(master);
+  o.connect(g);
+  if (pan !== undefined && actx.createStereoPanner) {
+    var pn = actx.createStereoPanner();
+    pn.pan.value = clamp(pan, -1, 1);
+    g.connect(pn); pn.connect(master);
+  } else {
+    g.connect(master);
+  }
   o.start(t0); o.stop(t0 + dur + 0.02);
 }
 function noiseBurst(dur, gain, freq, q) {
@@ -887,6 +895,12 @@ function sfxCourse() {
 function sfxVenom() { tone(180, 0.16, 'sawtooth', 0.09, 520); noiseBurst(0.14, 0.09, 1400, 2); }
 function sfxHit() { noiseBurst(0.18, 0.16, 620, 0.9); tone(150, 0.2, 'square', 0.07, 80); }
 function sfxClick() { tone(660, 0.05, 'sine', 0.06, 880); }
+/* a rival is close enough to kill you. Low, short and panned to the side it is
+   on, so it arrives before you have found it on screen. */
+function sfxNear(prox, pan) {
+  tone(150 - 34 * prox, 0.24, 'sine', 0.05 + 0.085 * prox, 88, 0, pan);
+  noiseBurst(0.11, 0.025 + 0.05 * prox, 300, 1.5);
+}
 function startBoostSound() {
   if (!actx || muted || boostNoise) return;
   var n = Math.floor(actx.sampleRate * 1.2);
@@ -1383,6 +1397,23 @@ function stepSim(dt) {
   /* eating */
   if (player && player.alive) eatAt(player, dt);
   for (var b = 0; b < snakes.length; b++) if (snakes[b].isBot && snakes[b].alive) eatAt(snakes[b], dt);
+
+  /* something big is close: say so, once, panned to the side it is on */
+  if (player && player.alive && state === 'play') {
+    for (var q2 = 0; q2 < snakes.length; q2++) {
+      var o3 = snakes[q2];
+      if (o3 === player || !o3.alive) { if (o3) o3._near = false; continue; }
+      var dx3 = o3.x - player.x, dy3 = o3.y - player.y;
+      var dd3 = Math.sqrt(dx3 * dx3 + dy3 * dy3);
+      var near = dd3 < 430;
+      if (near && !o3._near && time - lastNear > 1.2) {
+        lastNear = time;
+        var rx = -Math.sin(player.angle), ry = Math.cos(player.angle);
+        sfxNear(clamp(1 - dd3 / 430, 0, 1), clamp((dx3 * rx + dy3 * ry) / 430, -1, 1));
+      }
+      o3._near = near;
+    }
+  }
 
   /* collisions */
   checkCollisions();
