@@ -2010,6 +2010,40 @@ function realHead(g, x, y, a, r, hue, tongue, sp) {
       g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = Math.max(0.8, r * 0.10); g.stroke();
     }
   }
+  if (sp.crest) {
+    var cxF = -r * 0.30, NQ = 34, q, tp, th, RR, fx, fy, fpts = [];
+    for (q = 0; q <= NQ; q++) {
+      tp = q / NQ;
+      th = (-1.32 + 2.64 * tp);                       /* radians, -76deg .. +76deg */
+      RR = r * (1.62 + 0.13 * Math.sin(tp * Math.PI * 5));
+      fx = cxF - Math.cos(th) * RR;
+      fy = Math.sin(th) * RR;
+      fpts.push([fx, fy]);
+    }
+    var fg = g.createRadialGradient(cxF, 0, r * 0.20, cxF, 0, r * 1.95);
+    fg.addColorStop(0, hsl(hue - 8, 36, 17));
+    fg.addColorStop(0.55, hsl(hue + 2, 38, 36));
+    fg.addColorStop(1, hsl(hue + 14, 30, 70));
+    g.beginPath();
+    g.moveTo(fpts[0][0], fpts[0][1]);
+    for (q = 1; q <= NQ; q++) g.lineTo(fpts[q][0], fpts[q][1]);
+    g.lineTo(cxF, 0);
+    g.closePath();
+    g.fillStyle = fg; g.fill();
+    g.strokeStyle = hsl(hue, 48, 10, 0.92); g.lineWidth = Math.max(1, r * 0.09); g.stroke();
+    /* lit rim along the frill edge */
+    g.beginPath();
+    g.moveTo(fpts[1][0], fpts[1][1]);
+    for (q = 2; q < NQ; q++) g.lineTo(fpts[q][0], fpts[q][1]);
+    g.strokeStyle = 'rgba(226,246,255,.60)'; g.lineWidth = Math.max(0.8, r * 0.055); g.stroke();
+    /* faint ribs, well inside the fill so they never read as bars */
+    for (q = 3; q < NQ - 1; q += 5) {
+      g.beginPath();
+      g.moveTo(cxF - r * 0.18, 0);
+      g.quadraticCurveTo((cxF + fpts[q][0]) / 2, fpts[q][1] * 0.45, fpts[q][0] * 0.86 + cxF * 0.14, fpts[q][1] * 0.90);
+      g.strokeStyle = hsl(hue, 30, 20, 0.14); g.lineWidth = Math.max(0.5, r * 0.04); g.stroke();
+    }
+  }
   /* ---- skull ---- */
   var sg = g.createRadialGradient(r * 0.10, -r * 0.30, r * 0.1, r * 0.15, 0, r * 2.4);
   sg.addColorStop(0, hsl(hue + 8, 54, 70 + hd * 0.45)); sg.addColorStop(0.40, hsl(hue, 48, 47 + hd)); sg.addColorStop(1, hsl(hue, 52, 19 + hd * 0.45));
@@ -2046,32 +2080,6 @@ function realHead(g, x, y, a, r, hue, tongue, sp) {
   g.beginPath(); g.moveTo(r * ln * 0.80, -r * 0.18);
   g.quadraticCurveTo(r * ln * 0.45, -r * w * 0.62, r * 0.10, -r * w * 0.60);
   g.strokeStyle = 'rgba(255,255,255,.26)'; g.lineWidth = Math.max(1, r * 0.20); g.lineCap = 'round'; g.stroke();
-  if (sp.crest) {
-    var cn = 5, cf0 = r * 1.95, cf1 = -r * 1.10;
-    g.beginPath();
-    g.moveTo(cf0, 0);
-    for (var c2 = 0; c2 < cn; c2++) {
-      var f1 = cf0 + (cf1 - cf0) * ((c2 + 0.5) / cn), f2 = cf0 + (cf1 - cf0) * ((c2 + 1) / cn);
-      var hgt = r * (1.85 - 0.70 * (c2 / cn));
-      g.lineTo(f1, -hgt); g.lineTo(f2, -r * 0.06);
-    }
-    g.lineTo(cf1, 0);
-    g.closePath();
-    g.fillStyle = hsl(hue + 6, 34, 62); g.fill();
-    g.strokeStyle = hsl(hue, 44, 9); g.lineWidth = Math.max(1, r * 0.11); g.stroke();
-    g.beginPath(); g.moveTo(cf0, -r * 0.05);
-    for (var c3 = 0; c3 < cn; c3++) { var g1 = cf0 + (cf1 - cf0) * ((c3 + 0.5) / cn); g.lineTo(g1, -r * (1.85 - 0.70 * (c3 / cn)) * 0.90); }
-    g.strokeStyle = hsl(hue, 30, 40, 0.55); g.lineWidth = Math.max(1, r * 0.09); g.stroke();
-  }
-  /* mouth line and jaw corner on both sides */
-  for (var m = -1; m <= 1; m += 2) {
-    g.beginPath();
-    g.moveTo(r * ln * 0.95, m * r * tip * 0.55);
-    g.quadraticCurveTo(r * ln * 0.55, m * r * w * 0.60, r * 0.12, m * r * w * 0.92);
-    g.strokeStyle = hsl(hue, 55, 7); g.lineWidth = Math.max(1, r * 0.12); g.lineCap = 'round'; g.stroke();
-    g.beginPath(); g.moveTo(r * 0.12, m * r * w * 0.92); g.lineTo(r * 0.38, m * r * w * 1.06);
-    g.lineWidth = Math.max(1, r * 0.10); g.stroke();
-  }
   /* eyes at the widest part */
   for (var e = -1; e <= 1; e += 2) {
     var ex = r * 0.58, ey = e * r * w * 0.60, er = r * 0.30;
