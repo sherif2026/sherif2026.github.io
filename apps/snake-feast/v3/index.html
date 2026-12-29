@@ -819,7 +819,7 @@ function dishSprite(id) {
    The floor is the table, seen from above at night: dark woven cloth, the
    plates that are already laid, and a few candle pools that actually light
    the cloth around them. Built once into a tile, then repeated. */
-var floorTile = null, hexCell = null, HEX_R = 46;
+var floorTile = null, hexCell = null, HEX_R = 30;
 function buildFloor() {
   /* one hexagon, drawn once at 2x and stamped across the board: the cells give
      the eye something to rest on, and the lit top edge gives the board depth */
@@ -832,11 +832,11 @@ function buildFloor() {
   }
   function path() { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (var k = 1; k < 6; k++) g.lineTo(pts[k][0], pts[k][1]); g.closePath(); }
   var grad = g.createLinearGradient(0, cy - H / 2, 0, cy + H / 2);
-  grad.addColorStop(0, 'rgba(150,205,255,0.045)');
-  grad.addColorStop(0.45, 'rgba(90,140,200,0.014)');
-  grad.addColorStop(1, 'rgba(0,0,0,0.05)');
+  grad.addColorStop(0, 'rgba(140,195,255,0.085)');
+  grad.addColorStop(0.45, 'rgba(80,130,200,0.032)');
+  grad.addColorStop(1, 'rgba(0,0,0,0.07)');
   path(); g.fillStyle = grad; g.fill();
-  path(); g.strokeStyle = 'rgba(140,200,255,0.075)'; g.lineWidth = 1.6; g.stroke();
+  path(); g.strokeStyle = 'rgba(150,205,255,0.10)'; g.lineWidth = 1.6; g.stroke();
   /* the lit edge: the two upper faces catch the room light */
   g.beginPath(); g.moveTo(pts[3][0], pts[3][1]); g.lineTo(pts[2][0], pts[2][1]); g.lineTo(pts[1][0], pts[1][1]); g.lineTo(pts[0][0], pts[0][1]);
   g.strokeStyle = 'rgba(210,235,255,0.10)'; g.lineWidth = 2.2; g.lineCap = 'round'; g.stroke();
@@ -1797,7 +1797,7 @@ function buildVignette() {
 function render() {
   var scale = cam.scale, w = cssW, h = cssH;
   ctx.save();
-  ctx.fillStyle = '#070d12';
+  ctx.fillStyle = '#08131f';
   ctx.fillRect(0, 0, w, h);
   var sx = shake ? rand(-shake, shake) : 0, sy = shake ? rand(-shake, shake) : 0;
   ctx.translate(w / 2 + sx, h / 2 + sy);
@@ -1827,18 +1827,20 @@ function render() {
     if (p.x + p.r < vx0 || p.x - p.r > vx1 || p.y + p.r < vy0 || p.y - p.r > vy1) continue;
     if (p.kind === 'plate') {
       if (p.warm) {
-        var g2 = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
-        g2.addColorStop(0, 'rgba(255,190,110,.055)');
+        var pr = Math.min(p.r, 86);
+        var g2 = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, pr);
+        g2.addColorStop(0, 'rgba(255,190,110,.06)');
         g2.addColorStop(1, 'rgba(255,190,110,0)');
-        ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill();
+        ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(p.x, p.y, pr, 0, TAU); ctx.fill();
       }
     } else {
       var fl = 0.82 + Math.sin(time * 3.1 + p.phase) * 0.1 + Math.sin(time * 7.7 + p.phase * 2) * 0.05;
-      var g3 = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * fl);
-      g3.addColorStop(0, 'rgba(255,196,120,.13)');
-      g3.addColorStop(0.5, 'rgba(255,170,90,.05)');
+      var cr = Math.min(p.r, 110) * fl;
+      var g3 = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, cr);
+      g3.addColorStop(0, 'rgba(255,196,120,.16)');
+      g3.addColorStop(0.35, 'rgba(255,170,90,.045)');
       g3.addColorStop(1, 'rgba(255,170,90,0)');
-      ctx.fillStyle = g3; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * fl, 0, TAU); ctx.fill();
+      ctx.fillStyle = g3; ctx.beginPath(); ctx.arc(p.x, p.y, cr, 0, TAU); ctx.fill();
     }
   }
   /* the edge of the table */
