@@ -15,11 +15,17 @@
 (function () {
   try { window.GamePixConfig = { lifecycle: 'manual' }; } catch (e) {}
   try {
-    var s = document.createElement('script');
-    s.src = 'https://integration.gamepix.com/sdk/v3/gamepix.sdk.js';
-    s.async = true;
-    s.onerror = function () { window.__gamepixFailed = true; };
-    (document.head || document.documentElement).appendChild(s);
+    // Only on a GamePix host. Everywhere else - the preview we show people, the
+    // itch page, a direct link - the game runs with no third-party SDK at all.
+    var h = (location.hostname || '').toLowerCase();
+    var onGp = /(^|\.)gamepix\.com$/.test(h) || /[?&]gp=1\b/.test(location.search);
+    if (onGp) {
+      var s = document.createElement('script');
+      s.src = 'https://integration.gamepix.com/sdk/v3/gamepix.sdk.js';
+      s.async = true;
+      s.onerror = function () { window.__gamepixFailed = true; };
+      (document.head || document.documentElement).appendChild(s);
+    }
   } catch (e) {}
 })();
 </script>
@@ -104,6 +110,11 @@
     background:linear-gradient(90deg,var(--acc),var(--accL));
     transition:width .25s ease;
   }
+  #goalLbl{
+    margin-top:5px; font-size:9px; font-weight:800; letter-spacing:.14em;
+    color:#8fb6b9; text-transform:uppercase;
+  }
+  #goalLbl b{color:#d6efec; font-weight:900; font-size:10px; letter-spacing:0;}
   #tutBanner{
     position:fixed; left:0; top:0; z-index:9; pointer-events:none; display:none;
     align-items:center; justify-content:center; padding:8px 10px 8px 18px; border-radius:99px;
@@ -489,6 +500,7 @@
   <div id="waveWrap">
     <div id="wavePill"><span id="lblWave">Wave</span><b id="waveVal">1</b></div>
     <div id="goalBar"><div id="goalFill"></div></div>
+    <div id="goalLbl"><span id="lblGoal">Goal</span> <b id="goalVal">150</b></div>
     <div id="streak"><span class="flame">&#9650;</span><span id="streakVal">x2</span></div>
   </div>
   <div id="topBtns">
@@ -876,6 +888,7 @@ var I18N = {
     tut1: 'Drag the block into the gap.', tut2: 'Clear again within 3 moves for a combo.', tutSkip: 'Skip', tutWow: 'WOW!',
     juiceNice: 'NICE', juiceGreat: 'GREAT', juiceInsane: 'INSANE', coinsWord: 'coins', noCoins: 'Not enough coins',
     theme_tide: 'Tide', theme_pop: 'Pop', theme_obsidian: 'Obsidian', theme_sunset: 'Sunset', theme_berry: 'Berry', theme_forest: 'Forest',
+    goalLbl: 'Goal',
     achGot: 'Trophy:', trophies: 'Trophies', achSub: 'Clear goals, earn coins.', back: 'Back',
     themesWord: 'Themes', themesSub: 'Spend coins on a new look.', themeBought: 'Theme unlocked', themeOwn: 'Owned', themeOn: 'On',
     ach_first: 'First clear', achd_first: 'Clear a row or a column.',
@@ -926,6 +939,7 @@ var I18N = {
     tut1: '\u0627\u0633\u062d\u0628 \u0627\u0644\u0642\u0637\u0639\u0629 \u0641\u064a \u0627\u0644\u0641\u0631\u0627\u063a.', tut2: '\u0627\u0645\u0633\u062d \u062a\u0627\u0646\u064a \u062e\u0644\u0627\u0644 \u0663 \u0646\u0642\u0644\u0627\u062a \u0648\u064a\u0643\u0628\u0631 \u0627\u0644\u0643\u0648\u0645\u0628\u0648.', tutSkip: '\u062a\u062e\u0637\u064a', tutWow: '\u0648\u0627\u0648!',
     juiceNice: 'حلو', juiceGreat: 'جامد', juiceInsane: 'أسطوري', coinsWord: 'عملة', noCoins: 'مفيش عملات كفاية',
     theme_tide: 'مد', theme_pop: 'بوب', theme_obsidian: 'أوبسيديان', theme_sunset: 'غروب', theme_berry: 'توت', theme_forest: 'غابة',
+    goalLbl: 'الهدف',
     achGot: 'جائزة:', trophies: 'الجوائز', achSub: 'حقق الأهداف واكسب عملات.', back: 'رجوع',
     themesWord: 'الثيمات', themesSub: 'اصرف عملات على شكل جديد.', themeBought: 'الثيم اتفتح', themeOwn: 'متاح', themeOn: 'شغال',
     ach_first: 'أول مسح', achd_first: 'امسح صف أو عمود.',
@@ -2923,6 +2937,11 @@ function syncHud() {
     ? Math.max(0, Math.min(100, Math.round(G.timeLeft / 60 * 100)))
     : Math.max(0, Math.min(100, Math.round(G.wavePoints / G.goal * 100)));
   if (pct !== lastGoalPct) { $('goalFill').style.width = pct + '%'; lastGoalPct = pct; }
+  if ($('goalLbl')) {
+    var showLbl = (G.mode !== 'rush');
+    if ($('goalLbl').style.display !== (showLbl ? '' : 'none')) $('goalLbl').style.display = showLbl ? '' : 'none';
+    if (showLbl && $('goalVal').textContent !== fmt(G.goal)) $('goalVal').textContent = fmt(G.goal);
+  }
   var st = G.streak;
   if (st !== lastStreak) { $('streak').className = st >= 1 ? 'on' : ''; lastStreak = st; }
   if (st >= 1) {
@@ -3042,6 +3061,7 @@ function applyLang() {
   $('htp4').textContent = t('htp4');
   $('htp5').textContent = t('htp5');
   $('btnGotIt').textContent = t('gotIt');
+  if ($('lblGoal')) $('lblGoal').textContent = t('goalLbl');
   $('pauseTitle').textContent = t('pauseTitle');
   $('pauseSub').textContent = t('pauseSub');
   $('btnResume').textContent = t('resume');
@@ -3091,13 +3111,11 @@ function toggleSound() {
 
 var playPending = false;
 function beginGame() {
-  if (store(LS_SEEN) !== '1') { showScreen('scrHow'); return; }
   newGame();
 }
 function requestPlay() {
   if (playPending) return;
   Snd.init(); Snd.ui();
-  if (store(LS_SEEN) !== '1') { showScreen('scrHow'); return; }
   playPending = true;
 
   PORTAL.ad('preroll', function () { playPending = false; beginGame(); });
@@ -3107,7 +3125,7 @@ $('btnPlay').addEventListener('touchend', function (e) { e.preventDefault(); req
 $('btnPlay').addEventListener('click', function (e) { if (!e.detail) requestPlay(); });
 $('btnHow').addEventListener('click', function () { Snd.init(); Snd.ui(); showScreen('scrHow'); celiaShell('onGameClose'); });
 $('btnGotIt').addEventListener('click', function () {
-  store(LS_SEEN, '1'); Snd.ui(); newGame();
+  store(LS_SEEN, '1'); Snd.ui(); showScreen('scrStart'); celiaShell('onGameClose');
 });
 $('btnResume').addEventListener('click', function () { Snd.ui(); G.state = 'play'; hideScreens(); celiaShell('onGameOpen'); $('hud').className = 'on'; $('topBtns').className = 'on'; });
 $('btnQuit').addEventListener('click', function () {
