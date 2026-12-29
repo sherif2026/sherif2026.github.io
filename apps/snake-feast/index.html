@@ -821,25 +821,46 @@ function dishSprite(id) {
    the cloth around them. Built once into a tile, then repeated. */
 var floorTile = null, hexCell = null, HEX_R = 30;
 function buildFloor() {
-  /* one hexagon, drawn once at 2x and stamped across the board: the cells give
-     the eye something to rest on, and the lit top edge gives the board depth */
+  /* one tile, drawn once at 2x and stamped across the board: a raised cell with
+     a dark gutter round it and rounded corners, so the board reads as built
+     tiles rather than as a wireframe drawn on a surface */
   var SS = 2, R = HEX_R * SS, W = Math.round(2 * R), H = Math.round(Math.sqrt(3) * R);
   var c = makeCanvas(W, H), g = c.getContext('2d');
-  var cx = W / 2, cy = H / 2, i2, pts = [];
+  var cx = W / 2, cy = H / 2, i2, full = [];
   for (i2 = 0; i2 < 6; i2++) {
     var a = Math.PI / 180 * (60 * i2);
-    pts.push([cx + Math.cos(a) * (R - 1), cy + Math.sin(a) * (R - 1)]);
+    full.push([cx + Math.cos(a) * R, cy + Math.sin(a) * R]);
   }
-  function path() { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (var k = 1; k < 6; k++) g.lineTo(pts[k][0], pts[k][1]); g.closePath(); }
+  function hexPath(pts, k, ox, oy) {
+    g.beginPath();
+    for (var n = 0; n < 6; n++) {
+      var p0 = pts[(n + 5) % 6], p1 = pts[n], p2 = pts[(n + 1) % 6];
+      var v1 = [p1[0] + (p0[0] - p1[0]) * k + ox, p1[1] + (p0[1] - p1[1]) * k + oy];
+      var v2 = [p1[0] + (p2[0] - p1[0]) * k + ox, p1[1] + (p2[1] - p1[1]) * k + oy];
+      if (n === 0) g.moveTo(v1[0], v1[1]); else g.lineTo(v1[0], v1[1]);
+      g.quadraticCurveTo(p1[0] + ox, p1[1] + oy, v2[0], v2[1]);
+    }
+    g.closePath();
+  }
+  /* the gutter: the tile's own footprint, dark, so neighbours leave a seam */
+  hexPath(full, 0.02, 0, 0);
+  g.fillStyle = 'rgba(3,9,16,0.92)'; g.fill();
+  /* the raised face, inset and rounded */
+  var inset = 11;
+  var face = full.map(function (p3) { return [cx + (p3[0] - cx) * (1 - inset / R), cy + (p3[1] - cy) * (1 - inset / R)]; });
   var grad = g.createLinearGradient(0, cy - H / 2, 0, cy + H / 2);
-  grad.addColorStop(0, 'rgba(140,195,255,0.085)');
-  grad.addColorStop(0.45, 'rgba(80,130,200,0.032)');
-  grad.addColorStop(1, 'rgba(0,0,0,0.07)');
-  path(); g.fillStyle = grad; g.fill();
-  path(); g.strokeStyle = 'rgba(150,205,255,0.10)'; g.lineWidth = 1.6; g.stroke();
-  /* the lit edge: the two upper faces catch the room light */
-  g.beginPath(); g.moveTo(pts[3][0], pts[3][1]); g.lineTo(pts[2][0], pts[2][1]); g.lineTo(pts[1][0], pts[1][1]); g.lineTo(pts[0][0], pts[0][1]);
-  g.strokeStyle = 'rgba(210,235,255,0.10)'; g.lineWidth = 2.2; g.lineCap = 'round'; g.stroke();
+  grad.addColorStop(0, 'rgba(150,200,255,0.075)');
+  grad.addColorStop(0.45, 'rgba(74,120,188,0.028)');
+  grad.addColorStop(1, 'rgba(3,10,20,0.16)');
+  hexPath(face, 0.22, 0, 0);
+  g.fillStyle = grad; g.fill();
+  g.strokeStyle = 'rgba(0,0,0,0.42)'; g.lineWidth = 1.8; g.stroke();
+  /* the lit upper edge does the work the outline used to do */
+  g.beginPath();
+  g.moveTo(face[3][0], face[3][1]);
+  g.lineTo(face[2][0], face[2][1]); g.lineTo(face[1][0], face[1][1]); g.lineTo(face[0][0], face[0][1]);
+  g.strokeStyle = 'rgba(205,232,255,0.11)'; g.lineWidth = 2.0;
+  g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke();
   hexCell = c;
   floorTile = null;
 }
