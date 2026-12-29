@@ -684,6 +684,237 @@ window.onIapResult = function (json) {
   if (p && p.cb) p.cb(false, 'error');
 };
 window.SnakeFeastIap = IAP;
+
+/* ==========================================================================
+   SHOP - the mechanics that make a player buy, on the device only.
+     no ads      one-time. The interstitial after a run goes away. Rewarded stays.
+     starter     one-time, first 72 hours: all six snakes + no ads.
+     the rest    once two or more snakes are still locked: one product that
+                 finishes the set. This is the offer a score ladder creates -
+                 a player at 5 of 6 is not going to grind 9000 more points.
+     streak      a daily gift: a free revive token, and on day 7 a free snake.
+                 Day 7 hands over the snake that sells the other five.
+   A card is drawn only when the store catalogue really contains its id, so
+   this file is safe to ship before the console products exist.
+   ========================================================================== */
+var SHOP = {
+  LS: { noAds: 'sf_noads', starter: 'sf_starter', first: 'sf_first', streak: 'sf_streak', tok: 'sf_tokens' },
+  DAY: 86400000,
+  HOUR: 3600000,
+  STARTER_HOURS: 72,
+  PROD: { noAds: 'snake_feast_no_ads', starter: 'snake_feast_starter', rest: 'snake_feast_set_rest' },
+
+  L: function (en, ar) { return lang === 'ar' ? ar : en; },
+  flag: function (k) { return lsGet(k, '') === '1'; },
+  on: function (k) { lsSet(k, '1'); },
+  has: function (id) { return !!IAP.catalogue[id]; },
+  priceOf: function (id) { var p = IAP.catalogue[id]; return p ? (p.localizedPrice || p.price || '') : ''; },
+  noAds: function () { return this.flag(this.LS.noAds) || this.flag(this.LS.starter); },
+
+  dayKey: function (ms) {
+    var d = ms === undefined ? new Date() : new Date(ms);
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  },
+  firstSeen: function () {
+    var v = parseInt(lsGet(this.LS.first, '0'), 10) || 0;
+    if (v <= 0) { v = Date.now(); lsSet(this.LS.first, String(v)); }
+    return v;
+  },
+  starterOpen: function () {
+    if (this.flag(this.LS.starter)) return false;
+    return (Date.now() - this.firstSeen()) < this.STARTER_HOURS * this.HOUR;
+  },
+  starterLeft: function () {
+    var ms = this.firstSeen() + this.STARTER_HOURS * this.HOUR - Date.now();
+    if (ms <= 0) return '';
+    var h = Math.floor(ms / this.HOUR), m = Math.floor((ms % this.HOUR) / 60000);
+    return h > 0 ? (h + 'h') : (m + 'm');
+  },
+
+  locked: function () {
+    var out = [], i;
+    for (i = 0; i < SKINS.length; i++) if (OWNED.indexOf(SKINS[i].id) < 0) out.push(SKINS[i].id);
+    return out;
+  },
+
+  /* ---- revive tokens, one a day, five at most ---- */
+  tokens: function () { return Math.max(0, parseInt(lsGet(this.LS.tok, '0'), 10) || 0); },
+  setTokens: function (n) { lsSet(this.LS.tok, String(Math.max(0, Math.min(5, n)))); },
+  useToken: function () { this.setTokens(this.tokens() - 1); },
+  reviveLabel: function () {
+    var n = this.tokens();
+    if (n > 0) return T('revive') + '  ·  ' + n + ' ' + this.L('left', 'متاح');
+    return T('revive');
+  },
+
+  streak: function () {
+    var s = null;
+    try { s = JSON.parse(lsGet(this.LS.streak, 'null')); } catch (e) { s = null; }
+    if (!s || typeof s !== 'object') s = { n: 0, last: '' };
+    s.n = Math.max(0, Math.min(7, parseInt(s.n, 10) || 0));
+    if (typeof s.last !== 'string') s.last = '';
+    return s;
+  },
+  saveStreak: function (s) { lsSet(this.LS.streak, JSON.stringify(s)); },
+
+  /* runs once per day, on boot: the gift is automatic, nothing to claim */
+  streakCheck: function () {
+    var s = this.streak(), today = this.dayKey();
+    if (s.last === today) return;
+    var yest = this.dayKey(Date.now() - this.DAY);
+    var n = (s.last === yest) ? (s.n % 7) + 1 : 1;
+    s.n = n; s.last = today;
+    this.saveStreak(s);
+    if (n === 7) {
+      var left = this.locked();
+      if (left.length) {
+        var cheapest = left[0], i;
+        for (i = 1; i < left.length; i++) if (skinNeed(left[i]) < skinNeed(cheapest)) cheapest = left[i];
+        grantSkin(cheapest);
+        chit(this.L('Day 7 · a free snake', 'يوم ٧ · تعبان مجاني'), true);
+      } else {
+        this.setTokens(this.tokens() + 3);
+        chit(this.L('Day 7 · three revives', 'يوم ٧ · ٣ رجعات'), true);
+      }
+    } else {
+      this.setTokens(this.tokens() + 1);
+      chit(this.L('Day ' + n + ' · a free revive', 'يوم ' + n + ' · رجعة مجانية'), true);
+    }
+  },
+
+  /* ---- tell the native ad layer, when it offers the hook ----
+     The page silences its own slots; the run-end interstitial belongs to the
+     native AdManager, so a build that honours "no ads" must expose setNoAds(int). */
+  notifyNative: function () {
+    var b = null;
+    try { b = bridge(); } catch (e) { b = null; }
+    if (b && typeof b.setNoAds === 'function') {
+      try { b.setNoAds(this.noAds() ? 1 : 0); } catch (e) {}
+    }
+  },
+
+  /* ---- what the store bought ---- */
+  own: function (id, d) {
+    var ok = !!(d && (d.ok || d.code === 'ALREADY_OWNED'));
+    var p = IAP.pending;
+    IAP.pending = null;
+    if (id === this.PROD.noAds) {
+      if (!ok) { if (p && p.cb) p.cb(false, d && d.code === 'USER_CANCEL' ? 'cancel' : 'error'); return true; }
+      this.on(this.LS.noAds);
+      this.notifyNative();
+      chit(this.L('Ads off. Thank you.', 'الإعلانات اتشالت. شكراً.'), true);
+      if (p && p.cb) p.cb(true);
+      this.paint();
+      return true;
+    }
+    if (id === this.PROD.starter) {
+      if (!ok) { if (p && p.cb) p.cb(false, d && d.code === 'USER_CANCEL' ? 'cancel' : 'error'); return true; }
+      this.on(this.LS.starter); this.on(this.LS.noAds);
+      this.notifyNative();
+      grantSkin('all', true);
+      chit(this.L('Starter pack unlocked', 'باقة البداية اتفعلت'), true);
+      if (p && p.cb) p.cb(true);
+      this.paint();
+      return true;
+    }
+    if (id === this.PROD.rest) {
+      if (!ok) { if (p && p.cb) p.cb(false, d && d.code === 'USER_CANCEL' ? 'cancel' : 'error'); return true; }
+      grantSkin('all');
+      if (p && p.cb) p.cb(true);
+      this.paint();
+      return true;
+    }
+    return false;
+  },
+
+  /* ---- the shop rows, above the snakes ---- */
+  paintShop: function () {
+    var host = el.skins;
+    if (!host) return;
+    var old = document.getElementById('shopRows');
+    if (old) old.parentNode.removeChild(old);
+    var box = document.createElement('div');
+    box.id = 'shopRows';
+    box.style.display = 'contents';
+    var h = '', self = this;
+    var left = this.locked().length;
+
+    if (this.starterOpen() && this.has(this.PROD.starter)) {
+      h += '<button class="shop-row starter" data-shop="starter"><span class="sr-top">' +
+        '<span class="sr-badge">' + this.L('One per player', 'مرة واحدة') + '</span>' +
+        '<span class="sr-left">' + this.starterLeft() + '</span></span>' +
+        '<span class="sr-t">' + this.L('Starter pack', 'باقة البداية') + '</span>' +
+        '<span class="sr-s">' + this.L('All six snakes + no ads', 'الست تعابين + بدون إعلانات') + '</span>' +
+        '<span class="sr-p">' + this.priceOf(this.PROD.starter) + '</span></button>';
+    }
+    if (!this.noAds() && this.has(this.PROD.noAds)) {
+      h += '<button class="shop-row" data-shop="noads"><span class="sr-t">' +
+        this.L('Remove ads', 'شيل الإعلانات') + '</span><span class="sr-s">' +
+        this.L('The ad after every run goes away. Rewarded revives stay.', 'إعلان آخر كل جولة بيختفي. إعلان الرجعة يفضل.') +
+        '</span><span class="sr-p">' + this.priceOf(this.PROD.noAds) + '</span></button>';
+    }
+    if (left >= 2 && left < SKINS.length && this.has(this.PROD.rest)) {
+      h += '<button class="shop-row rest" data-shop="rest"><span class="sr-t">' +
+        this.L('Get the rest', 'كمّل الباقي') + '  ·  ' + left + ' ' + this.L('snakes', 'تعابين') +
+        '</span><span class="sr-s">' + this.L('One price for every snake still locked', 'سعر واحد لكل تعبان لسه مقفول') +
+        '</span><span class="sr-p">' + this.priceOf(this.PROD.rest) + '</span></button>';
+    }
+    if (!h) return;
+    box.innerHTML = h;
+    host.insertBefore(box, host.firstChild);
+    var btns = box.querySelectorAll('[data-shop]');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].addEventListener('click', function () {
+        var k = this.getAttribute('data-shop'), pid = k === 'starter' ? self.PROD.starter
+          : k === 'noads' ? self.PROD.noAds : self.PROD.rest;
+        sfxClick();
+        IAP.purchase(pid, function (ok, reason) {
+          if (!ok) chit(reason === 'cancel' ? T('canceled') : T('storeNo'), true);
+        });
+      });
+    }
+  },
+
+  paint: function () { try { this.paintShop(); } catch (e) {} }
+};
+
+/* the new ids ride the same callback the skins use */
+(function () {
+  var prev = window.onIapResult;
+  window.onIapResult = function (json) {
+    var d = null;
+    try { d = (typeof json === 'string') ? JSON.parse(json) : json; } catch (e) { d = null; }
+    if (d && d.productId && SHOP.own(d.productId, d)) return;
+    return prev(json);
+  };
+})();
+
+/* strings this layer adds */
+STR.en.rest = 'Get the rest'; STR.ar.rest = 'كمّل الباقي';
+STR.en.noads = 'Remove ads'; STR.ar.noads = 'شيل الإعلانات';
+
+/* styles, in the game's own palette */
+(function () {
+  var st = document.createElement('style');
+  st.textContent =
+    '#shopRows{display:contents}' +
+    '.shop-row{grid-column:1/-1;display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;' +
+    'cursor:pointer;text-align:start;font-family:inherit;background:rgba(255,255,255,.05);' +
+    'box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);color:#dbe7f0;-webkit-appearance:none}' +
+    '.shop-row.starter{background:linear-gradient(135deg,rgba(240,180,90,.20),rgba(120,200,180,.10));' +
+    'box-shadow:inset 0 0 0 1px rgba(240,180,90,.5)}' +
+    '.shop-row.rest{background:linear-gradient(135deg,rgba(120,200,180,.16),rgba(240,180,90,.08));' +
+    'box-shadow:inset 0 0 0 1px rgba(120,200,180,.4)}' +
+    '.shop-row .sr-top{display:flex;align-items:center;justify-content:space-between;margin-block-end:2px}' +
+    '.shop-row .sr-badge{font-size:8px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;' +
+    'color:#2a1a00;background:#f0b45a;border-radius:6px;padding:2px 6px}' +
+    '.shop-row .sr-left{font-size:9.5px;font-weight:900;color:#ffd79a}' +
+    '.shop-row .sr-t{font-size:11.5px;font-weight:800;color:#ffd79a}' +
+    '.shop-row .sr-s{font-size:9.5px;font-weight:700;color:#a9bccb;line-height:1.3}' +
+    '.shop-row .sr-p{font-size:11.5px;font-weight:900;color:#9fe6c8;margin-block-start:2px}';
+  document.head.appendChild(st);
+})();
+
 function grantSkin(id, quiet) {
   if (id === 'all') {
     var got = false;
@@ -2711,6 +2942,7 @@ function applyLang() {
   buildSkins();
   buildGuestBook();
   updateHud();
+  SHOP.paint();
 }
 
 /* Six creatures drawn inline. The silhouette has to carry the identity at
@@ -2916,6 +3148,7 @@ function buildSkins() {
   el.skinsLbl.textContent = STORE_BUILD
     ? T('skin') + '  ·  ' + perkName(SKINS[skinIdx].id) + (IAP.price(SKINS[skinIdx].id) ? '  ·  ' + IAP.price(SKINS[skinIdx].id) : '')
     : T('skin') + (nextUp ? '  ·  ' + (lang === 'ar' ? nextUp.ar : nextUp.en) + ' ' + skinNeed(nextUp.id) : '');
+  SHOP.paintShop();
 }
 function buildGuestBook() {
   var list = regList();
@@ -3222,10 +3455,10 @@ function showOver() {
     : lang === 'ar' ? T('best') + ' ' + best + ' · ' + T('shortOfBest') + ' بـ' + gap
     : T('best') + ' ' + best + ' · ' + gap + ' ' + T('shortOfBest');
   el.bestVal.textContent = String(best);
-  if (el.reviveBtn) { el.reviveBtn.textContent = T('revive'); el.reviveBtn.disabled = false; }
+  if (el.reviveBtn) { el.reviveBtn.textContent = SHOP.reviveLabel(); el.reviveBtn.disabled = false; }
   buildGuestBook();
   emit('gameover', { score: Math.round(score), kills: kills });
-  if (typeof GPX !== 'undefined') GPX.interstitial();
+  if (typeof GPX !== 'undefined' && !SHOP.noAds()) GPX.interstitial();
 }
 function showMenu() {
   state = 'menu';
@@ -3517,13 +3750,19 @@ function boot() {
     function noAd() {
       el.reviveBtn.disabled = false;
       el.reviveBtn.textContent = T('reviveNo');
-      setTimeout(function () { el.reviveBtn.textContent = T('revive'); }, 2200);
+      setTimeout(function () { el.reviveBtn.textContent = SHOP.reviveLabel(); }, 2200);
+    }
+    if (SHOP.tokens() > 0) {
+      SHOP.useToken();
+      el.reviveBtn.textContent = SHOP.reviveLabel();
+      if (!window.SnakeFeast.grantRevive()) showOver();
+      return;
     }
     if (!GPX.ready()) { noAd(); return; }
     el.reviveBtn.disabled = true;
     GPX.reward(function () {
       el.reviveBtn.disabled = false;
-      el.reviveBtn.textContent = T('revive');
+      el.reviveBtn.textContent = SHOP.reviveLabel();
       if (!window.SnakeFeast.grantRevive()) showOver();
     }, noAd);
   };
@@ -3532,6 +3771,8 @@ function boot() {
   el.langBtn.onclick = function () { sfxClick(); lang = lang === 'ar' ? 'en' : 'ar'; lsSet('sf_lang', lang); applyLang(); };
   el.langBtn2.onclick = el.langBtn.onclick;
   el.soundBtn.onclick = function () { toggleSound(); };
+  SHOP.firstSeen();
+  SHOP.streakCheck();
   IAP.init();
   requestAnimationFrame(frame);
   setTimeout(function () { el.load.classList.add('gone'); }, 260);
