@@ -153,6 +153,9 @@ h1{margin:0;font-size:34px;line-height:1.02;font-weight:800;letter-spacing:-.6px
 
 /* skins */
 #skins{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-block-start:8px}
+.skin.wide{grid-column:1 / -1;flex-direction:row;align-items:center;justify-content:space-between;padding:7px 10px;min-height:0}
+.skin.wide .nm{font-size:11.5px}
+.skin.wide .lk{position:static}
 .skin{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
   gap:3px;padding:6px 2px 5px;border-radius:10px;min-height:44px;
   background:rgba(255,255,255,.045);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
@@ -456,6 +459,7 @@ var STR = {
     done: 'Done', sound: 'Sound', skin: 'pick your snake', gbLbl: 'the guest book', gbEmpty: 'no regulars yet',
     perkLine: 'perks unlock at levels 2-7',
     course: 'course', chapter: 'chapter', nextAt: 'next course at', allGoals: 'the whole menu',
+    storeNo: 'store unavailable', canceled: 'cancelled', bundle: 'all six snakes', allOwned: 'all unlocked',
     courseUp: 'Course complete', courseNext: 'Next course', onTable: 'on the table',
     food_apple: 'apples', food_grapes: 'grapes', food_bread: 'bread', food_fish: 'fish',
     food_olives: 'olives', food_pizza: 'pizza', food_chicken: 'chicken', food_kofta: 'kofta',
@@ -483,6 +487,7 @@ var STR = {
     done: 'تم', sound: 'الصوت', skin: 'اختار شكلك', gbLbl: 'دفتر الضيوف', gbEmpty: 'مفيش ضيوف لسه',
     perkLine: 'المزايا تُفتح من المستوى ٢ إلى ٧',
     course: 'الطبق', chapter: 'الفصل', nextAt: 'الطبق الجاي عند', allGoals: 'المنيو كله',
+    storeNo: 'المتجر مش متاح', canceled: 'اتلغى', bundle: 'الست أشكال كلهم', allOwned: 'كلهن مفتوحين',
     courseUp: 'خلصت الطبق', courseNext: 'الطبق الجاي', onTable: 'على السفرة',
     food_apple: 'تفاح', food_grapes: 'عنب', food_bread: 'عيش', food_fish: 'سمك',
     food_olives: 'زيتون', food_pizza: 'بيتزا', food_chicken: 'فراخ', food_kofta: 'كفتة',
@@ -670,7 +675,7 @@ window.onIapResult = function (json) {
   var p = IAP.pending;
   IAP.pending = null;
   var key = d ? IAP.keyOf(d.productId) : '';
-  if (d && (d.ok || d.code === 'ALREADY_OWNED') && skinById(key)) {
+  if (d && (d.ok || d.code === 'ALREADY_OWNED') && (key === 'all' || skinById(key))) {
     grantSkin(key);
     if (p && p.cb) p.cb(true);
     return;
@@ -680,6 +685,12 @@ window.onIapResult = function (json) {
 };
 window.SnakeFeastIap = IAP;
 function grantSkin(id, quiet) {
+  if (id === 'all') {
+    var got = false;
+    for (var i = 0; i < SKINS.length; i++) if (OWNED.indexOf(SKINS[i].id) < 0) { OWNED.push(SKINS[i].id); got = true; }
+    if (got) { lsSet('sf_owned', JSON.stringify(OWNED)); buildSkins(); if (!quiet) chit(T('allOwned'), true); }
+    return got;
+  }
   if (!skinById(id)) return false;
   if (OWNED.indexOf(id) < 0) OWNED.push(id);
   lsSet('sf_owned', JSON.stringify(OWNED));
@@ -691,9 +702,9 @@ function grantSkin(id, quiet) {
   return true;
 }
 function buySkin(id) {
-  if (!skinById(id)) return;
+  if (id !== 'all' && !skinById(id)) return;
   IAP.purchase(IAP.sku(id), function (ok, reason) {
-    if (!ok) chit(reason === 'cancel' ? 'cancelled' : 'store unavailable', true);
+    if (!ok) chit(reason === 'cancel' ? T('canceled') : T('storeNo'), true);
   });
 }
 var LADDER = { sidewinder: 250, boa: 700, cobra: 1500, basilisk: 3000, anaconda: 5500, dragon: 9000 };
@@ -2842,6 +2853,19 @@ function skinSVG(s) {
 }
 function buildSkins() {
   el.skins.innerHTML = '';
+  var bp = IAP.price('all');
+  if (bp) {
+    var allOwn = true, i2;
+    for (i2 = 0; i2 < SKINS.length; i2++) if (!isOwned(SKINS[i2].id)) { allOwn = false; break; }
+    var bb = document.createElement('button'), bl = document.createElement('span');
+    bb.className = 'skin wide';
+    bb.innerHTML = '<span class="nm">' + T('bundle') + '</span>';
+    bl.className = 'lk';
+    bl.textContent = allOwn ? T('allOwned') : bp;
+    bb.appendChild(bl);
+    bb.onclick = function () { if (!allOwn) { sfxClick(); buySkin('all'); } };
+    el.skins.appendChild(bb);
+  }
   SKINS.forEach(function (s, i) {
     var b = document.createElement('button');
     b.className = 'skin';
@@ -2859,13 +2883,13 @@ function buildSkins() {
       if (svgEl) b.replaceChild(rcv, svgEl); else b.insertBefore(rcv, b.firstChild);
       realSwatch(rcv, s.hue, s.id);
     }
-    var need = STORE_BUILD ? 0 : skinNeed(s.id), open = STORE_BUILD ? isOwned(s.id) : skinOpen(s.id);
+    var need = skinNeed(s.id), open = isOwned(s.id) || skinOpen(s.id);
     if (STORE_BUILD) {
       var pb = document.createElement('span'), storePrice = IAP.price(s.id);
       pb.className = 'lk';
-      pb.textContent = isOwned(s.id) ? perkName(s.id) : storePrice;
+      pb.textContent = open ? perkName(s.id) : ((storePrice && need) ? (storePrice + ' / ' + need) : (storePrice || (need ? String(need) : '')));
       if (pb.textContent) b.appendChild(pb);
-      b.title = (lang === 'ar' ? s.ar : s.en) + ((storePrice && !isOwned(s.id)) ? ' - ' + storePrice : '') + ' - ' + perkName(s.id) + (SHEDS[s.id] ? ' - molt ' + SHEDS[s.id] : '');
+      b.title = (lang === 'ar' ? s.ar : s.en) + ((storePrice && !open) ? ' - ' + storePrice : '') + ' - ' + perkName(s.id) + (need ? ' - or at ' + need : '') + (SHEDS[s.id] ? ' - molt ' + SHEDS[s.id] : '');
     }
     if (!open) {
       b.className = 'skin lock';
