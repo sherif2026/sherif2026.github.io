@@ -213,12 +213,12 @@ body.touch #hudBR{inset-block-end:180px}
   box-shadow:0 8px 22px rgba(95,191,58,.35),inset 0 2px 0 rgba(255,255,255,.45);pointer-events:auto}
 body.touch #venomBtn{display:flex}
 #venomBtn.off{opacity:.35}
-#abilRow{position:absolute;inset-block-end:210px;inset-inline-end:12px;display:flex;flex-direction:column;gap:7px;z-index:7}
+#abilRow{position:absolute;inset-block-end:200px;inset-inline-end:10px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;z-index:7}
 #fireBtn{display:none!important}
-.abil{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-  font-size:9.5px;font-weight:800;letter-spacing:.3px;color:#0b1116;opacity:.9;
-  background:radial-gradient(circle at 50% 32%,#e8f2ff,#7fa8c9);
-  box-shadow:0 8px 22px rgba(127,168,201,.35),inset 0 2px 0 rgba(255,255,255,.5);pointer-events:auto}
+.abil{min-width:74px;height:34px;padding:0 12px;border-radius:17px;display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:800;letter-spacing:0;color:#0b1116;opacity:.92;white-space:nowrap;
+  background:linear-gradient(180deg,#e8f2ff,#8fb3d2);
+  box-shadow:0 6px 18px rgba(127,168,201,.32),inset 0 1px 0 rgba(255,255,255,.6);pointer-events:auto}
 .abil.cool{opacity:.34}
 #fireBtn{position:absolute;inset-block-end:180px;inset-inline-end:30px;width:56px;height:56px;border-radius:50%;
   display:none;align-items:center;justify-content:center;font-size:10px;font-weight:800;letter-spacing:1px;
@@ -857,26 +857,29 @@ function dishSprite(id) {
    The floor is the table, seen from above at night: dark woven cloth, the
    plates that are already laid, and a few candle pools that actually light
    the cloth around them. Built once into a tile, then repeated. */
-var floorTile = null;
+var floorTile = null, hexCell = null, HEX_R = 46;
 function buildFloor() {
-  var S = 320, c = makeCanvas(S, S), g = c.getContext('2d');
-  g.fillStyle = '#0a1218'; g.fillRect(0, 0, S, S);
-  /* woven warp and weft */
-  g.globalAlpha = 0.032; g.strokeStyle = '#7fd4ff'; g.lineWidth = 1;
-  for (var x = 0; x < S; x += 8) { g.beginPath(); g.moveTo(x + .5, 0); g.lineTo(x + .5, S); g.stroke(); }
-  g.strokeStyle = '#ffd9a0';
-  for (var y = 0; y < S; y += 8) { g.beginPath(); g.moveTo(0, y + .5); g.lineTo(S, y + .5); g.stroke(); }
-  /* slubs: the cloth is hand-woven, so the weave is never even */
-  g.globalAlpha = 0.045;
-  for (var i = 0; i < 90; i++) {
-    g.fillStyle = Math.random() > .5 ? '#9fe0ff' : '#ffe0b0';
-    g.fillRect(Math.random() * S, Math.random() * S, rand(2, 7), 1);
+  /* one hexagon, drawn once at 2x and stamped across the board: the cells give
+     the eye something to rest on, and the lit top edge gives the board depth */
+  var SS = 2, R = HEX_R * SS, W = Math.round(2 * R), H = Math.round(Math.sqrt(3) * R);
+  var c = makeCanvas(W, H), g = c.getContext('2d');
+  var cx = W / 2, cy = H / 2, i2, pts = [];
+  for (i2 = 0; i2 < 6; i2++) {
+    var a = Math.PI / 180 * (60 * i2);
+    pts.push([cx + Math.cos(a) * (R - 1), cy + Math.sin(a) * (R - 1)]);
   }
-  /* a very low gingham, so the cloth reads as cloth and not as noise */
-  g.globalAlpha = 0.016; g.fillStyle = '#ffffff';
-  for (var gx = 0; gx < S; gx += 80) for (var gy = 0; gy < S; gy += 80) g.fillRect(gx, gy, 40, 40);
-  g.globalAlpha = 1;
-  floorTile = c;
+  function path() { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (var k = 1; k < 6; k++) g.lineTo(pts[k][0], pts[k][1]); g.closePath(); }
+  var grad = g.createLinearGradient(0, cy - H / 2, 0, cy + H / 2);
+  grad.addColorStop(0, 'rgba(150,205,255,0.045)');
+  grad.addColorStop(0.45, 'rgba(90,140,200,0.014)');
+  grad.addColorStop(1, 'rgba(0,0,0,0.05)');
+  path(); g.fillStyle = grad; g.fill();
+  path(); g.strokeStyle = 'rgba(140,200,255,0.075)'; g.lineWidth = 1.6; g.stroke();
+  /* the lit edge: the two upper faces catch the room light */
+  g.beginPath(); g.moveTo(pts[3][0], pts[3][1]); g.lineTo(pts[2][0], pts[2][1]); g.lineTo(pts[1][0], pts[1][1]); g.lineTo(pts[0][0], pts[0][1]);
+  g.strokeStyle = 'rgba(210,235,255,0.10)'; g.lineWidth = 2.2; g.lineCap = 'round'; g.stroke();
+  hexCell = c;
+  floorTile = null;
 }
 
 /* plates and candles are placed once, in world space, from a seeded RNG so
@@ -1845,28 +1848,22 @@ function render() {
 
   /* cloth: drawn in screen space with the camera baked into the pattern, so
      the weave stays a weave instead of smearing with the world transform */
-  if (floorTile) {
-    ctx.save();
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (!render._pat) render._pat = ctx.createPattern(floorTile, 'repeat');
-    var pat = render._pat;
-    if (pat.setTransform) {
-      pat.setTransform(new DOMMatrix([scale, 0, 0, scale,
-        cssW / 2 - cam.x * scale + sx, cssH / 2 - cam.y * scale + sy]));
+  if (hexCell) {
+    var hr = HEX_R, hw = hr * 1.5, hh = hr * Math.sqrt(3);
+    var j0 = Math.floor(vx0 / hw) - 1, j1 = Math.ceil(vx1 / hw) + 1;
+    var k0 = Math.floor(vy0 / hh) - 1, k1 = Math.ceil(vy1 / hh) + 1;
+    for (var jj = j0; jj <= j1; jj++) {
+      var ox = jj * hw, off = (jj & 1) ? hh / 2 : 0;
+      for (var kk = k0; kk <= k1; kk++) {
+        ctx.drawImage(hexCell, ox - hr, kk * hh + off - hh / 2, hr * 2, hh);
+      }
     }
-    ctx.fillStyle = pat;
-    ctx.fillRect(0, 0, w, h);
-    ctx.restore();
   }
   /* plates + candle light on the cloth */
   for (var i = 0; i < PROPS.length; i++) {
     var p = PROPS[i];
     if (p.x + p.r < vx0 || p.x - p.r > vx1 || p.y + p.r < vy0 || p.y - p.r > vy1) continue;
     if (p.kind === 'plate') {
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU);
-      ctx.strokeStyle = 'rgba(255,220,170,.055)'; ctx.lineWidth = 1.6; ctx.stroke();
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.9, 0, TAU);
-      ctx.strokeStyle = 'rgba(255,255,255,.025)'; ctx.lineWidth = 1; ctx.stroke();
       if (p.warm) {
         var g2 = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
         g2.addColorStop(0, 'rgba(255,190,110,.055)');
@@ -2363,8 +2360,8 @@ function realSnakeDraw(s) {
   }
   if (s.protect > 0) {
     ctx.setLineDash([5, 6]);
-    ctx.strokeStyle = 'rgba(255,255,255,' + (0.10 + 0.08 * Math.sin(time * 6)) + ')';
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = 'rgba(255,255,255,' + (0.035 + 0.03 * Math.sin(time * 6)) + ')';
+    ctx.lineWidth = 1;
     ctx.beginPath(); ctx.arc(s.x, s.y, r * 2.1, 0, TAU); ctx.stroke();
     ctx.setLineDash([]);
   }
@@ -2514,8 +2511,8 @@ function drawSnake(s, vx0, vy0, vx1, vy1) {
   }
   if (s.protect > 0) {
     ctx.setLineDash([5, 6]);
-    ctx.strokeStyle = 'rgba(255,255,255,' + (0.10 + 0.08 * Math.sin(time * 6)) + ')';
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = 'rgba(255,255,255,' + (0.035 + 0.03 * Math.sin(time * 6)) + ')';
+    ctx.lineWidth = 1;
     ctx.beginPath(); ctx.arc(hx, hy, r * 2.1, 0, TAU); ctx.stroke();
     ctx.setLineDash([]);
   }
