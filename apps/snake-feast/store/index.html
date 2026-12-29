@@ -3125,7 +3125,10 @@ function showOver() {
   el.stScoreB.textContent = String(best);
   el.stLenB.textContent = String(bestLen);
   el.stKillsB.textContent = String(bestKills);
-  el.bestLine.textContent = isBest ? T('newBest') + ' · ' + best : T('best') + ' ' + best + ' · ' + (best - Math.round(score)) + ' ' + T('shortOfBest');
+  var gap = best - Math.round(score);
+  el.bestLine.textContent = isBest ? T('newBest') + ' · ' + best
+    : lang === 'ar' ? T('best') + ' ' + best + ' · ' + T('shortOfBest') + ' بـ' + gap
+    : T('best') + ' ' + best + ' · ' + gap + ' ' + T('shortOfBest');
   el.bestVal.textContent = String(best);
   if (el.reviveBtn) { el.reviveBtn.textContent = T('revive'); el.reviveBtn.disabled = false; }
   buildGuestBook();
@@ -3442,6 +3445,394 @@ function boot() {
   setTimeout(function () { el.load.style.display = 'none'; }, 800);
 }
 boot();
+</script>
+<script>
+/* =========================================================================
+   غلّبني (ghallebni): a run in a link
+   -------------------------------------------------------------------------
+   Self-contained. Drop this one <script> block at the end of <body>, after
+   the game script. It adds its own style and its own DOM, and it wraps
+   showOver() and applyLang() instead of editing them, so no line of the
+   layout, the menu or the picker above it is touched.
+
+   Link format
+     ?c=1.<score>.<len>.<kills>.<level>.<crc>     four base36 fields + 2-char crc
+     ?n=<name>                                    optional, percent-encoded
+   Anything that does not parse, does not range-check or does not match its
+   crc is dropped silently: the page then behaves exactly as it does today.
+   ========================================================================= */
+(function () {
+  'use strict';
+  var W = window;
+  if (W.__sfChallenge) return;
+  W.__sfChallenge = true;
+
+  /* ------------------------------ the link ------------------------------ */
+  var P_C = 'c', P_N = 'n', MAX_PAYLOAD = 40, MAX_NAME = 12;
+
+  function toB36(n) { return Math.floor(n).toString(36); }
+  function crc2(s) {
+    var h = 7;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1296;
+    var b = h.toString(36);
+    return b.length < 2 ? '0' + b : b;
+  }
+  function inRange(v, lo, hi) { return typeof v === 'number' && isFinite(v) && v >= lo && v <= hi; }
+
+  function packRun(r) {
+    var core = '1.' + toB36(Math.round(r.score)) + '.' + toB36(Math.round(r.len)) +
+      '.' + toB36(Math.round(r.kills)) + '.' + toB36(Math.round(r.level));
+    return core + '.' + crc2(core);
+  }
+
+  function unpackRun(s) {
+    if (typeof s !== 'string' || s.length < 8 || s.length > MAX_PAYLOAD) return null;
+    var p = s.split('.');
+    if (p.length !== 6 || p[0] !== '1') return null;
+    for (var i = 1; i < 5; i++) if (!/^[0-9a-z]{1,4}$/.test(p[i])) return null;
+    if (crc2(p.slice(0, 5).join('.')) !== p[5]) return null;
+    var r = {
+      score: parseInt(p[1], 36), len: parseInt(p[2], 36),
+      kills: parseInt(p[3], 36), level: parseInt(p[4], 36)
+    };
+    if (!inRange(r.score, 0, 999999) || !inRange(r.len, 0, 9999) ||
+        !inRange(r.kills, 0, 999) || !inRange(r.level, 1, 99)) return null;
+    return r;
+  }
+
+  function readParam(src, key) {
+    var parts = String(src || '').replace(/^[?#]/, '').split('&');
+    for (var i = 0; i < parts.length; i++) {
+      var eq = parts[i].indexOf('=');
+      if (eq < 1) continue;
+      if (parts[i].slice(0, eq) === key) {
+        var raw = parts[i].slice(eq + 1).replace(/\+/g, ' ');
+        try { return decodeURIComponent(raw); } catch (e) { return ''; }
+      }
+    }
+    return '';
+  }
+
+  /* a name is decoration, never markup: control characters and the bidi
+     overrides that could reorder the banner are stripped, and it is capped */
+  function cleanName(s) {
+    s = String(s || '')
+      .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return s.length > MAX_NAME ? s.slice(0, MAX_NAME).trim() : s;
+  }
+
+  function baseURL() { return String(location.href).split('#')[0].split('?')[0]; }
+  function makeURL(run, name) {
+    var u = baseURL() + '?' + P_C + '=' + packRun(run);
+    if (name) u += '&' + P_N + '=' + encodeURIComponent(name);
+    return u;
+  }
+
+  var target = (function () {
+    var run = unpackRun(readParam(location.search, P_C) || readParam(location.hash, P_C));
+    if (!run) return null;
+    return { run: run, name: cleanName(readParam(location.search, P_N) || readParam(location.hash, P_N)) };
+  })();
+
+  /* ------------------------------ words ------------------------------ */
+  var CH = {
+    en: {
+      who: '{name} dares you', whoAnon: 'A friend dares you',
+      target: 'points · beat it if you can',
+      share: 'Send "beat me"', shareBack: 'Send it back',
+      win: 'You beat it: {s} to {t}.', tie: 'You matched it exactly: {s} to {t}.',
+      lose: 'Not yet: {s} to {t}. Try again.',
+      panel: 'Send this link to your friends',
+      copy: 'Copy', copied: 'Copied', done: 'Done',
+      namePh: 'your name (optional)', shareText: 'I scored {s} in Snake Feast. Beat me.'
+    },
+    ar: {
+      who: '{name} باعتلك غلّبني', whoAnon: 'صاحبك باعتلك غلّبني',
+      target: 'نقطة · غلّبه لو تقدر',
+      share: 'ابعت غلّبني', shareBack: 'ابعتله غلّبني',
+      win: 'غلبت! انت جبت {s} وهو جاب {t}.', tie: 'وصّلت لرقمه بالظبط: انت جبت {s} وهو جاب {t}.',
+      lose: 'لسه ما غلبتش: انت جبت {s} وهو جاب {t}. جرّب تاني.',
+      panel: 'ابعت اللينك ده لأصحابك',
+      copy: 'انسخ اللينك', copied: 'اتنسخ', done: 'خلص',
+      namePh: 'اسمك (اختياري)', shareText: 'عملت {s} نقطة في وليمة الثعابين. غلّبني لو تقدر.'
+    }
+  };
+  function curLang() { return W.lang === 'ar' ? 'ar' : 'en'; }
+  function L() { return CH[curLang()]; }
+  function fmt(s, o) {
+    return String(s).replace(/\{(\w+)\}/g, function (m, k) { return o[k] !== undefined ? o[k] : m; });
+  }
+
+  /* ------------------------------ the run ------------------------------ */
+  function currentRun() {
+    var p = W.player;
+    return {
+      score: Math.round(Number(W.score) || 0),
+      len: p && p.segs ? p.segs : 0,
+      kills: Math.round(Number(W.kills) || 0),
+      level: Math.round(Number(W.level) || 1)
+    };
+  }
+
+  /* ------------------------------ the DOM ------------------------------ */
+  var banner, bK, bV, res, shareBtn, panel, panelT, nameIn, linkIn, copyBtn, doneBtn;
+  var st = { active: false, mode: '' };
+
+  function mk(tag, cls, id) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (id) e.id = id;
+    return e;
+  }
+
+  var CSS = [
+    '#chBanner{display:none;width:100%;margin:0 0 10px;padding:9px 12px;border-radius:10px;text-align:start;',
+    '  background:linear-gradient(180deg,rgba(240,180,90,.17),rgba(240,180,90,.05));',
+    '  box-shadow:inset 0 0 0 1px rgba(240,180,90,.4);pointer-events:auto}',
+    '#chBanner.on{display:block}',
+    '#chBanner .k{font-size:11px;font-weight:800;color:#e8b269}',
+    'html[lang="en"] #chBanner .k{letter-spacing:1.5px;text-transform:uppercase}',
+    '#chBanner .v{margin-block-start:3px;display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}',
+    '#chBanner .v b{font-size:21px;font-weight:800;color:#ffd79a;line-height:1.1}',
+    '#chBanner .v span{font-size:12px;font-weight:700;color:#cfdae3}',
+    '#chRes{display:none;margin-block-start:10px;font-size:12.5px;font-weight:700;line-height:1.55}',
+    '#chRes.on{display:block}',
+    '#chRes.win{color:#8ff0c8}',
+    '#chRes.tie{color:#cfe0ee}',
+    '#chRes.lose{color:#ffc98a}',
+    '#chPanel{display:none;margin-block-start:10px;padding:10px 11px;border-radius:10px;text-align:start;',
+    '  background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)}',
+    '#chPanel.on{display:block}',
+    '#chPanel .t{font-size:11px;font-weight:700;color:#a9bccb}',
+    '#chPanel input{display:block;width:100%;margin-block-start:7px;padding:9px 10px;border:0;border-radius:8px;',
+    '  background:rgba(0,0,0,.42);color:#dbe7f0;font:inherit;font-size:12px;',
+    '  -webkit-user-select:text;user-select:text}',
+    '#chLink{direction:ltr;text-align:left}',
+    '#chPanel .row{margin-block-start:8px}',
+    '@media (max-height:760px){#chBanner{margin:0 0 7px;padding:6px 11px}',
+    '  #chBanner .v b{font-size:19px}#chBanner .v span{font-size:11.5px}}'
+  ].join('\n');
+
+  function addStyle() {
+    if (document.getElementById('chStyle')) return;
+    var s = mk('style', '', 'chStyle');
+    s.textContent = CSS;
+    document.head.appendChild(s);
+  }
+
+  function init() {
+    var menuCard = document.querySelector('#menu .card');
+    var overCard = document.getElementById('overCard') || document.querySelector('#over .card');
+    if (!menuCard || !overCard) return false;
+
+    addStyle();
+
+    banner = mk('button', 'ch-banner', 'chBanner');
+    banner.type = 'button';
+    bK = mk('div', 'k');
+    bV = mk('div', 'v');
+    banner.appendChild(bK);
+    banner.appendChild(bV);
+    banner.onclick = function () { startRun(); };
+    menuCard.insertBefore(banner, menuCard.firstChild);
+
+    res = mk('div', '', 'chRes');
+    var bestLine = document.getElementById('bestLine');
+    if (bestLine && bestLine.parentNode) bestLine.parentNode.insertBefore(res, bestLine.nextSibling);
+    else overCard.appendChild(res);
+
+    shareBtn = mk('button', 'btn ghost', 'chShare');
+    shareBtn.type = 'button';
+    shareBtn.onclick = doShare;
+    var again = document.getElementById('againBtn');
+    if (again && again.parentNode) again.parentNode.insertBefore(shareBtn, again.nextSibling);
+    else overCard.appendChild(shareBtn);
+
+    panel = mk('div', '', 'chPanel');
+    panelT = mk('div', 't');
+    nameIn = mk('input', '', 'chName');
+    nameIn.type = 'text';
+    nameIn.maxLength = MAX_NAME;
+    nameIn.autocomplete = 'off';
+    nameIn.value = savedName();
+    linkIn = mk('input', '', 'chLink');
+    linkIn.type = 'text';
+    linkIn.readOnly = true;
+    copyBtn = mk('button', 'mini-btn', 'chCopy');
+    copyBtn.type = 'button';
+    doneBtn = mk('button', 'mini-btn', 'chDone');
+    doneBtn.type = 'button';
+    var row = mk('div', 'row');
+    row.appendChild(copyBtn);
+    row.appendChild(doneBtn);
+    panel.appendChild(panelT);
+    panel.appendChild(nameIn);
+    panel.appendChild(linkIn);
+    panel.appendChild(row);
+    overCard.appendChild(panel);
+
+    nameIn.oninput = function () {
+      var n = cleanName(nameIn.value);
+      saveName(n);
+      linkIn.value = makeURL(currentRun(), n);
+    };
+    copyBtn.onclick = function () {
+      copyText(linkIn.value, function (ok) {
+        copyBtn.textContent = ok ? L().copied : L().copy;
+      });
+    };
+    doneBtn.onclick = function () { panel.classList.remove('on'); };
+
+    render();
+    return true;
+  }
+
+  /* ------------------------------ render ------------------------------ */
+  function render() {
+    if (!banner) return;
+    var l = L();
+    if (target) {
+      banner.classList.add('on');
+      bK.textContent = target.name ? fmt(l.who, { name: target.name }) : l.whoAnon;
+      bV.textContent = '';
+      var b = mk('b', 'num');
+      b.textContent = String(target.run.score);
+      var sp = mk('span');
+      sp.textContent = l.target;
+      bV.appendChild(b);
+      bV.appendChild(sp);
+      banner.setAttribute('aria-label', bK.textContent + ' — ' + target.run.score + ' ' + l.target);
+    } else {
+      banner.classList.remove('on');
+    }
+    shareBtn.textContent = (st.active && st.mode === 'win') ? l.shareBack : l.share;
+    panelT.textContent = l.panel;
+    nameIn.placeholder = l.namePh;
+    copyBtn.textContent = l.copy;
+    doneBtn.textContent = l.done;
+    if (st.active && st.mode) {
+      var r = currentRun();
+      res.textContent = fmt(l[st.mode], { s: r.score, t: target.run.score });
+    }
+  }
+
+  function onOver() {
+    if (!banner) return;
+    var run = currentRun();
+    st.active = !!target;
+    /* matching the number is not beating it, and it is not losing either */
+    st.mode = !target ? '' : run.score > target.run.score ? 'win' : run.score === target.run.score ? 'tie' : 'lose';
+    if (target) {
+      res.className = 'on ' + st.mode;
+      res.textContent = fmt(L()[st.mode], { s: run.score, t: target.run.score });
+    } else {
+      res.className = '';
+      res.textContent = '';
+    }
+    panel.classList.remove('on');
+    render();
+  }
+
+  /* ------------------------------ actions ------------------------------ */
+  function startRun() {
+    try { if (W.sfxClick) W.sfxClick(); } catch (e) {}
+    if (W.SnakeFeast && typeof W.SnakeFeast.start === 'function') { W.SnakeFeast.start(); return; }
+    var p = document.getElementById('playBtn');
+    if (p) p.click();
+  }
+
+  function savedName() {
+    try { return cleanName(localStorage.getItem('sf_name') || ''); } catch (e) { return ''; }
+  }
+  function saveName(v) {
+    try { localStorage.setItem('sf_name', v); } catch (e) {}
+  }
+
+  function copyText(s, done) {
+    var ok = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(s).then(function () { done(true); }, function () { done(legacyCopy(s)); });
+        return;
+      }
+    } catch (e) {}
+    done(legacyCopy(s));
+  }
+  function legacyCopy(s) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = s;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.insetBlockStart = '0';
+      ta.style.insetInlineStart = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, s.length);
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  }
+
+  function openPanel(ok) {
+    panel.classList.add('on');
+    copyBtn.textContent = ok ? L().copied : L().copy;
+  }
+
+  function doShare() {
+    try { if (W.sfxClick) W.sfxClick(); } catch (e) {}
+    var name = cleanName(nameIn.value);
+    var run = currentRun();
+    var url = makeURL(run, name);
+    linkIn.value = url;
+    if (W.navigator && navigator.share) {
+      try {
+        var p = navigator.share({ title: document.title, text: fmt(L().shareText, { s: run.score }), url: url });
+        if (p && typeof p.then === 'function') {
+          p.then(function () {}, function (err) {
+            if (err && err.name === 'AbortError') return;
+            openPanel(false);
+          });
+        }
+        return;
+      } catch (e) {}
+    }
+    copyText(url, function (ok) { openPanel(ok); });
+  }
+
+  /* ------------------------- hooks into the game ------------------------- */
+  function wrap(name, after) {
+    var orig = W[name];
+    if (typeof orig !== 'function') return false;
+    W[name] = function () {
+      var r = orig.apply(this, arguments);
+      try { after(); } catch (e) {}
+      return r;
+    };
+    return true;
+  }
+
+  try {
+    if (init()) {
+      wrap('showOver', onOver);
+      wrap('applyLang', render);
+    }
+  } catch (e) {}
+
+  /* what an automated test reads; harmless in the page */
+  W.SF_CHALLENGE = {
+    version: 1,
+    pack: packRun, unpack: unpackRun, makeURL: makeURL,
+    target: function () { return target; },
+    hasTarget: function () { return !!target; },
+    run: currentRun,
+    hooked: function () { return !!banner && typeof W.showOver === 'function'; }
+  };
+})();
+
 </script>
 </body>
 </html>
