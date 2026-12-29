@@ -262,6 +262,17 @@ body.touch #venomBtn{display:flex}
 @media (max-height:720px){
   #tagline,#gbLbl,#gb{display:none}
   .lbl{margin-block-start:9px}
+  /* a short phone: the end panel has to hold the stats, the buttons and the
+     challenge link without scrolling, so everything above tightens */
+  .card{padding:12px 14px}
+  #overCard h1{font-size:22px}
+  #cause{margin-block-start:3px;font-size:12px}
+  #stats{margin-block-start:8px;gap:2px 14px}
+  #stats .v{font-size:19px}
+  #stats .v.dim{font-size:16px}
+  #bestLine{margin-block-start:8px;font-size:11px}
+  #overCard .btn{margin-block-start:9px}
+  #overCard .row{margin-block-start:6px}
 }
 /* short screens: a landscape phone has 390px of height, so the leaderboard
    shows five and the minimap keeps clear of it */
@@ -2926,8 +2937,10 @@ var ABIL = [], abilEls = {};
 function abilRow() {
   var row = document.getElementById('abilRow');
   if (!row) {
+    /* inside the hud, so every overlay (end panel, pause, menu) hides the
+       controls with it instead of leaving them floating over the panel */
     row = document.createElement('div'); row.id = 'abilRow';
-    document.body.appendChild(row);
+    (document.getElementById('hud') || document.body).appendChild(row);
   }
   return row;
 }
