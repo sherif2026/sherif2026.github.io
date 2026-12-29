@@ -38,7 +38,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;pointe
 
 /* score, top-left (inline-start) */
 #hudTL{inset-block-start:14px;inset-inline-start:16px;display:flex;flex-direction:column;gap:2px}
-#score{font-size:38px;font-weight:800;line-height:.95;letter-spacing:-.5px;color:#fff}
+#score{font-size:30px;font-weight:800;line-height:.95;letter-spacing:-.5px;color:#fff;opacity:.94}
 #scoreLbl{font-size:10px;font-weight:700;letter-spacing:2.2px;text-transform:uppercase;color:#8fa6b6}
 #hudTL .sub{margin-block-start:6px;display:flex;gap:14px;font-size:11px;font-weight:700;
   letter-spacing:1.4px;text-transform:uppercase;color:#9fb4c4}
@@ -55,11 +55,11 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;pointe
 #goalTxt{margin-block-start:5px;font-size:10px;letter-spacing:1.1px;color:#8fa6b6;font-weight:600}
 
 /* leaderboard, top-right */
-#hudTR{inset-block-start:12px;inset-inline-end:16px;width:190px}
+#hudTR{inset-block-start:12px;inset-inline-end:16px;width:150px}
 #hudTR .cap{font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase;
   color:#8fa6b6;text-align:end;margin-block-end:5px;white-space:nowrap}
 #board{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
-#board li{display:flex;align-items:baseline;gap:6px;font-size:12px;line-height:1.45}
+#board li{display:flex;align-items:baseline;gap:6px;font-size:10.5px;line-height:1.4;opacity:.88}
 #board .r{width:16px;text-align:end;color:#6e8496;font-size:10px;font-weight:700}
 #board .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:#c7d6e1}
 #board .s{color:#9fb4c4;font-size:11px}
@@ -213,9 +213,10 @@ body.touch #hudBR{inset-block-end:180px}
   box-shadow:0 8px 22px rgba(95,191,58,.35),inset 0 2px 0 rgba(255,255,255,.45);pointer-events:auto}
 body.touch #venomBtn{display:flex}
 #venomBtn.off{opacity:.35}
-#abilRow{position:absolute;inset-block-end:250px;inset-inline-end:26px;display:flex;flex-direction:column;gap:10px;z-index:7}
-.abil{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-  font-size:11px;font-weight:800;letter-spacing:.5px;color:#0b1116;
+#abilRow{position:absolute;inset-block-end:210px;inset-inline-end:12px;display:flex;flex-direction:column;gap:7px;z-index:7}
+#fireBtn{display:none!important}
+.abil{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:9.5px;font-weight:800;letter-spacing:.3px;color:#0b1116;opacity:.9;
   background:radial-gradient(circle at 50% 32%,#e8f2ff,#7fa8c9);
   box-shadow:0 8px 22px rgba(127,168,201,.35),inset 0 2px 0 rgba(255,255,255,.5);pointer-events:auto}
 .abil.cool{opacity:.34}
@@ -237,19 +238,20 @@ body.touch #venomBtn{display:flex}
 [dir="rtl"] #overCard{text-align:center}
 [dir="rtl"] #hudTL{text-align:start;align-items:flex-start}
 @media (max-width:560px){
-  #score{font-size:30px}
-  #hudTR{width:118px}
-  #board li{font-size:11px}
+  #score{font-size:23px}
+  #hudTR{width:96px;opacity:.9}
+  #board li{font-size:9.5px;line-height:1.35}
   /* the course chip drops under the top row instead of fighting the
      leaderboard for the same 390px of width */
   /* five rows of leaderboard, then the course chip, then the feed: nothing
      shares a line with anything else on a 390px screen */
-  #board li:nth-child(n+6){display:none}
+  #board li:nth-child(n+5){display:none}
   #boostWrap{width:min(150px,30vw)}
-  #hudTC{inset-block-start:126px;left:8px;right:8px;width:auto;transform:none}
-  #courseName{font-size:9.5px;letter-spacing:.6px}
-  #goalTxt{font-size:9px}
-  #feed{inset-block-start:176px;max-width:56vw}
+  #hudTC{inset-block-start:76px;left:12px;right:auto;width:auto;max-width:58vw;transform:none;text-align:start}
+  #hudTR .cap{font-size:8px;letter-spacing:1px;margin-block-end:4px}
+  #courseName{font-size:8.5px;letter-spacing:.5px;opacity:.55}
+  #goalTxt{display:none}
+  #feed{inset-block-start:150px;max-width:50vw}
   #mini{width:88px;height:88px}
   h1{font-size:28px}
   #stats{gap:16px}
@@ -632,8 +634,8 @@ var graceT = 0;
 /* set by SF_DEBUG so scripted steering is not overwritten by the pointer */
 var autoAim = false;
 
-var TURN_RATE = 5.4;
-var BOOST_TURN = 3.6;
+var TURN_RATE = 2.1;
+var BOOST_TURN = 1.4;
 
 function radiusFor(mass) { return 9.6 + Math.pow(mass, 0.44) * 0.62; }
 
