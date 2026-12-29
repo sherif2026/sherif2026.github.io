@@ -1107,6 +1107,390 @@ window.onIapResult = function (json) {
 };
 
 window.BloksuIap = IAP;
+
+/* ==========================================================================
+   SHOP - the mechanics that make a player buy, not just the shelf they buy from.
+   Four of them, all on the device: no server, no live-ops, no analytics.
+     no ads      one-time. Every forced interstitial goes away. Rewarded ads stay.
+     starter     one-time, first 72 hours only: no ads + every theme + 500 coins.
+     coin packs  the top-up that closes the gap to a theme.
+     streak      seven days of coins; day 7 is a free theme, and the theme they
+                 get for free is the one that sells the next four.
+   Nothing here assumes a product exists: a card is drawn only when the store
+   catalogue actually contains its id, so this file ships before the console
+   products are created.
+   ========================================================================== */
+IAP.buyId = function (id) {
+  var b = celiaBridge();
+  if (!b || typeof b.iapPurchase !== 'function') return false;
+  this.pending = id;
+  try { b.iapPurchase(id); return true; } catch (e) { this.pending = null; return false; }
+};
+
+var SHOP = {
+  LS: { noAds: 'bt_noads', starter: 'bt_starter', first: 'bt_first', streak: 'bt_streak', dbl: 'bt_dbl' },
+  DAY: 86400000,
+  HOUR: 3600000,
+  STREAK: [50, 75, 100, 150, 200, 250, 0],
+  PROD: { noAds: 'bloksu_no_ads', starter: 'bloksu_starter', c300: 'bloksu_coins_300', c900: 'bloksu_coins_900' },
+  STARTER_HOURS: 72,
+  COINS_PER_PACK: 300,
+
+  flag: function (k) { return store(k) === '1'; },
+  on: function (k) { store(k, '1'); },
+  has: function (id) { return !!IAP.products[id]; },
+  priceOf: function (id) { var p = IAP.products[id]; return p ? (p.localizedPrice || p.price || '') : ''; },
+  noAds: function () { return this.flag(this.LS.noAds) || this.flag(this.LS.starter); },
+  dayKey: function (ms) {
+    var d = ms === undefined ? new Date() : new Date(ms);
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  },
+  L: function (en, ar) { return lang === 'ar' ? ar : en; },
+
+  /* ---- the starter pack is one-time and time-boxed from first launch ---- */
+  firstSeen: function () {
+    var v = parseInt(store(this.LS.first), 10);
+    if (!isFinite(v) || v <= 0) { v = Date.now(); store(this.LS.first, String(v)); }
+    return v;
+  },
+  starterOpen: function () {
+    if (this.flag(this.LS.starter)) return false;
+    return (Date.now() - this.firstSeen()) < this.STARTER_HOURS * this.HOUR;
+  },
+  starterLeft: function () {
+    var ms = this.firstSeen() + this.STARTER_HOURS * this.HOUR - Date.now();
+    if (ms <= 0) return '';
+    var h = Math.floor(ms / this.HOUR), m = Math.floor((ms % this.HOUR) / 60000);
+    return h > 0 ? (h + 'h') : (m + 'm');
+  },
+
+  /* ---- the streak ---- */
+  streak: function () {
+    var s = null;
+    try { s = JSON.parse(store(this.LS.streak) || 'null'); } catch (e) { s = null; }
+    if (!s || typeof s !== 'object') s = { n: 0, last: '' };
+    s.n = Math.max(0, Math.min(7, parseInt(s.n, 10) || 0));
+    if (typeof s.last !== 'string') s.last = '';
+    var today = this.dayKey(), yest = this.dayKey(Date.now() - this.DAY);
+    if (s.last && s.last !== today && s.last !== yest) s.n = 0;
+    return s;
+  },
+  saveStreak: function (s) { store(this.LS.streak, JSON.stringify(s)); },
+  nextDay: function (s) {
+    var yest = this.dayKey(Date.now() - this.DAY);
+    return (s.last === yest) ? (s.n % 7) + 1 : 1;
+  },
+  claimedToday: function (s) { return s.last === this.dayKey(); },
+
+  /* ---- rewarded video doubles the run's coins, capped per day ---- */
+  doubles: function () {
+    var d = null;
+    try { d = JSON.parse(store(this.LS.dbl) || 'null'); } catch (e) { d = null; }
+    if (!d || d.d !== this.dayKey()) d = { d: this.dayKey(), n: 0 };
+    return d;
+  },
+  doublesLeft: function () { return Math.max(0, 8 - this.doubles().n); },
+  useDouble: function () { var d = this.doubles(); d.n++; store(this.LS.dbl, JSON.stringify(d)); },
+
+  /* ---- tell the native ad layer, when it offers the hook ----
+     The page can only silence its own ad slots. The interstitial after a game
+     is fired by MainActivity's AdManager, so a build that supports "no ads"
+     must expose setNoAds(int) on the bridge; we call it when it exists. */
+  notifyNative: function () {
+    var b = null;
+    try { b = celiaBridge(); } catch (e) { b = null; }
+    if (b && typeof b.setNoAds === 'function') {
+      try { b.setNoAds(this.noAds() ? 1 : 0); } catch (e) {}
+    }
+  },
+
+  /* ---- boot ---- */
+  boot: function () {
+    this.firstSeen();
+    this.streak();
+    this.wire();
+    this.paintStart();
+    this.notifyNative();
+  },
+
+  wire: function () {
+    var self = this;
+    var bd = $('btnDouble');
+    if (bd && !bd.__wired) {
+      bd.__wired = 1;
+      bd.addEventListener('click', function () {
+        if (G.doubled || !G.lastRun) return;
+        Snd.init(); Snd.ui();
+        bd.disabled = true;
+        BloksuAds.showRewarded(function () {
+          bd.disabled = false;
+          addCoins(G.lastRun);
+          G.doubled = true;
+          showToast('+' + fmt(G.lastRun) + ' ' + t('coinsEarned'));
+          Snd.wave();
+          self.paintDouble();
+        }, function () {
+          bd.disabled = false;
+          showToast(t('noAdNow'));
+        });
+      });
+    }
+  },
+
+  /* ---- purchase result, from the store ---- */
+  grant: function (id, d) {
+    var ok = !!(d && (d.ok || d.code === 'ALREADY_OWNED'));
+    if (!ok) {
+      IAP.pending = null;
+      if (d && d.code === 'USER_CANCEL') return true;
+      showToast(t('iapFail'));
+      return true;
+    }
+    IAP.pending = null;
+    if (id === this.PROD.starter) {
+      this.on(this.LS.starter); this.on(this.LS.noAds);
+      this.allThemes();
+      addCoins(500);
+      showToast(t('starterOn'));
+    } else if (id === this.PROD.noAds) {
+      this.on(this.LS.noAds);
+      showToast(t('noAdsOn'));
+    } else if (id === this.PROD.c300) {
+      addCoins(300);
+      showToast('+300 ' + t('coinsWord'));
+    } else if (id === this.PROD.c900) {
+      addCoins(900);
+      showToast('+900 ' + t('coinsWord'));
+    } else {
+      return false;
+    }
+    this.paintStart();
+    this.notifyNative();
+    renderThemes();
+    renderProfile();
+    return true;
+  },
+
+  allThemes: function () {
+    if (!PROF.themes || typeof PROF.themes !== 'object') PROF.themes = { tide: 1 };
+    for (var k in PALETTES) if (PALETTES.hasOwnProperty(k)) PROF.themes[k] = 1;
+    saveProf();
+  },
+  lockedThemes: function () {
+    var out = [], k;
+    for (k in PALETTES) if (PALETTES.hasOwnProperty(k) && !PROF.themes[k]) out.push(k);
+    return out;
+  },
+
+  /* ---- the streak row on the start screen ---- */
+  paintStreak: function () {
+    var s = this.streak(), day = this.nextDay(s), done = this.claimedToday(s);
+    var rw = this.STREAK[day - 1];
+    if ($('giftTitle')) $('giftTitle').textContent = this.L('Daily streak', 'سلسلة الأيام');
+    if ($('giftSub')) {
+      $('giftSub').textContent = done
+        ? this.L('Day ' + s.n + ' of 7 · back tomorrow', 'يوم ' + s.n + ' من ٧ · ارجع بكرة')
+        : (rw > 0
+          ? this.L('Day ' + day + ' · +' + rw + ' coins', 'يوم ' + day + ' · +' + rw + ' عملة')
+          : this.L('Day 7 · a free theme', 'يوم ٧ · ثيم مجاني'));
+    }
+    if ($('giftFill')) $('giftFill').style.width = Math.round((done ? s.n : day - 1) / 7 * 100) + '%';
+    if ($('btnGift')) {
+      $('btnGift').disabled = done;
+      $('btnGift').textContent = done ? this.L('Done', 'تم') : t('claim');
+    }
+  },
+
+  claimStreak: function () {
+    var s = this.streak();
+    if (this.claimedToday(s)) return;
+    var day = this.nextDay(s), rw = this.STREAK[day - 1];
+    Snd.init();
+    if (rw > 0) {
+      addCoins(rw);
+      showToast('+' + rw + ' ' + t('coinsWord'));
+    } else {
+      var left = this.lockedThemes();
+      if (left.length) {
+        PROF.themes[left[0]] = 1;
+        saveProf();
+        renderThemes();
+        showToast(t('themeBought'));
+      } else {
+        addCoins(400);
+        showToast('+400 ' + t('coinsWord'));
+      }
+    }
+    s.n = day; s.last = this.dayKey();
+    this.saveStreak(s);
+    Snd.wave();
+    renderProfile();
+  },
+
+  /* ---- the one offer the start screen is allowed to carry ---- */
+  paintStart: function () {
+    var host = $('startPack');
+    if (!host) return;
+    var show = this.starterOpen() && this.has(this.PROD.starter);
+    host.style.display = show ? '' : 'none';
+    if (!show) return;
+    var sig = 'starter|' + this.priceOf(this.PROD.starter) + '|' + this.starterLeft() + '|' + lang;
+    if (host.__sig === sig) return;
+    host.__sig = sig;
+    host.innerHTML = '<div class="pk-top"><span class="pk-badge">' + this.L('One per player', 'مرة واحدة') + '</span>' +
+      '<span class="pk-left">' + this.starterLeft() + '</span></div>' +
+      '<div class="sc-t">' + this.L('Starter pack', 'باقة البداية') + '</div>' +
+      '<div class="sc-s">' + this.L('No ads + every theme + 500 coins', 'بدون إعلانات + كل الثيمات + ٥٠٠ عملة') + '</div>' +
+      '<div class="sc-p">' + this.priceOf(this.PROD.starter) + '</div>';
+  },
+
+  /* ---- the store screen ---- */
+  paintStore: function (grid) {
+    var host = $('shopOffers');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'shopOffers';
+      grid.parentNode.insertBefore(host, grid);
+    }
+    var sig = [this.starterOpen(), this.has(this.PROD.starter), this.has(this.PROD.noAds),
+      this.has(this.PROD.c300), this.has(this.PROD.c900), this.noAds(), PROF.coins, this.starterLeft(), lang].join('|');
+    if (host.__sig === sig) return;
+    host.__sig = sig;
+    var h = '', self = this;
+
+    if (this.starterOpen() && this.has(this.PROD.starter)) {
+      h += '<button class="shop-card starter" data-shop="starter">' +
+        '<div class="pk-top"><span class="pk-badge">' + this.L('One per player', 'مرة واحدة') + '</span>' +
+        '<span class="pk-left">' + this.starterLeft() + '</span></div>' +
+        '<div class="sc-t">' + this.L('Starter pack', 'باقة البداية') + '</div>' +
+        '<div class="sc-s">' + this.L('No ads + every theme + 500 coins', 'بدون إعلانات + كل الثيمات + ٥٠٠ عملة') + '</div>' +
+        '<div class="sc-p">' + this.priceOf(this.PROD.starter) + '</div></button>';
+    }
+    if (!this.noAds() && this.has(this.PROD.noAds)) {
+      h += '<button class="shop-card wide" data-shop="noads"><div class="sc-t">' +
+        this.L('Remove ads', 'شيل الإعلانات') + '</div><div class="sc-s">' +
+        this.L('No forced ads. Rewarded ads stay.', 'مفيش إعلانات إجبارية. المكافآت تفضل.') + '</div>' +
+        '<div class="sc-p">' + this.priceOf(this.PROD.noAds) + '</div></button>';
+    }
+    var packs = [['c300', 300], ['c900', 900]], i;
+    for (i = 0; i < packs.length; i++) {
+      var id = this.PROD[packs[i][0]];
+      if (!this.has(id)) continue;
+      var n = packs[i][1], themes = Math.floor((PROF.coins + n) / THEME_COINS);
+      h += '<button class="shop-card" data-shop="' + packs[i][0] + '"><div class="sc-t">' + n + ' ' + t('coinsWord') +
+        '</div><div class="sc-s">' + (themes > 0 ? this.L(themes + ' themes', themes + ' ثيم') : '') + '</div>' +
+        '<div class="sc-p">' + this.priceOf(id) + '</div></button>';
+    }
+    if (!h) { host.innerHTML = ''; host.style.display = 'none'; return; }
+    host.style.display = '';
+    host.innerHTML = h;
+    var btns = host.querySelectorAll('[data-shop]');
+    for (i = 0; i < btns.length; i++) {
+      btns[i].addEventListener('click', function () {
+        var k = this.getAttribute('data-shop'), pid = k === 'starter' ? self.PROD.starter
+          : k === 'noads' ? self.PROD.noAds : self.PROD[k];
+        Snd.init(); Snd.ui();
+        if (!IAP.buyId(pid)) showToast(t('storeNo'));
+      });
+    }
+  },
+
+  /* ---- game over: the one moment a player is willing to double ---- */
+  paintDouble: function () {
+    var b = $('btnDouble');
+    if (!b) return;
+    var left = this.doublesLeft();
+    var show = !G.doubled && G.lastRun > 0 && left > 0;
+    b.style.display = show ? 'block' : 'none';
+    if (show) b.textContent = this.L('Double coins (ad)', 'ضاعف العملات (إعلان)') + '  ·  +' + fmt(G.lastRun);
+  }
+};
+
+/* the catalogue arrives asynchronously: repaint the start-screen card when it does */
+(function () {
+  var prev = window.onIapProducts;
+  window.onIapProducts = function (json) {
+    prev(json);
+    try { SHOP.paintStart(); } catch (e) {}
+  };
+})();
+
+/* route the new product ids through the same callback the skins use */
+(function () {
+  var prev = window.onIapResult;
+  window.onIapResult = function (json) {
+    var d = null;
+    try { d = (typeof json === 'string') ? JSON.parse(json) : json; } catch (e) { d = null; }
+    if (d && d.productId && SHOP.grant(d.productId, d)) return;
+    return prev(json);
+  };
+})();
+
+/* the strings this layer adds */
+I18N.en.starterOn = 'Starter pack unlocked'; I18N.ar.starterOn = 'باقة البداية اتفعلت';
+I18N.en.noAdsOn = 'Ads off. Thank you.'; I18N.ar.noAdsOn = 'الإعلانات اتشالت. شكراً.';
+I18N.en.storeNo = 'Store unavailable'; I18N.ar.storeNo = 'المتجر مش متاح';
+I18N.en.noAdNow = 'No ad right now'; I18N.ar.noAdNow = 'مفيش إعلان دلوقتي';
+I18N.en.iapFail = I18N.en.iapFail || 'Purchase did not go through';
+I18N.ar.iapFail = I18N.ar.iapFail || 'الشراء مكملش';
+
+/* a little styling for the new cards, in the game's own palette */
+(function () {
+  var st = document.createElement('style');
+  st.textContent =
+    '#shopOffers{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}' +
+    '.shop-card{display:flex;flex-direction:column;gap:3px;padding:11px 12px;border-radius:14px;cursor:pointer;' +
+    'background:rgba(0,0,0,.035);border:1px solid rgba(112,96,68,.18);font-family:inherit;text-align:start;' +
+    'color:#243b39;-webkit-appearance:none}' +
+    '.shop-card.wide,.shop-card.starter{grid-column:1/-1}' +
+    '.shop-card.starter{background:linear-gradient(135deg,rgba(255,201,60,.26),rgba(46,196,182,.14));' +
+    'border:1px solid rgba(200,150,47,.55)}' +
+    '.shop-card .sc-t{font-size:13px;font-weight:900;line-height:1.2}' +
+    '.shop-card .sc-s{font-size:11px;font-weight:700;color:#5b6f6b;line-height:1.3}' +
+    '.shop-card .sc-p{font-size:13px;font-weight:900;color:#a06f0c;margin-block-start:2px}' +
+    '.shop-card.starter .sc-t{font-size:15px}' +
+    '.pk-top{display:flex;align-items:center;justify-content:space-between;margin-block-end:3px}' +
+    '.pk-badge{font-size:9px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#3a2a00;' +
+    'background:#ffc93c;border-radius:6px;padding:2px 6px}' +
+    '.pk-left{font-size:10.5px;font-weight:900;color:#a06f0c}' +
+    '#startPack{margin-block-start:12px;padding:11px 13px;border-radius:14px;text-align:start;cursor:pointer;' +
+    'background:linear-gradient(135deg,rgba(255,201,60,.26),rgba(46,196,182,.14));' +
+    'border:1px solid rgba(200,150,47,.55);color:#243b39}' +
+    '#startPack .sc-t{font-size:14px;font-weight:900}' +
+    '#startPack .sc-s{font-size:11.5px;font-weight:700;color:#5b6f6b;margin-block-start:2px}' +
+    '#startPack .sc-p{font-size:13px;font-weight:900;color:#a06f0c;margin-block-start:4px}';
+  document.head.appendChild(st);
+})();
+
+/* the start-screen card and the game-over button, added to the DOM at boot */
+(function () {
+  function addStartPack() {
+    var play = $('btnPlay');
+    if (!play || $('startPack')) return;
+    var d = document.createElement('div');
+    d.id = 'startPack';
+    d.style.display = 'none';
+    d.addEventListener('click', function () {
+      if (!SHOP.has(SHOP.PROD.starter)) return;
+      Snd.init(); Snd.ui();
+      if (!IAP.buyId(SHOP.PROD.starter)) showToast(t('storeNo'));
+    });
+    play.parentNode.insertBefore(d, play.nextSibling);
+  }
+  function addDoubleBtn() {
+    var rev = $('btnRevive');
+    if (!rev || $('btnDouble')) return;
+    var b = document.createElement('button');
+    b.className = 'btn gold';
+    b.id = 'btnDouble';
+    b.style.display = 'none';
+    rev.parentNode.insertBefore(b, rev.nextSibling);
+  }
+  function go() { addStartPack(); addDoubleBtn(); SHOP.wire(); SHOP.paintStart(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go);
+  else go();
+})();
+
 var nativReward = null;
 
 function $(id) { return document.getElementById(id); }
@@ -2061,6 +2445,9 @@ function gameOver(reason) {
 
   $('btnRevive').style.display = G.reviveUsed ? 'none' : 'block';
   $('btnRevive').textContent = reviveLabel();
+  G.lastRun = runCoins;
+  G.doubled = false;
+  SHOP.paintDouble();
   showScreen('scrOver');
   celiaShell('onGameClose');
   $('hud').className = '';
@@ -2140,6 +2527,7 @@ function renderThemes() {
   for (i = 0; i < cells.length; i++) {
     cells[i].addEventListener('click', function () { pickTheme(this.getAttribute('data-k')); });
   }
+  SHOP.paintStore(grid);
 }
 
 function pickTheme(k) {
@@ -3109,13 +3497,8 @@ function renderProfile() {
     $('coinHud').style.display = PROF.coins > 0 ? '' : 'none';
     $('coinHud').setAttribute('aria-label', fmt(PROF.coins) + ' ' + t('coinsWord'));
   }
-  var ready = PROF.gift >= PROF.giftGoal;
-  if ($('giftFill')) $('giftFill').style.width = Math.min(100, Math.round(PROF.gift / PROF.giftGoal * 100)) + '%';
-  if ($('giftSub')) $('giftSub').textContent = ready ? t('giftReady') : t('giftSub');
-  if ($('btnGift')) {
-    $('btnGift').disabled = !ready;
-    $('btnGift').textContent = ready ? t('claim') : t('locked');
-  }
+  SHOP.paintStreak();
+  SHOP.paintStart();
   renderLeaderboard();
 }
 
@@ -3297,16 +3680,7 @@ $('btnThemes').addEventListener('click', function () { Snd.ui(); renderThemes();
 $('btnAchBack').addEventListener('click', function () { Snd.ui(); showScreen('scrStart'); });
 $('btnThemesBack').addEventListener('click', function () { Snd.ui(); showScreen('scrStart'); });
 $('tutSkip').addEventListener('click', function () { Snd.ui(); finishTutorial(); });
-$('btnGift').addEventListener('click', function () {
-  if (PROF.gift < PROF.giftGoal) return;
-  PROF.coins += 50;
-  PROF.gift = 0;
-  PROF.giftGoal = Math.round(PROF.giftGoal * 1.3);
-  saveProf();
-  renderProfile();
-  showToast(t('giftClaimed'));
-  Snd.wave();
-});
+$('btnGift').addEventListener('click', function () { SHOP.claimStreak(); });
 $('btnPause').addEventListener('click', function () {
   if (G.state !== 'play') return;
   Snd.ui(); G.state = 'pause'; endDrag(false); showScreen('scrPause'); celiaShell('onGameClose');
@@ -3544,6 +3918,10 @@ PORTAL.fire = function (kind, done) {
 
 PORTAL.ad = function (kind, done) {
   var self = this;
+  if (kind !== 'rewarded' && typeof SHOP !== 'undefined' && SHOP.noAds()) {
+    setTimeout(function () { done(false); }, 0);
+    return;
+  }
   var finished = false;
   var finish = function (played) { if (!finished) { finished = true; done(played); } };
   if (this.provider === 'none' || !this.sdk) { setTimeout(function () { finish(false); }, 0); return; }
