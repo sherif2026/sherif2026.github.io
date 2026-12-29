@@ -485,16 +485,6 @@
     .stat .v{font-size:22px;}
   }
 </style>
-<meta property="og:type" content="website">
-<meta property="og:title" content="بلوكسو — Bloksu">
-<meta property="og:description" content="Block puzzle you learn in ten seconds: drag three pieces onto the grid, fill a row or column to clear it, chain clears for a multiplier. English and Arabic.">
-<meta property="og:image" content="https://img.itch.zone/aW1nLzM1Mjk2MDMxLnBuZw==/original/uLNHxF.png">
-<meta property="og:image:width" content="1260">
-<meta property="og:image:height" content="1000">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="بلوكسو — Bloksu">
-<meta name="twitter:description" content="Block puzzle you can learn in ten seconds. English and Arabic.">
-<meta name="twitter:image" content="https://img.itch.zone/aW1nLzM1Mjk2MDMxLnBuZw==/original/uLNHxF.png">
 </head>
 <body>
 <canvas id="game" aria-label="Bloksu board" role="img"></canvas>
@@ -898,7 +888,7 @@ var I18N = {
     tut1: 'Drag the block into the gap.', tut2: 'Clear again within 3 moves for a combo.', tutSkip: 'Skip', tutWow: 'WOW!',
     juiceNice: 'NICE', juiceGreat: 'GREAT', juiceInsane: 'INSANE', coinsWord: 'coins', noCoins: 'Not enough coins',
     theme_tide: 'Tide', theme_pop: 'Pop', theme_obsidian: 'Obsidian', theme_sunset: 'Sunset', theme_berry: 'Berry', theme_forest: 'Forest',
-    goalLbl: 'Goal',
+    goalLbl: 'Goal', iapFail: 'Purchase did not go through',
     achGot: 'Trophy:', trophies: 'Trophies', achSub: 'Clear goals, earn coins.', back: 'Back',
     themesWord: 'Themes', themesSub: 'Spend coins on a new look.', themeBought: 'Theme unlocked', themeOwn: 'Owned', themeOn: 'On',
     ach_first: 'First clear', achd_first: 'Clear a row or a column.',
@@ -949,7 +939,7 @@ var I18N = {
     tut1: '\u0627\u0633\u062d\u0628 \u0627\u0644\u0642\u0637\u0639\u0629 \u0641\u064a \u0627\u0644\u0641\u0631\u0627\u063a.', tut2: '\u0627\u0645\u0633\u062d \u062a\u0627\u0646\u064a \u062e\u0644\u0627\u0644 \u0663 \u0646\u0642\u0644\u0627\u062a \u0648\u064a\u0643\u0628\u0631 \u0627\u0644\u0643\u0648\u0645\u0628\u0648.', tutSkip: '\u062a\u062e\u0637\u064a', tutWow: '\u0648\u0627\u0648!',
     juiceNice: 'حلو', juiceGreat: 'جامد', juiceInsane: 'أسطوري', coinsWord: 'عملة', noCoins: 'مفيش عملات كفاية',
     theme_tide: 'مد', theme_pop: 'بوب', theme_obsidian: 'أوبسيديان', theme_sunset: 'غروب', theme_berry: 'توت', theme_forest: 'غابة',
-    goalLbl: 'الهدف',
+    goalLbl: 'الهدف', iapFail: 'الشراء ما تمّش',
     achGot: 'جائزة:', trophies: 'الجوائز', achSub: 'حقق الأهداف واكسب عملات.', back: 'رجوع',
     themesWord: 'الثيمات', themesSub: 'اصرف عملات على شكل جديد.', themeBought: 'الثيم اتفتح', themeOwn: 'متاح', themeOn: 'شغال',
     ach_first: 'أول مسح', achd_first: 'امسح صف أو عمود.',
@@ -1008,6 +998,97 @@ function celiaShell(name) {
   } catch (e) {}
   return false;
 }
+
+/* ---------------------------------------------------------------------------
+   IAP. Skins are bought two ways: with in-game coins (always, no bridge needed)
+   or with real money through the store. The native side calls back into
+   window.onIapProducts / onIapResult / onIapOwned. With no bridge - web
+   portals, desktop, a plain browser - nothing here runs and the coin path is
+   the only one, which is exactly what those platforms allow.
+   Signature verification is client-side only for now: known limit, accepted.
+--------------------------------------------------------------------------- */
+var IAP = {
+  on: false,
+  products: {},
+  pending: null,
+  sku: function (k) { return 'bloksu_skin_' + k; },
+  keyOf: function (id) { return String(id || '').replace(/^bloksu_skin_/, ''); },
+  price: function (k) {
+    var p = this.products[this.sku(k)];
+    return (p && (p.localizedPrice || p.price)) || '';
+  },
+  available: function () {
+    var b = celiaBridge();
+    return !!(b && typeof b.iapPurchase === 'function');
+  },
+  init: function () {
+    var b = celiaBridge();
+    if (!b) return false;
+    if (typeof b.iapProducts === 'function') { try { b.iapProducts(); } catch (e) {} }
+    if (typeof b.iapRestore === 'function') { try { b.iapRestore(); } catch (e) {} }
+    return true;
+  },
+  buy: function (k) {
+    var b = celiaBridge();
+    if (!b || typeof b.iapPurchase !== 'function') return false;
+    var id = this.sku(k);
+    this.pending = id;
+    try { b.iapPurchase(id); return true; } catch (e) { this.pending = null; return false; }
+  },
+  unlock: function (k) {
+    if (!PALETTES[k]) return false;
+    var fresh = !PROF.themes[k];
+    PROF.themes[k] = 1;
+    if (fresh) {
+      PROF.theme = k;
+      applyPalette(k);
+      saveProf();
+      renderThemes();
+      renderProfile();
+      Snd.wave();
+      showToast(t('themeBought'));
+    } else {
+      renderThemes();
+    }
+    return fresh;
+  }
+};
+
+window.onIapProducts = function (json) {
+  var d = null;
+  try { d = (typeof json === 'string') ? JSON.parse(json) : json; } catch (e) { return; }
+  if (!d || !d.products) return;
+  IAP.on = true;
+  for (var i = 0; i < d.products.length; i++) {
+    var pr = d.products[i];
+    if (pr && pr.id) IAP.products[pr.id] = pr;
+  }
+  renderThemes();
+};
+
+window.onIapOwned = function (json) {
+  var d = null;
+  try { d = (typeof json === 'string') ? JSON.parse(json) : json; } catch (e) { return; }
+  if (!d || !d.owned) return;
+  var changed = false;
+  for (var i = 0; i < d.owned.length; i++) {
+    var k = IAP.keyOf(d.owned[i]);
+    if (PALETTES[k] && !PROF.themes[k]) { PROF.themes[k] = 1; changed = true; }
+  }
+  if (changed) { saveProf(); renderThemes(); }
+};
+
+window.onIapResult = function (json) {
+  var d = null;
+  try { d = (typeof json === 'string') ? JSON.parse(json) : json; } catch (e) {}
+  IAP.pending = null;
+  var k = d ? IAP.keyOf(d.productId) : '';
+  if (d && (d.ok || d.code === 'ALREADY_OWNED') && PALETTES[k]) { IAP.unlock(k); return; }
+  if (d && d.code === 'USER_CANCEL') return;
+  showToast(t('iapFail'));
+};
+
+window.BloksuIap = IAP;
 var nativReward = null;
 
 function $(id) { return document.getElementById(id); }
@@ -2022,7 +2103,7 @@ function renderThemes() {
     for (var t2 = 0; t2 < p.tiles.length && t2 < 5; t2++) sw += '<i style="background:' + p.tiles[t2].b + '"></i>';
     h += '<button class="theme-cell' + (on ? ' on' : '') + '" data-k="' + k + '"><div class="theme-sw">' + sw +
       '</div><div class="lbl">' + themeName(k) + '</div><div class="st">' +
-      (on ? t('themeOn') : (own ? t('themeOwn') : THEME_COINS + ' ' + t('coinsWord'))) + '</div></button>';
+      (on ? t('themeOn') : (own ? t('themeOwn') : THEME_COINS + ' ' + t('coinsWord') + (IAP.price(k) ? '  \u00b7  ' + IAP.price(k) : ''))) + '</div></button>';
   }
   grid.innerHTML = h;
   if ($('themesTitle')) $('themesTitle').textContent = t('themesWord');
@@ -2047,6 +2128,8 @@ function pickTheme(k) {
     applyPalette(k);
     saveProf(); renderProfile(); renderThemes();
     Snd.wave(); showToast(t('themeBought'));
+  } else if (IAP.buy(k)) {
+    Snd.ui();
   } else {
     Snd.ui(); showToast(t('noCoins'));
   }
@@ -3518,6 +3601,7 @@ function shareRun() {
 $('btnShare').addEventListener('click', function () { Snd.ui(); shareRun(); });
 
 PORTAL.attach();
+IAP.init();
 
 var _gameOverHook = gameOver;
 gameOver = function (reason) {
@@ -3538,6 +3622,7 @@ window.Bloksu = {
   setMode: setMode,
   refresh: renderProfile,
   get mode() { return mode; },
+  iap: IAP,
 
   freeze: freezeGame,
   unfreeze: unfreezeGame,
