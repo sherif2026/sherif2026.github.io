@@ -241,6 +241,10 @@
   .theme-cell{display:flex; flex-direction:column; gap:7px; padding:10px; border-radius:14px; cursor:pointer;
     background:rgba(0,0,0,.035); border:1px solid rgba(112,96,68,.18); font-family:inherit; text-align:start;}
   .theme-cell.on{border-color:#2ec4b6; background:rgba(46,196,182,.18);}
+  .theme-cell.wide{grid-column:1 / -1; flex-direction:row; align-items:center; gap:12px;}
+  .theme-cell.wide .theme-sw{flex:0 0 auto;}
+  .theme-cell.wide .lbl{flex:1 1 auto;}
+  .theme-cell.wide .st{flex:0 0 auto;}
   .theme-sw{display:flex; gap:4px;}
   .theme-sw i{width:15px; height:15px; border-radius:4px; display:block;}
   .theme-cell .lbl{font-size:12px; font-weight:800; color:#243b39;}
@@ -887,6 +891,7 @@ var I18N = {
     hold: 'Hold', skipSet: 'Skip set', comboLost: 'Combo lost', overSubBoard: 'No space left.',
     tut1: 'Drag the block into the gap.', tut2: 'Clear again within 3 moves for a combo.', tutSkip: 'Skip', tutWow: 'WOW!',
     juiceNice: 'NICE', juiceGreat: 'GREAT', juiceInsane: 'INSANE', coinsWord: 'coins', noCoins: 'Not enough coins',
+    themeAll: 'All five themes',
     theme_tide: 'Tide', theme_pop: 'Pop', theme_obsidian: 'Obsidian', theme_sunset: 'Sunset', theme_berry: 'Berry', theme_forest: 'Forest',
     goalLbl: 'Goal', iapFail: 'Purchase did not go through',
     achGot: 'Trophy:', trophies: 'Trophies', achSub: 'Clear goals, earn coins.', back: 'Back',
@@ -938,6 +943,7 @@ var I18N = {
     hold: '\u0627\u062d\u062a\u064a\u0627\u0637\u064a', skipSet: '\u0633\u0643\u0651\u0628 \u0627\u0644\u0645\u062c\u0645\u0648\u0639\u0629', comboLost: '\u0627\u0644\u0643\u0648\u0645\u0628\u0648 \u062e\u0644\u0635', overSubBoard: '\u0645\u0641\u064a\u0634 \u0645\u0643\u0627\u0646.',
     tut1: '\u0627\u0633\u062d\u0628 \u0627\u0644\u0642\u0637\u0639\u0629 \u0641\u064a \u0627\u0644\u0641\u0631\u0627\u063a.', tut2: '\u0627\u0645\u0633\u062d \u062a\u0627\u0646\u064a \u062e\u0644\u0627\u0644 \u0663 \u0646\u0642\u0644\u0627\u062a \u0648\u064a\u0643\u0628\u0631 \u0627\u0644\u0643\u0648\u0645\u0628\u0648.', tutSkip: '\u062a\u062e\u0637\u064a', tutWow: '\u0648\u0627\u0648!',
     juiceNice: 'حلو', juiceGreat: 'جامد', juiceInsane: 'أسطوري', coinsWord: 'عملة', noCoins: 'مفيش عملات كفاية',
+    themeAll: 'الخمس ثيمات كلهم',
     theme_tide: 'مد', theme_pop: 'بوب', theme_obsidian: 'أوبسيديان', theme_sunset: 'غروب', theme_berry: 'توت', theme_forest: 'غابة',
     goalLbl: 'الهدف', iapFail: 'الشراء ما تمّش',
     achGot: 'جائزة:', trophies: 'الجوائز', achSub: 'حقق الأهداف واكسب عملات.', back: 'رجوع',
@@ -1037,6 +1043,7 @@ var IAP = {
   },
   unlock: function (k) {
     if (!PALETTES[k]) return false;
+    if (!PROF.themes || typeof PROF.themes !== 'object') PROF.themes = { tide: 1 };
     var fresh = !PROF.themes[k];
     PROF.themes[k] = 1;
     if (fresh) {
@@ -1051,6 +1058,18 @@ var IAP = {
       renderThemes();
     }
     return fresh;
+  },
+  applyOwned: function (id) {
+    if (!PROF.themes || typeof PROF.themes !== 'object') PROF.themes = { tide: 1 };
+    var k = this.keyOf(id);
+    if (k === 'all') {
+      var ks = Object.keys(PALETTES), changed = false, i;
+      for (i = 0; i < ks.length; i++) { if (!PROF.themes[ks[i]]) { PROF.themes[ks[i]] = 1; changed = true; } }
+      if (changed) { saveProf(); renderThemes(); renderProfile(); Snd.wave(); showToast(t('themeBought')); }
+      return changed;
+    }
+    if (!PALETTES[k]) return false;
+    return this.unlock(k);
   }
 };
 
@@ -1072,8 +1091,7 @@ window.onIapOwned = function (json) {
   if (!d || !d.owned) return;
   var changed = false;
   for (var i = 0; i < d.owned.length; i++) {
-    var k = IAP.keyOf(d.owned[i]);
-    if (PALETTES[k] && !PROF.themes[k]) { PROF.themes[k] = 1; changed = true; }
+    if (IAP.applyOwned(d.owned[i])) changed = true;
   }
   if (changed) { saveProf(); renderThemes(); }
 };
@@ -1083,7 +1101,7 @@ window.onIapResult = function (json) {
   try { d = (typeof json === 'string') ? JSON.parse(json) : json; } catch (e) {}
   IAP.pending = null;
   var k = d ? IAP.keyOf(d.productId) : '';
-  if (d && (d.ok || d.code === 'ALREADY_OWNED') && PALETTES[k]) { IAP.unlock(k); return; }
+  if (d && (d.ok || d.code === 'ALREADY_OWNED') && (k === 'all' || PALETTES[k])) { IAP.applyOwned(d.productId); return; }
   if (d && d.code === 'USER_CANCEL') return;
   showToast(t('iapFail'));
 };
@@ -2105,6 +2123,15 @@ function renderThemes() {
       '</div><div class="lbl">' + themeName(k) + '</div><div class="st">' +
       (on ? t('themeOn') : (own ? t('themeOwn') : THEME_COINS + ' ' + t('coinsWord') + (IAP.price(k) ? '  \u00b7  ' + IAP.price(k) : ''))) + '</div></button>';
   }
+  var bAll = IAP.products['bloksu_skin_all'], bp = bAll ? (bAll.localizedPrice || bAll.price || '') : '';
+  if (bAll && bp) {
+    var ks2 = Object.keys(PALETTES), allOwn = true;
+    for (i = 0; i < ks2.length; i++) { if (!PROF.themes[ks2[i]]) { allOwn = false; break; } }
+    var sw2 = '';
+    for (i = 0; i < ks2.length && i < 5; i++) sw2 += '<i style="background:' + PALETTES[ks2[i]].tiles[0].b + '"></i>';
+    h = '<button class="theme-cell wide' + (allOwn ? ' on' : '') + '" data-k="all"><div class="theme-sw">' + sw2 +
+      '</div><div class="lbl">' + t('themeAll') + '</div><div class="st">' + (allOwn ? t('themeOwn') : bp) + '</div></button>' + h;
+  }
   grid.innerHTML = h;
   if ($('themesTitle')) $('themesTitle').textContent = t('themesWord');
   if ($('themesSub')) $('themesSub').textContent = t('themesSub');
@@ -2116,6 +2143,14 @@ function renderThemes() {
 }
 
 function pickTheme(k) {
+  if (k === 'all') {
+    Snd.init();
+    var ks3 = Object.keys(PALETTES), allOwn3 = true;
+    for (var i3 = 0; i3 < ks3.length; i3++) { if (!PROF.themes[ks3[i3]]) { allOwn3 = false; break; } }
+    if (allOwn3) { Snd.ui(); showToast(t('themeOwn')); return; }
+    if (IAP.buy('all')) { Snd.ui(); return; }
+    Snd.ui(); showToast(t('noCoins')); return;
+  }
   if (!PALETTES[k]) return;
   Snd.init();
   if (PROF.themes[k]) {
@@ -3337,6 +3372,7 @@ function boot() {
   applyLang();
   renderProfile();
   syncHud();
+  IAP.init();
   celiaShell('onGameClose');
   (function watchGamePix(tries) {
     if (PORTAL.attachGamePix()) return;
@@ -3601,7 +3637,6 @@ function shareRun() {
 $('btnShare').addEventListener('click', function () { Snd.ui(); shareRun(); });
 
 PORTAL.attach();
-IAP.init();
 
 var _gameOverHook = gameOver;
 gameOver = function (reason) {
