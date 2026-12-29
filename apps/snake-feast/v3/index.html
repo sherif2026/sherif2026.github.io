@@ -3482,6 +3482,16 @@ boot();
 
   /* a name is decoration, never markup: control characters and the bidi
      overrides that could reorder the banner are stripped, and it is capped */
+  function hasParam(src, key) {
+    var parts = String(src || '').replace(/^[?#]/, '').split('&');
+    for (var i = 0; i < parts.length; i++) {
+      var eq = parts[i].indexOf('=');
+      if (eq < 1) continue;
+      if (parts[i].slice(0, eq) === key) return true;
+    }
+    return false;
+  }
+
   function cleanName(s) {
     s = String(s || '')
       .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '')
@@ -3497,8 +3507,12 @@ boot();
     return u;
   }
 
+  var rawC = readParam(location.search, P_C) || readParam(location.hash, P_C);
+  /* a link that carried a challenge and did not survive validation is not the
+     same visitor as one who never had a link: only the first is told */
+  var hadC = hasParam(location.search, P_C) || hasParam(location.hash, P_C);
   var target = (function () {
-    var run = unpackRun(readParam(location.search, P_C) || readParam(location.hash, P_C));
+    var run = unpackRun(rawC);
     if (!run) return null;
     return { run: run, name: cleanName(readParam(location.search, P_N) || readParam(location.hash, P_N)) };
   })();
@@ -3507,6 +3521,7 @@ boot();
   var CH = {
     en: {
       who: '{name} dares you', whoAnon: 'A friend dares you',
+      warn: 'The link you followed was incomplete. The game plays as normal.',
       target: 'points · beat it if you can',
       share: 'Send "beat me"', shareBack: 'Send it back',
       win: 'You beat it: {s} to {t}.', tie: 'You matched it exactly: {s} to {t}.',
@@ -3517,6 +3532,7 @@ boot();
     },
     ar: {
       who: '{name} باعتلك غلّبني', whoAnon: 'صاحبك باعتلك غلّبني',
+      warn: 'اللينك اللي جالك مش كامل، واللعبة شغالة عادي',
       target: 'نقطة · غلّبه لو تقدر',
       share: 'ابعت غلّبني', shareBack: 'ابعتله غلّبني',
       win: 'غلبت! انت جبت {s} وهو جاب {t}.', tie: 'وصّلت لرقمه بالظبط: انت جبت {s} وهو جاب {t}.',
@@ -3559,6 +3575,8 @@ boot();
     '  background:linear-gradient(180deg,rgba(240,180,90,.17),rgba(240,180,90,.05));',
     '  box-shadow:inset 0 0 0 1px rgba(240,180,90,.4);pointer-events:auto}',
     '#chBanner.on{display:block}',
+    '#chBanner.warn{background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}',
+    '#chBanner.warn .k{color:#a9bccb;font-weight:700;font-size:12px;line-height:1.45}',
     '#chBanner .k{font-size:11px;font-weight:800;color:#e8b269}',
     'html[lang="en"] #chBanner .k{letter-spacing:1.5px;text-transform:uppercase}',
     '#chBanner .v{margin-block-start:3px;display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}',
@@ -3661,6 +3679,8 @@ boot();
     if (!banner) return;
     var l = L();
     if (target) {
+      banner.classList.remove('warn');
+      banner.onclick = function () { startRun(); };
       banner.classList.add('on');
       bK.textContent = target.name ? fmt(l.who, { name: target.name }) : l.whoAnon;
       bV.textContent = '';
@@ -3671,8 +3691,16 @@ boot();
       bV.appendChild(b);
       bV.appendChild(sp);
       banner.setAttribute('aria-label', bK.textContent + ' — ' + target.run.score + ' ' + l.target);
+    } else if (hadC) {
+      banner.classList.add('on');
+      banner.classList.add('warn');
+      banner.onclick = null;
+      bK.textContent = l.warn;
+      bV.textContent = '';
+      banner.setAttribute('aria-label', l.warn);
     } else {
       banner.classList.remove('on');
+      banner.classList.remove('warn');
     }
     shareBtn.textContent = (st.active && st.mode === 'win') ? l.shareBack : l.share;
     panelT.textContent = l.panel;
