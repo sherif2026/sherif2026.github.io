@@ -153,6 +153,9 @@ h1{margin:0;font-size:34px;line-height:1.02;font-weight:800;letter-spacing:-.6px
 
 /* skins */
 #skins{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-block-start:8px}
+.skin.wide{grid-column:1 / -1;flex-direction:row;align-items:center;justify-content:space-between;padding:7px 10px;min-height:0}
+.skin.wide .nm{font-size:11.5px}
+.skin.wide .lk{position:static}
 .skin{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
   gap:3px;padding:6px 2px 5px;border-radius:10px;min-height:44px;
   background:rgba(255,255,255,.045);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
@@ -163,7 +166,7 @@ h1{margin:0;font-size:34px;line-height:1.02;font-weight:800;letter-spacing:-.6px
   box-shadow:inset 0 0 0 1.5px #f0b45a,0 0 16px rgba(240,180,90,.18)}
 .skin[aria-pressed="true"] .nm{color:#ffd79a}
 .skin.lock{position:relative}
-.skin .lk{position:absolute;top:4px;inset-inline-end:5px;font-size:9px;font-weight:800;letter-spacing:.4px;
+.skin .lk{white-space:nowrap;position:absolute;top:4px;inset-inline-end:5px;font-size:9px;font-weight:800;letter-spacing:.4px;
   padding:1px 5px;border-radius:8px;background:rgba(8,12,18,.82);color:#ffd79a;
   box-shadow:inset 0 0 0 1px rgba(255,215,154,.35)}
 .lbl{font-size:9px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#7c93a4;margin-block-start:14px}
@@ -416,12 +419,7 @@ body.touch #venomBtn{display:flex}
      hold up the game, and every call into it is guarded in the game script, so
      this build plays exactly the same on portals that do not use GamePix. -->
 <script>window.GamePixConfig = { lifecycle: 'manual' };</script>
-<!-- GamePix SDK. Loaded async on purpose: a slow or unreachable CDN must never
-     block the game. Everything degrades to no-op if it is missing, so
-     this build plays exactly the same on portals that do not use GamePix. -->
-<script>window.GamePixConfig = { lifecycle: 'manual' };</script>
-<script src="https://integration.gamepix.com/sdk/v3/gamepix.sdk.js" async
-        onerror="window.__gpxLoadFailed = true"></script>
+<!-- portal SDK removed in the store build -->
 <script>
 'use strict';
 /* =========================================================================
@@ -461,6 +459,7 @@ var STR = {
     done: 'Done', sound: 'Sound', skin: 'pick your snake', gbLbl: 'the guest book', gbEmpty: 'no regulars yet',
     perkLine: 'perks unlock at levels 2-7',
     course: 'course', chapter: 'chapter', nextAt: 'next course at', allGoals: 'the whole menu',
+    storeNo: 'store unavailable', canceled: 'cancelled', bundle: 'all six snakes', allOwned: 'all unlocked',
     courseUp: 'Course complete', courseNext: 'Next course', onTable: 'on the table',
     food_apple: 'apples', food_grapes: 'grapes', food_bread: 'bread', food_fish: 'fish',
     food_olives: 'olives', food_pizza: 'pizza', food_chicken: 'chicken', food_kofta: 'kofta',
@@ -488,6 +487,7 @@ var STR = {
     done: 'تم', sound: 'الصوت', skin: 'اختار شكلك', gbLbl: 'دفتر الضيوف', gbEmpty: 'مفيش ضيوف لسه',
     perkLine: 'المزايا تُفتح من المستوى ٢ إلى ٧',
     course: 'الطبق', chapter: 'الفصل', nextAt: 'الطبق الجاي عند', allGoals: 'المنيو كله',
+    storeNo: 'المتجر مش متاح', canceled: 'اتلغى', bundle: 'الست أشكال كلهم', allOwned: 'كلهن مفتوحين',
     courseUp: 'خلصت الطبق', courseNext: 'الطبق الجاي', onTable: 'على السفرة',
     food_apple: 'تفاح', food_grapes: 'عنب', food_bread: 'عيش', food_fish: 'سمك',
     food_olives: 'زيتون', food_pizza: 'بيتزا', food_chicken: 'فراخ', food_kofta: 'كفتة',
@@ -500,7 +500,7 @@ var STR = {
   }
 };
 var lang = lsGet('sf_lang', '');
-if (lang !== 'en' && lang !== 'ar') lang = (navigator.language || 'en').toLowerCase().indexOf('ar') === 0 ? 'ar' : 'en';
+if (lang !== 'en' && lang !== 'ar') lang = 'en';   /* GamePix, 30 Dec: English must be the default at every step. Arabic stays a choice the player makes. */
 function T(k) { var s = STR[lang][k]; return s === undefined ? (STR.en[k] || k) : s; }
 
 /* ---------------- the meal: six chapters, sixty courses ---------------- */
@@ -588,6 +588,7 @@ function randomFoodType() {
    silhouette in the picker and its own head and body in play. `build` is the
    body proportions, `head` the head style; see skinSVG and drawSnake. */
 var SKINS = [
+  { id: '',          en: 'Classic',   ar: 'كلاسيك', hue: 120, pat: 'plain',   build: 'normal', head: 'round'   },
   { id: 'dragon',     en: 'Dragon',     ar: 'تنين',     hue: 16,  pat: 'bands',   build: 'long',   head: 'horned'  },
   { id: 'anaconda',   en: 'Anaconda',   ar: 'أناكوندا', hue: 154, pat: 'spots',   build: 'thick',  head: 'broad'   },
   { id: 'cobra',      en: 'Cobra',      ar: 'كوبرا',    hue: 276, pat: 'bands',   build: 'normal', head: 'hooded'  },
@@ -595,18 +596,361 @@ var SKINS = [
   { id: 'boa',        en: 'Boa',        ar: 'بوا',      hue: 338, pat: 'spots',   build: 'heavy',  head: 'blunt'   },
   { id: 'basilisk',   en: 'Basilisk',   ar: 'باصيليك',  hue: 194, pat: 'stripes', build: 'normal', head: 'crested' }
 ];
-/* portal build: every perk is on and nothing is sold */
+var STORE_BUILD = true;
 var PERKNAME = { dragon: 'Fire breath', anaconda: 'Broodlings', basilisk: 'Stone gaze', cobra: 'Hood flare', boa: 'Constrict', sidewinder: 'Decoy' };
 var PERKNAME_AR = { dragon: 'نار التنين', anaconda: 'صغار', basilisk: 'نظرة الحجر', cobra: 'نفخ', boa: 'عصر', sidewinder: 'طعم' };
 function perkName(id) { return lang === 'ar' ? (PERKNAME_AR[id] || PERKNAME[id]) : PERKNAME[id]; }
 var SHEDS = { dragon: 0, anaconda: 0, basilisk: 3, cobra: 2, boa: 2, sidewinder: 1 };
 var OWNED = (function () { try { return JSON.parse(lsGet('sf_owned', '[]')) || []; } catch (e) { return []; } })();
-function isOwned(id) { return skinOpen(id); }
-/* portal build: skins unlock by score, nothing here can be bought */
+function isOwned(id) { return !id || OWNED.indexOf(id) >= 0; }
+/* ============================================================
+   PURCHASE HOOK  (Huawei IAP kit)
+   This is the only place in the file that talks to a store.
+   Replace the body of IAP.purchase with the Huawei IAP call and
+   nothing else in the shop has to change.
+   Contract:
+     IAP.purchase(productId, cb)
+       productId : string, one of IAP.products values
+       cb(ok, reason)
+         ok     : true only after Huawei confirms the purchase AND
+                  the receipt has been validated
+         reason : 'cancel' | 'unavailable' | 'error' (optional)
+   Granting the skin is done by this file when cb(true) fires, so
+   the IAP code must call cb(true) once, and only once, per purchase.
+   ============================================================ */
+/* ============================================================
+   PURCHASE HOOK - web side of the native contract (same shape as Bloksu v14)
+   The page calls three bridge methods and the native side answers through
+   three window callbacks. With no bridge the shop stays inert: no prices,
+   no purchase, nothing granted. Product ids are snake_feast_skin_<key> and
+   never carry a price.
+     bridge.iapProducts()          -> answer with window.onIapProducts(json)
+     bridge.iapRestore()           -> answer with window.onIapOwned(json)
+     bridge.iapPurchase(productId) -> answer with window.onIapResult(json), once
+   ============================================================ */
+function bridge() { return window.AndroidInterface || window.Android || window.CeliaShell || null; }
+function skinById(id) { for (var i = 0; i < SKINS.length; i++) if (SKINS[i].id === id) return SKINS[i]; return null; }
+var IAP = {
+  on: false,
+  catalogue: {},
+  pending: null,
+  sku: function (k) { return 'snake_feast_skin_' + k; },
+  keyOf: function (id) { return String(id || '').replace(/^snake_feast_skin_/, ''); },
+  price: function (k) {
+    var p = this.catalogue[this.sku(k)];
+    return (p && (p.localizedPrice || p.price)) || '';
+  },
+  available: function () { var b = bridge(); return !!(b && typeof b.iapPurchase === 'function'); },
+  init: function () {
+    var b = bridge();
+    if (!b) return false;
+    if (typeof b.iapProducts === 'function') { try { b.iapProducts(); } catch (e) {} }
+    if (typeof b.iapRestore === 'function') { try { b.iapRestore(); } catch (e) {} }
+    return true;
+  },
+  purchase: function (productId, cb) {
+    var b = bridge();
+    if (!b || typeof b.iapPurchase !== 'function') { cb(false, 'unavailable'); return; }
+    this.pending = { id: productId, cb: cb };
+    try { b.iapPurchase(productId); } catch (e) { this.pending = null; cb(false, 'error'); }
+  }
+};
+window.onIapProducts = function (json) {
+  var d = null;
+  try { d = (typeof json === 'string') ? JSON.parse(json) : json; } catch (e) { return; }
+  if (!d || !d.products) return;
+  IAP.on = true;
+  for (var i = 0; i < d.products.length; i++) { var pr = d.products[i]; if (pr && pr.id) IAP.catalogue[pr.id] = pr; }
+  buildSkins();
+};
+window.onIapOwned = function (json) {
+  var d = null;
+  try { d = (typeof json === 'string') ? JSON.parse(json) : json; } catch (e) { return; }
+  if (!d || !d.owned) return;
+  for (var i = 0; i < d.owned.length; i++) grantSkin(IAP.keyOf(d.owned[i]), true);
+  buildSkins();
+};
+window.onIapResult = function (json) {
+  var d = null;
+  try { d = (typeof json === 'string') ? JSON.parse(json) : json; } catch (e) {}
+  var p = IAP.pending;
+  IAP.pending = null;
+  var key = d ? IAP.keyOf(d.productId) : '';
+  if (d && (d.ok || d.code === 'ALREADY_OWNED') && (key === 'all' || skinById(key))) {
+    grantSkin(key);
+    if (p && p.cb) p.cb(true);
+    return;
+  }
+  if (d && d.code === 'USER_CANCEL') { if (p && p.cb) p.cb(false, 'cancel'); return; }
+  if (p && p.cb) p.cb(false, 'error');
+};
+window.SnakeFeastIap = IAP;
+
+/* ==========================================================================
+   SHOP - the mechanics that make a player buy, on the device only.
+     no ads      one-time. The interstitial after a run goes away. Rewarded stays.
+     starter     one-time, first 72 hours: all six snakes + no ads.
+     the rest    once two or more snakes are still locked: one product that
+                 finishes the set. This is the offer a score ladder creates -
+                 a player at 5 of 6 is not going to grind 9000 more points.
+     streak      a daily gift: a free revive token, and on day 7 a free snake.
+                 Day 7 hands over the snake that sells the other five.
+   A card is drawn only when the store catalogue really contains its id, so
+   this file is safe to ship before the console products exist.
+   ========================================================================== */
+var SHOP = {
+  LS: { noAds: 'sf_noads', starter: 'sf_starter', first: 'sf_first', streak: 'sf_streak', tok: 'sf_tokens' },
+  DAY: 86400000,
+  HOUR: 3600000,
+  STARTER_HOURS: 72,
+  PROD: { noAds: 'snake_feast_no_ads', starter: 'snake_feast_starter', rest: 'snake_feast_set_rest' },
+
+  L: function (en, ar) { return lang === 'ar' ? ar : en; },
+  flag: function (k) { return lsGet(k, '') === '1'; },
+  on: function (k) { lsSet(k, '1'); },
+  has: function (id) { return !!IAP.catalogue[id]; },
+  priceOf: function (id) { var p = IAP.catalogue[id]; return p ? (p.localizedPrice || p.price || '') : ''; },
+  noAds: function () { return this.flag(this.LS.noAds) || this.flag(this.LS.starter); },
+
+  dayKey: function (ms) {
+    var d = ms === undefined ? new Date() : new Date(ms);
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  },
+  firstSeen: function () {
+    var v = parseInt(lsGet(this.LS.first, '0'), 10) || 0;
+    if (v <= 0) { v = Date.now(); lsSet(this.LS.first, String(v)); }
+    return v;
+  },
+  starterOpen: function () {
+    if (this.flag(this.LS.starter)) return false;
+    return (Date.now() - this.firstSeen()) < this.STARTER_HOURS * this.HOUR;
+  },
+  starterLeft: function () {
+    var ms = this.firstSeen() + this.STARTER_HOURS * this.HOUR - Date.now();
+    if (ms <= 0) return '';
+    var h = Math.floor(ms / this.HOUR), m = Math.floor((ms % this.HOUR) / 60000);
+    return h > 0 ? (h + 'h') : (m + 'm');
+  },
+
+  locked: function () {
+    var out = [], i;
+    for (i = 0; i < SKINS.length; i++) if (OWNED.indexOf(SKINS[i].id) < 0) out.push(SKINS[i].id);
+    return out;
+  },
+
+  /* ---- revive tokens, one a day, five at most ---- */
+  tokens: function () { return Math.max(0, parseInt(lsGet(this.LS.tok, '0'), 10) || 0); },
+  setTokens: function (n) { lsSet(this.LS.tok, String(Math.max(0, Math.min(5, n)))); },
+  useToken: function () { this.setTokens(this.tokens() - 1); },
+  reviveLabel: function () {
+    var n = this.tokens();
+    if (n > 0) return T('revive') + '  ·  ' + n + ' ' + this.L('left', 'متاح');
+    return T('revive');
+  },
+
+  streak: function () {
+    var s = null;
+    try { s = JSON.parse(lsGet(this.LS.streak, 'null')); } catch (e) { s = null; }
+    if (!s || typeof s !== 'object') s = { n: 0, last: '' };
+    s.n = Math.max(0, Math.min(7, parseInt(s.n, 10) || 0));
+    if (typeof s.last !== 'string') s.last = '';
+    return s;
+  },
+  saveStreak: function (s) { lsSet(this.LS.streak, JSON.stringify(s)); },
+
+  /* runs once per day, on boot: the gift is automatic, nothing to claim */
+  streakCheck: function () {
+    var s = this.streak(), today = this.dayKey();
+    if (s.last === today) return;
+    var yest = this.dayKey(Date.now() - this.DAY);
+    var n = (s.last === yest) ? (s.n % 7) + 1 : 1;
+    s.n = n; s.last = today;
+    this.saveStreak(s);
+    if (n === 7) {
+      var left = this.locked();
+      if (left.length) {
+        var cheapest = left[0], i;
+        for (i = 1; i < left.length; i++) if (skinNeed(left[i]) < skinNeed(cheapest)) cheapest = left[i];
+        grantSkin(cheapest);
+        chit(this.L('Day 7 · a free snake', 'يوم ٧ · تعبان مجاني'), true);
+      } else {
+        this.setTokens(this.tokens() + 3);
+        chit(this.L('Day 7 · three revives', 'يوم ٧ · ٣ رجعات'), true);
+      }
+    } else {
+      this.setTokens(this.tokens() + 1);
+      chit(this.L('Day ' + n + ' · a free revive', 'يوم ' + n + ' · رجعة مجانية'), true);
+    }
+  },
+
+  /* ---- tell the native ad layer, when it offers the hook ----
+     The page silences its own slots; the run-end interstitial belongs to the
+     native AdManager, so a build that honours "no ads" must expose setNoAds(int). */
+  notifyNative: function () {
+    var b = null;
+    try { b = bridge(); } catch (e) { b = null; }
+    if (b && typeof b.setNoAds === 'function') {
+      try { b.setNoAds(this.noAds() ? 1 : 0); } catch (e) {}
+    }
+  },
+
+  /* ---- what the store bought ---- */
+  own: function (id, d) {
+    var ok = !!(d && (d.ok || d.code === 'ALREADY_OWNED'));
+    var p = IAP.pending;
+    IAP.pending = null;
+    if (id === this.PROD.noAds) {
+      if (!ok) { if (p && p.cb) p.cb(false, d && d.code === 'USER_CANCEL' ? 'cancel' : 'error'); return true; }
+      this.on(this.LS.noAds);
+      this.notifyNative();
+      chit(this.L('Ads off. Thank you.', 'الإعلانات اتشالت. شكراً.'), true);
+      if (p && p.cb) p.cb(true);
+      this.paint();
+      return true;
+    }
+    if (id === this.PROD.starter) {
+      if (!ok) { if (p && p.cb) p.cb(false, d && d.code === 'USER_CANCEL' ? 'cancel' : 'error'); return true; }
+      this.on(this.LS.starter); this.on(this.LS.noAds);
+      this.notifyNative();
+      grantSkin('all', true);
+      chit(this.L('Starter pack unlocked', 'باقة البداية اتفعلت'), true);
+      if (p && p.cb) p.cb(true);
+      this.paint();
+      return true;
+    }
+    if (id === this.PROD.rest) {
+      if (!ok) { if (p && p.cb) p.cb(false, d && d.code === 'USER_CANCEL' ? 'cancel' : 'error'); return true; }
+      grantSkin('all');
+      if (p && p.cb) p.cb(true);
+      this.paint();
+      return true;
+    }
+    return false;
+  },
+
+  /* ---- the shop rows, above the snakes ---- */
+  paintShop: function () {
+    var host = el.skins;
+    if (!host) return;
+    var old = document.getElementById('shopRows');
+    if (old) old.parentNode.removeChild(old);
+    var box = document.createElement('div');
+    box.id = 'shopRows';
+    box.style.display = 'contents';
+    var h = '', self = this;
+    var left = this.locked().length;
+
+    if (this.starterOpen() && this.has(this.PROD.starter)) {
+      h += '<button class="shop-row starter" data-shop="starter"><span class="sr-top">' +
+        '<span class="sr-badge">' + this.L('One per player', 'مرة واحدة') + '</span>' +
+        '<span class="sr-left">' + this.starterLeft() + '</span></span>' +
+        '<span class="sr-t">' + this.L('Starter pack', 'باقة البداية') + '</span>' +
+        '<span class="sr-s">' + this.L('All six snakes + no ads', 'الست تعابين + بدون إعلانات') + '</span>' +
+        '<span class="sr-p">' + this.priceOf(this.PROD.starter) + '</span></button>';
+    }
+    if (!this.noAds() && this.has(this.PROD.noAds)) {
+      h += '<button class="shop-row" data-shop="noads"><span class="sr-t">' +
+        this.L('Remove ads', 'شيل الإعلانات') + '</span><span class="sr-s">' +
+        this.L('The ad after every run goes away. Rewarded revives stay.', 'إعلان آخر كل جولة بيختفي. إعلان الرجعة يفضل.') +
+        '</span><span class="sr-p">' + this.priceOf(this.PROD.noAds) + '</span></button>';
+    }
+    if (left >= 2 && left < SKINS.length && this.has(this.PROD.rest)) {
+      h += '<button class="shop-row rest" data-shop="rest"><span class="sr-t">' +
+        this.L('Get the rest', 'كمّل الباقي') + '  ·  ' + left + ' ' + this.L('snakes', 'تعابين') +
+        '</span><span class="sr-s">' + this.L('One price for every snake still locked', 'سعر واحد لكل تعبان لسه مقفول') +
+        '</span><span class="sr-p">' + this.priceOf(this.PROD.rest) + '</span></button>';
+    }
+    if (!h) return;
+    box.innerHTML = h;
+    host.insertBefore(box, host.firstChild);
+    var btns = box.querySelectorAll('[data-shop]');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].addEventListener('click', function () {
+        var k = this.getAttribute('data-shop'), pid = k === 'starter' ? self.PROD.starter
+          : k === 'noads' ? self.PROD.noAds : self.PROD.rest;
+        sfxClick();
+        IAP.purchase(pid, function (ok, reason) {
+          if (!ok) chit(reason === 'cancel' ? T('canceled') : T('storeNo'), true);
+        });
+      });
+    }
+  },
+
+  paint: function () { try { this.paintShop(); } catch (e) {} }
+};
+
+/* the new ids ride the same callback the skins use */
+(function () {
+  var prev = window.onIapResult;
+  window.onIapResult = function (json) {
+    var d = null;
+    try { d = (typeof json === 'string') ? JSON.parse(json) : json; } catch (e) { d = null; }
+    if (d && d.productId && SHOP.own(d.productId, d)) return;
+    return prev(json);
+  };
+})();
+
+/* strings this layer adds */
+STR.en.rest = 'Get the rest'; STR.ar.rest = 'كمّل الباقي';
+STR.en.noads = 'Remove ads'; STR.ar.noads = 'شيل الإعلانات';
+
+/* styles, in the game's own palette */
+(function () {
+  var st = document.createElement('style');
+  st.textContent =
+    '#shopRows{display:contents}' +
+    '.shop-row{grid-column:1/-1;display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;' +
+    'cursor:pointer;text-align:start;font-family:inherit;background:rgba(255,255,255,.05);' +
+    'box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);color:#dbe7f0;-webkit-appearance:none}' +
+    '.shop-row.starter{background:linear-gradient(135deg,rgba(240,180,90,.20),rgba(120,200,180,.10));' +
+    'box-shadow:inset 0 0 0 1px rgba(240,180,90,.5)}' +
+    '.shop-row.rest{background:linear-gradient(135deg,rgba(120,200,180,.16),rgba(240,180,90,.08));' +
+    'box-shadow:inset 0 0 0 1px rgba(120,200,180,.4)}' +
+    '.shop-row .sr-top{display:flex;align-items:center;justify-content:space-between;margin-block-end:2px}' +
+    '.shop-row .sr-badge{font-size:8px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;' +
+    'color:#2a1a00;background:#f0b45a;border-radius:6px;padding:2px 6px}' +
+    '.shop-row .sr-left{font-size:9.5px;font-weight:900;color:#ffd79a}' +
+    '.shop-row .sr-t{font-size:11.5px;font-weight:800;color:#ffd79a}' +
+    '.shop-row .sr-s{font-size:9.5px;font-weight:700;color:#a9bccb;line-height:1.3}' +
+    '.shop-row .sr-p{font-size:11.5px;font-weight:900;color:#9fe6c8;margin-block-start:2px}';
+  document.head.appendChild(st);
+})();
+
+function grantSkin(id, quiet) {
+  if (id === 'all') {
+    var got = false;
+    for (var i = 0; i < SKINS.length; i++) if (OWNED.indexOf(SKINS[i].id) < 0) { OWNED.push(SKINS[i].id); got = true; }
+    if (got) { lsSet('sf_owned', JSON.stringify(OWNED)); buildSkins(); if (!quiet) chit(T('allOwned'), true); }
+    return got;
+  }
+  if (!skinById(id)) return false;
+  if (OWNED.indexOf(id) < 0) OWNED.push(id);
+  lsSet('sf_owned', JSON.stringify(OWNED));
+  buildSkins();
+  if (!quiet) {
+    var p = IAP.price(id);
+    chit(perkName(id) + (p ? '  ·  ' + p : ''), true);
+  }
+  return true;
+}
+function buySkin(id) {
+  if (id !== 'all' && !skinById(id)) return;
+  if (!IAP.price(id)) return; /* dead-tap guard: with no catalogue a locked item does nothing */
+  IAP.purchase(IAP.sku(id), function (ok, reason) {
+    if (!ok) chit(reason === 'cancel' ? T('canceled') : T('storeNo'), true);
+  });
+}
 var LADDER = { sidewinder: 250, boa: 700, cobra: 1500, basilisk: 3000, anaconda: 5500, dragon: 9000 };
 function skinNeed(id) { return LADDER[id] || 0; }
 function skinOpen(id) { return (typeof best === 'number' ? best : 0) >= skinNeed(id); }
-var skinIdx = clamp(parseInt(lsGet('sf_skin', '0'), 10) || 0, 0, SKINS.length - 1);
+var skinIdx = (function () {
+    var raw = lsGet('sf_skin', '');
+    if (raw === null || raw === undefined || raw === '') return 0;
+    var n = parseInt(raw, 10);
+    if (String(n) === String(raw)) return clamp(n + 1, 0, SKINS.length - 1); /* an old index, saved before the classic head existed */
+    for (var k = 0; k < SKINS.length; k++) if (SKINS[k].id === raw) return k;
+    return 0;
+  })();
 
 var BOT_NAMES = ['Naga', 'Cobra', 'Zizu', 'Kaa', 'Mamba', 'Rattle', 'Viper', 'Slink', 'Boa',
   'Asp', 'Fang', 'Twist', 'Coil', 'Hiss', 'Sidon', 'Wadjet', 'Neheb', 'Renen'];
@@ -1291,7 +1635,7 @@ function fireVenom() {
 }
 var fireCd = 0, fireT = 0;
 function breatheFire() {
-  if (!true || state !== 'play' || !player || !player.alive) return;
+  if (!STORE_BUILD || state !== 'play' || !player || !player.alive) return;
   if (window.__perkSkin !== 'dragon' || fireCd > 0) return;
   fireCd = 90; fireT = 0.55; sfxVenom(); shake = Math.max(shake, 3);
 }
@@ -1562,12 +1906,12 @@ function stepSim(dt) {
   /* collisions */
   checkCollisions();
   updateVenoms(dt);
-  if (true) {
+  if (STORE_BUILD) {
     if (fireCd > 0) fireCd = Math.max(0, fireCd - dt);
     if (fireT > 0) { fireT -= dt; burnCone(); }
     updateBroods(dt);
   }
-  if (true) { tickAbil(dt); tickAbilityEffects(dt); }
+  if (STORE_BUILD) { tickAbil(dt); tickAbilityEffects(dt); }
   updateParticles(dt);
 
   /* keep the table stocked */
@@ -1635,7 +1979,7 @@ function eatAt(s, dt) {
         popText(f.x, f.y, '+' + Math.round(f.pts * 9), f.glow);
         sfxEat(f.pts);
         checkCourse();
-        if (true && window.__perkSkin === 'anaconda') {
+        if (STORE_BUILD && window.__perkSkin === 'anaconda') {
           broodFed++;
           if (broodFed >= 12 && broods.length < 2) { broodFed = 0; spawnBrood(); }
         }
@@ -1739,7 +2083,7 @@ function drawBroods() {
 }
 function killSnake(s, cause, by) {
   if (!s.alive) return;
-  if (true && s === player && player.shieldT > 0) {
+  if (STORE_BUILD && s === player && player.shieldT > 0) {
     player.shieldT = 0;
     s.protect = Math.max(s.protect || 0, 0.8);
     ring(s.x, s.y, '#9fe8ff', 16, 150, 0.7);
@@ -1748,7 +2092,7 @@ function killSnake(s, cause, by) {
     shake = Math.max(shake, 5);
     return;
   }
-  if (s === player && shedsLeft > 0) {
+  if (STORE_BUILD && s === player && shedsLeft > 0) {
     shedsLeft--;
     var si = shedsLeft;
     s.mass = Math.max(START_MASS, s.mass * 0.85);
@@ -1934,7 +2278,7 @@ function render() {
     drawSnake(sn, vx0, vy0, vx1, vy1);
   }
   if (player && player.alive) drawSnake(player, vx0, vy0, vx1, vy1);
-  if (true) { drawBroods(); if (fireT > 0 && player && player.alive) drawFire(); }
+  if (STORE_BUILD) { drawBroods(); if (fireT > 0 && player && player.alive) drawFire(); }
 
   /* venom globs */
   for (var v = 0; v < venoms.length; v++) {
@@ -2413,7 +2757,7 @@ function realSwatch(cv, hue, id) {
   realBody(g, pts, RB, hue, true, sp);
   realHead(g, p0.x, p0.y, ha, hr, hue, true, sp);
   REAL_HQ = false;
-  if (typeof true !== 'undefined' && true) {
+  if (typeof STORE_BUILD !== 'undefined' && STORE_BUILD) {
     var pa2 = Math.atan2(p0.y - p3.y, p0.x - p3.x);
     if (id === 'anaconda') {
       for (var bi = 0; bi < 2; bi++) {
@@ -2607,6 +2951,7 @@ function applyLang() {
   buildSkins();
   buildGuestBook();
   updateHud();
+  SHOP.paint();
 }
 
 /* Six creatures drawn inline. The silhouette has to carry the identity at
@@ -2741,14 +3086,33 @@ var CREATURE_SVG = {
       hsl2(h, 76, 20) + '" stroke="' + hsl2(h, 92, 66) + '" stroke-width=".9"/>';
     return tubeOf(body, h, 9) + patternOf(body, h, 9, s.pat) + fin +
       headBlob(47, 10, 6.2, h, 6.4, 4.8) + eyesOf(47, 10, 6.2, 'cold');
+  },
+  /* classic: the plain snake every player starts with - flat colour, no crest, no fin */
+  classic: function (s) {
+    var h = s.hue, body = 'M16 64 C 8 48, 20 32, 34 26 C 44 22, 48 18, 46 13';
+    return tubeOf(body, h, 8) + patternOf(body, h, 8, s.pat) +
+      headBlob(46, 12, 5.6, h, 5.6, 4.4) + eyesOf(46, 12, 5.6, 'round');
   }
 };
 function skinSVG(s) {
-  var draw = CREATURE_SVG[s.id] || CREATURE_SVG.basilisk;
+  var draw = CREATURE_SVG[s.id || 'classic'] || CREATURE_SVG.basilisk;
   return '<svg viewBox="0 0 60 68" aria-hidden="true" focusable="false">' + draw(s) + '</svg>';
 }
 function buildSkins() {
   el.skins.innerHTML = '';
+  var bp = IAP.price('all');
+  if (bp) {
+    var allOwn = true, i2;
+    for (i2 = 0; i2 < SKINS.length; i2++) if (SKINS[i2].id && !isOwned(SKINS[i2].id)) { allOwn = false; break; }
+    var bb = document.createElement('button'), bl = document.createElement('span');
+    bb.className = 'skin wide';
+    bb.innerHTML = '<span class="nm">' + T('bundle') + '</span>';
+    bl.className = 'lk';
+    bl.textContent = allOwn ? T('allOwned') : bp;
+    bb.appendChild(bl);
+    bb.onclick = function () { if (!allOwn) { sfxClick(); buySkin('all'); } };
+    el.skins.appendChild(bb);
+  }
   SKINS.forEach(function (s, i) {
     var b = document.createElement('button');
     b.className = 'skin';
@@ -2766,20 +3130,28 @@ function buildSkins() {
       if (svgEl) b.replaceChild(rcv, svgEl); else b.insertBefore(rcv, b.firstChild);
       realSwatch(rcv, s.hue, s.id);
     }
-    var need = skinNeed(s.id), open = skinOpen(s.id);
+    var need = skinNeed(s.id), open = isOwned(s.id) || skinOpen(s.id);
+    if (STORE_BUILD) {
+      var pb = document.createElement('span'), storePrice = s.id ? IAP.price(s.id) : '';
+      pb.className = 'lk';
+      pb.textContent = !s.id ? '' : (open ? perkName(s.id) : ((storePrice && need) ? (storePrice + ' / ' + need) : (storePrice || (need ? String(need) : ''))));
+      if (pb.textContent) b.appendChild(pb);
+      b.title = (lang === 'ar' ? s.ar : s.en) + ((storePrice && !open) ? ' - ' + storePrice : '') + (s.id ? ' - ' + perkName(s.id) : '') + (need ? ' - or at ' + need : '') + (SHEDS[s.id] ? ' - molt ' + SHEDS[s.id] : '');
+    }
     if (!open) {
       b.className = 'skin lock';
       b.style.filter = 'grayscale(.55) brightness(.62)';
       var lb = document.createElement('span');
-      if (!true) { lb.className = 'lk'; lb.textContent = String(need); b.appendChild(lb); }
+      if (!STORE_BUILD) { lb.className = 'lk'; lb.textContent = String(need); b.appendChild(lb); }
       b.title = (lang === 'ar' ? s.ar : s.en) + ' - ' + need;
     }
     b.onclick = function () {
       if (!open) {
+        if (STORE_BUILD) { buySkin(s.id); return; }
         chit((lang === 'ar' ? 'افتحه عند ' : 'unlocks at ') + need, true);
         return;
       }
-      skinIdx = i; lsSet('sf_skin', String(i)); buildSkins(); sfxClick();
+      skinIdx = i; lsSet('sf_skin', s.id || 'classic'); buildSkins(); sfxClick();
       if (player) { player.hue = s.hue; player.pat = s.pat; player.real = REAL.on ? s.id : null; }
     };
     el.skins.appendChild(b);
@@ -2788,9 +3160,10 @@ function buildSkins() {
   for (k2 = 0; k2 < SKINS.length; k2++) {
     if (!skinOpen(SKINS[k2].id) && (!nextUp || skinNeed(SKINS[k2].id) < skinNeed(nextUp.id))) nextUp = SKINS[k2];
   }
-  el.skinsLbl.textContent = T('skin')
-    + (nextUp ? '  ·  ' + (lang === 'ar' ? nextUp.ar : nextUp.en) + ' ' + skinNeed(nextUp.id) : '')
-    + '  ·  ' + perkName(SKINS[skinIdx].id);
+  el.skinsLbl.textContent = STORE_BUILD
+    ? T('skin') + (SKINS[skinIdx].id ? '  ·  ' + perkName(SKINS[skinIdx].id) + (IAP.price(SKINS[skinIdx].id) ? '  ·  ' + IAP.price(SKINS[skinIdx].id) : '') : '')
+    : T('skin') + (nextUp ? '  ·  ' + (lang === 'ar' ? nextUp.ar : nextUp.en) + ' ' + skinNeed(nextUp.id) : '');
+  SHOP.paintShop();
 }
 function buildGuestBook() {
   var list = regList();
@@ -2904,7 +3277,7 @@ function renderAbilBar() {
     (function (a) {
       var bt = document.createElement('button');
       bt.className = 'abil'; bt.id = 'abil_' + a.id;
-      bt.textContent = a.label;
+      bt.textContent = abilLabel(a);
       bt.setAttribute('aria-label', a.en);
       bt.onclick = function (e) { if (e) e.preventDefault(); castAbil(a); };
       row.appendChild(bt);
@@ -2924,12 +3297,13 @@ function tickAbil(dt) {
       a.t = Math.max(0, a.t - dt);
       var bt = abilEls[a.id];
       if (bt) {
-        if (a.t === 0) { bt.classList.remove('cool'); bt.textContent = a.label; }
-        else if (Math.ceil(a.t) !== bt.__n) { bt.__n = Math.ceil(a.t); bt.textContent = a.label + ' ' + bt.__n; }
+        if (a.t === 0) { bt.classList.remove('cool'); bt.textContent = abilLabel(a); }
+        else if (Math.ceil(a.t) !== bt.__n) { bt.__n = Math.ceil(a.t); bt.textContent = abilLabel(a) + ' ' + bt.__n; }
       }
     }
   }
 }
+function abilLabel(a) { return lang === 'ar' ? a.label : a.en; }  /* GamePix, 30 Dec: ability buttons follow the UI language; they were hardcoded Arabic. */
 function buildAbilities() {
   ABIL.length = 0;
   ABIL.push({ id: 'shield', label: 'درع', en: 'Shield', cd: 22, t: 0, cast: function () {
@@ -3024,28 +3398,28 @@ function startGame() {
   audioInit(); audioResume();
   var fi2, firstOpen = 0;
   for (fi2 = 0; fi2 < SKINS.length; fi2++) {
-    if (true ? isOwned(SKINS[fi2].id) : skinOpen(SKINS[fi2].id)) { firstOpen = fi2; break; }
+    if (STORE_BUILD ? isOwned(SKINS[fi2].id) : skinOpen(SKINS[fi2].id)) { firstOpen = fi2; break; }
   }
-  if (true ? !isOwned(SKINS[skinIdx].id) : !skinOpen(SKINS[skinIdx].id)) skinIdx = firstOpen;
+  if (STORE_BUILD ? !isOwned(SKINS[skinIdx].id) : !skinOpen(SKINS[skinIdx].id)) skinIdx = firstOpen;
   clearWorld();
   score = 0; kills = 0; level = 1; combo = 0; comboT = 0;
   boostMeter = 1; venomCd = 0; shake = 0; slowmo = 0; diedCause = 'snake';
   var sk = SKINS[skinIdx];
-  shedsLeft = SHEDS[sk.id] || 0;
-  window.__perkSkin = (true ? isOwned(sk.id) : skinOpen(sk.id)) ? sk.id : null;
+  shedsLeft = STORE_BUILD ? (SHEDS[sk.id] || 0) : 0;
+  window.__perkSkin = (STORE_BUILD ? isOwned(sk.id) : skinOpen(sk.id)) ? sk.id : null;
   window.__decoy = null;
   player = null;
   buildAbilities();
   broodFed = 0; broods.length = 0; fireCd = 0; fireT = 0;
   var fbtn = document.getElementById('fireBtn');
-  if (true && !fbtn) {
+  if (STORE_BUILD && !fbtn) {
     fbtn = document.createElement('button'); fbtn.id = 'fireBtn'; fbtn.textContent = 'fire';
     fbtn.onclick = function (e) { if (e) e.preventDefault(); breatheFire(); };
     document.body.appendChild(fbtn);
   }
-  if (fbtn) fbtn.style.display = (true && window.__perkSkin === 'dragon') ? 'flex' : 'none';
+  if (fbtn) fbtn.style.display = (STORE_BUILD && window.__perkSkin === 'dragon') ? 'flex' : 'none';
   /* a locked skin falls back to the free plain snake: same play, no perk, classic look */
-  var plain = true ? !isOwned(sk.id) : !skinOpen(sk.id);
+  var plain = STORE_BUILD ? !isOwned(sk.id) : !skinOpen(sk.id);
   if (plain) sk = { id: 'plain', hue: 150, pat: 'bands' };
   window.__realSkin = (REAL.on && !plain) ? sk.id : null;
   var a = Math.random() * TAU, d = rand(0, WORLD_R * 0.5);
@@ -3097,10 +3471,10 @@ function showOver() {
     : lang === 'ar' ? T('best') + ' ' + best + ' · ' + T('shortOfBest') + ' بـ' + gap
     : T('best') + ' ' + best + ' · ' + gap + ' ' + T('shortOfBest');
   el.bestVal.textContent = String(best);
-  if (el.reviveBtn) { el.reviveBtn.textContent = T('revive'); el.reviveBtn.disabled = false; }
+  if (el.reviveBtn) { el.reviveBtn.textContent = SHOP.reviveLabel(); el.reviveBtn.disabled = false; }
   buildGuestBook();
   emit('gameover', { score: Math.round(score), kills: kills });
-  if (typeof GPX !== 'undefined') GPX.interstitial();
+  if (typeof GPX !== 'undefined' && !SHOP.noAds()) GPX.interstitial();
 }
 function showMenu() {
   state = 'menu';
@@ -3392,13 +3766,19 @@ function boot() {
     function noAd() {
       el.reviveBtn.disabled = false;
       el.reviveBtn.textContent = T('reviveNo');
-      setTimeout(function () { el.reviveBtn.textContent = T('revive'); }, 2200);
+      setTimeout(function () { el.reviveBtn.textContent = SHOP.reviveLabel(); }, 2200);
+    }
+    if (SHOP.tokens() > 0) {
+      SHOP.useToken();
+      el.reviveBtn.textContent = SHOP.reviveLabel();
+      if (!window.SnakeFeast.grantRevive()) showOver();
+      return;
     }
     if (!GPX.ready()) { noAd(); return; }
     el.reviveBtn.disabled = true;
     GPX.reward(function () {
       el.reviveBtn.disabled = false;
-      el.reviveBtn.textContent = T('revive');
+      el.reviveBtn.textContent = SHOP.reviveLabel();
       if (!window.SnakeFeast.grantRevive()) showOver();
     }, noAd);
   };
@@ -3407,6 +3787,9 @@ function boot() {
   el.langBtn.onclick = function () { sfxClick(); lang = lang === 'ar' ? 'en' : 'ar'; lsSet('sf_lang', lang); applyLang(); };
   el.langBtn2.onclick = el.langBtn.onclick;
   el.soundBtn.onclick = function () { toggleSound(); };
+  SHOP.firstSeen();
+  SHOP.streakCheck();
+  IAP.init();
   requestAnimationFrame(frame);
   setTimeout(function () { el.load.classList.add('gone'); }, 260);
   setTimeout(function () { el.load.style.display = 'none'; }, 800);
