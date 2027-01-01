@@ -41,6 +41,9 @@ footer{margin-top:44px;border-top:1px solid #242835;padding-top:18px;color:#98a1
 .bar .spacer{flex:1}
 .frame{display:block;width:100%;height:calc(100dvh - 58px);border:0;background:#000}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.card.featured{grid-column:1/-1;border-color:#2ec4b6;box-shadow:0 0 0 1px #2ec4b6 inset,0 14px 34px -18px rgba(46,196,182,.6);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0;align-items:stretch}
+.card.featured .thumb{height:100%;min-height:240px;object-fit:cover;border-radius:14px 0 0 14px}
+@media(max-width:640px){.card.featured{grid-template-columns:1fr}.card.featured .thumb{border-radius:14px 14px 0 0;min-height:0}}
 </style>
 </head>
 <body>
@@ -50,8 +53,31 @@ footer{margin-top:44px;border-top:1px solid #242835;padding-top:18px;color:#98a1
 <nav class="site"><a href="https://sherif2026.github.io/games.html">Games</a><a href="https://sherif2026.github.io/compare.html">Compare</a><a href="https://sherif2026.github.io/templates.html">Source code</a><a href="https://sherif2026.itch.io/">itch.io</a></nav>
 </header>
 <h1>Playable HTML5 games, free in your browser</h1>
-<p class="lead">Every game here runs in the browser on a phone or a desktop, with no download and no install. Tap a game to play it. Each one is also sold as a full source template if you want the code behind it.</p>
+<p class="lead">Every game here runs in the browser on a phone or a desktop, with no download and no install. Tap a game to play it. Some are sold as full source templates if you want the code behind them; the rest are demos.</p>
+<article class="card featured">
+<a href="https://sherif2026.itch.io/redline-garage"><img class="thumb" src="https://sherif2026.github.io/thumb-redline-garage.png?v=1" alt="Redline Garage screenshot" loading="eager" onerror="this.style.display='none'"></a>
+<div class="body">
+<span class="tag">Free &middot; 3D arcade racer &middot; plays in the browser</span>
+<h2>Redline Garage</h2>
+<p>A 3D racing demo that runs in the browser: four cars in a garage you can orbit, a closed desert circuit to drive, paint and ride height to change, and an Arabic right-to-left interface alongside the English one. Built in plain WebGL, no libraries. Free to play on itch.io, nothing to install. This one is the shop window, not a product.</p>
+<div class="actions">
+<a class="btn green" href="https://sherif2026.itch.io/redline-garage">Play Redline Garage free on itch.io</a>
+</div>
+</div>
+</article>
 <div class="grid">
+<article class="card">
+<a href="https://sherif2026.github.io/play-marble-whirl.html"><img class="thumb" src="https://sherif2026.github.io/thumb-marble-whirl.png?v=1" alt="Marble Whirl screenshot" loading="lazy" onerror="this.style.display='none'"></a>
+<div class="body">
+<span class="tag">Marble shooter</span>
+<h2>Marble Whirl</h2>
+<p>Tap to fire a marble at the chain and match three or more of the same colour to pop them. Twelve levels, skins, achievements and a level editor. Arabic and English.</p>
+<div class="actions">
+<a class="btn" href="https://sherif2026.github.io/play-marble-whirl.html">Play Marble Whirl</a>
+<a class="btn alt" href="https://sherif2026.itch.io/marble-whirl-html5-template">Buy the Marble Whirl source on itch.io, $15 ($11.25 in the sale)</a>
+</div>
+</div>
+</article>
 <article class="card">
 <a href="https://sherif2026.github.io/play-bloksu.html"><img class="thumb" src="https://sherif2026.github.io/thumb-bloksu.png?v=2" alt="Bloksu screenshot" loading="lazy" onerror="this.style.display='none'"></a>
 <div class="body">
