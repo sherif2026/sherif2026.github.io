@@ -1,0 +1,2508 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#070a14" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23e5383b'/%3E%3C/svg%3E" />
+<title>دوّامة الرخام — Marble Whirl</title>
+<style>
+  :root{
+    --accent:#e8b64c;
+    --accent2:#8fd6e8;
+    --bg0:#07080c;
+    --ink:#f3ede1;
+    --dim:rgba(255,246,234,.78);
+    --line:rgba(255,235,215,.22);
+    /* menu material — rewritten per theme in applyThemeVars() */
+    --slabTop:#5f6cb0; --slabMid:#28368a; --slabBot:#1a2160; --slabEdge:rgba(232,238,255,.30);
+    --slabShadow:rgba(5,8,35,.86);
+    --btn0:#5c6cbd; --btn1:#1d2668;
+    --ovl0:rgba(5,8,35,.30); --ovl1:rgba(5,8,35,.68);
+    --font-display:"Noto Kufi Arabic",ui-serif,Georgia,"Times New Roman",serif;
+    --font-text:"Noto Sans Arabic",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{
+    margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg0);color:var(--ink);
+    font-family:var(--font-text);
+    -webkit-user-select:none;user-select:none;overscroll-behavior:none;
+    -webkit-font-smoothing:antialiased;
+  }
+  #stage{position:fixed;inset:0;overflow:hidden}
+  #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+  /* ---------- HUD ---------- */
+  #hud{
+    position:absolute;top:0;left:0;right:0;z-index:5;pointer-events:none;
+    display:flex;align-items:center;justify-content:space-between;gap:14px;
+    padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 10px calc(14px + env(safe-area-inset-left));
+  }
+  .hud-brand{
+    font-family:var(--font-display);font-size:12px;letter-spacing:.34em;text-transform:uppercase;
+    color:rgba(243,237,225,.42);white-space:nowrap;
+  }
+  html[lang="ar"] .hud-brand{letter-spacing:.08em}
+  .hud-stats{display:flex;align-items:stretch;gap:0;
+    background:linear-gradient(180deg,rgba(18,20,27,.72),rgba(9,10,14,.72));
+    border:1px solid var(--line);border-radius:8px;overflow:hidden;
+    box-shadow:0 12px 30px rgba(0,0,0,.45),0 1px 0 rgba(255,255,255,.06) inset;
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  }
+  .pill{display:flex;flex-direction:column;gap:1px;padding:7px 15px;min-width:74px}
+  .pill + .pill{border-inline-start:1px solid var(--line)}
+  .pill .k{font-size:8.5px;letter-spacing:.20em;text-transform:uppercase;color:var(--dim);line-height:1.6}
+  html[lang="ar"] .pill .k{letter-spacing:0;font-size:10px}
+  .pill .v{font-family:var(--font-display);font-size:17px;font-weight:700;color:var(--ink);
+    font-variant-numeric:tabular-nums;line-height:1.15;letter-spacing:.02em}
+  .hud-group{display:flex;gap:8px;align-items:center;pointer-events:auto}
+  button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+  .icon{
+    width:38px;height:38px;display:grid;place-items:center;border-radius:8px;
+    background:linear-gradient(180deg,rgba(24,26,34,.78),rgba(10,11,16,.78));
+    border:1px solid var(--line);
+    box-shadow:0 8px 20px rgba(0,0,0,.4),0 1px 0 rgba(255,255,255,.07) inset;
+    font-size:13px;font-weight:700;letter-spacing:.06em;
+    transition:background .15s,transform .1s,box-shadow .15s;
+  }
+  .icon:hover{background:linear-gradient(180deg,rgba(44,47,58,.9),rgba(18,20,27,.9))}
+  .icon:active{transform:translateY(1px)}
+  .icon.off{opacity:.42}
+
+  /* ---------- overlays ---------- */
+  #overlay{
+    position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;
+    padding:18px;overflow:auto;
+    background:radial-gradient(120% 100% at 50% 0%,var(--ovl0),var(--ovl1) 74%);
+    backdrop-filter:blur(2px) saturate(1.08);-webkit-backdrop-filter:blur(2px) saturate(1.08);
+  }
+  #overlay.hidden{display:none}
+  #overlay.passthrough{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none;align-items:flex-end;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+  #overlay.passthrough .card{pointer-events:auto;width:min(560px,100%)}
+  .card{
+    position:relative;
+    width:min(560px,100%);max-height:calc(100dvh - 36px);overflow:auto;
+    background:
+      radial-gradient(130% 80% at 6% -10%,rgba(255,246,232,.20),rgba(255,246,232,0) 58%),
+      radial-gradient(90% 60% at 100% 108%,var(--slabShadow),rgba(0,0,0,0) 62%),
+      linear-gradient(135deg,var(--slabTop) 0%,var(--slabMid) 46%,var(--slabBot) 100%);
+    border:1px solid var(--slabEdge);border-radius:12px;padding:26px 24px;
+    box-shadow:
+      0 46px 96px var(--slabShadow),
+      0 10px 22px rgba(0,0,0,.26),
+      inset 1px 1px 0 rgba(255,238,218,.55),
+      inset -2px -3px 10px rgba(26,6,0,.34);
+    text-align:center;
+  }
+  .logo{text-align:center;margin:2px 0 20px}
+  .logo-main{
+    font-family:var(--font-display);font-size:clamp(30px,6.4vw,44px);line-height:1.05;
+    letter-spacing:.14em;text-transform:uppercase;
+    background:linear-gradient(180deg,#fffdf7 12%,#e8d3a4 52%,#a98c53 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 2px 1px rgba(0,0,0,.55));
+  }
+  html[lang="ar"] .logo-main{letter-spacing:.02em}
+  .logo-svg{display:block;width:min(100%,430px);height:auto;margin:0 auto;
+    filter:drop-shadow(0 1px 0 rgba(255,238,216,.28)) drop-shadow(0 -1px 1px rgba(40,12,0,.35))}
+  .logo-sub .logo-svg{width:min(100%,210px);filter:drop-shadow(0 1px 0 rgba(255,238,216,.22))}
+  .logo-rule{height:1px;width:62%;margin:12px auto 10px;
+    background:linear-gradient(90deg,transparent,rgba(64,24,6,.55),transparent);
+    box-shadow:0 1px 0 rgba(255,240,220,.35)}
+  .logo-sub{font-family:var(--font-display);font-size:13px;color:rgba(58,20,4,.80);letter-spacing:.30em;text-transform:uppercase;
+    text-shadow:0 1px 0 rgba(255,238,216,.34)}
+  .logo-sub.ar{letter-spacing:.01em;font-size:17px;direction:rtl;unicode-bidi:isolate}
+  html[lang="ar"] .logo-sub{letter-spacing:.02em;font-size:16px}
+  .card h2{margin:0 0 6px;font-family:var(--font-display);font-size:clamp(20px,4.4vw,25px);font-weight:700;letter-spacing:.02em}
+  .card .sub{margin:0 0 16px;font-size:12.5px;line-height:1.9;color:var(--dim)}
+  html[lang="ar"] .card .sub{font-size:13.5px;line-height:2.05}
+  .card .rule{height:1px;background:linear-gradient(90deg,transparent,var(--line),transparent);margin:18px 0}
+  .btn{
+    position:relative;display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    padding:13px 24px;border-radius:8px;border:1px solid rgba(255,236,214,.28);
+    background:linear-gradient(180deg,var(--btn0),var(--btn1));
+    box-shadow:inset 0 1px 0 rgba(255,242,226,.50),0 5px 0 rgba(28,7,0,.26),0 14px 26px rgba(24,6,0,.34);
+    font-family:var(--font-text);font-size:12.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
+    transition:transform .12s cubic-bezier(.2,.8,.3,1),box-shadow .18s,background .18s,filter .18s;
+  }
+  html[lang="ar"] .btn{letter-spacing:0;font-size:14px}
+  .btn:hover{transform:translateY(-1px);filter:brightness(1.10);
+    box-shadow:inset 0 1px 0 rgba(255,242,226,.62),0 7px 0 rgba(28,7,0,.24),0 20px 34px rgba(24,6,0,.38)}
+  .btn:active{transform:translateY(1px) scale(.994)}
+  .btn.primary{
+    border-color:rgba(255,225,160,.45);
+    background:linear-gradient(180deg,#f7d183 0%,#e0ac3f 48%,#b9862a 100%);
+    color:#1c1405;text-shadow:0 1px 0 rgba(255,255,255,.35);
+    box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 -1px 0 rgba(0,0,0,.25) inset,0 14px 30px rgba(200,150,45,.30);
+  }
+  .btn.primary:hover{filter:brightness(1.06);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 7px 0 rgba(120,78,10,.30),0 18px 30px rgba(200,150,45,.34)}
+  .btn.ghost{background:transparent;box-shadow:none;border-color:transparent;color:var(--dim)}
+  .btn.ghost:hover{color:var(--ink);background:rgba(0,0,0,.09);filter:none}
+  .btn.xl{padding:16px 40px;font-size:14px;letter-spacing:.22em;min-width:230px}
+  .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+  .stats{display:flex;gap:0;justify-content:center;margin:16px 0 4px;
+    border:1px solid rgba(255,236,214,.20);border-radius:10px;overflow:hidden;
+    background:linear-gradient(180deg,rgba(0,0,0,.16),rgba(0,0,0,.05));
+    box-shadow:inset 0 2px 6px rgba(26,6,0,.26)}
+  .stat{flex:1;padding:11px 8px;text-align:center;min-width:0}
+  .stat + .stat{border-inline-start:1px solid rgba(255,236,214,.16)}
+  .stat .k{display:block;font-size:8.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
+  html[lang="ar"] .stat .k{letter-spacing:0;font-size:10px}
+  .stat .v{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+
+  .levels{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-top:4px}
+  .lvl{
+    position:relative;aspect-ratio:1;border-radius:7px;border:1px solid rgba(255,236,214,.22);
+    background:linear-gradient(180deg,rgba(0,0,0,.20),rgba(0,0,0,.04) 56%,rgba(255,242,226,.14));
+    display:grid;place-items:center;font-family:var(--font-display);font-weight:700;font-size:14px;color:var(--ink);
+    box-shadow:inset 0 2px 5px rgba(26,6,0,.34),0 1px 0 rgba(255,240,222,.22);
+    transition:background .15s,transform .1s,box-shadow .15s;
+  }
+  .lvl:hover{background:linear-gradient(180deg,rgba(0,0,0,.10),rgba(255,242,226,.10) 58%,rgba(255,242,226,.22));transform:translateY(-1px)}
+  .lvl:active{transform:translateY(0) scale(.96)}
+  .lvl.locked{opacity:.40;cursor:not-allowed}
+  .lvl.done{color:var(--accent);border-color:rgba(255,225,170,.45)}
+  .lvl.done::after{content:"";position:absolute;left:50%;bottom:5px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent)}
+  .lvl.cur{border-color:var(--accent);box-shadow:inset 0 2px 5px rgba(26,6,0,.22),0 0 0 1px rgba(255,220,160,.55),0 6px 16px rgba(20,4,0,.35)}
+
+  .themes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  .sw{width:66px;border-radius:9px;border:1px solid rgba(255,236,214,.22);
+    background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.03) 56%,rgba(255,242,226,.12));
+    box-shadow:inset 0 2px 5px rgba(26,6,0,.30),0 1px 0 rgba(255,240,222,.20);
+    padding:7px 4px 6px;display:grid;gap:5px;justify-items:center;
+    font-size:9.5px;letter-spacing:.06em;color:var(--dim);transition:border-color .15s,transform .1s,box-shadow .15s}
+  .sw:hover{transform:translateY(-1px);background:linear-gradient(180deg,rgba(0,0,0,.10),rgba(255,242,226,.12) 58%,rgba(255,242,226,.20))}
+  .sw .dot{width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.20);
+    box-shadow:0 3px 8px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.25) inset}
+  .sw.on{border-color:var(--accent);color:var(--ink);
+    background:linear-gradient(180deg,rgba(0,0,0,.10),rgba(255,242,226,.16));
+    box-shadow:inset 0 2px 5px rgba(26,6,0,.20),0 0 0 1px rgba(255,224,170,.45)}
+  .sw.locked{opacity:.42}
+
+  .ach{display:grid;gap:6px;margin-top:6px;text-align:start}
+  .achrow{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:8px;
+    background:linear-gradient(180deg,rgba(0,0,0,.13),rgba(0,0,0,.03));
+    border:1px solid rgba(255,236,214,.16);box-shadow:inset 0 1px 3px rgba(26,6,0,.22)}
+  .achrow .ic{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11px;
+    background:rgba(0,0,0,.16);color:var(--dim);flex:none;border:1px solid rgba(255,236,214,.18)}
+  .achrow.on .ic{background:linear-gradient(180deg,#f7d183,#b9862a);color:#1c1405;border-color:transparent;
+    box-shadow:0 4px 12px rgba(200,150,45,.35)}
+  .achrow .tx{font-size:11.5px;line-height:1.65;color:var(--dim)}
+  .achrow .tx b{display:block;font-size:12.5px;color:var(--ink);font-weight:700;letter-spacing:.02em}
+  .achrow:not(.on){opacity:.6}
+
+  #toasts{position:absolute;top:calc(74px + env(safe-area-inset-top));left:0;right:0;z-index:20;
+    display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+  .toast{
+    background:linear-gradient(180deg,rgba(247,209,131,.97),rgba(185,134,42,.97));color:#1c1405;
+    padding:7px 16px;border-radius:7px;font-size:11.5px;font-weight:800;letter-spacing:.04em;
+    box-shadow:0 14px 30px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.4) inset;
+    animation:toastIn .4s cubic-bezier(.2,.9,.3,1), toastOut .45s ease 2.3s forwards;
+  }
+  @keyframes toastIn{from{opacity:0;transform:translateY(-10px) scale(.96)}to{opacity:1;transform:none}}
+  @keyframes toastOut{to{opacity:0;transform:translateY(-8px)}}
+
+  .sec{font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:var(--dim);margin:0 0 9px;text-align:start}
+  html[lang="ar"] .sec{letter-spacing:0;font-size:11px}
+  .hint{font-size:10.5px;color:rgba(255,244,230,.60);line-height:1.8;margin-top:14px;letter-spacing:.04em}
+  .kbd{display:inline-block;padding:1px 6px;border-radius:4px;border:1px solid var(--line);
+    background:rgba(255,255,255,.06);font-size:10.5px}
+
+  @media (max-width:560px){
+    .card{padding:20px 16px;border-radius:10px}
+    .levels{grid-template-columns:repeat(4,1fr)}
+    .hud-brand{display:none}
+    .pill{min-width:62px;padding:6px 11px}
+    .pill .v{font-size:15px}
+    .icon{width:34px;height:34px;border-radius:7px}
+    .btn.xl{min-width:200px;padding:14px 26px}
+  }
+  @media (max-height:560px) and (orientation:landscape){
+    .card{padding:14px 18px}
+    .logo{margin-bottom:10px}
+    .logo-main{font-size:26px}
+    .stats{margin:8px 0 0}
+    .rule{margin:10px 0}
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="hud">
+    <div class="hud-brand">Marble Whirl</div>
+    <div class="hud-stats">
+      <div class="pill"><span class="k" data-i18n="score">Score</span><span class="v" id="hudScore">0</span></div>
+      <div class="pill"><span class="k" data-i18n="level">Level</span><span class="v" id="hudLevel">1</span></div>
+      <div class="pill"><span class="k" data-i18n="best">Best</span><span class="v" id="hudBest">0</span></div>
+    </div>
+    <div class="hud-group">
+      <button class="icon" id="btnSound" title="Sound" aria-label="sound">🔊</button>
+      <button class="icon" id="btnLang" title="Language" aria-label="language">ع</button>
+      <button class="icon" id="btnPause" title="Pause" aria-label="pause">❚❚</button>
+    </div>
+  </div>
+  <div id="overlay" class="hidden"></div>
+  <div id="toasts"></div>
+</div>
+<script>
+/* ============================================================================
+   MARBLE WHIRL — single-file Arabic-first marble shooter
+   Licence: commercial use + reskin allowed (see README.md)
+   ========================================================================== */
+(function () {
+'use strict';
+
+/* ------------------------------ constants ------------------------------- */
+var VERSION = '1.0.0';
+var W = 1000, H = 625;          // world box (landscape design space)
+var R = 16;                      // marble radius
+var GAP = R * 2 + 0.6;           // resting spacing between marble centres
+var CLOSE = 560;
+var GAP_EPS = 6;            // below this a gap is just the chain moving, not a pop                 // speed the rear of the chain slides to close a gap
+var PROJ_SPEED = 820;            // shot speed
+var STORE_KEY = 'marblewhirl.v1';
+var AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+
+/* -------------------------------- utils --------------------------------- */
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function rnd(a, b) { return a + Math.random() * (b - a); }
+function ri(n) { return Math.floor(Math.random() * n); }
+function hypot(x, y) { return Math.sqrt(x * x + y * y); }
+
+/* -------------------------------- i18n ---------------------------------- */
+var LANG = 'en';
+var STR = {
+  ar: {
+    title: 'دوّامة الرخام',
+    subtitle: 'قالب لعبة كرات رخام — عربي أولًا',
+    play: 'ابدأ اللعب',
+    resumeGame: 'متابعة',
+    howto: 'اضغط أو انقر لتطلق كرة نحو السلسلة. اجمع ٣ كرات أو أكثر من نفس اللون لتتفجّر، وتتابع السلسلة تلقائيًا بعدها.',
+    score: 'النقاط', level: 'المستوى', best: 'الأفضل', next: 'التالية',
+    levels: 'المستويات',
+    skins: 'الجلود',
+    achievements: 'الإنجازات',
+    win: 'أكملت المستوى!',
+    winAll: 'أنهيت كل المستويات!',
+    lose: 'وصلت الكرات إلى الحفرة',
+    loseHint: 'المحاولة القادمة أسرع. ركّز على الألوان القريبة من الحفرة أولًا.',
+    nextLevel: 'المستوى التالي',
+    retry: 'أعد المحاولة',
+    menu: 'القائمة',
+    restart: 'من البداية',
+    paused: 'إيقاف مؤقت',
+    pausedHint: 'اضغط متابعة أو <span class="kbd">مسافة</span> للمتابعة.',
+    totalScore: 'مجموع النقاط',
+    levelScore: 'نقاط المستوى',
+    locked: 'مغلق',
+    levelN: 'المستوى ',
+    langBtn: 'EN',
+    editor: 'محرر المستويات',
+    editorHint: 'انقر على الساحة لإضافة نقاط المسار بالترتيب. آخر نقطة هي الحفرة.',
+    editorPlay: 'تجربة',
+    editorCopy: 'نسخ JSON',
+    editorUndo: 'تراجع',
+    editorClear: 'مسح',
+    editorBack: 'رجوع',
+    copied: 'تم نسخ تعريف المستوى',
+    unlocked: 'فتح جلد جديد',
+    achUnlocked: 'إنجاز: ',
+    shots: 'الطلقات',
+    cleared: 'كرات فُجّرت',
+    muteOn: 'الصوت مكتوم',
+    muteOff: 'الصوت يعمل',
+    saveNote: 'يُحفظ تقدمك تلقائيًا في هذا المتصفح.',
+    themeLocked: 'يفتح في المستوى ',
+    editorNotSupported: 'استخدم زر النسخ لنسخ JSON',
+    combo: 'سلسلة ×'
+  },
+  en: {
+    title: 'Marble Whirl',
+    subtitle: 'Marble-shooter game template — Arabic first',
+    play: 'Play',
+    resumeGame: 'Resume',
+    howto: 'Tap or click to fire a marble at the chain. Match three or more of the same colour to pop them, and the chain closes up behind the gap.',
+    score: 'Score', level: 'Level', best: 'Best', next: 'Next',
+    levels: 'Levels',
+    skins: 'Skin',
+    achievements: 'Achievements',
+    win: 'Level complete!',
+    winAll: 'You finished every level!',
+    lose: 'The marbles reached the hole',
+    loseHint: 'The next try starts faster. Clear the colours closest to the hole first.',
+    nextLevel: 'Next level',
+    retry: 'Try again',
+    menu: 'Menu',
+    restart: 'Restart',
+    paused: 'Paused',
+    pausedHint: 'Press resume or <span class="kbd">space</span> to continue.',
+    totalScore: 'Total score',
+    levelScore: 'Level score',
+    locked: 'Locked',
+    levelN: 'Level ',
+    langBtn: 'ع',
+    editor: 'Level editor',
+    editorHint: 'Click the field to add path points in order. The last point is the hole.',
+    editorPlay: 'Test play',
+    editorCopy: 'Copy JSON',
+    editorUndo: 'Undo',
+    editorClear: 'Clear',
+    editorBack: 'Back',
+    copied: 'Level definition copied',
+    unlocked: 'New skin unlocked',
+    achUnlocked: 'Achievement: ',
+    shots: 'Shots',
+    cleared: 'Marbles popped',
+    muteOn: 'Sound off',
+    muteOff: 'Sound on',
+    saveNote: 'Your progress is saved automatically in this browser.',
+    themeLocked: 'Unlocks at level ',
+    editorNotSupported: 'Use the copy button to copy the JSON',
+    combo: 'Chain x'
+  }
+};
+function t(k) { return (STR[LANG] && STR[LANG][k]) || (STR.ar[k] || k); }
+function arrowNext() { return LANG === 'ar' ? '←' : '→'; }
+function fmt(n) {
+  var s = String(n);
+  if (LANG !== 'ar') return s;
+  var out = '';
+  for (var i = 0; i < s.length; i++) {
+    var c = s.charCodeAt(i);
+    out += (c >= 48 && c <= 57) ? AR_DIGITS.charAt(c - 48) : s.charAt(i);
+  }
+  return out;
+}
+
+/* -------------------------------- themes -------------------------------- */
+/* ------------------------------- skins ---------------------------------- */
+/* A skin is what the marbles and the turret are made of. It unlocks once and
+   then travels with the player through every level. */
+var SKINS = [
+  { id: 'glass', name: { ar: 'زجاج', en: 'Glass' }, unlockLevel: 1, marble: 'glossy',
+    dot: ['#f4fbff', '#9fc4ea', '#22355c'],
+    turret: { a: '#8d99ab', b: '#48515f', c: '#232935', d: '#0f1218', p0: '#3c4453', p1: '#090b10', lamp: '#fff9e6' } },
+  { id: 'stone', name: { ar: 'حجر', en: 'Stone' }, unlockLevel: 3, marble: 'matte',
+    dot: ['#eadfcd', '#bda78a', '#4a3a29'],
+    turret: { a: '#a08a6a', b: '#6b5439', c: '#33281a', d: '#16110a', p0: '#4a3d2b', p1: '#120d07', lamp: '#ffe0b0' } },
+  { id: 'crystal', name: { ar: 'بلّور', en: 'Crystal' }, unlockLevel: 6, marble: 'glass',
+    dot: ['#ffffff', '#cfe6ff', '#2f4c78'],
+    turret: { a: '#c9d6e6', b: '#7d8b9e', c: '#39424f', d: '#12161c', p0: '#5a6472', p1: '#0d1014', lamp: '#dff2ff' } },
+  { id: 'plasma', name: { ar: 'بلازما', en: 'Plasma' }, unlockLevel: 9, marble: 'neon',
+    dot: ['#f0ffe0', '#8dff9e', '#122a1a'],
+    turret: { a: '#6f5f8a', b: '#3a3050', c: '#1d1828', d: '#0a0810', p0: '#2e2740', p1: '#08060c', lamp: '#b6ff6a' } }
+];
+var SKIN = SKINS[0];
+function skinById(id) { for (var i = 0; i < SKINS.length; i++) if (SKINS[i].id === id) return SKINS[i]; return SKINS[0]; }
+function skinAvailable(sk) { return sk.unlockLevel <= save.unlocked; }
+
+/* ---------------------------- room palettes ----------------------------- */
+/* Three colours per level: the floor, the shadow it falls into, and the light.
+   Everything else in the room is derived from those three, so every level is
+   still one place with one light. */
+function makePal(id, bg0, bg1, accent, pattern) {
+  var deep = mixHex(bg1, '#000000', 0.42);
+  return {
+    id: id, bg0: bg0, bg1: bg1, accent: accent, accent2: mixHex(accent, '#ffffff', 0.55),
+    glow: mixA(bg0, accent, 0.30, 0.20),
+    vigRgb: mixRGB(bg1, '#000000', 0.55).join(','),
+    stone: 'rgba(255,250,240,.072)',
+    bevelLight: 'rgba(255,250,240,.11)', bevelDark: mixA(bg1, '#000000', 0.35, 0.42),
+    channel: mixHex(mixHex(bg0, bg1, 0.55), '#000000', 0.34),
+    channelHi: mixHex(mixHex(bg0, bg1, 0.35), '#000000', 0.18),
+    edgeLight: mixA(accent, '#ffffff', 0.30, 0.42),
+    edgeDark: mixA(bg1, '#000000', 0.45, 0.80),
+    rim: accent, holeDeep: mixHex(deep, '#000000', 0.45),
+    pattern: pattern || 'dots', patternColor: mixA(bg0, '#ffffff', 0.55, 0.05)
+  };
+}
+var THEME = {};
+function composeTheme(idx, skin) {
+  var pal = (LEVELS[idx] && LEVELS[idx].pal) || LEVELS[0].pal;
+  var th = {}, k;
+  for (k in pal) th[k] = pal[k];
+  th.id = pal.id + '~' + skin.id;
+  th.roomId = pal.id;
+  th.marble = skin.marble;
+  th.turret = skin.turret;
+  th.lamp = skin.turret.lamp;
+  th.skin = skin.id;
+  return th;
+}
+
+/* ------------------------------- colours -------------------------------- */
+var COLORS = [
+  { id: 0, name: { ar: 'أحمر', en: 'Red' },    light: '#ffb3a7', mid: '#e5383b', dark: '#6d0f18' },
+  { id: 1, name: { ar: 'أزرق', en: 'Blue' },   light: '#9ec9ff', mid: '#2a7de1', dark: '#0e2f63' },
+  { id: 2, name: { ar: 'أخضر', en: 'Green' },  light: '#a8f0b8', mid: '#27b56b', dark: '#0a4a2c' },
+  { id: 3, name: { ar: 'أصفر', en: 'Yellow' }, light: '#ffe9a3', mid: '#f2b705', dark: '#6d4a00' },
+  { id: 4, name: { ar: 'بنفسجي', en: 'Purple' }, light: '#dcb6ff', mid: '#8a3ffc', dark: '#36156b' },
+  { id: 5, name: { ar: 'برتقالي', en: 'Orange' }, light: '#ffc59e', mid: '#f4741f', dark: '#6b2a03' }
+];
+
+/* ------------------------------- paths ---------------------------------- */
+/* Swirl / loop generator: an elliptical spiral from the outside in.
+   rx,ry = outer radii, rIn = final radius as a fraction of the outer one,
+   lead = extra straight run before the entry so the chain slides in from off-screen. */
+function swirl(cx, cy, rx, ry, turns, startAng, dir, lead, rIn) {
+  var n = Math.max(14, Math.round(turns * 20));
+  var pts = [];
+  for (var i = 0; i <= n; i++) {
+    var t = i / n;
+    var a = startAng + dir * t * turns * Math.PI * 2;
+    var k = 1 + (rIn - 1) * t;
+    pts.push({ x: cx + Math.cos(a) * rx * k, y: cy + Math.sin(a) * ry * k });
+  }
+  return leadIn(pts, lead);
+}
+
+/* Each level gets its own path family, so the board itself changes shape:
+   a spiral, a woven serpentine, a horseshoe, a figure-eight, a loop... */
+/* The run-up always continues the tangent and keeps going until it is off the
+   board, so the chain slides in from the edge instead of appearing mid-table. */
+function leadIn(pts, len) {
+  if (!len || pts.length < 2) return pts;
+  var p0 = pts[0], p1 = pts[1];
+  var dx = p0.x - p1.x, dy = p0.y - p1.y, m = hypot(dx, dy) || 1;
+  dx /= m; dy /= m;
+  var d = 0, x = p0.x, y = p0.y;
+  while (d < len * 3 && x > -24 && x < W + 24 && y > -24 && y < H + 24) {
+    d += 8; x = p0.x + dx * d; y = p0.y + dy * d;
+  }
+  return [{ x: p0.x + dx * d, y: p0.y + dy * d }].concat(pts);
+}
+
+function weave(x0, x1, y0, y1, rows, lead) {
+  var pts = [], i, k, r = (y1 - y0) / (rows - 1) / 2, dir = 1, y = y0;
+  for (i = 0; i < rows; i++) {
+    var sx = dir > 0 ? x0 : x1, ex = dir > 0 ? x1 : x0;
+    var n = Math.max(8, Math.round(Math.abs(ex - sx) / 16));
+    for (k = 0; k <= n; k++) pts.push({ x: sx + (ex - sx) * k / n, y: y });
+    if (i < rows - 1) {
+      var cx = ex, cy = y + r, a0 = -Math.PI / 2;
+      var sw = dir > 0 ? -Math.PI : Math.PI;
+      for (k = 1; k <= 14; k++) {
+        var a = a0 + sw * k / 14;
+        pts.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r });
+      }
+      y += 2 * r;
+      dir = -dir;
+    }
+  }
+  return leadIn(pts, lead);
+}
+
+function arcPath(cx, cy, rx, ry, a0, sweep, lead) {
+  var pts = [], i, n = Math.max(26, Math.round(Math.abs(sweep) * 26));
+  for (i = 0; i <= n; i++) {
+    var a = a0 + sweep * i / n;
+    pts.push({ x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry });
+  }
+  return leadIn(pts, lead);
+}
+
+function figure8(cx, cy, rx, ry, lead) {
+  var pts = [], i, n = 92;
+  /* stop short of closing the eight, so the hole is not sitting on the entry */
+  for (i = 0; i <= n; i++) {
+    var t = Math.PI * 1.78 * i / n;
+    pts.push({ x: cx + Math.cos(t) * rx, y: cy + Math.sin(t) * Math.cos(t) * ry });
+  }
+  return leadIn(pts, lead);
+}
+
+function catmull(wp, seg) {
+  var out = [], n = wp.length;
+  if (n < 2) return wp.slice();
+  for (var i = 0; i < n - 1; i++) {
+    var p0 = wp[i - 1] || wp[i], p1 = wp[i], p2 = wp[i + 1], p3 = wp[i + 2] || wp[i + 1];
+    for (var s = 0; s < seg; s++) {
+      var t = s / seg, t2 = t * t, t3 = t2 * t;
+      out.push({
+        x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+        y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3)
+      });
+    }
+  }
+  out.push(wp[n - 1]);
+  return out;
+}
+
+function buildPath(wp) {
+  /* shapes that already arrive densely sampled are used as they are: running
+     them through Catmull again overshoots and ripples the channel at corners */
+  var step = 0, i;
+  for (i = 1; i < wp.length; i++) step += hypot(wp[i].x - wp[i - 1].x, wp[i].y - wp[i - 1].y);
+  step = wp.length > 1 ? step / (wp.length - 1) : 0;
+  var dense = (step > 0 && step < 24) ? wp.slice() : catmull(wp, 16);
+  var cum = [0], total = 0;
+  for (var i = 1; i < dense.length; i++) {
+    total += hypot(dense[i].x - dense[i - 1].x, dense[i].y - dense[i - 1].y);
+    cum.push(total);
+  }
+  return { pts: dense, cum: cum, len: total };
+}
+
+function posAt(path, d) {
+  var pts = path.pts;
+  if (d <= 0) {
+    var p0 = pts[0], p1 = pts[1] || pts[0];
+    var dx = p1.x - p0.x, dy = p1.y - p0.y, m = hypot(dx, dy) || 1;
+    return { x: p0.x + dx / m * d, y: p0.y + dy / m * d };
+  }
+  if (d >= path.len) return pts[pts.length - 1];
+  var lo = 0, hi = path.cum.length - 1;
+  while (lo < hi - 1) {
+    var mid = (lo + hi) >> 1;
+    if (path.cum[mid] <= d) lo = mid; else hi = mid;
+  }
+  var seg = path.cum[hi] - path.cum[lo] || 1;
+  var f = (d - path.cum[lo]) / seg;
+  return { x: lerp(pts[lo].x, pts[hi].x, f), y: lerp(pts[lo].y, pts[hi].y, f) };
+}
+function tangentAt(path, d) {
+  var a = posAt(path, Math.max(0, d - 3)), b = posAt(path, Math.min(path.len, d + 3));
+  var dx = b.x - a.x, dy = b.y - a.y, m = hypot(dx, dy) || 1;
+  return { x: dx / m, y: dy / m };
+}
+
+/* ------------------------------- levels --------------------------------- */
+/* Every level is plain data. Add, reorder or replace entries here (or call
+   MarbleWhirl.defineLevels([...]) at runtime) — see README "Level format". */
+var LEVELS = [
+  { name: { ar: 'البداية', en: 'First Spin' }, speed: 17, colors: 4, supply: 36, initial: 24,
+    pal: makePal('l01', '#2b3a92', '#0f1440', '#ffd166', 'grid'),
+    paths: [swirl(500, 312, 380, 268, 1.50, Math.PI, -1, 170, 0.45)], launcher: { x: 500, y: 312 } },
+
+  { name: { ar: 'الحياكة', en: 'Green Weave' }, speed: 19, colors: 4, supply: 46, initial: 24,
+    pal: makePal('l02', '#1a6a55', '#06302a', '#f0c97a', 'waves'),
+    paths: [weave(150, 850, 110, 505, 4, 160)], launcher: { x: 500, y: 312 } },
+
+  { name: { ar: 'حدوة الفرس', en: 'Horseshoe' }, speed: 21, colors: 5, supply: 52, initial: 24,
+    pal: makePal('l03', '#5a2f8f', '#22103f', '#ffd9a8', 'dots'),
+    paths: [arcPath(500, 312, 430, 218, -2.35, 5.50, 150)], launcher: { x: 500, y: 312 } },
+
+  { name: { ar: 'الثمانية', en: 'Figure Eight' }, speed: 23, colors: 5, supply: 58, initial: 26,
+    pal: makePal('l04', '#12646e', '#052a30', '#ffcf9e', 'grid'),
+    paths: [figure8(500, 312, 360, 232, 150)], launcher: { x: 500, y: 312 } },
+
+  { name: { ar: 'مساران', en: 'Two Lanes' }, speed: 24, colors: 5, supply: 58, initial: 15,
+    pal: makePal('l05', '#9c2f6b', '#360f26', '#ffd0e4', 'dunes'),
+    paths: [arcPath(250, 312, 186, 208, -2.50, 5.00, 120),
+            arcPath(750, 312, 186, 208, -0.64, -5.00, 120)], launcher: { x: 500, y: 312 } },
+
+  { name: { ar: 'المنعطف', en: 'The Long Bend' }, speed: 26, colors: 5, supply: 64, initial: 26,
+    pal: makePal('l06', '#8f2233', '#3a0710', '#ffd9c8', 'waves'),
+    paths: [weave(110, 890, 122, 502, 2, 210)], launcher: { x: 500, y: 312 } },
+
+  { name: { ar: 'مزدوج', en: 'Double' }, speed: 27, colors: 6, supply: 68, initial: 17,
+    pal: makePal('l07', '#7a1f6e', '#2c0730', '#ffd166', 'dots'),
+    paths: [swirl(250, 312, 198, 198, 1.35, Math.PI, 1, 220, 0.40),
+            swirl(750, 312, 198, 198, 1.35, 0, -1, 220, 0.40)], launcher: { x: 500, y: 312 } },
+
+  { name: { ar: 'عاصفة', en: 'Storm' }, speed: 29, colors: 6, supply: 72, initial: 28,
+    pal: makePal('l08', '#0e4f7a', '#04223a', '#a8f0ff', 'grid'),
+    paths: [swirl(500, 312, 368, 262, 2.10, Math.PI, 1, 170, 0.42)], launcher: { x: 500, y: 312 } },
+
+  { name: { ar: 'مفترق', en: 'Fork' }, speed: 30, colors: 6, supply: 76, initial: 17,
+    pal: makePal('l09', '#55632a', '#1f2a08', '#f2e6a0', 'waves'),
+    paths: [arcPath(300, 312, 158, 224, -1.57, 4.35, 150),
+            arcPath(700, 312, 158, 224, -1.57, -4.35, 150)], launcher: { x: 500, y: 312 } },
+
+  { name: { ar: 'الإعصار', en: 'Cyclone' }, speed: 32, colors: 6, supply: 78, initial: 26,
+    pal: makePal('l10', '#4a2258', '#1a0a24', '#ffc2f0', 'dunes'),
+    paths: [arcPath(500, 312, 438, 218, -1.20, 5.90, 140)], launcher: { x: 500, y: 312 } },
+
+  { name: { ar: 'نفقان', en: 'Twin Tunnels' }, speed: 33, colors: 6, supply: 82, initial: 19,
+    pal: makePal('l11', '#2f5a7a', '#0c2434', '#d8ecff', 'grid'),
+    paths: [swirl(250, 312, 190, 196, 1.62, Math.PI, 1, 200, 0.34),
+            swirl(750, 312, 190, 196, 1.62, 0, -1, 200, 0.34)], launcher: { x: 500, y: 312 } },
+
+  { name: { ar: 'النهاية', en: 'Finale' }, speed: 35, colors: 6, supply: 88, initial: 21,
+    pal: makePal('l12', '#232a5e', '#141a45', '#9fc6ff', 'dots'),
+    paths: [swirl(250, 312, 200, 205, 1.92, Math.PI, -1, 215, 0.30),
+            swirl(750, 312, 200, 205, 1.92, 0, 1, 215, 0.30)], launcher: { x: 500, y: 312 } }
+];
+THEME = composeTheme(0, SKIN);
+
+/* ----------------------------- achievements ----------------------------- */
+var ACHS = [
+  { id: 'first_pop', name: { ar: 'أول تفجير', en: 'First pop' }, desc: { ar: 'فجّر أول ثلاث كرات', en: 'Pop your first three marbles' } },
+  { id: 'combo2', name: { ar: 'سلسلة', en: 'Chain' }, desc: { ar: 'حقق سلسلة ×٢', en: 'Reach a x2 chain reaction' } },
+  { id: 'combo4', name: { ar: 'سلسلة ذهبية', en: 'Golden chain' }, desc: { ar: 'حقق سلسلة ×٤', en: 'Reach a x4 chain reaction' } },
+  { id: 'clear1', name: { ar: 'الخطوة الأولى', en: 'First step' }, desc: { ar: 'أكمل المستوى الأول', en: 'Finish level 1' } },
+  { id: 'half', name: { ar: 'في منتصف الطريق', en: 'Halfway' }, desc: { ar: 'أكمل ستة مستويات', en: 'Finish six levels' } },
+  { id: 'twoLane', name: { ar: 'مساران', en: 'Two lanes' }, desc: { ar: 'أكمل مستوى بمسارين', en: 'Clear a two-lane level' } },
+  { id: 'score5k', name: { ar: '٤٠٠٠ نقطة', en: '4,000 points' }, desc: { ar: 'اجمع ٤٠٠٠ في مستوى واحد', en: 'Score 4,000 in one level' } },
+  { id: 'noMiss', name: { ar: 'دقة كاملة', en: 'Perfect aim' }, desc: { ar: 'أكمل مستوى دون طلقة ضائعة', en: 'Clear a level without a wasted shot' } },
+  { id: 'clears100', name: { ar: 'مئة كرة', en: '100 marbles' }, desc: { ar: 'فجّر ١٠٠ كرة إجمالًا', en: 'Pop 100 marbles in total' } },
+  { id: 'all', name: { ar: 'سيّد الدوّامة', en: 'Whirl master' }, desc: { ar: 'أكمل كل المستويات', en: 'Finish every level' } }
+];
+
+/* -------------------------------- save ---------------------------------- */
+var save = {
+  v: 1, unlocked: 1, done: [], best: {}, ach: [],
+  totals: { score: 0, clears: 0, shots: 0 },
+  set: { lang: 'en', theme: 'glass', sound: true }
+};
+function loadSave() {
+  try {
+    var raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return;
+    var o = JSON.parse(raw);
+    if (!o || typeof o !== 'object') return;
+    if (typeof o.unlocked === 'number') save.unlocked = clamp(o.unlocked | 0, 1, LEVELS.length);
+    if (Array.isArray(o.done)) save.done = o.done.filter(function (v) { return typeof v === 'number'; });
+    if (o.best && typeof o.best === 'object') save.best = o.best;
+    if (Array.isArray(o.ach)) save.ach = o.ach.filter(function (v) { return typeof v === 'string'; });
+    if (o.totals && typeof o.totals === 'object') {
+      save.totals.score = o.totals.score | 0;
+      save.totals.clears = o.totals.clears | 0;
+      save.totals.shots = o.totals.shots | 0;
+    }
+    if (o.set && typeof o.set === 'object') {
+      if (o.set.lang === 'ar' || o.set.lang === 'en') save.set.lang = o.set.lang;
+      if (typeof o.set.theme === 'string') save.set.theme = o.set.theme;
+      if (typeof o.set.sound === 'boolean') save.set.sound = o.set.sound;
+    }
+  } catch (e) { /* private mode / quota — the game still runs */ }
+}
+function persist() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(save)); } catch (e) {}
+}
+
+/* -------------------------------- audio --------------------------------- */
+var AC = null, muted = false;
+function ac() {
+  if (AC) return AC;
+  try {
+    var C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return null;
+    AC = new C();
+  } catch (e) { AC = null; }
+  return AC;
+}
+function tone(freq, dur, type, vol, delay, slideTo) {
+  if (muted) return;
+  var a = ac(); if (!a) return;
+  if (a.state === 'suspended') { try { a.resume(); } catch (e) {} }
+  var t0 = a.currentTime + (delay || 0);
+  var o = a.createOscillator(), g = a.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t0);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol || 0.08, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(a.destination);
+  o.start(t0); o.stop(t0 + dur + 0.03);
+}
+var sfx = {
+  shoot: function () { tone(620, 0.09, 'square', 0.045, 0, 300); },
+  insert: function () { tone(340, 0.07, 'triangle', 0.06, 0, 240); },
+  match: function (combo) {
+    var base = 420 + Math.min(combo - 1, 5) * 90;
+    tone(base, 0.10, 'triangle', 0.09);
+    tone(base * 1.5, 0.13, 'sine', 0.06, 0.05);
+    tone(base * 2, 0.16, 'sine', 0.045, 0.1);
+  },
+  lose: function () { tone(220, 0.5, 'sawtooth', 0.07, 0, 70); },
+  win: function () { [523, 659, 784, 1046].forEach(function (f, i) { tone(f, 0.22, 'triangle', 0.08, i * 0.09); }); },
+  ui: function () { tone(760, 0.05, 'sine', 0.05); }
+};
+
+/* ------------------------------ ad hook --------------------------------- */
+/* One documented entry point, called at three moments, shipped disconnected.
+   Set MarbleWhirl.adConfig.enabled = true and provide onHook() to wire it up. */
+var AD_CONFIG = { enabled: false, onHook: null };
+function showAd(hook) {
+  if (!AD_CONFIG.enabled) return;
+  try {
+    if (typeof AD_CONFIG.onHook === 'function') { AD_CONFIG.onHook(hook); return; }
+    if (typeof window.showGameAd === 'function') { window.showGameAd(hook); return; }
+    if (window.console && console.log) console.log('[marblewhirl][ad]', hook);
+  } catch (e) {}
+}
+
+/* ------------------------------- runtime -------------------------------- */
+var g = { cv: null, ctx: null, cw: 0, ch: 0, dpr: 1, view: null, bg: null, bgKey: '' };
+
+var state = {
+  phase: 'menu', levelIndex: 0, level: null,
+  score: 0, levelScore: 0,
+  tracks: [], queue: [], projectiles: [], particles: [], floaters: [],
+  combo: 0, comboTimer: 0, lastClear: -99999, peakCombo: 0,
+  shooter: { x: 500, y: 312, angle: -Math.PI / 2, color: 0, next: 1, cd: 0 },
+  spawnAcc: 0, danger: 0, shots: 0, misses: 0, clears: 0,
+  pops: [], rings: [], shake: 0, flash: 0,
+  events: [], pausedFrom: 'playing'
+};
+
+function pushEvent(e) {
+  state.events.push(e);
+  if (state.events.length > 300) state.events.shift();
+}
+
+/* ------------------------------ viewport -------------------------------- */
+function resize() {
+  var cv = g.cv;
+  var cw = Math.max(1, cv.clientWidth || window.innerWidth);
+  var ch = Math.max(1, cv.clientHeight || window.innerHeight);
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  g.cw = cw; g.ch = ch; g.dpr = dpr;
+  cv.width = Math.round(cw * dpr);
+  cv.height = Math.round(ch * dpr);
+  layout();
+}
+function layout() {
+  var cw = g.cw, ch = g.ch;
+  var portrait = ch > cw * 1.06;
+  var s, m;
+  if (portrait) {
+    /* rotate the playfield a quarter turn and fill the phone's height with the
+       board's long axis; every path stays within 225 units of the centre line,
+       which is inside the visible band at any phone aspect */
+    s = ch / W;
+    m = [0, s, -s, 0, 0, 0];
+    var px = m[0] * (W / 2) + m[2] * (H / 2);
+    var py = m[1] * (W / 2) + m[3] * (H / 2);
+    m[4] = cw / 2 - px;
+    m[5] = ch / 2 - py;
+  } else {
+    s = Math.min(cw / W, ch / H);
+    m = [s, 0, 0, s, 0, 0];
+    m[4] = cw / 2 - s * W / 2;
+    m[5] = ch / 2 - s * H / 2;
+  }
+  g.view = { m: m, s: s, portrait: portrait };
+  g.bgKey = '';
+}
+function applyView(ctx) {
+  var m = g.view.m, d = g.dpr;
+  ctx.setTransform(m[0] * d, m[1] * d, m[2] * d, m[3] * d, m[4] * d, m[5] * d);
+}
+function screenToWorld(sx, sy) {
+  var m = g.view.m;
+  var det = m[0] * m[3] - m[1] * m[2] || 1;
+  var x = sx - m[4], y = sy - m[5];
+  return { x: (m[3] * x - m[2] * y) / det, y: (-m[1] * x + m[0] * y) / det };
+}
+
+/* ------------------------------- level flow ----------------------------- */
+function buildQueue(count, nColors) {
+  var q = [], last = -1;
+  while (q.length < count) {
+    var c = ri(nColors);
+    if (c === last && Math.random() < 0.75) c = (c + 1 + ri(nColors - 1)) % nColors;
+    var run = 1 + (Math.random() < 0.72 ? 1 : 0);
+    for (var i = 0; i < run && q.length < count; i++) q.push(c);
+    last = c;
+  }
+  return q;
+}
+
+function pickColor() {
+  var n = state.level ? state.level.colors : 4;
+  if (!state.queue.length) {
+    /* Endgame: hand the player the colour of the marble nearest a hole so the
+       last few marbles can always be finished off instead of soft-locking. */
+    var best = null, bestRatio = -1;
+    for (var t = 0; t < state.tracks.length; t++) {
+      var tr = state.tracks[t];
+      if (!tr.chain.length) continue;
+      var ratio = tr.chain[0].dist / tr.path.len;
+      if (ratio > bestRatio) { bestRatio = ratio; best = tr; }
+    }
+    if (best) return best.chain[0].color;
+  }
+  return ri(n);
+}
+
+function startLevel(idx, preview) {
+  idx = clamp(idx | 0, 0, LEVELS.length - 1);
+  var lv = LEVELS[idx];
+  THEME = composeTheme(idx, SKIN);
+  applyThemeVars();
+  g.bgKey = '';
+  state.levelIndex = idx;
+  state.level = lv;
+  state.score = 0; state.levelScore = 0;
+  state.projectiles = []; state.particles = []; state.floaters = [];
+  state.combo = 0; state.comboTimer = 0; state.peakCombo = 0; state.lastClear = -99999;
+  state.shots = 0; state.misses = 0; state.spawnAcc = 0; state.danger = 0; state.clears = 0;
+  state.pops = []; state.rings = []; state.shake = 0; state.flash = 0;
+  state.events = [];
+  state.queue = buildQueue(lv.supply, lv.colors);
+  state.tracks = [];
+  for (var i = 0; i < lv.paths.length; i++) {
+    var track = { path: buildPath(lv.paths[i]), chain: [], index: i };
+    var n = Math.min(lv.initial, state.queue.length);
+    for (var k = 0; k < n; k++) {
+      track.chain.push({ dist: (n - 1 - k) * GAP, color: state.queue.shift() });
+    }
+    state.tracks.push(track);
+  }
+  var sx = lv.launcher ? lv.launcher.x : W / 2;
+  var sy = lv.launcher ? lv.launcher.y : H / 2;
+  state.shooter.x = sx; state.shooter.y = sy;
+  state.shooter.angle = -Math.PI / 2;
+  state.shooter.color = pickColor();
+  state.shooter.next = pickColor();
+  state.shooter.cd = 0;
+  state.phase = preview ? 'menu' : 'playing';
+  pushEvent({ t: 'level', i: idx, preview: !!preview });
+  if (!preview) {
+    hideOverlay();
+    syncHud();
+    showAd('levelStart');
+  }
+}
+
+/* ------------------------------- shooting ------------------------------- */
+function shoot() {
+  if (state.phase !== 'playing' || state.shooter.cd > 0) return;
+  var s = state.shooter;
+  var dx = Math.cos(s.angle), dy = Math.sin(s.angle);
+  state.projectiles.push({
+    x: s.x + dx * 51, y: s.y + dy * 51,
+    vx: dx * PROJ_SPEED, vy: dy * PROJ_SPEED,
+    color: s.color, life: 0
+  });
+  s.color = s.next;
+  s.next = pickColor();
+  s.cd = 0.05;
+  state.shots++;
+  save.totals.shots++;
+  sfx.shoot();
+}
+
+function hitIndex(x, y) {
+  var best = -1, bestD = 1e9;
+  for (var t = 0; t < state.tracks.length; t++) {
+    var ch = state.tracks[t].chain, path = state.tracks[t].path;
+    for (var i = 0; i < ch.length; i++) {
+      var p = posAt(path, ch[i].dist);
+      var d = hypot(p.x - x, p.y - y);
+      if (d < R * 1.8 && d < bestD) { bestD = d; best = t * 10000 + i; }
+    }
+  }
+  return best;
+}
+
+function insertAt(enc, proj) {
+  var ti = (enc / 10000) | 0, idx = enc % 10000;
+  var track = state.tracks[ti];
+  if (!track) return;
+  var ch = track.chain, path = track.path;
+  if (idx < 0 || idx >= ch.length) return;
+  var hit = ch[idx];
+  var pp = posAt(path, hit.dist), tg = tangentAt(path, hit.dist);
+  var dot = (proj.x - pp.x) * tg.x + (proj.y - pp.y) * tg.y;
+  var at = dot > 0 ? idx : idx + 1;
+  if (at === 0 && ch[0].dist + GAP > path.len - R) at = 1;
+  var dist = at === 0 ? ch[0].dist + GAP : ch[at - 1].dist - GAP;
+  ch.splice(at, 0, { dist: dist, color: proj.color });
+  for (var i = at + 1; i < ch.length; i++) {
+    if (ch[i].dist > ch[i - 1].dist - GAP) ch[i].dist = ch[i - 1].dist - GAP;
+  }
+  sfx.insert();
+  pushEvent({ t: 'insert', track: ti, at: at, color: proj.color });
+  if (ch[0].dist >= path.len - R * 0.4) { lose(); return; }
+  tryMatch(track, at, false);
+}
+
+function tryMatch(track, idx, isChain) {
+  var ch = track.chain;
+  if (idx < 0 || idx >= ch.length) return false;
+  var c = ch[idx].color, lo = idx, hi = idx;
+  while (lo > 0 && ch[lo - 1].color === c) lo--;
+  while (hi < ch.length - 1 && ch[hi + 1].color === c) hi++;
+  if (hi - lo + 1 < 3) return false;
+  clearRun(track, lo, hi, isChain);
+  return true;
+}
+
+function clearRun(track, lo, hi, isChain) {
+  var ch = track.chain;
+  if (isChain) state.combo = Math.min(9, state.combo + 1);
+  else state.combo = 1;
+  state.lastClear = performance.now();
+  state.comboTimer = 1.5;
+  state.peakCombo = Math.max(state.peakCombo, state.combo);
+
+  var removed = ch.slice(lo, hi + 1);
+  var n = removed.length, cx = 0, cy = 0, pts = [];
+  for (var i = 0; i < n; i++) {
+    var p = posAt(track.path, removed[i].dist);
+    pts.push({ x: p.x, y: p.y, color: removed[i].color });
+    cx += p.x; cy += p.y;
+  }
+  cx /= n; cy /= n;
+
+  var gain = n * 20 * state.combo;
+  state.score += gain; state.levelScore += gain;
+  save.totals.clears += n;
+  burst(pts);
+  for (i = 0; i < removed.length; i++) {
+    state.pops.push({ x: pts[i].x, y: pts[i].y, color: removed[i].color, life: 0.17, dur: 0.17 });
+  }
+  state.rings.push({ x: cx, y: cy, r0: R * 1.1, r1: R * (2.6 + n * 0.30), life: 0.46, dur: 0.46, a: 0.55, color: '#ffffff' });
+  if (state.combo >= 2) {
+    state.shake = Math.min(15, 4 + state.combo * 2.4);
+    state.flash = Math.min(0.22, 0.06 + state.combo * 0.03);
+    state.rings.push({ x: cx, y: cy, r0: R * 2, r1: R * (6 + n), life: 0.6, dur: 0.6, a: 0.35, color: THEME.accent });
+  }
+  addFloater(cx, cy, '+' + fmt(gain), state.combo);
+  sfx.match(state.combo);
+  ch.splice(lo, n);
+  state.clears++;
+  pushEvent({ t: 'clear', n: n, combo: state.combo, gain: gain, chain: !!isChain, left: ch.length });
+
+  unlockAch('first_pop');
+  if (state.combo >= 2) unlockAch('combo2');
+  if (state.combo >= 4) unlockAch('combo4');
+  if (save.totals.clears >= 100) unlockAch('clears100');
+  if (state.levelScore >= 4000) unlockAch('score5k');
+
+  if (ch.length === 0) {
+    state.score += 150; state.levelScore += 150;
+    addFloater(cx, cy - 46, '+' + fmt(150), 0);
+  }
+}
+
+/* -------------------------------- update -------------------------------- */
+function updateTracks(dt) {
+  for (var t = 0; t < state.tracks.length; t++) {
+    var track = state.tracks[t], ch = track.chain, path = track.path;
+    if (!ch.length) continue;
+    ch[0].dist += state.level.speed * dt;
+    if (ch[0].dist >= path.len - R * 0.4) { lose(); return; }
+    var contact = -1;
+    for (var i = 1; i < ch.length; i++) {
+      var want = ch[i - 1].dist - GAP;
+      if (ch[i].dist < want - GAP_EPS) {
+        /* a real gap (a pop happened here): slide forward until the chain closes up */
+        ch[i].dist = Math.min(want, ch[i].dist + CLOSE * dt);
+        /* the whole rear slides together, so every marble behind a gap can
+           cross in the same frame; only the front-most junction is the one
+           that actually closed. */
+        if (ch[i].dist > want - GAP_EPS) { if (contact < 0) contact = i; ch[i].dist = want; }
+      } else {
+        /* riding the chain: snap to the slot behind the marble in front */
+        ch[i].dist = want;
+      }
+    }
+    if (contact > 0) tryMatch(track, contact, true);
+    if (state.phase !== 'playing') return;
+  }
+}
+
+function updateProjectiles(dt) {
+  var arr = state.projectiles;
+  for (var i = arr.length - 1; i >= 0; i--) {
+    var p = arr[i];
+    var steps = Math.max(1, Math.ceil(PROJ_SPEED * dt / 6));
+    var done = false;
+    for (var s = 0; s < steps && !done; s++) {
+      p.x += p.vx * dt / steps;
+      p.y += p.vy * dt / steps;
+      var enc = hitIndex(p.x, p.y);
+      if (enc >= 0) { arr.splice(i, 1); insertAt(enc, p); done = true; }
+    }
+    if (done) continue;
+    if (p.x < -80 || p.x > W + 80 || p.y < -80 || p.y > H + 80) {
+      arr.splice(i, 1);
+      state.misses++;
+      pushEvent({ t: 'miss' });
+    }
+  }
+}
+
+function spawnTick(dt) {
+  if (!state.queue.length) return;
+  state.spawnAcc += dt;
+  var interval = 0.4, guard = 0;
+  while (state.queue.length && state.spawnAcc >= interval && guard++ < 4) {
+    var track = pickSpawnTrack();
+    if (!track) { state.spawnAcc = 0; return; }
+    state.spawnAcc -= interval;
+    var ch = track.chain;
+    ch.push({ dist: ch.length ? ch[ch.length - 1].dist - GAP : 0, color: state.queue.shift() });
+  }
+}
+function pickSpawnTrack() {
+  var best = null, bestLen = 1e9;
+  for (var i = 0; i < state.tracks.length; i++) {
+    var tr = state.tracks[i];
+    if (tr.chain.length < state.level.initial && tr.chain.length < bestLen) { best = tr; bestLen = tr.chain.length; }
+  }
+  return best;
+}
+
+function updateFx(dt) {
+  var i;
+  for (i = state.pops.length - 1; i >= 0; i--) { state.pops[i].life -= dt; if (state.pops[i].life <= 0) state.pops.splice(i, 1); }
+  for (i = state.rings.length - 1; i >= 0; i--) { state.rings[i].life -= dt; if (state.rings[i].life <= 0) state.rings.splice(i, 1); }
+  state.shake = Math.max(0, state.shake - dt * (state.shake * 7 + 3));
+  state.flash = Math.max(0, state.flash - dt * 3.4);
+}
+
+function updateParticles(dt) {
+  var a = state.particles;
+  for (var i = a.length - 1; i >= 0; i--) {
+    var p = a[i];
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    p.vx *= 0.94; p.vy *= 0.94;
+    p.life -= dt;
+    if (p.life <= 0) a.splice(i, 1);
+  }
+}
+function updateFloaters(dt) {
+  var a = state.floaters;
+  for (var i = a.length - 1; i >= 0; i--) {
+    var f = a[i];
+    f.y -= 26 * dt;
+    f.life -= dt;
+    if (f.life <= 0) a.splice(i, 1);
+  }
+}
+function burst(pts) {
+  for (var i = 0; i < pts.length; i++) {
+    for (var j = 0; j < 8; j++) {
+      var a = Math.random() * Math.PI * 2, sp = rnd(40, 220);
+      state.particles.push({
+        x: pts[i].x, y: pts[i].y,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        life: rnd(0.35, 0.8), max: 0.8, color: pts[i].color, size: rnd(2, 5)
+      });
+    }
+  }
+}
+function addFloater(x, y, text, combo) {
+  state.floaters.push({ x: x, y: y, dx: (Math.random() - 0.5) * 26, text: text, combo: combo || 0, life: 1.1, max: 1.1 });
+}
+
+function update(dt) {
+  if (state.phase !== 'playing') return;
+  if (state.comboTimer > 0) { state.comboTimer -= dt; if (state.comboTimer <= 0) state.combo = 0; }
+  if (state.shooter.cd > 0) state.shooter.cd -= dt;
+  updateTracks(dt);
+  if (state.phase !== 'playing') return;
+  updateProjectiles(dt);
+  spawnTick(dt);
+  updateParticles(dt);
+  updateFloaters(dt);
+  updateFx(dt);
+  checkEnd();
+  var d = 0;
+  for (var i = 0; i < state.tracks.length; i++) {
+    var tr = state.tracks[i];
+    if (tr.chain.length) d = Math.max(d, tr.chain[0].dist / tr.path.len);
+  }
+  state.danger = d;
+}
+
+function checkEnd() {
+  if (state.phase !== 'playing') return;
+  if (state.queue.length) return;
+  var total = 0, i;
+  for (i = 0; i < state.tracks.length; i++) total += state.tracks[i].chain.length;
+  if (total > 0 && total <= 2) { clearRemainder(); return; }
+  if (total === 0) win();
+}
+
+/* The queue is spent and only one or two marbles are left: sweep them up so a
+   level never stalls on an unmatchable single marble. */
+function clearRemainder() {
+  for (var t = 0; t < state.tracks.length; t++) {
+    var tr = state.tracks[t];
+    if (!tr.chain.length) continue;
+    var pts = [], cx = 0, cy = 0;
+    for (var i = 0; i < tr.chain.length; i++) {
+      var p = posAt(tr.path, tr.chain[i].dist);
+      pts.push({ x: p.x, y: p.y, color: tr.chain[i].color });
+      cx += p.x; cy += p.y;
+    }
+    cx /= pts.length; cy /= pts.length;
+    burst(pts);
+    addFloater(cx, cy, '+' + fmt(60), 0);
+    state.score += 60; state.levelScore += 60;
+    tr.chain.length = 0;
+  }
+  sfx.match(1);
+  pushEvent({ t: 'sweep' });
+  win();
+}
+
+function win() {
+  if (state.phase !== 'playing') return;
+  state.phase = 'win';
+  var lv = state.levelIndex;
+  save.best[lv] = Math.max(save.best[lv] || 0, state.score);
+  save.totals.score += state.score;
+  if (save.done.indexOf(lv) < 0) save.done.push(lv);
+  var before = save.unlocked;
+  save.unlocked = Math.max(save.unlocked, Math.min(LEVELS.length, lv + 2));
+  if (state.misses === 0 && state.shots > 0) unlockAch('noMiss');
+  if (lv === 0) unlockAch('clear1');
+  if (save.done.length >= 6) unlockAch('half');
+  if (save.done.length >= LEVELS.length) unlockAch('all');
+  if (state.level.paths.length > 1) unlockAch('twoLane');
+  checkThemeUnlocks(before, save.unlocked);
+  persist();
+  sfx.win();
+  pushEvent({ t: 'win', level: lv, score: state.score });
+  showAd('levelComplete');
+  showWinOverlay();
+}
+
+function lose() {
+  if (state.phase !== 'playing') return;
+  state.phase = 'dying';
+  state.shake = 17;
+  state.flash = 0.42;
+  for (var i = 0; i < state.tracks.length; i++) {
+    var end = posAt(state.tracks[i].path, state.tracks[i].path.len);
+    state.rings.push({ x: end.x, y: end.y, r0: R * 2, r1: R * 8, life: 0.75, dur: 0.75, a: 0.55, color: THEME.rim });
+    state.rings.push({ x: end.x, y: end.y, r0: R * 1, r1: R * 4.4, life: 0.5, dur: 0.5, a: 0.8, color: '#ffffff' });
+  }
+  sfx.lose();
+  pushEvent({ t: 'lose', level: state.levelIndex, score: state.score });
+  persist();
+  setTimeout(function () {
+    state.phase = 'lose';
+    showAd('gameOver');
+    showLoseOverlay();
+  }, 640);
+}
+
+/* ---------------------------- achievements ------------------------------ */
+function hasAch(id) { return save.ach.indexOf(id) >= 0; }
+function unlockAch(id) {
+  if (hasAch(id)) return;
+  var def = null;
+  for (var i = 0; i < ACHS.length; i++) if (ACHS[i].id === id) def = ACHS[i];
+  if (!def) return;
+  save.ach.push(id);
+  persist();
+  toast(t('achUnlocked') + def.name[LANG]);
+  pushEvent({ t: 'ach', id: id });
+  sfx.ui();
+}
+function checkThemeUnlocks(before, after) {
+  for (var i = 0; i < SKINS.length; i++) {
+    var sk = SKINS[i];
+    if (sk.unlockLevel > before && sk.unlockLevel <= after) {
+      toast(t('unlocked') + ': ' + sk.name[LANG]);
+    }
+  }
+}
+
+/* ------------------------------- drawing -------------------------------- */
+/* One light, from the top-left, for every marble, the hole and the channel. */
+var LX = -0.52, LY = -0.85;
+var SPR_D = 192, SPR_R = 60, SPR_C = 96;
+var SPR_CACHE = {}, NOISE = null, GRAIN = null;
+
+function hx(h) { h = h.replace('#', ''); return [parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)]; }
+function rgba(h, a) { var c = hx(h); return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+function mixA(h1, h2, t, a) {
+  var x = hx(h1), y = hx(h2);
+  return 'rgba(' + Math.round(x[0] + (y[0] - x[0]) * t) + ',' + Math.round(x[1] + (y[1] - x[1]) * t) + ',' + Math.round(x[2] + (y[2] - x[2]) * t) + ',' + a + ')';
+}
+function mixH(h1, h2, t) { return mixA(h1, h2, t, 1); }
+function mixRGB(h1, h2, t) {
+  var a = hx(h1), b = hx(h2);
+  return [Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t), Math.round(a[2] + (b[2] - a[2]) * t)];
+}
+function mixHex(h1, h2, t) {
+  var c = mixRGB(h1, h2, t);
+  return '#' + ('000000' + ((c[0] << 16) | (c[1] << 8) | c[2]).toString(16)).slice(-6);
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+/* ---- marble sprite: rendered once per theme+colour, then stamped ---- */
+function marbleSprite(ci, small) {
+  var key = THEME.id + '|' + ci + (small ? '|s' : '');
+  if (SPR_CACHE[key]) return SPR_CACHE[key];
+  var col = COLORS[ci % COLORS.length];
+  var c = document.createElement('canvas');
+  c.width = SPR_D; c.height = SPR_D;
+  var x = c.getContext('2d');
+  var cx = SPR_C, cy = SPR_C, r = SPR_R, f = THEME.marble;
+  /* the small variant exaggerates rim light and contact shadow and drops
+     the fine detail that disappears below ~26 device px */
+
+  /* light spilling from the marble onto the channel beneath it */
+  var spill = x.createRadialGradient(cx, cy + r * 0.30, r * 0.25, cx, cy + r * 0.30, r * 1.60);
+  spill.addColorStop(0, rgba(col.mid, f === 'neon' ? 0.42 : 0.26));
+  spill.addColorStop(0.5, rgba(col.mid, 0.09));
+  spill.addColorStop(1, rgba(col.mid, 0));
+  x.fillStyle = spill;
+  x.beginPath(); x.arc(cx, cy + r * 0.30, r * 1.60, 0, 6.2832); x.fill();
+
+  /* contact shadow, cast away from the light */
+  x.save();
+  x.translate(cx - LX * r * (small ? 0.40 : 0.34), cy - LY * r * (small ? 0.36 : 0.30));
+  x.scale(1, small ? 0.46 : 0.40);
+  var sh = x.createRadialGradient(0, 0, r * 0.30, 0, 0, r * (small ? 1.30 : 1.14));
+  sh.addColorStop(0, 'rgba(0,0,0,' + (small ? 0.95 : 0.88) + ')');
+  sh.addColorStop(0.62, 'rgba(0,0,0,' + (small ? 0.50 : 0.42) + ')');
+  sh.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = sh;
+  x.beginPath(); x.arc(0, 0, r * (small ? 1.30 : 1.18), 0, 6.2832); x.fill();
+  x.restore();
+
+  /* body */
+  x.save();
+  x.beginPath(); x.arc(cx, cy, r, 0, 6.2832); x.clip();
+
+  var hx0 = cx + LX * r * 0.46, hy0 = cy + LY * r * 0.46;
+  var body = x.createRadialGradient(hx0, hy0, r * 0.04, cx + LX * r * 0.06, cy + LY * r * 0.06, r * 1.22);
+  if (f === 'neon') {
+    body.addColorStop(0, mixH(col.light, '#ffffff', 0.35));
+    body.addColorStop(0.20, col.mid);
+    body.addColorStop(0.62, mixH(col.dark, '#000000', 0.35));
+    body.addColorStop(0.92, col.dark);
+    body.addColorStop(1, mixH(col.mid, '#000000', 0.15));
+  } else if (f === 'glass') {
+    body.addColorStop(0, mixH(col.light, '#ffffff', 0.45));
+    body.addColorStop(0.24, col.light);
+    body.addColorStop(0.62, col.mid);
+    body.addColorStop(0.90, mixH(col.dark, col.mid, 0.35));
+    body.addColorStop(1, col.dark);
+  } else if (f === 'matte') {
+    body.addColorStop(0, mixH(col.light, '#ffffff', 0.18));
+    body.addColorStop(0.38, col.light);
+    body.addColorStop(0.74, col.mid);
+    body.addColorStop(1, mixH(col.dark, col.mid, 0.10));
+  } else {
+    body.addColorStop(0, mixH(col.light, '#ffffff', 0.62));
+    body.addColorStop(0.14, col.light);
+    body.addColorStop(0.42, col.mid);
+    body.addColorStop(0.76, col.dark);
+    body.addColorStop(0.95, mixH(col.dark, '#000000', 0.55));
+    body.addColorStop(1, 'rgba(0,0,0,1)');
+  }
+  x.fillStyle = body;
+  x.beginPath(); x.arc(cx, cy, r, 0, 6.2832); x.fill();
+
+  /* inner shadow along the lower-right edge: the marble is a solid, not a disc */
+  var inner = x.createRadialGradient(cx - LX * r * 0.55, cy - LY * r * 0.55, r * 0.30, cx - LX * r * 0.25, cy - LY * r * 0.25, r * 1.12);
+  inner.addColorStop(0, 'rgba(0,0,0,0)');
+  inner.addColorStop(0.62, 'rgba(0,0,0,0.10)');
+  inner.addColorStop(1, 'rgba(0,0,0,0.52)');
+  x.fillStyle = inner;
+  x.beginPath(); x.arc(cx, cy, r, 0, 6.2832); x.fill();
+
+  /* a little material depth: a soft inner swirl (skipped when small) */
+  if (!small) {
+  x.globalAlpha = f === 'matte' ? 0.10 : 0.16;
+  var swirl = x.createRadialGradient(cx + LX * r * 0.1, cy + LY * r * 0.05, r * 0.1, cx, cy, r * 0.85);
+  swirl.addColorStop(0, rgba(col.light, 0.9));
+  swirl.addColorStop(0.7, rgba(col.light, 0));
+  x.fillStyle = swirl;
+  x.beginPath(); x.arc(cx + LX * r * 0.05, cy + LY * r * 0.05, r * 0.8, 0, 6.2832); x.fill();
+  x.globalAlpha = 1;
+  }
+
+  /* specular: one broad soft highlight plus one tight hot spot */
+  var sx = cx + LX * r * 0.46, sy = cy + LY * r * 0.48;
+  var specR = small ? 0.52 : 0.42;
+  var spec = x.createRadialGradient(sx, sy, 0, sx, sy, r * specR);
+  spec.addColorStop(0, 'rgba(255,255,255,' + (f === 'matte' ? 0.42 : (small ? 0.92 : 0.80)) + ')');
+  spec.addColorStop(0.45, 'rgba(255,255,255,' + (f === 'matte' ? 0.14 : (small ? 0.34 : 0.26)) + ')');
+  spec.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = spec;
+  x.beginPath(); x.arc(sx, sy, r * specR, 0, 6.2832); x.fill();
+
+  if (f !== 'matte' && !small) {
+    x.beginPath();
+    x.ellipse(sx - r * 0.03, sy - r * 0.04, r * 0.115, r * 0.085, -0.5, 0, 6.2832);
+    x.fillStyle = 'rgba(255,255,255,0.95)';
+    x.fill();
+  }
+  x.restore();
+
+  /* rim light on the shadow side: the bounce that makes it read as 3D */
+  x.save();
+  x.beginPath(); x.arc(cx, cy, r * 0.965, 0, 6.2832);
+  x.strokeStyle = rgba(col.light, f === 'neon' ? 0.85 : 0.42);
+  x.lineWidth = r * 0.10;
+  x.stroke();
+  x.restore();
+  x.save();
+  x.beginPath();
+  x.arc(cx, cy, r * (small ? 0.925 : 0.945), Math.PI * 0.10, Math.PI * 0.90);
+  x.strokeStyle = mixA(col.light, '#ffffff', 0.35, f === 'neon' ? 1 : (small ? 0.92 : 0.75));
+  x.lineWidth = r * (small ? 0.17 : 0.11);
+  x.stroke();
+  x.restore();
+
+  /* hard outer edge so the marble separates from the channel */
+  x.beginPath(); x.arc(cx, cy, r - r * 0.03, 0, 6.2832);
+  x.strokeStyle = 'rgba(0,0,0,' + (small ? 0.55 : 0.42) + ')';
+  x.lineWidth = r * (small ? 0.07 : 0.05);
+  x.stroke();
+
+  SPR_CACHE[key] = c;
+  return c;
+}
+
+function drawMarble(ctx, x, y, ci, r, scale) {
+  var drawn = (r || R) * (scale || 1) * (g.view ? g.view.s : 1) * (g.dpr || 1);
+  var spr = marbleSprite(ci, drawn < 26);
+  var k = (r || R) / SPR_R * (scale || 1);
+  var d = SPR_D * k;
+  ctx.drawImage(spr, x - d / 2, y - d / 2, d, d);
+}
+
+/* ---- background: far layer, baked once per size ---- */
+function buildBg() {
+  var key = THEME.id + '|' + Math.round(g.cw) + 'x' + Math.round(g.ch);
+  if (g.bg && g.bgKey === key) return g.bg;
+  var c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(g.cw * g.dpr));
+  c.height = Math.max(1, Math.round(g.ch * g.dpr));
+  var x = c.getContext('2d');
+  x.setTransform(g.dpr, 0, 0, g.dpr, 0, 0);
+  var w = g.cw, h = g.ch;
+
+  var grd = x.createLinearGradient(0, 0, w * 0.28, h);
+  grd.addColorStop(0, THEME.bg0);
+  grd.addColorStop(0.55, mixH(THEME.bg0, THEME.bg1, 0.55));
+  grd.addColorStop(1, THEME.bg1);
+  x.fillStyle = grd; x.fillRect(0, 0, w, h);
+
+  /* ambient pools of light */
+  var pools = [[0.5, 0.34, 0.62, THEME.glow], [0.16, 0.78, 0.42, 'rgba(255,255,255,.028)'], [0.86, 0.18, 0.38, 'rgba(255,255,255,.022)']];
+  for (var i = 0; i < pools.length; i++) {
+    var p = pools[i];
+    var rg = x.createRadialGradient(w * p[0], h * p[1], 0, w * p[0], h * p[1], Math.max(w, h) * p[2]);
+    rg.addColorStop(0, p[3]);
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = rg; x.fillRect(0, 0, w, h);
+  }
+
+  x.strokeStyle = THEME.patternColor;
+  x.fillStyle = THEME.patternColor;
+  x.lineWidth = 1;
+  var yy, xx, k, base, py, px;
+  if (THEME.pattern === 'dots') {
+    var gap = 38;
+    for (yy = gap / 2; yy < h; yy += gap) for (xx = gap / 2; xx < w; xx += gap) {
+      x.beginPath(); x.arc(xx, yy, 1.2, 0, 6.2832); x.fill();
+    }
+  } else if (THEME.pattern === 'grid') {
+    for (k = 0; k < w; k += 52) { x.beginPath(); x.moveTo(k, 0); x.lineTo(k, h); x.stroke(); }
+    for (k = 0; k < h; k += 52) { x.beginPath(); x.moveTo(0, k); x.lineTo(w, k); x.stroke(); }
+  } else if (THEME.pattern === 'dunes') {
+    for (k = 0; k < 7; k++) {
+      x.beginPath();
+      base = h * (k / 6.2) + 8;
+      for (px = -20; px <= w + 20; px += 14) {
+        py = base + Math.sin(px / (160 + k * 26) + k) * (24 + k * 5);
+        if (px === -20) x.moveTo(px, py); else x.lineTo(px, py);
+      }
+      x.stroke();
+    }
+  } else if (THEME.pattern === 'waves') {
+    for (k = 0; k < 10; k++) {
+      x.beginPath();
+      base = h * (k / 9.2) + 5;
+      for (px = -20; px <= w + 20; px += 12) {
+        py = base + Math.sin(px / 96 + k * 0.85) * 11;
+        if (px === -20) x.moveTo(px, py); else x.lineTo(px, py);
+      }
+      x.stroke();
+    }
+  }
+
+  /* baked vignette */
+  var vg = x.createRadialGradient(w / 2, h * 0.46, Math.min(w, h) * 0.18, w / 2, h * 0.5, Math.max(w, h) * 0.82);
+  vg.addColorStop(0, 'rgba(' + THEME.vigRgb + ',0)');
+  vg.addColorStop(0.58, 'rgba(' + THEME.vigRgb + ',0.20)');
+  vg.addColorStop(1, 'rgba(' + THEME.vigRgb + ',0.72)');
+  x.fillStyle = vg; x.fillRect(0, 0, w, h);
+
+  g.bg = c; g.bgKey = key;
+  return c;
+}
+
+function noiseTile() {
+  if (NOISE) return NOISE;
+  var n = document.createElement('canvas');
+  n.width = n.height = 180;
+  var x = n.getContext('2d');
+  var img = x.createImageData(180, 180);
+  for (var i = 0; i < img.data.length; i += 4) {
+    var v = 128 + (Math.random() * 2 - 1) * 52;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+    img.data[i + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  NOISE = n;
+  return n;
+}
+function drawGrain(ctx) {
+  if (!GRAIN || GRAIN.w !== g.cw || GRAIN.h !== g.ch) {
+    GRAIN = { w: g.cw, h: g.ch, pat: ctx.createPattern(noiseTile(), 'repeat') };
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 0.055;
+  ctx.globalCompositeOperation = 'overlay';
+  ctx.fillStyle = GRAIN.pat;
+  ctx.fillRect(0, 0, g.cw * g.dpr, g.ch * g.dpr);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+}
+
+/* ---- the carved channel ---- */
+function trackPath2D(track) {
+  if (track.p2d) return track.p2d;
+  var p = new Path2D(), pts = track.path.pts;
+  p.moveTo(pts[0].x, pts[0].y);
+  for (var i = 1; i < pts.length; i++) p.lineTo(pts[i].x, pts[i].y);
+  track.p2d = p;
+  return p;
+}
+function pathTicks(track) {
+  if (track.ticks) return track.ticks;
+  var out = [], L = track.path.len, step = 26;
+  for (var d = 0; d < L; d += step) {
+    var p = posAt(track.path, d), t = tangentAt(track.path, d);
+    out.push({ x: p.x, y: p.y, nx: -t.y, ny: t.x, s: Math.random() });
+  }
+  track.ticks = out;
+  return out;
+}
+function drawPath(ctx, track) {
+  var p = trackPath2D(track), w = R * 2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  /* 1. the stone the channel is cut into: a raised rim, lit on the light side */
+  ctx.save(); ctx.translate(LX * 3.2, LY * 3.2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.050)'; ctx.lineWidth = w + 32; ctx.stroke(p);
+  ctx.restore();
+  ctx.save(); ctx.translate(-LX * 3.2, -LY * 3.2);
+  ctx.strokeStyle = 'rgba(0,0,0,0.42)'; ctx.lineWidth = w + 32; ctx.stroke(p);
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(255,255,255,0.020)'; ctx.lineWidth = w + 27; ctx.stroke(p);
+
+  /* 2. the cut */
+  ctx.strokeStyle = THEME.channel; ctx.lineWidth = w + 11; ctx.stroke(p);
+
+  /* 3. inner walls: lit one side, in shadow the other */
+  ctx.save(); ctx.translate(LX * 2.4, LY * 2.4);
+  ctx.strokeStyle = THEME.edgeLight; ctx.lineWidth = w + 6; ctx.stroke(p);
+  ctx.restore();
+  ctx.save(); ctx.translate(-LX * 2.4, -LY * 2.4);
+  ctx.strokeStyle = THEME.edgeDark; ctx.lineWidth = w + 6; ctx.stroke(p);
+  ctx.restore();
+
+  /* 4. the floor the marbles sit on */
+  ctx.strokeStyle = THEME.channelHi; ctx.lineWidth = w - 1; ctx.stroke(p);
+  ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = w - 5; ctx.stroke(p);
+
+  /* 5. carved joints + grit */
+  var ticks = pathTicks(track);
+  ctx.strokeStyle = 'rgba(255,255,255,0.032)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (var i = 0; i < ticks.length; i++) {
+    var t = ticks[i], hh = (w * 0.34) * (0.55 + t.s * 0.7);
+    ctx.moveTo(t.x - t.nx * hh, t.y - t.ny * hh);
+    ctx.lineTo(t.x + t.nx * hh, t.y + t.ny * hh);
+  }
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.05)';
+  for (i = 0; i < ticks.length; i++) {
+    var q = ticks[i];
+    if (q.s > 0.74) {
+      ctx.beginPath();
+      ctx.arc(q.x + q.nx * (q.s - 0.8) * 22, q.y + q.ny * (q.s - 0.8) * 22, 0.8 + q.s * 1.1, 0, 6.2832);
+      ctx.fill();
+    }
+  }
+}
+
+/* ---- the hole: an aperture, not a dot ---- */
+function drawHole(ctx, track, now) {
+  var end = posAt(track.path, track.path.len);
+  var danger = state.danger || 0;
+  var pulse = 0.5 + 0.5 * Math.sin(now / 420);
+  var r = R * 3.0;
+
+  /* glow that breathes harder as the chain closes in */
+  var gl = ctx.createRadialGradient(end.x, end.y, r * 0.5, end.x, end.y, r * 2.4);
+  gl.addColorStop(0, rgba(THEME.rim, 0.10 + danger * danger * 0.34 * (0.6 + pulse * 0.4)));
+  gl.addColorStop(0.5, rgba(THEME.rim, 0.03 + danger * danger * 0.10));
+  gl.addColorStop(1, rgba(THEME.rim, 0));
+  ctx.fillStyle = gl;
+  ctx.beginPath(); ctx.arc(end.x, end.y, r * 2.4, 0, 6.2832); ctx.fill();
+
+  /* raised lip */
+  ctx.save();
+  ctx.translate(end.x - LX * 1.5, end.y - LY * 1.5);
+  ctx.beginPath(); ctx.arc(0, 0, r * 1.06, 0, 6.2832);
+  ctx.strokeStyle = 'rgba(255,255,255,0.10)'; ctx.lineWidth = 2.4; ctx.stroke();
+  ctx.restore();
+
+  /* aperture */
+  var ap = ctx.createRadialGradient(end.x + LX * r * 0.28, end.y + LY * r * 0.28, 1, end.x, end.y, r);
+  ap.addColorStop(0, '#000000');
+  ap.addColorStop(0.55, THEME.holeDeep);
+  ap.addColorStop(0.92, mixH(THEME.holeDeep, THEME.rim, 0.10));
+  ap.addColorStop(1, 'rgba(0,0,0,0.9)');
+  ctx.beginPath(); ctx.arc(end.x, end.y, r, 0, 6.2832);
+  ctx.fillStyle = ap; ctx.fill();
+
+  /* lit lip on the light side, dark lip opposite */
+  ctx.beginPath();
+  ctx.arc(end.x, end.y, r * 0.995, Math.PI * 0.80, Math.PI * 1.95);
+  ctx.strokeStyle = rgba(THEME.rim, 0.34 + danger * 0.40);
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(end.x, end.y, r * 0.995, Math.PI * -0.18, Math.PI * 0.62);
+  ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+  ctx.lineWidth = 2.0;
+  ctx.stroke();
+
+  /* depth: a second, smaller aperture inside */
+  var ap2 = ctx.createRadialGradient(end.x + LX * r * 0.2, end.y + LY * r * 0.2, 1, end.x, end.y, r * 0.55);
+  ap2.addColorStop(0, 'rgba(0,0,0,1)');
+  ap2.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = ap2;
+  ctx.beginPath(); ctx.arc(end.x, end.y, r * 0.55, 0, 6.2832); ctx.fill();
+
+  /* slow swirl inside */
+  ctx.save();
+  ctx.translate(end.x, end.y);
+  ctx.rotate(now / 1400);
+  ctx.strokeStyle = rgba(THEME.rim, 0.14 + danger * 0.2);
+  ctx.lineWidth = 1.4;
+  for (var i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r * (0.30 + i * 0.20), i * 2.1, i * 2.1 + 1.35);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---- aim + launcher ---- */
+function drawAim(ctx) {
+  var s = state.shooter;
+  var dx = Math.cos(s.angle), dy = Math.sin(s.angle);
+  var x0 = s.x + dx * 58, y0 = s.y + dy * 58;
+  var maxD = 900;
+  for (var d = 0; d < maxD; d += 12) {
+    var px = x0 + dx * d, py = y0 + dy * d;
+    if (px < -30 || px > W + 30 || py < -30 || py > H + 30) { maxD = d; break; }
+    if (hitIndex(px, py) >= 0) { maxD = d; break; }
+  }
+  var g2 = ctx.createLinearGradient(x0, y0, x0 + dx * maxD, y0 + dy * maxD);
+  g2.addColorStop(0, 'rgba(255,255,255,0.30)');
+  g2.addColorStop(1, 'rgba(255,255,255,0.05)');
+  ctx.save();
+  ctx.setLineDash([8, 12]);
+  ctx.lineDashOffset = -(performance.now() / 60) % 20;
+  ctx.strokeStyle = g2;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x0 + dx * maxD, y0 + dy * maxD);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawLauncher(ctx) {
+  var s = state.shooter;
+  var loaded = s.cd <= 0.001;
+
+  /* 1. shadow cast on the floor, away from the light */
+  ctx.save();
+  ctx.translate(s.x - LX * 7, s.y - LY * 7);
+  ctx.scale(1, 0.44);
+  var sh = ctx.createRadialGradient(0, 0, 6, 0, 0, 56);
+  sh.addColorStop(0, 'rgba(0,0,0,0.72)');
+  sh.addColorStop(0.6, 'rgba(0,0,0,0.30)');
+  sh.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = sh;
+  ctx.beginPath(); ctx.arc(0, 0, 56, 0, 6.2832); ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(s.x, s.y);
+
+  var TR = THEME.turret || { a: '#8d99ab', b: '#48515f', c: '#232935', d: '#0f1218', p0: '#3c4453', p1: '#090b10', lamp: '#fff9e6' };
+  /* 2. base plinth */
+  var plinth = ctx.createLinearGradient(-30, -38, 30, 38);
+  plinth.addColorStop(0, TR.p0);
+  plinth.addColorStop(0.42, mixH(TR.p0, TR.p1, 0.55));
+  plinth.addColorStop(1, TR.p1);
+  ctx.beginPath(); ctx.arc(0, 0, 38, 0, 6.2832);
+  ctx.fillStyle = plinth; ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, 37, Math.PI * 0.80, Math.PI * 1.95);
+  ctx.strokeStyle = 'rgba(255,255,255,0.24)'; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, 37, Math.PI * -0.20, Math.PI * 0.76);
+  ctx.strokeStyle = 'rgba(0,0,0,0.58)'; ctx.lineWidth = 2.2; ctx.stroke();
+
+  /* 3. body: raised housing with a bevelled top */
+  var body = ctx.createLinearGradient(-18, -30, 18, 30);
+  body.addColorStop(0, TR.a);
+  body.addColorStop(0.26, TR.b);
+  body.addColorStop(0.60, TR.c);
+  body.addColorStop(1, TR.d);
+  ctx.beginPath(); ctx.arc(0, 0, 28, 0, 6.2832);
+  ctx.fillStyle = body; ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, 27, Math.PI * 0.82, Math.PI * 1.92);
+  ctx.strokeStyle = 'rgba(255,255,255,0.38)'; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, 27, Math.PI * -0.18, Math.PI * 0.78);
+  ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 1.6; ctx.stroke();
+
+  /* accent groove on the housing */
+  ctx.beginPath(); ctx.arc(0, 0, 22.5, 0, 6.2832);
+  ctx.strokeStyle = rgba(THEME.accent, 0.30);
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  /* 4. barrel */
+  ctx.save();
+  ctx.rotate(s.angle);
+  roundRect(ctx, 8, -11.5, 42, 23, 7);
+  var bg2 = ctx.createLinearGradient(0, -11.5, 0, 11.5);
+  bg2.addColorStop(0, mixH(TR.a, '#ffffff', 0.16));
+  bg2.addColorStop(0.26, TR.b);
+  bg2.addColorStop(0.62, TR.c);
+  bg2.addColorStop(1, TR.d);
+  ctx.fillStyle = bg2; ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1; ctx.stroke();
+  /* muzzle collar */
+  roundRect(ctx, 42, -13.5, 12, 27, 5);
+  ctx.fillStyle = TR.d; ctx.fill();
+  ctx.strokeStyle = rgba(THEME.accent, 0.55); ctx.lineWidth = 1.2; ctx.stroke();
+  /* specular strip along the barrel */
+  ctx.beginPath(); ctx.moveTo(13, -7.5); ctx.lineTo(41, -7.5);
+  ctx.strokeStyle = 'rgba(255,255,255,0.26)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.restore();
+
+  /* 5. load lamp: bright when a marble is chambered, dim while reloading */
+  var la = s.angle + Math.PI;
+  var lx = Math.cos(la) * 18.5, ly = Math.sin(la) * 18.5;
+  if (loaded) {
+    ctx.save();
+    ctx.shadowColor = THEME.accent;
+    ctx.shadowBlur = 16;
+    ctx.beginPath(); ctx.arc(lx, ly, 4.8, 0, 6.2832);
+    ctx.fillStyle = THEME.accent; ctx.fill();
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(lx, ly, 2.1, 0, 6.2832);
+    ctx.fillStyle = TR.lamp; ctx.fill();
+  } else {
+    ctx.beginPath(); ctx.arc(lx, ly, 4.8, 0, 6.2832);
+    ctx.fillStyle = '#151922'; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 1; ctx.stroke();
+  }
+  ctx.restore();
+
+  /* 6. marble in the muzzle + the next one waiting */
+  var mx = s.x + Math.cos(s.angle) * 51, my = s.y + Math.sin(s.angle) * 51;
+  drawMarble(ctx, mx, my, s.color, R * 0.98);
+  var na = s.angle + 2.4;
+  drawMarble(ctx, s.x + Math.cos(na) * 62, s.y + Math.sin(na) * 62, s.next, R * 0.48);
+}
+
+/* ---- impact fx ---- */
+function drawPops(ctx) {
+  for (var i = 0; i < state.pops.length; i++) {
+    var p = state.pops[i];
+    var t = 1 - p.life / p.dur;
+    var sc = 1 + t * 0.85;
+    ctx.globalAlpha = Math.max(0, 1 - t * 1.25);
+    drawMarble(ctx, p.x, p.y, p.color, R, sc);
+  }
+  ctx.globalAlpha = 1;
+}
+function drawRings(ctx) {
+  for (var i = 0; i < state.rings.length; i++) {
+    var r = state.rings[i];
+    var t = 1 - r.life / r.dur;
+    var rad = r.r0 + (r.r1 - r.r0) * t;
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, rad, 0, 6.2832);
+    ctx.strokeStyle = rgba(r.color || '#ffffff', (1 - t) * r.a);
+    ctx.lineWidth = Math.max(0.6, 3.2 * (1 - t));
+    ctx.stroke();
+  }
+}
+
+function drawFloaters(ctx) {
+  for (var i = 0; i < state.floaters.length; i++) {
+    var f = state.floaters[i];
+    var k = 1 - f.life / f.max;
+    var sc = k < 0.18 ? 0.6 + (k / 0.18) * 0.55 : 1.15 - (k - 0.18) * 0.18;
+    var al = k < 0.75 ? 1 : 1 - (k - 0.75) / 0.25;
+    ctx.save();
+    ctx.globalAlpha = al;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.translate(f.x + f.dx, f.y - k * 30);
+    ctx.scale(sc, sc);
+    ctx.font = '800 17px "Noto Kufi Arabic",ui-serif,Georgia,serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = 'rgba(0,0,0,0.85)';
+    ctx.shadowBlur = 10;
+    ctx.fillText(f.text, 0, 0);
+    if (f.combo > 1) {
+      ctx.font = '800 12px "Noto Sans Arabic",system-ui,sans-serif';
+      ctx.fillStyle = THEME.accent;
+      ctx.shadowBlur = 6;
+      ctx.fillText(t('combo') + fmt(f.combo), 0, 18);
+    }
+    ctx.restore();
+  }
+}
+
+/* ---- ambient mid layer ---- */
+var MOTES = null;
+function motes() {
+  if (MOTES) return MOTES;
+  MOTES = [];
+  for (var i = 0; i < 44; i++) {
+    MOTES.push({ x: Math.random() * W, y: Math.random() * H, r: 0.6 + Math.random() * 2.0, a: 0.06 + Math.random() * 0.13, v: 3 + Math.random() * 9, p: Math.random() * 6.2832 });
+  }
+  return MOTES;
+}
+function drawAmbient(ctx, now) {
+  var ms = motes(), i;
+  ctx.save();
+  for (i = 0; i < ms.length; i++) {
+    var m = ms[i];
+    var yy = (m.y - (now / 1000) * m.v) % H;
+    if (yy < 0) yy += H;
+    var xx = m.x + Math.sin(now / 3200 + m.p) * 16;
+    ctx.globalAlpha = m.a * (0.6 + 0.4 * Math.sin(now / 1800 + m.p));
+    ctx.fillStyle = '#dfe9ff';
+    ctx.beginPath(); ctx.arc(xx, yy, m.r, 0, 6.2832); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  /* faint concentric rings behind the board */
+  var cx = state.shooter.x, cy = state.shooter.y;
+  for (i = 1; i <= 4; i++) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, 96 + i * 84 + Math.sin(now / 2600 + i) * 3, 0, 6.2832);
+    ctx.strokeStyle = 'rgba(255,255,255,' + (0.075 - i * 0.014) + ')';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+  ctx.save();
+  ctx.setLineDash([2, 14]);
+  ctx.beginPath();
+  ctx.arc(cx, cy, 330, 0, 6.2832);
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.restore();
+}
+
+/* ---- the inlaid medallion in the middle of the floor ---- */
+function drawCenterpiece(ctx, now) {
+  var cx = state.shooter.x, cy = state.shooter.y;
+  var R0 = 248, i;
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  /* inlaid stone plate, lit from the same top-left as everything else */
+  var plate = ctx.createRadialGradient(LX * 70, LY * 70, 8, 0, 0, R0);
+  plate.addColorStop(0, THEME.stone);
+  plate.addColorStop(0.48, 'rgba(255,255,255,0.022)');
+  plate.addColorStop(0.88, 'rgba(' + THEME.vigRgb + ',0.18)');
+  plate.addColorStop(1, 'rgba(' + THEME.vigRgb + ',0.34)');
+  ctx.beginPath(); ctx.arc(0, 0, R0, 0, 6.2832);
+  ctx.fillStyle = plate; ctx.fill();
+
+  /* plate rim: lit edge on the light side, shadow opposite */
+  ctx.beginPath(); ctx.arc(0, 0, R0 - 1, Math.PI * 0.78, Math.PI * 1.96);
+  ctx.strokeStyle = 'rgba(255,255,255,0.10)'; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, R0 - 1, Math.PI * -0.22, Math.PI * 0.74);
+  ctx.strokeStyle = 'rgba(0,0,0,0.38)'; ctx.lineWidth = 1.6; ctx.stroke();
+
+  /* engraved rings */
+  var rings = [214, 196, 150, 96];
+  for (i = 0; i < rings.length; i++) {
+    ctx.beginPath(); ctx.arc(0, 0, rings[i], 0, 6.2832);
+    ctx.strokeStyle = i % 2 ? 'rgba(255,255,255,0.070)' : 'rgba(255,255,255,0.095)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, rings[i] + 1.2, Math.PI * 0.8, Math.PI * 1.9);
+    ctx.strokeStyle = 'rgba(255,255,255,0.078)'; ctx.stroke();
+  }
+
+  /* radial inlay between the two outer rings */
+  ctx.save();
+  for (i = 0; i < 24; i++) {
+    var a = i * Math.PI / 12;
+    var major = (i % 3 === 0);
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * 196, Math.sin(a) * 196);
+    ctx.lineTo(Math.cos(a) * (major ? 214 : 205), Math.sin(a) * (major ? 214 : 205));
+    ctx.strokeStyle = major ? 'rgba(255,255,255,0.13)' : 'rgba(255,255,255,0.065)';
+    ctx.lineWidth = major ? 1.3 : 1;
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  /* engraved spiral, echoing the path the marbles travel */
+  ctx.beginPath();
+  for (i = 0; i <= 90; i++) {
+    var t = i / 90;
+    var rr = 100 + t * 108;
+    var aa = -Math.PI / 2 + t * Math.PI * 2.1;
+    var px = Math.cos(aa) * rr, py = Math.sin(aa) * rr;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,0.058)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  /* four inlaid studs at the cardinal points */
+  for (i = 0; i < 4; i++) {
+    var ang = i * Math.PI / 2 + Math.PI / 4;
+    var sx2 = Math.cos(ang) * 173, sy2 = Math.sin(ang) * 173;
+    ctx.beginPath(); ctx.arc(sx2, sy2, 3.2, 0, 6.2832);
+    ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(sx2 - 0.8, sy2 - 0.8, 2.2, 0, 6.2832);
+    ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fill();
+  }
+
+  /* the well: its own light, breathing slowly */
+  var pulse = 0.5 + 0.5 * Math.sin(now / 2400);
+  var well = ctx.createRadialGradient(0, 0, 12, 0, 0, 132);
+  well.addColorStop(0, rgba(THEME.accent, 0.17 + pulse * 0.06));
+  well.addColorStop(0.45, rgba(THEME.accent, 0.035 + pulse * 0.015));
+  well.addColorStop(1, rgba(THEME.accent, 0));
+  ctx.fillStyle = well;
+  ctx.beginPath(); ctx.arc(0, 0, 132, 0, 6.2832); ctx.fill();
+
+  ctx.beginPath(); ctx.arc(0, 0, 96, 0, 6.2832);
+  ctx.strokeStyle = rgba(THEME.accent, 0.10 + pulse * 0.06);
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawBoard(ctx, now) {
+  var i, j;
+  /* lit table under the mechanism */
+  var pool = ctx.createRadialGradient(state.shooter.x, state.shooter.y, 20, state.shooter.x, state.shooter.y, 430);
+  pool.addColorStop(0, rgba(THEME.accent, 0.075));
+  pool.addColorStop(0.45, rgba(THEME.accent, 0.025));
+  pool.addColorStop(1, rgba(THEME.accent, 0));
+  ctx.fillStyle = pool;
+  ctx.beginPath(); ctx.arc(state.shooter.x, state.shooter.y, 430, 0, 6.2832); ctx.fill();
+  drawCenterpiece(ctx, now);
+  drawAmbient(ctx, now);
+  for (i = 0; i < state.tracks.length; i++) drawPath(ctx, state.tracks[i]);
+  for (i = 0; i < state.tracks.length; i++) drawHole(ctx, state.tracks[i], now);
+
+  for (i = 0; i < state.tracks.length; i++) {
+    var track = state.tracks[i], ch = track.chain;
+    for (j = 0; j < ch.length; j++) {
+      var p = posAt(track.path, ch[j].dist);
+      drawMarble(ctx, p.x, p.y, ch[j].color, R);
+    }
+  }
+
+  for (i = 0; i < state.projectiles.length; i++) {
+    var pr = state.projectiles[i];
+    var tx = pr.x - pr.vx * 0.028, ty = pr.y - pr.vy * 0.028;
+    var gr = ctx.createLinearGradient(tx, ty, pr.x, pr.y);
+    gr.addColorStop(0, 'rgba(255,255,255,0)');
+    gr.addColorStop(1, 'rgba(255,255,255,0.35)');
+    ctx.strokeStyle = gr;
+    ctx.lineWidth = R * 1.1;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(pr.x, pr.y); ctx.stroke();
+    drawMarble(ctx, pr.x, pr.y, pr.color, R);
+  }
+
+  drawPops(ctx);
+  drawRings(ctx);
+
+  for (i = 0; i < state.particles.length; i++) {
+    var pa = state.particles[i];
+    var a = clamp(pa.life / pa.max, 0, 1);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = COLORS[pa.color % COLORS.length].light;
+    ctx.beginPath();
+    ctx.arc(pa.x, pa.y, pa.size * (0.35 + a * 0.9), 0, 6.2832);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  if (state.phase === 'playing' || state.phase === 'paused') drawAim(ctx);
+  drawLauncher(ctx);
+  drawFloaters(ctx);
+}
+
+function draw(now) {
+  var ctx = g.ctx;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, g.cw * g.dpr, g.ch * g.dpr);
+  ctx.drawImage(buildBg(), 0, 0);
+  applyView(ctx);
+
+  if (state.mode === 'editor') { drawEditor(ctx, now); drawGrain(ctx); return; }
+
+  /* screen shake */
+  if (state.shake > 0.2) {
+    ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+  }
+
+  drawBoard(ctx, now);
+
+  if (state.danger > 0.72 && state.phase === 'playing') {
+    var k = clamp((state.danger - 0.72) / 0.28, 0, 1);
+    var pulse = 0.35 + Math.sin(now / 170) * 0.18;
+    ctx.setTransform(g.dpr, 0, 0, g.dpr, 0, 0);
+    var vg = ctx.createRadialGradient(g.cw / 2, g.ch / 2, Math.min(g.cw, g.ch) * 0.26, g.cw / 2, g.ch / 2, Math.max(g.cw, g.ch) * 0.74);
+    vg.addColorStop(0, 'rgba(210,30,40,0)');
+    vg.addColorStop(1, 'rgba(210,30,40,' + (k * pulse).toFixed(3) + ')');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, g.cw, g.ch);
+  }
+
+  if (state.flash > 0.001) {
+    ctx.setTransform(g.dpr, 0, 0, g.dpr, 0, 0);
+    ctx.fillStyle = 'rgba(255,255,255,' + (state.flash * 0.85).toFixed(3) + ')';
+    ctx.fillRect(0, 0, g.cw, g.ch);
+  }
+
+  drawGrain(ctx);
+}
+
+/* --------------------------------- UI ----------------------------------- */
+/* The wordmark is drawn as paths so it is identical on every machine — no font,
+   no image, nothing to load. */
+var GLYPHS = {
+  M: 'M0 32 L0 4 L9 22 L18 4 L18 32',
+  A: 'M0 32 L9 4 L18 32 M4 22 L14 22',
+  R: 'M0 32 L0 4 L11 4 Q17 4 17 10.5 Q17 17 11 17 L0 17 M9 17 L18 32',
+  B: 'M0 32 L0 4 L10 4 Q16 4 16 10 Q16 16 10 16 L0 16 M10 16 Q17 16 17 24 Q17 32 10 32 L0 32',
+  L: 'M0 4 L0 32 L15 32',
+  E: 'M15 4 L0 4 L0 32 L15 32 M0 18 L11 18',
+  W: 'M0 4 L4.5 32 L9 13 L13.5 32 L18 4',
+  H: 'M0 4 L0 32 M18 4 L18 32 M0 18 L18 18',
+  I: 'M4 4 L14 4 M9 4 L9 32 M4 32 L14 32'
+};
+function logoSVG() {
+  var word = 'MARBLE WHIRL';
+  var x = 3, parts = '', i, ch;
+  for (i = 0; i < word.length; i++) {
+    ch = word.charAt(i);
+    if (ch === ' ') { x += 15; continue; }
+    parts += '<path d="' + GLYPHS[ch] + '" transform="translate(' + x + ',4)"/>';
+    x += 24;
+  }
+  var w = x + 3;
+  return '<svg class="logo-svg" viewBox="0 0 ' + w + ' 40" role="img" aria-label="Marble Whirl">' +
+    '<defs><linearGradient id="mwGold" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#fffdf7"/><stop offset="0.42" stop-color="#f0dba8"/>' +
+    '<stop offset="0.76" stop-color="#c99a4d"/><stop offset="1" stop-color="#8a6224"/>' +
+    '</linearGradient></defs>' +
+    '<g fill="none" stroke="rgba(255,244,228,.40)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(0,1.7)">' + parts + '</g>' +
+    '<g fill="none" stroke="rgba(' + THEME.vigRgb + ',.62)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(0,-1.1)">' + parts + '</g>' +
+    '<g fill="none" stroke="url(#mwGold)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">' +
+    parts + '</g></svg>';
+}
+
+var ov = null;
+function hideOverlay() { if (ov) { ov.classList.add('hidden'); ov.classList.remove('passthrough'); ov.innerHTML = ''; } }
+function showOverlay(html, passthrough) {
+  if (!ov) return;
+  ov.innerHTML = html;
+  ov.classList.remove('hidden');
+  if (passthrough) ov.classList.add('passthrough'); else ov.classList.remove('passthrough');
+}
+function toast(msg) {
+  var wrap = document.getElementById('toasts');
+  if (!wrap) return;
+  var el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2900);
+}
+function syncHud() {
+  var el;
+  el = document.getElementById('hudScore');
+  if (el) { var v = fmt(state.score); if (el.textContent !== v) el.textContent = v; }
+  el = document.getElementById('hudLevel');
+  if (el) { var l = fmt(state.levelIndex + 1); if (el.textContent !== l) el.textContent = l; }
+  el = document.getElementById('hudBest');
+  if (el) { var b = fmt(save.best[state.levelIndex] || 0); if (el.textContent !== b) el.textContent = b; }
+  el = document.getElementById('btnSound');
+  if (el) { el.textContent = muted ? '🔇' : '🔊'; el.classList.toggle('off', muted); }
+  el = document.getElementById('btnLang');
+  if (el) { var lb = t('langBtn'); if (el.textContent !== lb) el.textContent = lb; }
+}
+
+function showMenu() {
+  state.phase = 'menu';
+  state.mode = 'game';
+  if (state.tracks.length === 0) startLevel(clamp(save.unlocked - 1, 0, LEVELS.length - 1), true);
+  var nextIdx = clamp(save.unlocked - 1, 0, LEVELS.length - 1);
+  var html = '<div class="card">';
+  html += '<div class="logo">';
+  if (LANG === 'ar') {
+    html += '<div class="logo-main" style="letter-spacing:0">' + t('title') + '</div>';
+    html += '<div class="logo-rule"></div>';
+    html += '<div class="logo-sub">' + logoSVG() + '</div>';
+  } else {
+    html += '<div class="logo-main">' + logoSVG() + '</div>';
+    html += '<div class="logo-rule"></div>';
+    html += '<div class="logo-sub ar">دوّامة الرخام</div>';
+  }
+  html += '</div>';
+  html += '<p class="sub">' + t('howto') + '</p>';
+  html += '<button class="btn primary xl" id="btnPlay">' + t('play') + ' · ' + t('levelN') + ' ' + fmt(nextIdx + 1) + '</button>';
+  html += '<div class="rule"></div>';
+  html += '<div class="sec">' + t('levels') + '</div><div class="levels" id="lvlGrid"></div>';
+  html += '<div class="rule"></div>';
+  html += '<div class="sec">' + t('skins') + '</div><div class="themes" id="themeRow"></div>';
+  html += '<div class="row">';
+  html += '<button class="btn" id="btnAch">' + t('achievements') + ' · ' + fmt(save.ach.length) + '/' + fmt(ACHS.length) + '</button>';
+  html += '<button class="btn" id="btnEditor">' + t('editor') + '</button>';
+  html += '</div>';
+  html += '<p class="hint">' + t('saveNote') + '</p>';
+  html += '</div>';
+  showOverlay(html);
+
+  var grid = document.getElementById('lvlGrid');
+  for (var i = 0; i < LEVELS.length; i++) {
+    var b = document.createElement('button');
+    var locked = (i + 1) > save.unlocked;
+    b.className = 'lvl' + (locked ? ' locked' : '') + (save.done.indexOf(i) >= 0 ? ' done' : '') + (i === nextIdx ? ' cur' : '');
+    b.textContent = fmt(i + 1);
+    b.title = locked ? t('locked') : LEVELS[i].name[LANG];
+    if (!locked) (function (idx) { b.onclick = function () { sfx.ui(); startLevel(idx, false); }; })(i);
+    grid.appendChild(b);
+  }
+
+  var row = document.getElementById('themeRow');
+  for (var k = 0; k < SKINS.length; k++) {
+    (function (sk) {
+      var avail = skinAvailable(sk);
+      var sw = document.createElement('button');
+      sw.className = 'sw' + (sk.id === SKIN.id ? ' on' : '') + (avail ? '' : ' locked');
+      sw.innerHTML = '<span class="dot" style="background:radial-gradient(circle at 32% 28%,' + sk.dot[0] + ' 0%,' + sk.dot[1] + ' 52%,' + sk.dot[2] + ' 100%)"></span>' +
+        '<span>' + sk.name[LANG] + '</span>';
+      if (!avail) sw.title = t('themeLocked') + fmt(sk.unlockLevel);
+      sw.onclick = function () {
+        if (!avail) { toast(t('themeLocked') + fmt(sk.unlockLevel)); return; }
+        setSkin(sk.id); sfx.ui(); showMenu();
+      };
+      row.appendChild(sw);
+    })(SKINS[k]);
+  }
+
+  document.getElementById('btnPlay').onclick = function () { sfx.ui(); startLevel(nextIdx, false); };
+  document.getElementById('btnAch').onclick = function () { sfx.ui(); showAchievements(); };
+  document.getElementById('btnEditor').onclick = function () { sfx.ui(); showEditor(); };
+  syncHud();
+}
+
+function showAchievements() {
+  var html = '<div class="card"><h2>🏆 ' + t('achievements') + '</h2>';
+  html += '<p class="sub">' + fmt(save.ach.length) + ' / ' + fmt(ACHS.length) + '</p>';
+  html += '<div class="ach">';
+  for (var i = 0; i < ACHS.length; i++) {
+    var a = ACHS[i], on = hasAch(a.id);
+    html += '<div class="achrow' + (on ? ' on' : '') + '"><div class="ic">' + (on ? '★' : '·') + '</div><div class="tx"><b>' +
+      a.name[LANG] + '</b>' + a.desc[LANG] + '</div></div>';
+  }
+  html += '</div>';
+  html += '<div class="stats"><div class="stat"><span class="k">' + t('totalScore') + '</span><span class="v">' + fmt(save.totals.score) + '</span></div>' +
+    '<div class="stat"><span class="k">' + t('cleared') + '</span><span class="v">' + fmt(save.totals.clears) + '</span></div>' +
+    '<div class="stat"><span class="k">' + t('shots') + '</span><span class="v">' + fmt(save.totals.shots) + '</span></div></div>';
+  html += '<div class="row"><button class="btn primary" id="btnBack">' + t('menu') + '</button></div></div>';
+  showOverlay(html);
+  document.getElementById('btnBack').onclick = function () { sfx.ui(); showMenu(); };
+}
+
+function showWinOverlay() {
+  var last = state.levelIndex >= LEVELS.length - 1;
+  var html = '<div class="card">';
+  html += '<h2>' + (last ? '🏆 ' + t('winAll') : '✔ ' + t('win')) + '</h2>';
+  html += '<p class="sub">' + LEVELS[state.levelIndex].name[LANG] + '</p>';
+  html += '<div class="stats">';
+  html += '<div class="stat"><span class="k">' + t('levelScore') + '</span><span class="v">' + fmt(state.score) + '</span></div>';
+  html += '<div class="stat"><span class="k">' + t('best') + '</span><span class="v">' + fmt(save.best[state.levelIndex] || 0) + '</span></div>';
+  html += '<div class="stat"><span class="k">' + t('combo') + '</span><span class="v">' + fmt(state.peakCombo) + '</span></div>';
+  html += '</div><div class="row">';
+  if (!last) html += '<button class="btn primary" id="btnNext">' + arrowNext() + ' ' + t('nextLevel') + '</button>';
+  else html += '<button class="btn primary" id="btnNext">' + t('play') + ' ↺</button>';
+  html += '<button class="btn" id="btnAgain">' + t('retry') + '</button>';
+  html += '<button class="btn ghost" id="btnMenu">' + t('menu') + '</button>';
+  html += '</div></div>';
+  showOverlay(html);
+  document.getElementById('btnNext').onclick = function () {
+    sfx.ui();
+    if (last) { save.done = []; persist(); startLevel(0, false); }
+    else startLevel(state.levelIndex + 1, false);
+  };
+  document.getElementById('btnAgain').onclick = function () { sfx.ui(); startLevel(state.levelIndex, false); };
+  document.getElementById('btnMenu').onclick = function () { sfx.ui(); showMenu(); };
+}
+
+function showLoseOverlay() {
+  var html = '<div class="card">';
+  html += '<h2>💥 ' + t('lose') + '</h2>';
+  html += '<p class="sub">' + t('loseHint') + '</p>';
+  html += '<div class="stats">';
+  html += '<div class="stat"><span class="k">' + t('levelScore') + '</span><span class="v">' + fmt(state.score) + '</span></div>';
+  html += '<div class="stat"><span class="k">' + t('best') + '</span><span class="v">' + fmt(save.best[state.levelIndex] || 0) + '</span></div>';
+  html += '</div><div class="row">';
+  html += '<button class="btn primary" id="btnAgain">' + t('retry') + '</button>';
+  html += '<button class="btn ghost" id="btnMenu">' + t('menu') + '</button>';
+  html += '</div></div>';
+  showOverlay(html);
+  document.getElementById('btnAgain').onclick = function () { sfx.ui(); startLevel(state.levelIndex, false); };
+  document.getElementById('btnMenu').onclick = function () { sfx.ui(); showMenu(); };
+}
+
+function showPauseOverlay() {
+  state.phase = 'paused';
+  var html = '<div class="card"><h2>❚❚ ' + t('paused') + '</h2><p class="sub">' + t('pausedHint') + '</p><div class="row">';
+  html += '<button class="btn primary" id="btnResume">' + t('resumeGame') + '</button>';
+  html += '<button class="btn" id="btnRestart">' + t('restart') + '</button>';
+  html += '<button class="btn ghost" id="btnMenu">' + t('menu') + '</button>';
+  html += '</div></div>';
+  showOverlay(html);
+  document.getElementById('btnResume').onclick = function () { sfx.ui(); resume(); };
+  document.getElementById('btnRestart').onclick = function () { sfx.ui(); startLevel(state.levelIndex, false); };
+  document.getElementById('btnMenu').onclick = function () { sfx.ui(); showMenu(); };
+}
+function resume() { hideOverlay(); state.phase = 'playing'; }
+
+/* -------------------------------- editor -------------------------------- */
+var editorPts = [];
+function showEditor() {
+  state.mode = 'editor';
+  state.phase = 'paused';
+  editorPts = [];
+  renderEditorPanel();
+}
+function renderEditorPanel() {
+  var html = '<div class="card" style="text-align:start;padding:14px">';
+  html += '<div style="font-weight:800;margin-bottom:6px">✎ ' + t('editor') + '</div>';
+  html += '<p class="sub" style="margin:0 0 10px;font-size:12px">' + t('editorHint') + '</p>';
+  html += '<div class="row" style="margin-top:0">';
+  html += '<button class="btn" id="edUndo" style="padding:8px 14px">↶ ' + t('editorUndo') + '</button>';
+  html += '<button class="btn" id="edClear" style="padding:8px 14px">🗑 ' + t('editorClear') + '</button>';
+  html += '<button class="btn primary" id="edPlay" style="padding:8px 14px">▶ ' + t('editorPlay') + '</button>';
+  html += '<button class="btn" id="edCopy" style="padding:8px 14px">⧉ ' + t('editorCopy') + '</button>';
+  html += '<button class="btn ghost" id="edBack" style="padding:8px 14px">' + t('editorBack') + '</button>';
+  html += '</div></div>';
+  showOverlay(html, true);
+  document.getElementById('edUndo').onclick = function () { editorPts.pop(); renderEditorPanel(); };
+  document.getElementById('edClear').onclick = function () { editorPts = []; renderEditorPanel(); };
+  document.getElementById('edPlay').onclick = function () { testEditorLevel(); };
+  document.getElementById('edCopy').onclick = function () { copyEditorJson(); };
+  document.getElementById('edBack').onclick = function () { state.mode = 'game'; showMenu(); };
+}
+function editorJson() {
+  return JSON.stringify(editorPts.map(function (p) { return { x: Math.round(p.x), y: Math.round(p.y) }; }), null, 0);
+}
+function copyEditorJson() {
+  var txt = editorJson();
+  var done = function () { toast(t('copied')); };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(done, function () { toast(t('editorNotSupported')); });
+  } else { toast(t('editorNotSupported')); }
+  pushEvent({ t: 'editor-json', json: txt });
+}
+function testEditorLevel() {
+  if (editorPts.length < 3) { toast(t('editorHint')); return; }
+  var cx = 0, cy = 0;
+  for (var i = 0; i < editorPts.length; i++) { cx += editorPts[i].x; cy += editorPts[i].y; }
+  cx /= editorPts.length; cy /= editorPts.length;
+  LEVELS.push({
+    name: { ar: 'مسار مخصص', en: 'Custom path' }, speed: 30, colors: 5, supply: 45, initial: 16,
+    pal: makePal('l-ed', '#3a2f6e', '#141034', '#ffd9a8', 'dots'),
+    paths: [editorPts.map(function (p) { return { x: p.x, y: p.y }; })], launcher: { x: cx, y: cy }
+  });
+  state.mode = 'game';
+  startLevel(LEVELS.length - 1, false);
+}
+function drawEditor(ctx) {
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 8]);
+  ctx.beginPath();
+  for (var i = 0; i < editorPts.length; i++) {
+    if (i === 0) ctx.moveTo(editorPts[i].x, editorPts[i].y);
+    else ctx.lineTo(editorPts[i].x, editorPts[i].y);
+  }
+  ctx.stroke();
+  ctx.restore();
+  for (var k = 0; k < editorPts.length; k++) {
+    ctx.beginPath();
+    ctx.arc(editorPts[k].x, editorPts[k].y, k === editorPts.length - 1 ? 9 : 6, 0, 6.2832);
+    ctx.fillStyle = k === editorPts.length - 1 ? '#ff5c5c' : THEME.accent;
+    ctx.fill();
+  }
+}
+
+/* -------------------------------- input --------------------------------- */
+function pointerWorld(e) {
+  var r = g.cv.getBoundingClientRect();
+  return screenToWorld(e.clientX - r.left, e.clientY - r.top);
+}
+function aimAt(w) {
+  var s = state.shooter;
+  var dx = w.x - s.x, dy = w.y - s.y;
+  if (hypot(dx, dy) < 22) return;
+  s.angle = Math.atan2(dy, dx);
+}
+function onDown(e) {
+  if (e.button !== undefined && e.button !== 0) return;
+  var w = pointerWorld(e);
+  if (state.mode === 'editor') {
+    if (w.x > 0 && w.x < W && w.y > 0 && w.y < H) { editorPts.push({ x: w.x, y: w.y }); }
+    return;
+  }
+  if (state.phase !== 'playing') return;
+  aimAt(w);
+  shoot();
+  e.preventDefault();
+}
+function onMove(e) {
+  if (state.mode === 'editor') return;
+  if (state.phase !== 'playing') return;
+  aimAt(pointerWorld(e));
+}
+
+/* --------------------------------- loop --------------------------------- */
+function updateDemo(dt) {
+  var lv = state.level;
+  if (!lv) return;
+  for (var i = 0; i < state.tracks.length; i++) {
+    var tr = state.tracks[i], ch = tr.chain;
+    if (!ch.length) continue;
+    ch[0].dist += lv.speed * 0.45 * dt;
+    for (var k = 1; k < ch.length; k++) {
+      var want = ch[k - 1].dist - GAP;
+      if (ch[k].dist < want) ch[k].dist = want;
+    }
+    if (ch[0].dist > tr.path.len - R * 2) { startLevel(state.levelIndex, true); return; }
+  }
+  state.shooter.angle = -Math.PI / 2 + Math.sin(performance.now() / 3000) * 0.85;
+}
+var lastT = 0;
+function frame(now) {
+  var dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0;
+  lastT = now;
+  if (state.mode !== 'editor') {
+    if (state.phase === 'playing') update(dt);
+    else if (state.phase === 'menu') { updateDemo(dt); updateFx(dt); }
+    else { updateParticles(dt); updateFloaters(dt); updateFx(dt); }
+    draw(now);
+    syncHud();
+  } else {
+    draw(now);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ------------------------------- settings ------------------------------- */
+function applyLangAttrs() {
+  document.documentElement.lang = LANG;
+  document.documentElement.dir = (LANG === 'ar') ? 'rtl' : 'ltr';
+  var els = document.querySelectorAll('[data-i18n]');
+  for (var i = 0; i < els.length; i++) els[i].textContent = t(els[i].getAttribute('data-i18n'));
+  syncHud();
+}
+function setLang(l) {
+  LANG = (l === 'en') ? 'en' : 'ar';
+  save.set.lang = LANG; persist();
+  applyLangAttrs();
+  if (state.phase === 'menu') showMenu();
+  else if (state.phase === 'win') showWinOverlay();
+  else if (state.phase === 'lose') showLoseOverlay();
+  else if (state.phase === 'paused') showPauseOverlay();
+}
+function applyThemeVars() {
+  var st = document.documentElement.style;
+  st.setProperty('--accent', THEME.accent);
+  st.setProperty('--accent2', THEME.accent2);
+  st.setProperty('--bg0', THEME.bg1);
+  /* the menu is built from the same stone as the board, lit from the same top-left */
+  st.setProperty('--slabTop', mixHex(THEME.bg0, '#efe7da', 0.36));
+  st.setProperty('--slabMid', mixH(THEME.bg0, THEME.bg1, 0.10));
+  st.setProperty('--slabBot', mixH(THEME.bg0, THEME.bg1, 0.46));
+  st.setProperty('--slabEdge', 'rgba(255,232,206,.30)');
+  st.setProperty('--slabShadow', 'rgba(' + THEME.vigRgb + ',.86)');
+  st.setProperty('--btn0', mixHex(THEME.bg0, '#efe7da', 0.30));
+  st.setProperty('--btn1', mixHex(THEME.bg0, THEME.bg1, 0.40));
+  st.setProperty('--ovl0', 'rgba(' + THEME.vigRgb + ',.16)');
+  st.setProperty('--ovl1', 'rgba(' + THEME.vigRgb + ',.52)');
+  var mt = document.querySelector('meta[name="theme-color"]');
+  if (mt) mt.setAttribute('content', THEME.bg1);
+}
+function setSkin(id) {
+  var sk = skinById(id);
+  if (!skinAvailable(sk)) return false;
+  SKIN = sk;
+  save.set.theme = sk.id; persist();
+  THEME = composeTheme(state.levelIndex | 0, SKIN);
+  applyThemeVars();
+  g.bgKey = '';
+  return true;
+}
+function setTheme(id) { return setSkin(id); }
+function toggleSound() {
+  muted = !muted;
+  save.set.sound = !muted; persist();
+  syncHud();
+  if (!muted) sfx.ui();
+}
+
+/* --------------------------------- api ---------------------------------- */
+function getState() {
+  return {
+    version: VERSION,
+    phase: state.phase,
+    mode: state.mode || 'game',
+    levelIndex: state.levelIndex,
+    levelCount: LEVELS.length,
+    levelName: state.level ? state.level.name[LANG] : '',
+    score: state.score, levelScore: state.levelScore,
+    best: save.best[state.levelIndex] || 0,
+    combo: state.combo, peakCombo: state.peakCombo,
+    queueLeft: state.queue.length,
+    shots: state.shots, misses: state.misses, clears: state.clears, popped: save.totals.clears,
+    lang: LANG, theme: SKIN.id, skin: SKIN.id, room: THEME.roomId || THEME.id, dir: document.documentElement.dir,
+    achievements: save.ach.slice(), unlocked: save.unlocked, done: save.done.slice(),
+    launcher: { x: state.shooter.x, y: state.shooter.y, angle: state.shooter.angle, color: state.shooter.color, next: state.shooter.next },
+    tracks: state.tracks.map(function (tr) {
+      return {
+        len: tr.path.len, count: tr.chain.length,
+        front: tr.chain.length ? tr.chain[0].dist / tr.path.len : 0,
+        hole: posAt(tr.path, tr.path.len),
+        marbles: tr.chain.map(function (m) {
+          var p = posAt(tr.path, m.dist);
+          return { x: p.x, y: p.y, color: m.color, dist: m.dist };
+        })
+      };
+    }),
+    view: { m: g.view ? g.view.m.slice() : [], cw: g.cw, ch: g.ch, portrait: g.view ? g.view.portrait : false, dpr: g.dpr },
+    events: state.events.slice(-60)
+  };
+}
+
+window.MarbleWhirl = {
+  version: VERSION,
+  adConfig: AD_CONFIG,
+  showAd: showAd,
+  levels: LEVELS,
+  defineLevels: function (arr) {
+    if (!Array.isArray(arr) || !arr.length) return false;
+    LEVELS = arr.map(function (l) {
+      return {
+        name: l.name || { ar: 'مسار', en: 'Level' },
+        speed: +l.speed || 30, colors: clamp(+l.colors || 4, 3, 6),
+        supply: +l.supply || 45, initial: +l.initial || 16,
+        paths: (l.paths || [l.path]).map(function (p) { return p; }),
+        launcher: l.launcher || { x: W / 2, y: H / 2 }
+      };
+    });
+    save.unlocked = clamp(save.unlocked, 1, LEVELS.length);
+    return true;
+  },
+  startLevel: function (i) { startLevel(i, false); },
+  setLang: setLang,
+  setTheme: function (id) { var ok = setSkin(id); if (ok && state.phase === 'menu') showMenu(); return ok; },
+  setSkin: function (id) { var ok = setSkin(id); if (ok && state.phase === 'menu') showMenu(); return ok; },
+  toggleSound: toggleSound,
+  unlockAll: function () { save.unlocked = LEVELS.length; persist(); if (state.phase === 'menu') showMenu(); },
+  resetProgress: function () {
+    save = { v: 1, unlocked: 1, done: [], best: {}, ach: [], totals: { score: 0, clears: 0, shots: 0 }, set: save.set };
+    persist(); showMenu();
+  },
+  getState: getState,
+  editor: showEditor,
+  debug: {
+    setSpeed: function (v) { if (state.level) state.level.speed = +v || 30; },
+    addSupply: function (n) { for (var i = 0; i < (n | 0); i++) state.queue.push(ri(state.level ? state.level.colors : 4)); },
+    state: state
+  }
+};
+
+/* --------------------------------- boot --------------------------------- */
+function boot() {
+  g.cv = document.getElementById('cv');
+  g.ctx = g.cv.getContext('2d');
+  ov = document.getElementById('overlay');
+  loadSave();
+  LANG = save.set.lang;
+  muted = !save.set.sound;
+  SKIN = skinById(save.set.theme);
+  if (!skinAvailable(SKIN)) SKIN = SKINS[0];
+  THEME = composeTheme(0, SKIN);
+  applyThemeVars();
+
+  applyLangAttrs();
+  resize();
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', function () { setTimeout(resize, 150); });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
+
+  g.cv.addEventListener('pointerdown', onDown);
+  g.cv.addEventListener('pointermove', onMove);
+  g.cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  document.getElementById('btnPause').onclick = function () {
+    if (state.mode === 'editor') return;
+    if (state.phase === 'playing') { showPauseOverlay(); sfx.ui(); }
+    else if (state.phase === 'paused') resume();
+  };
+  document.getElementById('btnLang').onclick = function () { setLang(LANG === 'ar' ? 'en' : 'ar'); sfx.ui(); };
+  document.getElementById('btnSound').onclick = function () { toggleSound(); };
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+      if (state.mode === 'editor') return;
+      if (state.phase === 'playing') showPauseOverlay();
+      else if (state.phase === 'paused') resume();
+    }
+  });
+
+  startLevel(clamp(save.unlocked - 1, 0, LEVELS.length - 1), true);
+  showMenu();
+  requestAnimationFrame(frame);
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
+
+})();
+</script>
+</body>
+</html>
