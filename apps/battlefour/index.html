@@ -358,11 +358,33 @@ window.celiaSetLang = celiaSetLang;
         c.restore();
     }
 
+    /* Pawns hop between cells instead of teleporting. render() reads tween[i]
+       while a hop is in flight, so a move draws at an interpolated position. */
+    const tween = {};
+    function hopTo(p, from, to, ms, done) {
+        const i = players.indexOf(p);
+        const t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+        function frame(t) {
+            const now = (typeof t === 'number' ? t : (typeof performance !== 'undefined' ? performance.now() : Date.now()));
+            let k = (now - t0) / ms;
+            if (!(k >= 0)) k = 0;
+            if (k > 1) k = 1;
+            const e = k < 0.5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2) / 2;
+            tween[i] = { x: from[0] + (to[0]-from[0])*e, y: from[1] + (to[1]-from[1])*e - Math.sin(Math.PI*k)*10 };
+            render();
+            if (k < 1) requestAnimationFrame(frame);
+            else { delete tween[i]; if (done) done(); }
+        }
+        requestAnimationFrame(frame);
+    }
+
     function render() {
         ctx.clearRect(0,0,800,800);
         ctx.drawImage(boardBg, 0, 0, 800, 800);
-        players.slice(0, pCount).forEach(p => {
+        players.slice(0, pCount).forEach((p, i) => {
             if(p.done) return;
+            const tw = tween[i];
+            if (tw) { drawPawn(ctx, tw.x, tw.y, p.color); return; }
             const pt = p.pos === -1 ? p.spawn : path[(p.start + p.pos) % path.length];
             drawPawn(ctx, pt[0], pt[1], p.color);
         });
@@ -410,11 +432,18 @@ try{CeliaSound.play('tick')}catch(e){}
             } else setTimeout(next, 600);
         } else {
             let s = 0;
-            const stepItv = setInterval(() => {
-                p.pos++; s++; render(); playSfx(400 + (s*50), 0.05, 'triangle'); 
-                if(p.pos >= 42) { clearInterval(stepItv); celebrate(p); }
-                else if(s >= v) { clearInterval(stepItv); next(); }
-            }, 300);
+            const stepOnce = () => {
+                const from = path[(p.start + p.pos) % path.length];
+                p.pos++; s++;
+                const to = path[(p.start + p.pos) % path.length];
+                hopTo(p, from, to, 250, () => {
+                    playSfx(400 + (s*50), 0.05, 'triangle');
+                    if(p.pos >= 42) celebrate(p);
+                    else if(s >= v) next();
+                    else stepOnce();
+                });
+            };
+            stepOnce();
         }
     }
 
