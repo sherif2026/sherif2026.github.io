@@ -53,6 +53,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   background:rgba(8,11,18,.5);border:2px solid var(--edge);color:var(--ink);backdrop-filter:blur(4px)}
 .pedal:active,.pedal.on{background:rgba(240,180,41,.9);color:#14100a;border-color:#f0b429}
 .pedal.horn{width:64px;height:64px;font-size:.8rem}
+.pedal.radio{width:52px;height:52px;font-size:1.1rem;margin-inline-end:auto}
 .hint{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 118px);left:0;right:0;text-align:center;
   color:var(--dim);font-size:.78rem}
 
@@ -108,14 +109,16 @@ body.adpreview .ad-slot{display:flex}
     <div class="pill"><b id="dist">0.0</b><span>كم</span></div>
     <div class="pill trip"><b id="trip">0.0</b><span>النزلة (كم)</span></div>
     <div class="pill"><b id="coins">0</b><span>جنيه</span></div>
+    <div class="pill time hidden" id="timePill"><b id="time">0.0</b><span>ثانية</span></div>
     <button id="pauseBtn" aria-label="وقف اللعبة">⏸</button>
   </div>
   <div class="dmg"><i id="dmgBar"></i></div>
-  <div class="condrow"><span id="cond">فابريكا</span><span id="vehName">ملاكي</span></div>
+  <div class="condrow"><span id="cond">فابريكا</span><span id="vehName">ملاكي</span><span id="routeName">الدائري</span></div>
   <div id="warn" class="warn hidden">رادار قدام — هدّي</div>
   <div id="toast" class="toast"></div>
   <div class="hint" id="hint">اسحب شمال أو يمين تسوق</div>
   <div class="hud-bottom">
+    <button id="radioBtn" class="pedal radio" aria-label="الراديو">📻</button>
     <button id="hornBtn" class="pedal horn">كلاكس</button>
     <button id="brakeBtn" class="pedal">فرامل</button>
   </div>
@@ -130,7 +133,9 @@ body.adpreview .ad-slot{display:flex}
     <div class="stat"><b id="mCoins">0</b><span>جنيهاتك</span></div>
     <div class="stat"><b id="mDaily">—</b><span>تحدي النهاردة</span></div>
   </div>
-  <button id="playBtn" class="big">يلا بينا</button>
+  <button id="playBtn" class="big">وردية — اشتغل واكسب</button>
+  <button id="freeBtn" class="big ghost">فري رووم</button>
+  <button id="timeBtn" class="big ghost">تحدي الوقت</button>
   <button id="dailyBtn" class="big ghost">تحدي اليوم</button>
   <button id="garageBtn" class="big ghost">الجراج</button>
   <a class="link" href="https://sherif2026.github.io/">باقي الألعاب والتطبيقات</a>
@@ -149,6 +154,11 @@ body.adpreview .ad-slot{display:flex}
     <div class="row"><div class="nm">الموتور — سرعة أخير</div><div class="lv" id="lv-engine"></div><button class="buy" data-up="engine"></button></div>
     <div class="row"><div class="nm">الفرامل — بتوقف أسرع</div><div class="lv" id="lv-brake"></div><button class="buy" data-up="brake"></button></div>
     <div class="row"><div class="nm">التماسك — الدركسيون</div><div class="lv" id="lv-grip"></div><button class="buy" data-up="grip"></button></div>
+  </div>
+  <div class="card">
+    <h3>الطريق والتحكم</h3>
+    <div id="routeList"></div>
+    <div class="row"><div class="nm">الدركسيون بالتيلت</div><button class="buy" id="tiltBtn">مقفول</button></div>
   </div>
   <div class="card">
     <h3>لون العربية</h3>
@@ -356,8 +366,17 @@ const AUD = {
 /* ---------------- music (synthesised, original) ----------------
    A short oriental-flavoured loop: plucked melody in D minor pentatonic,
    bass drone and a darbuka-style percussion pattern. No samples. */
+const TRACKS = [
+  { id: 'shaabi', name: 'شعبي', bpm: 100, root: 146.83, wave: 'triangle',
+    scale: [0, 3, 5, 7, 10, 12, 10, 7], bassEvery: 4, kickEvery: 8, hatEvery: 2, bass: 73.42 },
+  { id: 'desert', name: 'صحراوي', bpm: 128, root: 110.0, wave: 'sawtooth',
+    scale: [0, 7, 10, 12, 15, 12, 10, 7], bassEvery: 2, kickEvery: 4, hatEvery: 1, bass: 55.0 },
+  { id: 'corniche', name: 'كورنيش', bpm: 74, root: 130.81, wave: 'sine',
+    scale: [0, 4, 7, 11, 12, 11, 7, 4], bassEvery: 8, kickEvery: 16, hatEvery: 4, bass: 65.41 }
+];
 const MUSIC = {
-  playing: false, timer: null, nextT: 0, step: 0, bpm: 94,
+  playing: false, timer: null, nextT: 0, step: 0, track: 0,
+  get cfg() { return TRACKS[clamp(this.track | 0, 0, TRACKS.length - 1)]; },
   start() {
     if (!AUD.ready || this.playing) return;
     this.playing = true; this.step = 0;
@@ -369,15 +388,20 @@ const MUSIC = {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
   },
+  setTrack(i) {
+    this.track = ((i % TRACKS.length) + TRACKS.length) % TRACKS.length;
+    if (this.playing) { this.stop(); this.start(); }
+    return this.cfg;
+  },
   pluck(freq, t, dur, gain, type) {
     const ctx = AUD.ctx;
     const o = ctx.createOscillator(); o.type = type || 'triangle'; o.frequency.value = freq;
     const f = ctx.createBiquadFilter(); f.type = 'lowpass';
-    f.frequency.setValueAtTime(2800, t);
+    f.frequency.setValueAtTime(2600, t);
     f.frequency.exponentialRampToValueAtTime(650, t + dur);
     const g = ctx.createGain();
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(gain, t + 0.01);
+    g.gain.linearRampToValueAtTime(gain, t + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(f); f.connect(g); g.connect(AUD.master);
     o.start(t); o.stop(t + dur + 0.02);
@@ -398,7 +422,7 @@ const MUSIC = {
     o.frequency.setValueAtTime(105, t);
     o.frequency.exponentialRampToValueAtTime(42, t + 0.16);
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0.16, t);
+    g.gain.setValueAtTime(0.15, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
     o.connect(g); g.connect(AUD.master);
     o.start(t); o.stop(t + 0.22);
@@ -406,20 +430,18 @@ const MUSIC = {
   sched() {
     const ctx = AUD.ctx;
     if (!ctx) return;
-    const spb = 60 / this.bpm / 2;                    // eighth notes
-    const mel = [293.66, 349.23, 392.0, 440.0, 523.25, 440.0, 392.0, 349.23];
+    const c = this.cfg;
+    const spb = 60 / c.bpm / 2;                       // eighth notes
     while (this.nextT < ctx.currentTime + 0.35) {
       const s = this.step % 16;
       const bar = Math.floor(this.step / 16);
-      if (s === 0 || s === 6 || s === 10) this.pluck(73.42, this.nextT, 0.5, 0.075, 'sawtooth');
-      if (s % 2 === 0) {
-        const n = mel[((s / 2) + bar) % mel.length];
-        this.pluck(n, this.nextT, 0.3, 0.028, 'triangle');
-      }
-      if (s === 4 || s === 12) this.pluck(587.33, this.nextT, 0.22, 0.02, 'triangle');
-      if (s % 8 === 0) this.kick(this.nextT);
-      if (s % 4 === 2) this.noiseHit(this.nextT, 7200, 2.2, 0.035, 0.06);
-      if (s === 7 || s === 15) this.noiseHit(this.nextT, 2200, 3, 0.05, 0.09);
+      if (s % c.bassEvery === 0) this.pluck(c.bass, this.nextT, 0.5, 0.07, 'sawtooth');
+      const deg = c.scale[((s / 2) | 0) % c.scale.length];
+      if (s % 2 === 0) this.pluck(c.root * Math.pow(2, deg / 12), this.nextT, 0.3, 0.028, c.wave);
+      if (s === 6 || s === 14) this.pluck(c.root * 2 * Math.pow(2, c.scale[(bar + 2) % c.scale.length] / 12), this.nextT, 0.24, 0.018, c.wave);
+      if (s % c.kickEvery === 0) this.kick(this.nextT);
+      if (s % c.hatEvery === 0) this.noiseHit(this.nextT, 7200, 2.2, 0.03, 0.055);
+      if (s === 7 || s === 15) this.noiseHit(this.nextT, 2200, 3, 0.045, 0.09);
       this.nextT += spb;
       this.step++;
     }
@@ -861,6 +883,44 @@ for (let i = 0; i < 4; i++) {
   scene.add(g); kiosks.push({ mesh: g, z: g.position.z });
 }
 
+
+/* ---- kilometre markers: the plate is redrawn with the real kilometre ---- */
+const KM_POSTS = [];
+(function () {
+  const postGeo = new THREE.CylinderGeometry(0.07, 0.07, 1.5, 6);
+  const postMat = new THREE.MeshLambertMaterial({ color: 0xe4e4dc });
+  for (let i = 0; i < 5; i++) {
+    const g = new THREE.Group();
+    const post = new THREE.Mesh(postGeo, postMat);
+    post.position.y = 0.75; g.add(post);
+    const c = cnv(128, 64), x = c.getContext('2d');
+    const t = new THREE.CanvasTexture(c);
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.48),
+      new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide }));
+    plate.position.y = 1.58; g.add(plate);
+    const side = i % 2 ? 1 : -1;
+    g.position.set(side * (ROAD_W / 2 + 5.4), 0, -SPAN + (i / 5) * SPAN);
+    g.rotation.y = side > 0 ? -0.4 : 0.4;
+    scene.add(g);
+    KM_POSTS.push({ mesh: g, c, ctx: x, tex: t, z: g.position.z });
+  }
+})();
+function drawKm(p, km) {
+  const x = p.ctx;
+  x.fillStyle = '#f6f6f0'; x.fillRect(0, 0, 128, 64);
+  x.fillStyle = '#1b1b1b';
+  x.font = '900 38px "Noto Kufi Arabic", Tahoma, Arial, sans-serif';
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(km + ' كم', 64, 34, 118);
+  p.tex.needsUpdate = true;
+}
+function refreshKmPosts(distance) {
+  KM_POSTS.forEach((p) => {
+    const km = Math.max(1, Math.round((distance - p.mesh.position.z) / 1000));
+    drawKm(p, km);
+  });
+}
+
 /* ---- overpasses ---- */
 const overpasses = [];
 for (let i = 0; i < 2; i++) {
@@ -986,7 +1046,22 @@ const VEHICLES = {
   }
 };
 function V() { return VEHICLES[save.vehicle || 'sedan'] || VEHICLES.sedan; }
+
+const ROUTES = [
+  { id: 'ring', name: 'الدائري', full: 'الطريق الدائري', exit: 'نزلة المعادي' },
+  { id: 'ismaili', name: 'الإسماعيلي', full: 'طريق الإسماعيلية', exit: 'نزلة الشروق' },
+  { id: 'shubra', name: 'شبرا-بنها', full: 'طريق شبرا بنها الحر', exit: 'نزلة قليوب' },
+  { id: 'awsaty', name: 'الأوسطي', full: 'الطريق الأوسطي', exit: 'نزلة حدائق أكتوبر' }
+];
+function RT() { return ROUTES[save.route || 0] || ROUTES[0]; }
 function ownedList() { if (!Array.isArray(save.owned)) save.owned = ['sedan']; return save.owned; }
+
+function shade(hex, f) {
+  const c = new THREE.Color(hex);
+  const hsl = {}; c.getHSL(hsl);
+  c.setHSL(hsl.h, Math.max(0, hsl.s - f * 0.25), clamp(hsl.l + f, 0.04, 0.96));
+  return '#' + c.getHexString();
+}
 
 /* ---------------- player car ---------------- */
 const SEDAN_WHEELS = [
@@ -997,24 +1072,26 @@ const SEDAN_WHEELS = [
 ];
 function sedanParts(bodyColor, opts) {
   opts = opts || {};
+  const dmg = opts.damage || 0;
+  const paint = dmg === 2 ? shade(bodyColor, -0.22) : dmg === 1 ? shade(bodyColor, -0.1) : bodyColor;
   const parts = [
     // body, sills, belt line
-    { w: 1.88, h: 0.52, d: 4.4, y: 0.6, c: bodyColor },
+    { w: 1.88, h: 0.52, d: 4.4, y: 0.6, c: paint },
     { w: 1.92, h: 0.1, d: 3.1, y: 0.36, c: '#2b2f36' },
-    { w: 1.84, h: 0.06, d: 4.3, y: 0.88, c: bodyColor },
+    { w: 1.84, h: 0.06, d: 4.3, y: 0.88, c: paint },
     // greenhouse
-    { w: 1.6, h: 0.5, d: 1.7, y: 1.05, z: -0.25, c: bodyColor },
+    { w: 1.6, h: 0.5, d: 1.7, y: 1.05, z: -0.25, c: paint },
     { w: 1.64, h: 0.26, d: 1.4, y: 1.1, z: -0.3, c: '#141c26' },
-    { w: 1.5, h: 0.06, d: 1.28, y: 1.31, z: -0.3, c: bodyColor },
+    { w: 1.5, h: 0.06, d: 1.28, y: 1.31, z: -0.3, c: paint },
     // big sloping rear screen, then the boot deck
     { w: 1.46, h: 0.56, d: 0.06, y: 1.04, z: 0.44, rx: 0.78, c: '#141c26' },
     { w: 1.42, h: 0.42, d: 0.06, y: 1.02, z: -1.06, rx: -0.55, c: '#141c26' },
-    { w: 1.84, h: 0.06, d: 1.15, y: 0.9, z: 1.52, c: bodyColor },
+    { w: 1.84, h: 0.06, d: 1.15, y: 0.9, z: 1.52, c: paint },
     // rear panel, lights, bumper, plate
-    { w: 1.84, h: 0.4, d: 0.1, y: 0.7, z: 2.12, c: bodyColor },
+    { w: 1.84, h: 0.4, d: 0.1, y: 0.7, z: 2.12, c: paint },
     { w: 0.46, h: 0.16, d: 0.07, x: 0.6, y: 0.76, z: 2.16, c: '#c1272d' },
     { w: 0.46, h: 0.16, d: 0.07, x: -0.6, y: 0.76, z: 2.16, c: '#c1272d' },
-    { w: 1.86, h: 0.2, d: 0.22, y: 0.46, z: 2.14, c: '#3a3f47' },
+    ...(dmg >= 2 ? [] : [{ w: 1.86, h: 0.2, d: 0.22, y: 0.46, z: 2.14, c: '#3a3f47' }]),
     { w: 1.86, h: 0.2, d: 0.22, y: 0.46, z: -2.14, c: '#3a3f47' },
     { w: 0.52, h: 0.15, d: 0.05, y: 0.58, z: 2.2, c: '#f2f2ee' },
     // headlights
@@ -1025,6 +1102,20 @@ function sedanParts(bodyColor, opts) {
     { w: 0.18, h: 0.1, d: 0.24, x: -0.9, y: 1.0, z: -0.9, c: bodyColor },
     ...(opts.noWheels ? [] : SEDAN_WHEELS)
   ];
+  if (dmg >= 1) {
+    // primer patches, a dented door and a scuffed boot
+    parts.push({ w: 0.95, h: 0.3, d: 0.07, x: 0.5, y: 0.62, z: 1.15, c: '#9aa0a6' });
+    parts.push({ w: 0.75, h: 0.28, d: 0.07, x: -0.55, y: 0.6, z: -0.55, c: '#9aa0a6' });
+    parts.push({ w: 1.1, h: 0.1, d: 0.45, y: 0.92, z: 1.62, c: '#8b9096' });
+    parts.push({ w: 0.5, h: 0.12, d: 0.06, x: -0.3, y: 0.66, z: 2.16, c: '#7e848a' });
+  }
+  if (dmg >= 2) {
+    // missing bumper, dead headlight, crumpled wing, roof dent
+    parts.push({ w: 0.62, h: 0.4, d: 0.12, x: -0.66, y: 0.72, z: 2.02, c: '#6d7278' });
+    parts.push({ w: 0.44, h: 0.18, d: 0.09, x: -0.62, y: 0.72, z: -2.22, c: '#242428' });
+    parts.push({ w: 0.34, h: 0.3, d: 0.5, x: 0.82, y: 0.62, z: -1.9, c: '#7a7f85' });
+    parts.push({ w: 1.2, h: 0.1, d: 0.35, y: 1.34, z: -0.1, c: '#8d9298' });
+  }
   if (opts.taxi) {
     parts.push({ w: 1.9, h: 0.24, d: 1.1, y: 0.4, z: -1.5, c: '#1b1b1b' });
     parts.push({ w: 0.9, h: 0.24, d: 0.3, y: 1.42, z: -0.35, c: '#f0c419' });
@@ -1133,7 +1224,7 @@ const SHADOW_MAT = new THREE.MeshBasicMaterial({ map: blobShadow(), transparent:
 
 const player = {
   group: new THREE.Group(),
-  len: 4.4, w: 1.9,
+  len: 4.4, w: 1.9, stage: 0,
   body: null,
   wheels: [],
   x: 0, vx: 0, speed: 0, kmh: 0,
@@ -1150,7 +1241,7 @@ function buildPlayerMesh() {
   let geo;
   if (veh.id === 'tuk') geo = mergeParts(tukParts(color));
   else if (veh.id === 'micro') geo = mergeParts(microbusParts(color));
-  else geo = mergeParts(sedanParts(color, { noWheels: true }));
+  else geo = mergeParts(sedanParts(color, { noWheels: true, damage: player.stage || 0 }));
   const body = new THREE.Mesh(geo, matVertex);
   player.body = body;
   player.group.add(body);
@@ -1253,13 +1344,17 @@ function spawnCoinRow() {
 const G = {
   state: 'menu',      // menu | playing | paused | over
   tripIndex: 0, tripEnd: 0.8, tripStart: 0,
+  mode: 'shift', targetKm: 3, elapsed: 0,
   runCoins: 0, distance: 0, km: 0,
   bestThisRun: 0, daily: false, continueUsed: false,
   lastT: 0, fps: 0, frames: 0, fpsT: 0, slowT: 0,
   radarWarn: 0, shake: 0, hintShown: false, timeAcc: 0
 };
 
-function maxSpeed() { return (V().kmh + save.up.engine * 14) / 3.6; }
+function maxSpeed() {
+  const base = (V().kmh + save.up.engine * 14) / 3.6;
+  return (G.mode === 'free' && player.damage >= 100) ? base * 0.72 : base;
+}
 function accelRate() { return V().accel + save.up.engine * 0.9; }
 function brakeRate() { return V().brake + save.up.brake * 5.5; }
 function gripRate() { return V().grip + save.up.grip * 2.2; }
@@ -1286,16 +1381,19 @@ function arrive() {
   nextTrip();
 }
 
-function resetRun(daily) {
+function resetRun(mode) {
   G.state = 'playing';
+  G.daily = mode === 'daily';
+  G.mode = mode === 'free' ? 'free' : mode === 'time' ? 'time' : 'shift';
+  G.elapsed = 0; G.targetKm = 3;
   G.distance = 0; G.km = 0; G.runCoins = 0; G.continueUsed = false;
-  G.daily = !!daily;
   G.radarWarn = 0; G.shake = 0;
   G.tripIndex = 0; G.tripStart = 0; G.tripEnd = 0.8;
+  player.stage = -1;
   player.x = LANES[1]; player.vx = 0; player.speed = 0; player.kmh = 0;
   player.steer = 0; player.steerInput = 0; player.brake = 0;
   player.damage = 0; player.invuln = 1.2; player.crashCount = 0;
-  R = daily ? mulberry32(dailySeed()) : Math.random;
+  R = G.daily ? mulberry32(dailySeed()) : Math.random;
   clearTraffic(false);
   resetCoins();
   for (let i = 0; i < TRAFFIC_MAX; i++) {
@@ -1307,6 +1405,10 @@ function resetRun(daily) {
   for (let i = 0; i < 3; i++) spawnCoinRow();
   radars.forEach((r, i) => { r.z = -SPAN * (0.5 + i * 0.4); r.armed = true; });
   SKY.set(0.25);
+  refreshKmPosts(0);
+  $('#trip').parentElement.classList.toggle('hidden', G.mode !== 'shift');
+  $('#timePill').classList.toggle('hidden', G.mode !== 'time');
+  $('#routeName').textContent = RT().name;
   persist();
 }
 
@@ -1315,6 +1417,24 @@ function dailySeed() {
   return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 }
 function todayKey() { return String(dailySeed()); }
+
+/* ---------------- tilt steering ---------------- */
+const TILT = { on: false, base: null, value: 0, attached: false };
+function attachTilt() {
+  if (TILT.attached) return;
+  TILT.attached = true;
+  addEventListener('deviceorientation', (e) => {
+    if (e.gamma === null || e.gamma === undefined) return;
+    if (TILT.base === null) TILT.base = e.gamma;
+    TILT.value = clamp((e.gamma - TILT.base) / 22, -1, 1);
+  });
+}
+function enableTilt() {
+  TILT.on = true;
+  if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) {
+    DeviceOrientationEvent.requestPermission().then((r) => { if (r === 'granted') attachTilt(); else TILT.on = false; }).catch(() => { TILT.on = false; });
+  } else attachTilt();
+}
 
 /* ---------------- input ---------------- */
 const keys = {};
@@ -1395,7 +1515,12 @@ function hideHint() {
 function updateHUD() {
   $('#kmh').textContent = Math.round(player.kmh);
   $('#dist').textContent = G.km.toFixed(1);
-  $('#trip').textContent = Math.max(0, G.tripEnd - G.km).toFixed(1);
+  if (G.mode === 'time') {
+    $('#time').textContent = G.elapsed.toFixed(1);
+    $('#trip').textContent = Math.max(0, G.targetKm - G.km).toFixed(1);
+  } else {
+    $('#trip').textContent = Math.max(0, G.tripEnd - G.km).toFixed(1);
+  }
   $('#coins').textContent = G.runCoins;
   $('#dmgBar').style.width = clamp(player.damage, 0, 100) + '%';
   const c = $('#cond');
@@ -1419,13 +1544,23 @@ function updatePlayer(dt) {
   player.distance += player.speed * dt;
   G.distance = player.distance;
   G.km = player.distance / 1000;
-  if (G.km >= G.tripEnd) arrive();
+
+  // damage stage drives the model: a factory car should not stay factory fresh
+  const stage = player.damage < 34 ? 0 : player.damage < 67 ? 1 : 2;
+  if (stage !== player.stage) { player.stage = stage; buildPlayerMesh(); }
+
+  if (G.mode === 'time') {
+    G.elapsed += dt;
+    if (G.km >= G.targetKm) endRun('finish');
+  } else if (G.mode === 'shift' && G.km >= G.tripEnd) {
+    arrive();
+  }
 
   // steering input: keyboard + drag
   let kSteer = 0;
   if (keys['arrowleft'] || keys['a']) kSteer -= 1;
   if (keys['arrowright'] || keys['d']) kSteer += 1;
-  const raw = clamp(kSteer + dragSteer, -1, 1);
+  const raw = clamp(kSteer + dragSteer + (TILT.on ? TILT.value : 0), -1, 1);
   player.steerInput = raw;
   player.steer = lerp(player.steer, raw, Math.min(1, dt * 12));
 
@@ -1596,8 +1731,12 @@ function crash(c) {
   sparkBurst(player.x, 0.7, 0);
   AUD.crash();
   if (navigator.vibrate) navigator.vibrate(90);
-  if (player.damage >= 100) endRun('damage');
-  else toast('خبطة! ' + Math.round(player.damage) + '%', '#e4572e');
+  if (player.damage >= 100) {
+    if (G.mode === 'free') {
+      player.damage = 100;
+      toast('العربية تعبانة — بس المشوار مفتوح', '#e4572e');
+    } else endRun('damage');
+  } else toast('خبطة! ' + Math.round(player.damage) + '%', '#e4572e');
 }
 
 /* ---------------- update: world scroll ---------------- */
@@ -1628,6 +1767,15 @@ function updateWorld(dt) {
       if (p.mesh.position.z > 40) p.mesh.position.z -= SPAN + 20;
       if (p.z !== undefined) p.z = p.mesh.position.z;
     });
+  });
+
+  // kilometre posts
+  KM_POSTS.forEach((p) => {
+    p.mesh.position.z += dz;
+    if (p.mesh.position.z > 40) {
+      p.mesh.position.z -= SPAN + 20;
+      drawKm(p, Math.max(1, Math.round((player.distance - p.mesh.position.z) / 1000)));
+    }
   });
 
   // radar check as we pass it
@@ -1716,6 +1864,13 @@ function endRun(reason) {
   player.speed = 0;
 
   const km = G.km;
+  let newRecord = false;
+  if (G.mode === 'time' && reason === 'finish') {
+    if (!save.bestTimes) save.bestTimes = {};
+    const key = RT().id;
+    const prev = save.bestTimes[key];
+    if (!prev || G.elapsed < prev) { save.bestTimes[key] = +G.elapsed.toFixed(2); newRecord = true; }
+  }
   save.coins += G.runCoins;
   save.totalKm += km;
   save.runs++;
@@ -1727,10 +1882,17 @@ function endRun(reason) {
   }
   persist();
 
-  $('#overTitle').textContent = reason === 'damage' ? 'العربية بايظة' : 'خلص المشوار';
-  $('#overSub').textContent = reason === 'damage'
-    ? 'خبطت كتير. الورشة بتحتاج فلوس.'
-    : 'مشوارك خلص.';
+  if (G.mode === 'time' && reason === 'finish') {
+    $('#overTitle').textContent = 'خلصت الـ3 كم';
+    const bt = save.bestTimes && save.bestTimes[RT().id];
+    $('#overSub').textContent = G.elapsed.toFixed(1) + ' ثانية' + (newRecord ? ' — رقم قياسي جديد على ' + RT().name : ' — أحسن وقت: ' + (bt || 0) + ' ثانية');
+  } else if (G.mode === 'free') {
+    $('#overTitle').textContent = 'خلصت الفري رووم';
+    $('#overSub').textContent = 'مشيت ' + km.toFixed(1) + ' كم في ' + RT().name;
+  } else {
+    $('#overTitle').textContent = reason === 'damage' ? 'العربية بايظة' : 'خلص المشوار';
+    $('#overSub').textContent = reason === 'damage' ? 'خبطت كتير. الورشة بتحتاج فلوس.' : 'مشوارك خلص.';
+  }
   $('#oDist').textContent = km.toFixed(1);
   $('#oCoins').textContent = G.runCoins;
   $('#oBest').textContent = save.bestKm.toFixed(1);
@@ -1771,6 +1933,32 @@ function refreshMenu() {
     btn.textContent = lv >= 3 ? 'تمام' : price + ' جنيه';
     btn.disabled = lv >= 3 || save.coins < price;
   });
+  const rl = $('#routeList');
+  if (rl) {
+    rl.innerHTML = '';
+    ROUTES.forEach((r, i) => {
+      const row = document.createElement('div'); row.className = 'row';
+      const nm = document.createElement('div'); nm.className = 'nm';
+      const bt = save.bestTimes && save.bestTimes[r.id];
+      nm.innerHTML = '<b>' + r.full + '</b>';
+      const d = document.createElement('div'); d.className = 'tiny'; d.style.textAlign = 'start';
+      d.textContent = r.exit + (bt ? ' · أحسن وقت: ' + bt + ' ث' : '');
+      nm.appendChild(d);
+      const b = document.createElement('button'); b.className = 'buy';
+      if ((save.route || 0) === i) { b.textContent = 'ماشي هنا'; b.disabled = true; }
+      else { b.textContent = 'امشي هنا'; b.onclick = () => { save.route = i; persist(); refreshMenu(); refreshKmPosts(G.distance || 0); }; }
+      row.appendChild(nm); row.appendChild(b); rl.appendChild(row);
+    });
+  }
+  const tb = $('#tiltBtn');
+  if (tb) {
+    tb.textContent = save.tilt ? 'شغّال' : 'مقفول';
+    tb.onclick = () => {
+      save.tilt = !save.tilt; persist();
+      if (save.tilt) enableTilt();
+      tb.textContent = save.tilt ? 'شغّال' : 'مقفول';
+    };
+  }
   const vl = $('#vehList');
   if (vl) {
     vl.innerHTML = '';
@@ -1825,11 +2013,12 @@ function showScreen(id) {
   ['menu', 'garage', 'paused', 'over'].forEach((s) => $('#' + s).classList.toggle('hidden', s !== id));
 }
 
-function startGame(daily) {
+function startGame(mode) {
   AUD.init();
+  if (save.tilt) enableTilt();
   showScreen(null);
   $('#hud').classList.remove('hidden');
-  resetRun(daily);
+  resetRun(mode);
   MUSIC.start();
   G.hintShown = false;
   $('#hint').style.opacity = '1';
@@ -1895,14 +2084,16 @@ function boot() {
   refreshMenu();
   SKY.set(0.25);
 
-  $('#playBtn').onclick = () => { AUD.init(); startGame(false); };
-  $('#dailyBtn').onclick = () => { AUD.init(); startGame(true); };
+  $('#playBtn').onclick = () => { AUD.init(); startGame('shift'); };
+  $('#freeBtn').onclick = () => { AUD.init(); startGame('free'); };
+  $('#timeBtn').onclick = () => { AUD.init(); startGame('time'); };
+  $('#dailyBtn').onclick = () => { AUD.init(); startGame('daily'); };
   $('#garageBtn').onclick = () => { showScreen('garage'); refreshMenu(); };
   $('#garageBack').onclick = () => { showScreen('menu'); refreshMenu(); };
   $('#pauseBtn').onclick = togglePause;
   $('#resumeBtn').onclick = togglePause;
   $('#quitBtn').onclick = () => { G.state = 'menu'; showScreen('menu'); $('#hud').classList.add('hidden'); refreshMenu(); };
-  $('#againBtn').onclick = () => { startGame(G.daily); };
+  $('#againBtn').onclick = () => { startGame(G.daily ? 'daily' : G.mode); };
   $('#overMenu').onclick = () => { G.state = 'menu'; showScreen('menu'); $('#hud').classList.add('hidden'); refreshMenu(); };
   $('#continueBtn').onclick = continueRun;
   document.querySelectorAll('.buy').forEach((b) => {
@@ -1917,9 +2108,23 @@ function boot() {
   $('#muteBtn').onclick = () => {
     AUD.setMuted(!save.muted);
     $('#muteBtn').textContent = save.muted ? '🔇' : '🔊';
+  MUSIC.track = save.track || 0;
+  $('#radioBtn').onclick = () => {
+    AUD.init();
+    const tr = MUSIC.setTrack((MUSIC.track + 1));
+    save.track = MUSIC.track; persist();
+    toast('راديو: ' + tr.name, '#3fd0c9');
+  };
     if (save.muted) MUSIC.stop(); else if (G.state === 'playing') MUSIC.start();
   };
   $('#muteBtn').textContent = save.muted ? '🔇' : '🔊';
+  MUSIC.track = save.track || 0;
+  $('#radioBtn').onclick = () => {
+    AUD.init();
+    const tr = MUSIC.setTrack((MUSIC.track + 1));
+    save.track = MUSIC.track; persist();
+    toast('راديو: ' + tr.name, '#3fd0c9');
+  };
 
   // expose a small handle for testing and for the SEO pages
   window.ZAHMA = {
