@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23f0b429'/%3E%3C/svg%3E">
 <title>السواقة في مصر — لعبة سواقة 3D على طرق مصر</title>
 <meta name="description" content="السواقة في مصر: لعبة سواقة 3D في المتصفح على طرق مصر — ميكروباصات وتكاتك ورادارات. العب على الموبايل من غير تحميل.">
 <meta name="theme-color" content="#0b0f18">
@@ -57,8 +58,46 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 .hint{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 118px);left:0;right:0;text-align:center;
   color:var(--dim);font-size:.78rem}
 
+/* ---------- hud extras ---------- */
+@media (max-width:430px){
+  .hud-top{gap:5px;padding-inline:6px}
+  .hud-top .pill{padding:5px 7px}
+  .hud-top .pill b{font-size:15px}
+  .hud-top .pill span{font-size:9px}
+  .mute{width:36px;height:36px;font-size:15px}
+  #pauseBtn{width:32px;height:32px;margin-inline-start:0}
+}
+.compass{display:inline-flex;align-items:center;justify-content:center;width:30px;height:22px;border-radius:6px;
+ background:rgba(255,255,255,.12);font-size:12px;font-weight:800;color:#e9f2fa}
+.mission{position:fixed;top:104px;left:14px;right:14px;height:6px;border-radius:99px;background:rgba(255,255,255,.12);overflow:visible;z-index:6}
+.mission i{display:block;height:100%;width:0%;background:#3fd0c9;border-radius:99px;transition:width .3s}
+.mission{overflow:hidden}
+.mission span{position:absolute;right:0;top:-18px;font-size:11px;color:#cfe0ee;text-shadow:0 1px 2px #000}
+.pedal.sig{width:52px;height:52px;font-size:20px}
+#setBtn{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font-size:17px}
+#setPanel{position:fixed;inset:auto 14px 120px 14px;z-index:9;background:rgba(12,20,30,.96);border:1px solid rgba(255,255,255,.12);
+ border-radius:16px;padding:14px;display:none;flex-direction:column;gap:10px}
+#setPanel.on{display:flex}
+#setPanel button{padding:10px;border-radius:10px;background:rgba(255,255,255,.1);color:#fff;font-size:14px}
+
+/* ---------- road picker ---------- */
+.roads{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;max-width:330px;margin:2px 0 10px}
+.roadbtn{font-size:12px;padding:7px 11px;border-radius:99px;background:rgba(255,255,255,.08);
+ color:#cfe0ee;border:1px solid rgba(255,255,255,.12)}
+.roadbtn.on{background:#f0b429;color:#20180a;border-color:#f0b429;font-weight:800}
+
+/* ---------- boot ---------- */
+#boot{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ background:#0d1520;transition:opacity .45s ease;gap:14px}
+#boot.gone{opacity:0;pointer-events:none}
+.bootlogo{font-size:26px;font-weight:900;color:#fff}
+.bootlogo span{color:#f0b429}
+.bootbar{width:62%;max-width:280px;height:8px;border-radius:99px;background:#22303f;overflow:hidden}
+.bootbar i{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#f0b429,#ffd166);transition:width .2s}
+.bootpct{font-size:13px;color:#8fa4b8;font-variant-numeric:tabular-nums}
+
 /* ---------- screens ---------- */
-.screen{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;
+.screen{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:52px 16px 26px;overflow-y:auto;-webkit-overflow-scrolling:touch;
   gap:14px;padding:22px;background:radial-gradient(120% 90% at 50% 0%,rgba(11,15,24,.72),rgba(6,8,13,.94));overflow:auto}
 .logo{font-size:2.2rem;font-weight:900;letter-spacing:-1px;color:#fff;text-shadow:0 6px 26px rgba(228,87,46,.45);line-height:1}
 .logo span{color:var(--gold)}
@@ -102,6 +141,12 @@ body.adpreview .ad-slot{display:flex}
 <canvas id="c"></canvas>
 <button id="muteBtn" class="mute" aria-label="الصوت">🔊</button>
 
+<div id="boot">
+  <div class="bootlogo">السواقة في <span>مصر</span></div>
+  <div class="bootbar"><i id="bootFill"></i></div>
+  <div class="bootpct" id="bootPct">0%</div>
+</div>
+
 <!-- ================= HUD ================= -->
 <div id="hud" class="hidden">
   <div class="hud-top">
@@ -113,15 +158,27 @@ body.adpreview .ad-slot{display:flex}
     <button id="pauseBtn" aria-label="وقف اللعبة">⏸</button>
   </div>
   <div class="dmg"><i id="dmgBar"></i></div>
-  <div class="condrow"><span id="cond">فابريكا</span><span id="vehName">ملاكي</span><span id="routeName">الدائري</span></div>
+  <div class="condrow"><span id="cond">فابريكا</span><span id="vehName">ملاكي</span><span id="routeName">الدائري</span>
+    <span class="compass" id="compass">N</span></div>
+  <div class="mission"><span id="missionTxt">المشوار 0.0 / 2.0 كم</span><i id="missionBar"></i></div>
   <div id="warn" class="warn hidden">رادار قدام — هدّي</div>
   <div id="toast" class="toast"></div>
   <div class="hint" id="hint">اسحب شمال أو يمين تسوق</div>
   <div class="hud-bottom">
+    <button id="setBtn" class="pedal sig" aria-label="الإعدادات">⚙</button>
     <button id="radioBtn" class="pedal radio" aria-label="الراديو">📻</button>
+    <button id="signalL" class="pedal sig" aria-label="إشارة شمال">↰</button>
+    <button id="hazardBtn" class="pedal sig" aria-label="هزّاز">⚠</button>
+    <button id="signalR" class="pedal sig" aria-label="إشارة يمين">↱</button>
     <button id="hornBtn" class="pedal horn">كلاكس</button>
     <button id="brakeBtn" class="pedal">فرامل</button>
   </div>
+</div>
+
+<div id="setPanel">
+  <button id="setSound">الصوت: شغال</button>
+  <button id="setQuality">الجودة: عالية</button>
+  <button id="setClose">قفل</button>
 </div>
 
 <!-- ================= MENU ================= -->
@@ -133,6 +190,7 @@ body.adpreview .ad-slot{display:flex}
     <div class="stat"><b id="mCoins">0</b><span>جنيهاتك</span></div>
     <div class="stat"><b id="mDaily">—</b><span>تحدي النهاردة</span></div>
   </div>
+  <div class="roads" id="roadPick" aria-label="اختار الطريق"></div>
   <button id="playBtn" class="big">وردية — اشتغل واكسب</button>
   <button id="freeBtn" class="big ghost">فري رووم</button>
   <button id="timeBtn" class="big ghost">تحدي الوقت</button>
@@ -4633,6 +4691,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 } )();
 
 </script>
+<script>window.ZAHMA_BYTES={"sprites/cars/bus.webp": 17782, "sprites/cars/bus_red.webp": 17762, "sprites/cars/microbus.webp": 19112, "sprites/cars/police.webp": 16440, "sprites/cars/sedan.webp": 14456, "sprites/cars/taxi.webp": 17310, "sprites/cars/truck.webp": 17744, "sprites/cars/tuk.webp": 24244, "sprites/bld/facade1.webp": 55134, "sprites/bld/facade2.webp": 56456, "sprites/bld/facade3.webp": 53964, "hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr": 1435119};</script>
 <script>
 /* ============================================================
    زحمة · Zahma — a browser driving game on Egyptian roads.
@@ -5174,7 +5233,54 @@ const SPRITE = {
   },
   tex: {}, failed: {}
 };
+/* ---- first-load progress, counted in real bytes ---- */
+const LOAD = {
+  got: 0, total: 0, fill: null, pct: null, done: false,
+  known() {
+    const m = (typeof window !== 'undefined' && window.ZAHMA_BYTES) || {};
+    let n = 0;
+    Object.keys(m).forEach((k) => { n += m[k]; });
+    return n;
+  },
+  start() {
+    this.total = this.known();
+    this.fill = document.getElementById('bootFill');
+    this.pct = document.getElementById('bootPct');
+    this.paint();
+  },
+  add(n) { this.got += n; this.paint(); },
+  paint() {
+    const p = this.total ? Math.min(100, Math.round((this.got / this.total) * 100)) : 0;
+    if (this.fill) this.fill.style.width = p + '%';
+    if (this.pct) this.pct.textContent = p + '%';
+  },
+  finish() {
+    if (this.done) return;
+    this.done = true;
+    if (this.fill) this.fill.style.width = '100%';
+    if (this.pct) this.pct.textContent = '100%';
+    const b = document.getElementById('boot');
+    if (b) { b.classList.add('gone'); setTimeout(() => b.remove(), 600); }
+  }
+};
+
+function countBytes(url) {
+  // count the real bytes as they arrive for the loading bar, then let the
+  // texture loader take the (already cached) file
+  return fetch(url, { cache: 'force-cache' }).then(async (r) => {
+    if (!r.ok) return;
+    if (!r.body || !r.body.getReader) { LOAD.add(0); return; }
+    const reader = r.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      LOAD.add(value.length);
+    }
+  }).catch(() => {});
+}
+
 function loadSpriteTexture(url) {
+  countBytes(url);
   return new Promise((res) => {
     try {
       new THREE.TextureLoader().load(url, (t) => {
@@ -5184,9 +5290,15 @@ function loadSpriteTexture(url) {
         t.magFilter = THREE.LinearFilter;
         res(t);
       }, undefined, () => res(null));
-    } catch (e) { res(null); }
+  } catch (e) { res(null); }
   });
 }
+function spriteShipped(file) {
+  const m = (typeof window !== 'undefined' && window.ZAHMA_BYTES) || null;
+  if (!m) return true;                       // no manifest: try and see
+  return Object.prototype.hasOwnProperty.call(m, file);
+}
+
 function preloadSprites() {
   const jobs = [];
   const withNight = (key, file) => {
@@ -5194,10 +5306,12 @@ function preloadSprites() {
     return loadSpriteTexture(nightFile).then((t) => { if (t) SPRITE.tex[key + '_night'] = t; });
   };
   Object.keys(SPRITE.cars).forEach((k) => {
+    if (!spriteShipped(SPRITE.cars[k].file)) { SPRITE.failed['car_' + k] = 1; return; }
     jobs.push(loadSpriteTexture(SPRITE.cars[k].file).then((t) => { if (t) SPRITE.tex['car_' + k] = t; else SPRITE.failed['car_' + k] = 1; }));
     jobs.push(withNight('car_' + k, SPRITE.cars[k].file));
   });
   Object.keys(SPRITE.buildings).forEach((k) => {
+    if (!spriteShipped(SPRITE.buildings[k].file)) { SPRITE.failed['bld_' + k] = 1; return; }
     jobs.push(loadSpriteTexture(SPRITE.buildings[k].file).then((t) => { if (t) SPRITE.tex['bld_' + k] = t; else SPRITE.failed['bld_' + k] = 1; }));
     jobs.push(withNight('bld_' + k, SPRITE.buildings[k].file));
   });
@@ -5324,14 +5438,11 @@ function loadEnvUrl() {
    ============================================================ */
 const ASSET = {
   hdr: 'hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr',
-  road: 'tex/Asphalt012_color.jpg',
-  models: {
-    sedan: 'models/tb_sedan.glb', taxi: 'models/tb_taxi.glb', van: 'models/tb_van.glb',
-    bus: 'models/tb_bus.glb', truck: 'models/tb_box_truck.glb', police: 'models/tb_police_car.glb',
-    hatch: 'models/tb_hatchback.glb', suv: 'models/tb_suv.glb',
-    apartments: 'models/tb_apartments.glb', tower: 'models/tb_office_tower.glb',
-    shop: 'models/tb_shop.glb', house: 'models/tb_house_two_storey.glb'
-  },
+  road: null,
+  // no GLB vehicles or blocks any more: the painted sprites are the only
+  // path, so nothing requests files that are not there
+  models: {},
+
   geo: {},          // baked merged geometry per key
   loaded: false
 };
@@ -5404,37 +5515,40 @@ function loadTextureFile(url, rx, ry) {
   });
 }
 
-/* ---- ground, road, barriers ---- */
+/* ---- ground, road, barriers ----
+   the strips run well past the fog so their far edge never shows in frame */
+const LONG = 1100;
+const LONG_Z = -LONG / 2 + 60;
 const groundMat = new THREE.MeshLambertMaterial({ map: sandTexture() });
-const groundL = new THREE.Mesh(new THREE.PlaneGeometry(220, SPAN + 80), groundMat);
-groundL.rotation.x = -Math.PI / 2; groundL.position.set(-120, -0.02, -SPAN / 2 + 40);
+const groundL = new THREE.Mesh(new THREE.PlaneGeometry(420, LONG), groundMat);
+groundL.rotation.x = -Math.PI / 2; groundL.position.set(-215, -0.02, LONG_Z);
 scene.add(groundL);
-const groundR = groundL.clone(); groundR.position.x = 120; scene.add(groundR);
+const groundR = groundL.clone(); groundR.position.x = 215; scene.add(groundR);
 
 const roadMat = new THREE.MeshLambertMaterial({ map: roadTexture(), color: 0x8f8f8f });
 const MARK_TEX = roadMarkTexture();
-const road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W, SPAN + 80), roadMat);
-road.rotation.x = -Math.PI / 2; road.position.set(0, 0, -SPAN / 2 + 40);
+const road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W, LONG), roadMat);
+road.rotation.x = -Math.PI / 2; road.position.set(0, 0, LONG_Z);
 scene.add(road);
 
 const markMat = new THREE.MeshLambertMaterial({ map: MARK_TEX, transparent: true, depthWrite: false });
-const marks = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W, SPAN + 80), markMat);
-marks.rotation.x = -Math.PI / 2; marks.position.set(0, 0.012, -SPAN / 2 + 40);
+const marks = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W, LONG), markMat);
+marks.rotation.x = -Math.PI / 2; marks.position.set(0, 0.012, LONG_Z);
 scene.add(marks);
 
 // shoulders
 const shMat = new THREE.MeshLambertMaterial({ map: asphaltPlain() });
 [-1, 1].forEach((s) => {
-  const sh = new THREE.Mesh(new THREE.PlaneGeometry(3.2, SPAN + 80), shMat);
-  sh.rotation.x = -Math.PI / 2; sh.position.set(s * (ROAD_W / 2 + 2.4), -0.01, -SPAN / 2 + 40);
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(3.2, LONG), shMat);
+  sh.rotation.x = -Math.PI / 2; sh.position.set(s * (ROAD_W / 2 + 2.4), -0.01, LONG_Z);
   scene.add(sh);
 });
 
 // continuous concrete barriers with hazard stripes
 const barMat = new THREE.MeshLambertMaterial({ map: barrierTexture() });
 [-1, 1].forEach((s) => {
-  const b = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.95, SPAN + 80), barMat);
-  b.position.set(s * (ROAD_W / 2 + 4.2), 0.47, -SPAN / 2 + 40);
+  const b = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.95, LONG), barMat);
+  b.position.set(s * (ROAD_W / 2 + 4.2), 0.47, LONG_Z);
   scene.add(b);
 });
 
@@ -5682,8 +5796,8 @@ const radarGeo = (function () {
     { w: 0.3, h: 6.4, d: 0.3, x: -7.6, y: 3.2, c: '#8d949c' },
     { w: 0.3, h: 6.4, d: 0.3, x: 7.6, y: 3.2, c: '#8d949c' },
     { w: 15.6, h: 0.3, d: 0.3, y: 6.3, c: '#8d949c' },
-    { w: 1.5, h: 1.0, d: 0.6, y: 5.6, x: -2.4, c: '#2b2f36' },
-    { w: 1.5, h: 1.0, d: 0.6, y: 5.6, x: 2.4, c: '#2b2f36' }
+    { w: 0.9, h: 0.42, d: 0.34, y: 5.9, x: -2.4, c: '#9aa3ad' },
+    { w: 0.9, h: 0.42, d: 0.34, y: 5.9, x: 2.4, c: '#9aa3ad' }
   ];
   return mergeParts(parts);
 })();
@@ -5974,6 +6088,9 @@ function applyHDR(url) {
         pm.dispose();
       } catch (e) { }
       // the real sky behind the city, so the horizon is not a brown wash
+      const man = (typeof window !== 'undefined' && window.ZAHMA_BYTES) || {};
+      const key = Object.keys(man).find((k) => url.indexOf(k.split('/').pop()) >= 0);
+      if (key) LOAD.add(man[key]);
       try {
         tex.mapping = THREE.EquirectangularReflectionMapping;
         scene.background = tex;
@@ -5984,6 +6101,7 @@ function applyHDR(url) {
 }
 
 function applyRoadTexture(url) {
+  if (!url) return;
   loadTextureFile(url, 1.9, 44).then((t) => {
     if (!t) return;
     roadMat.map = t;
@@ -6277,6 +6395,17 @@ function buildPlayerMesh() {
     const vn = $('#vehName'); if (vn) vn.textContent = veh.name;
     return;
   }
+  // rear indicator lamps, so a signal is visible on the car itself
+  const indMatL = new THREE.MeshBasicMaterial({ color: 0xffa21f, transparent: true, opacity: 0, depthWrite: false });
+  const indMatR = new THREE.MeshBasicMaterial({ color: 0xffa21f, transparent: true, opacity: 0, depthWrite: false });
+  const indGeo = new THREE.PlaneGeometry(0.34, 0.16);
+  const indL = new THREE.Mesh(indGeo, indMatL);
+  const indR = new THREE.Mesh(indGeo, indMatR);
+  indL.position.set(-(veh.w / 2 - 0.22), 0.78, -0.06);
+  indR.position.set((veh.w / 2 - 0.22), 0.78, -0.06);
+  player.group.add(indL); player.group.add(indR);
+  player.ind = { L: indMatL, R: indMatR };
+
   let geo;
   const modelKey = veh.id === 'micro' ? 'van' : veh.id === 'tuk' ? null : 'sedan';
   if (ASSET_RAW[modelKey] && player.stage === 0) {
@@ -6598,6 +6727,8 @@ function updateHUD() {
 
 /* ---------------- update: player ---------------- */
 function updatePlayer(dt) {
+  if (player.signal === undefined) player.signal = 0;
+  if (player.hazard === undefined) player.hazard = 0;
   const maxS = maxSpeed();
   const throttle = !keys[' '] && !keys['arrowdown'] && !keys['s'] ? 1 : 0;
   player.brake = throttle ? 0 : 1;
@@ -6654,6 +6785,14 @@ function updatePlayer(dt) {
   if (onShoulder) {
     player.speed *= 1 - dt * 0.35;
     if (Math.random() < dt * 8) sparkBurst(player.x, 0.3, 2);
+  }
+
+  if (player.ind) {
+    const on = (Math.sin(G.timeAcc * 6) > 0) ? 1 : 0.06;
+    const haz = player.hazard > 0 ? 1 : 0;
+    if (player.hazard > 0) player.hazard -= dt;
+    player.ind.L.opacity = (player.signal === -1 || haz) ? on : 0;
+    player.ind.R.opacity = (player.signal === 1 || haz) ? on : 0;
   }
 
   if (player.sprite && player.body) {
@@ -6723,6 +6862,17 @@ function updatePlayer(dt) {
   G.shake = Math.max(0, G.shake - dt * 1.6);
 
   // audio
+  // compass and mission line
+  const comp = $('#compass');
+  if (comp) {
+    const deg = ((-player.vx * 6) + 360) % 360;
+    const pts = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    comp.textContent = pts[Math.round(deg / 45) % 8];
+  }
+  const mb = $('#missionBar'), mt = $('#missionTxt');
+  if (mb && G.targetKm) mb.style.width = Math.min(100, (G.km / G.targetKm) * 100) + '%';
+  if (mt && G.targetKm) mt.textContent = 'المشوار ' + G.km.toFixed(1) + ' / ' + G.targetKm.toFixed(1) + ' كم';
+
   AUD.engine(player.kmh, throttle, true);
   AUD.skid(Math.abs(player.vx) / 4 * (player.speed > 8 ? 1 : 0));
 }
@@ -7191,6 +7341,7 @@ function frame(now) {
   renderer.render(scene, camera);
 }
 
+let HIGH_Q = true;
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
@@ -7204,6 +7355,25 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ---------------- wire up the interface ---------------- */
+function buildRoadPicker() {
+  const box = document.getElementById('roadPick');
+  if (!box || typeof ROADS === 'undefined') return;
+  box.innerHTML = '';
+  ROADS.forEach((r) => {
+    const b = document.createElement('button');
+    b.className = 'roadbtn' + (ROAD.id === r.id ? ' on' : '');
+    b.textContent = r.name;
+    b.onclick = () => {
+      applyRoadTheme(r.id);
+      save.road = r.id;
+      persist();
+      box.querySelectorAll('.roadbtn').forEach((n) => n.classList.remove('on'));
+      b.classList.add('on');
+    };
+    box.appendChild(b);
+  });
+}
+
 function boot() {
   resize();
   bindInput();
@@ -7215,6 +7385,27 @@ function boot() {
   $('#timeBtn').onclick = () => { AUD.init(); startGame('time'); };
   $('#dailyBtn').onclick = () => { AUD.init(); startGame('daily'); };
   $('#garageBtn').onclick = () => { showScreen('garage'); refreshMenu(); };
+  const sigL = $('#signalL'), sigR = $('#signalR'), haz = $('#hazardBtn');
+  if (sigL) sigL.onclick = () => { player.signal = player.signal === -1 ? 0 : -1; };
+  if (sigR) sigR.onclick = () => { player.signal = player.signal === 1 ? 0 : 1; };
+  if (haz) haz.onclick = () => { player.hazard = 6; AUD.horn ? AUD.horn(false) : null; };
+  const sp = $('#setPanel'), sb = $('#setBtn');
+  if (sb) sb.onclick = () => sp.classList.toggle('on');
+  const sc = $('#setClose'); if (sc) sc.onclick = () => sp.classList.remove('on');
+  const ss = $('#setSound');
+  if (ss) ss.onclick = () => {
+    AUD.muted = !AUD.muted;
+    if (AUD.setMuted) AUD.setMuted(AUD.muted);
+    ss.textContent = 'الصوت: ' + (AUD.muted ? 'مقفول' : 'شغال');
+  };
+  const sq = $('#setQuality');
+  if (sq) sq.onclick = () => {
+    HIGH_Q = !HIGH_Q;
+    DPR = HIGH_Q ? Math.min(window.devicePixelRatio || 1, 1.6) : 1;
+    renderer.setPixelRatio(DPR); resize();
+    sq.textContent = 'الجودة: ' + (HIGH_Q ? 'عالية' : 'سريعة');
+  };
+  buildRoadPicker();
   $('#garageBack').onclick = () => { showScreen('menu'); refreshMenu(); };
   $('#pauseBtn').onclick = togglePause;
   $('#resumeBtn').onclick = togglePause;
@@ -7257,15 +7448,18 @@ function boot() {
   // expose a small handle for testing and for the SEO pages
   window.ZAHMA = {
     ensureSpriteTraffic, roads: ROADS, setRoad: applyRoadTheme, road: () => ROAD,
+    overpasses, radars, boards, kiosks, lamps, palms,
     start: startGame, state: () => G.state, player, game: G, end: endRun, continueRun,
     setTimeOfDay: (t) => SKY.set(t), save, AD_HOOK,
     renderer, scene, camera, traffic, buildings, ASSET,
     step: (dt) => { updatePlayer(dt); updateTraffic(dt); updateWorld(dt); }
   };
 
-  applyRoadTheme(QS.get('road') || 'ring');
+  LOAD.start();
+  applyRoadTheme(QS.get('road') || (save && save.road) || 'ring');
   loadModels();
   preloadSprites().then(() => {
+    setTimeout(() => LOAD.finish(), 250);
     // the player may have been built before the painted art arrived: rebuild it
     // so the car he drives is never the fallback box
     buildPlayerMesh();
