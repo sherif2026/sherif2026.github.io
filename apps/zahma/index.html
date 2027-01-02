@@ -4676,25 +4676,25 @@ function mergeParts(parts) {
 const SPRITE = {
   scale: 1.0,
   cars: {
-    sedan: { file: 'sprites/cars/sedan.png', w: 1.85, h: 1.46 },
-    taxi: { file: 'sprites/cars/taxi.png', w: 1.80, h: 1.47 },
-    van: { file: 'sprites/cars/van.png', w: 2.00, h: 2.15 },
-    microbus: { file: 'sprites/cars/microbus.png', w: 2.10, h: 2.20 },
-    truck: { file: 'sprites/cars/truck.png', w: 2.55, h: 3.35 },
-    bus: { file: 'sprites/cars/bus.png', w: 2.55, h: 3.10 },
-    bus_red: { file: 'sprites/cars/bus_red.png', w: 2.55, h: 3.10 },
-    police: { file: 'sprites/cars/police.png', w: 1.85, h: 1.46 },
-    tuk: { file: 'sprites/cars/tuk.png', w: 1.35, h: 1.75, widthFirst: true },
-    hatch: { file: 'sprites/cars/hatch.png', w: 1.75, h: 1.50 },
-    suv: { file: 'sprites/cars/suv.png', w: 1.90, h: 1.70 }
+    sedan: { file: 'sprites/cars/sedan.webp', w: 1.85, h: 1.46 },
+    taxi: { file: 'sprites/cars/taxi.webp', w: 1.80, h: 1.47 },
+    van: { file: 'sprites/cars/van.webp', w: 2.00, h: 2.15 },
+    microbus: { file: 'sprites/cars/microbus.webp', w: 2.10, h: 2.20 },
+    truck: { file: 'sprites/cars/truck.webp', w: 2.55, h: 3.35 },
+    bus: { file: 'sprites/cars/bus.webp', w: 2.55, h: 3.10 },
+    bus_red: { file: 'sprites/cars/bus_red.webp', w: 2.55, h: 3.10 },
+    police: { file: 'sprites/cars/police.webp', w: 1.85, h: 1.46 },
+    tuk: { file: 'sprites/cars/tuk.webp', w: 1.35, h: 1.75, widthFirst: true },
+    hatch: { file: 'sprites/cars/hatch.webp', w: 1.75, h: 1.50 },
+    suv: { file: 'sprites/cars/suv.webp', w: 1.90, h: 1.70 }
   },
   buildings: {
     // real street height in metres: six storeys, four storeys, three storeys
     // with a tall ground floor. The plane is sized from this, never from a
     // fixed width, or every block ends up the same size.
-    facade1: { file: 'sprites/bld/facade1.png', h: 19.5, storeys: 6 },
-    facade2: { file: 'sprites/bld/facade2.png', h: 13.0, storeys: 4 },
-    facade3: { file: 'sprites/bld/facade3.png', h: 11.8, storeys: 3 }
+    facade1: { file: 'sprites/bld/facade1.webp', h: 19.5, storeys: 6 },
+    facade2: { file: 'sprites/bld/facade2.webp', h: 13.0, storeys: 4 },
+    facade3: { file: 'sprites/bld/facade3.webp', h: 11.8, storeys: 3 }
   },
   tex: {}, failed: {}
 };
@@ -4714,7 +4714,7 @@ function loadSpriteTexture(url) {
 function preloadSprites() {
   const jobs = [];
   const withNight = (key, file) => {
-    const nightFile = file.replace(/\.png$/i, '_night.png');
+    const nightFile = file.replace(/\.png$/i, '_night.webp');
     return loadSpriteTexture(nightFile).then((t) => { if (t) SPRITE.tex[key + '_night'] = t; });
   };
   Object.keys(SPRITE.cars).forEach((k) => {
@@ -5020,8 +5020,9 @@ function makeBuilding(i) {
   return { mesh, side, z: 0, w, h, d };
 }
 function placeBuilding(b, z) {
-  const off = rnd(11, 44);
+  const off = rnd(4, 30);
   b.mesh.position.x = b.side * (ROAD_W / 2 + off + b.w / 2);
+  b.setback = off;
   b.mesh.position.z = z;
   b.z = z;
   // slight rotation so the street line is not perfectly regular
@@ -5274,6 +5275,101 @@ function sparkBurst(x, y, z) {
 }
 
 /* ============================================================
+   Roads: one generator, a config per road.
+   Everything a road needs to look and drive differently lives
+   here: the furniture, the density, the palette, the fog, the
+   speed limit and the traffic mix. The generator is shared.
+   ============================================================ */
+const ROADS = [
+  { id: 'ring', name: 'الطريق الدائري', en: 'Ring Road',
+    fog: '#CFDDE8', fogDensity: 0.0020, ground: '#b9b0a2', road: '#8f8f8f', barrier: '#d8d4c8',
+    buildings: 1.0, palms: 0.15, lamps: 1, boards: 1.0, kiosks: 0.5, overpass: 1, radar: 1, water: 0,
+    limit: 100, mix: ['sedan','sedan','sedan','taxi','microbus','microbus','truck','tuk','bus','bus_red','police','sedan'] },
+  { id: 'nile', name: 'كورنيش النيل', en: 'Nile corniche',
+    fog: '#D7E4EA', fogDensity: 0.0022, ground: '#9fae86', road: '#93938f', barrier: '#e6e2d6',
+    buildings: 0.85, palms: 0.7, lamps: 1, boards: 0.8, kiosks: 0.8, overpass: 0, radar: 1, water: -1,
+    limit: 80, mix: ['sedan','sedan','taxi','taxi','microbus','bus','tuk','sedan'] },
+  { id: 'desert', name: 'الصحراوي', en: 'Alexandria desert road',
+    fog: '#E8DCC0', fogDensity: 0.0011, ground: '#d9c193', road: '#8d8b86', barrier: '#c9c2ae',
+    buildings: 0.06, palms: 0.05, lamps: 0, boards: 0.25, kiosks: 0.1, overpass: 0, radar: 1, water: 0,
+    limit: 120, mix: ['truck','truck','sedan','bus','sedan','microbus','sedan'] },
+  { id: 'suez', name: 'القاهرة السويس', en: 'Cairo-Suez road',
+    fog: '#D2D6D8', fogDensity: 0.0024, ground: '#a8a49a', road: '#8a8a88', barrier: '#cfcabc',
+    buildings: 0.45, palms: 0.1, lamps: 1, boards: 0.7, kiosks: 0.3, overpass: 1, radar: 1, water: 0,
+    limit: 100, mix: ['truck','truck','sedan','bus','sedan','microbus','police'] },
+  { id: 'said', name: 'الصعيد', en: 'Upper Egypt',
+    fog: '#E4DCC4', fogDensity: 0.0028, ground: '#93a05f', road: '#8b8880', barrier: '#cdc7b4',
+    buildings: 0.35, palms: 1.0, lamps: 0.4, boards: 0.5, kiosks: 0.7, overpass: 0, radar: 1, water: 1,
+    limit: 70, mix: ['tuk','tuk','microbus','sedan','truck','taxi','sedan'] },
+  { id: 'ismailia', name: 'الإسماعيلية', en: 'Ismailia canal road',
+    fog: '#D9E6E0', fogDensity: 0.0022, ground: '#8fa86a', road: '#8f8f8b', barrier: '#d3cfc2',
+    buildings: 0.25, palms: 0.85, lamps: 0.7, boards: 0.4, kiosks: 0.4, overpass: 0, radar: 1, water: -1,
+    limit: 90, mix: ['sedan','sedan','truck','microbus','bus','taxi'] },
+  { id: 'matrouh', name: 'مرسى مطروح', en: 'Marsa Matrouh coast',
+    fog: '#DCEBF2', fogDensity: 0.0010, ground: '#dccba4', road: '#8e8e8a', barrier: '#d6d2c4',
+    buildings: 0.08, palms: 0.25, lamps: 0, boards: 0.15, kiosks: 0.1, overpass: 0, radar: 0, water: 1,
+    limit: 140, mix: ['sedan','sedan','taxi','microbus'] },
+  { id: 'sokhna', name: 'طريق السخنة', en: 'Cairo-Ain Sokhna',
+    fog: '#C9DCE8', fogDensity: 0.0013, ground: '#c2a888', road: '#8b8b88', barrier: '#cfc9b8',
+    buildings: 0.05, palms: 0.05, lamps: 0, boards: 0.15, kiosks: 0.05, overpass: 0, radar: 1, water: 1,
+    limit: 120, mix: ['truck','sedan','sedan','bus','microbus'] },
+  { id: 'hurghada', name: 'الغردقة', en: 'Hurghada',
+    fog: '#DCE9EE', fogDensity: 0.0012, ground: '#d8c49c', road: '#90908c', barrier: '#ded9cb',
+    buildings: 0.3, palms: 0.9, lamps: 0.8, boards: 0.5, kiosks: 0.3, overpass: 0, radar: 0, water: 1,
+    limit: 110, mix: ['bus','bus','microbus','taxi','taxi','sedan'] },
+  { id: 'sinai', name: 'جنوب سيناء', en: 'South Sinai',
+    fog: '#C6D8E4', fogDensity: 0.0012, ground: '#b08d6d', road: '#888884', barrier: '#c8c2b2',
+    buildings: 0.12, palms: 0.2, lamps: 0.3, boards: 0.2, kiosks: 0.1, overpass: 0, radar: 0, water: 1,
+    limit: 130, mix: ['sedan','sedan','bus','microbus','taxi'] },
+  { id: 'portsaid', name: 'بورسعيد', en: 'Port Said corniche',
+    fog: '#D5E2E6', fogDensity: 0.0020, ground: '#a9a89c', road: '#8f8f8d', barrier: '#e2ded2',
+    buildings: 0.8, palms: 0.5, lamps: 1, boards: 0.7, kiosks: 0.5, overpass: 0, radar: 0, water: 1,
+    limit: 80, mix: ['sedan','taxi','microbus','tuk','bus','sedan'] }
+];
+let ROAD = ROADS[0];
+
+const waterMat = new THREE.MeshLambertMaterial({ color: 0x2f6f86 });
+const waterMesh = new THREE.Mesh(new THREE.PlaneGeometry(180, SPAN + 80), waterMat);
+waterMesh.rotation.x = -Math.PI / 2;
+waterMesh.position.set(0, 0.1, 0);
+waterMesh.visible = false;
+scene.add(waterMesh);
+
+function roadKeep(i, density) {
+  if (density >= 1) return true;
+  return (((i * 37 + 11) % 100) / 100) < density;
+}
+
+function applyRoadTheme(id) {
+  const c = ROADS.find((r) => r.id === id) || ROADS[0];
+  ROAD = c;
+  if (typeof scene !== 'undefined' && scene.fog) {
+    scene.fog.color.set(c.fog);
+    scene.fog.density = c.fogDensity;
+  }
+  groundMat.color.set(c.ground);
+  roadMat.color.set(c.road);
+  barMat.color.set(c.barrier);
+  waterMesh.visible = c.water !== 0;
+  waterMesh.position.x = c.water < 0 ? -110 : 110;
+  buildings.forEach((b, i) => { b.mesh.visible = roadKeep(i, c.buildings); });
+  palms.forEach((p, i) => { p.mesh.visible = roadKeep(i, c.palms); });
+  boards.forEach((b, i) => { b.mesh.visible = roadKeep(i, c.boards); });
+  kiosks.forEach((k, i) => { k.mesh.visible = roadKeep(i, c.kiosks); });
+  lamps.forEach((l, i) => {
+    const on = roadKeep(i, c.lamps);
+    l.mesh.visible = on;
+    if (l.glow && l.glow.mesh) l.glow.mesh.visible = on;
+  });
+  overpasses.forEach((o) => { o.mesh.visible = !!c.overpass; });
+  radars.forEach((r) => { r.mesh.visible = !!c.radar; });
+  if (typeof G !== 'undefined') G.limit = c.limit;
+  const el = document.getElementById('roadName');
+  if (el) el.textContent = c.name;
+  return c;
+}
+
+/* ============================================================
    Part 2 — the car, the traffic, the loop, the interface.
    ============================================================ */
 
@@ -5443,10 +5539,12 @@ function swapBuildingsWithSprites() {
     b.mesh.geometry = g;
     b.mesh.material = spriteMaterial(tex);
     b.mesh.scale.setScalar(1);
-    b.mesh.rotation.set(0, 0, 0);          // painted flat, facing the street
+    // turned a few degrees toward the road so the street has perspective
+    b.mesh.rotation.set(0, -b.side * rnd(0.12, 0.30), 0);
     b.mesh.position.y = 0;
     // hug the sidewalk: a Cairo street is a canyon, not a suburb
-    b.mesh.position.x = b.side * (ROAD_W / 2 + 4.5 + (i % 3) * 3.5 + rnd(0, 2.5));
+    const setback = (b.setback || 10) * 0.55;
+    b.mesh.position.x = b.side * (ROAD_W / 2 + 3.5 + setback + (i % 4) * 2.2);
     b.w = w; b.h = h;
     b.facade = true;
   });
@@ -5754,10 +5852,12 @@ function makeTrafficCar(type, lane, z, speed) {
 
 function spawnTraffic(z, opts) {
   opts = opts || {};
-  const types = ['sedan', 'sedan', 'sedan', 'taxi', 'microbus', 'microbus', 'truck', 'tuk', 'taxi', 'bus', 'bus_red', 'police', 'sedan'];
+  const types = (typeof ROAD !== 'undefined' && ROAD && ROAD.mix) ? ROAD.mix : ['sedan', 'sedan', 'sedan', 'taxi', 'microbus', 'microbus', 'truck', 'tuk', 'taxi', 'bus', 'bus_red', 'police', 'sedan'];
   let type = opts.type || types[(R() * types.length) | 0];
   if (type === 'bus_red' && !SPRITE.tex['car_bus_red']) type = 'bus';
-  const lane = opts.lane !== undefined ? opts.lane : (R() * 4) | 0;
+  let lane = opts.lane !== undefined ? opts.lane : (R() * 4) | 0;
+  // a tuk-tuk in the fast lane at 25 km/h: the most Egyptian thing there is
+  if (type === 'tuk' && Math.random() < 0.3) lane = 3;
   const def = CAR_TYPES[type];
   const sp = opts.speed || (def.min + R() * (def.max - def.min));
   // keep a gap: never spawn on top of another car in that lane
@@ -6065,18 +6165,51 @@ function updatePlayer(dt) {
     if (Math.random() < dt * 8) sparkBurst(player.x, 0.3, 2);
   }
 
+  if (player.sprite && player.body) {
+    player.body.renderOrder = 20;
+    if (player.body.material) player.body.material.depthWrite = true;
+  }
   if (player.sprite && player.body && player.body.material) {
     const d = clamp(player.damage / 100, 0, 1);
     player.body.material.color.setRGB(1 - d * 0.45, 1 - d * 0.5, 1 - d * 0.5);
     player.body.material.needsUpdate = false;
   }
 
-  // body attitude
+  // ---- suspension: springs, not steering input, so the body settles
+  if (player.roll === undefined) {
+    player.roll = 0; player.rollV = 0; player.pitch = 0; player.pitchV = 0;
+    player.bounce = 0; player.bounceV = 0; player.latSmooth = 0;
+    player.prevVx = player.vx; player.seam = 0;
+  }
+  const latAcc = (player.vx - player.prevVx) / Math.max(dt, 0.001);
+  player.prevVx = player.vx;
+  player.latSmooth = lerp(player.latSmooth, latAcc, Math.min(1, dt * 8));
+
+  // expansion joints: a small kick every 23 m, scaled by speed
+  const seam = Math.floor(player.distance / 23);
+  if (seam !== player.seam) { player.seam = seam; player.bounceV += rnd(-1, 1) * 0.11 * speedFrac; }
+
+  const rollTarget = clamp(-player.latSmooth * 0.016, -0.14, 0.14);
+  player.rollV += (rollTarget - player.roll) * 70 * dt - player.rollV * 11 * dt;
+  player.roll += player.rollV * dt;
+
+  const pitchTarget = clamp(-a * 0.010, -0.08, 0.08);
+  player.pitchV += (pitchTarget - player.pitch) * 60 * dt - player.pitchV * 10 * dt;
+  player.pitch += player.pitchV * dt;
+
+  player.bounceV += (0 - player.bounce) * 90 * dt - player.bounceV * 9 * dt;
+  player.bounce += player.bounceV * dt;
+
+  // a stopped car still breathes
+  const idle = player.speed < 0.8 ? 1 : 0;
+  const idleWob = idle * (Math.sin(G.timeAcc * 11.3) * 0.0035 + Math.sin(G.timeAcc * 27.1) * 0.0015);
+
   player.group.position.x = player.x;
-  player.group.rotation.z = -player.vx * 0.016;
+  player.group.position.y = player.bounce + idleWob;
+  player.group.rotation.z = player.roll;
   player.group.rotation.y = player.vx * 0.012;
-  player.body.position.y = Math.sin(G.timeAcc * 22) * 0.006 * speedFrac;
-  player.group.rotation.x = clamp(-a * 0.004, -0.05, 0.05);
+  player.group.rotation.x = player.pitch;
+  if (player.body) player.body.position.y = Math.sin(G.timeAcc * 22) * 0.004 * speedFrac;
 
   // wheels
   const spin = player.speed * dt * 3.1;
@@ -6087,14 +6220,15 @@ function updatePlayer(dt) {
 
   // camera
   const camTargetX = player.x * 0.8;
-  camera.position.x = lerp(camera.position.x, camTargetX, Math.min(1, dt * 5));
+  camera.position.x = lerp(camera.position.x, camTargetX, Math.min(1, dt * 3.6)); // lags the car
   const shake = G.shake;
-  camera.position.y = 4.9 + Math.sin(G.timeAcc * 31) * shake * 0.5;
+  camera.position.y = 4.9 + player.bounce * 0.6 + Math.sin(G.timeAcc * 31) * shake * 0.5;
   camera.position.z = 12.2 + speedFrac * 1.8;
   camera.position.x += (Math.random() - 0.5) * shake * 0.35;
   camera.fov = lerp(camera.fov, 56 + speedFrac * 12, Math.min(1, dt * 3));
   camera.updateProjectionMatrix();
-  camera.lookAt(player.x * 0.92, 1.2, -22);
+  camera.lookAt(player.x * 0.92, 1.2 + player.bounce * 0.4, -22);
+  camera.rotation.z += player.roll * 0.55;   // the horizon tilts in a turn
   G.shake = Math.max(0, G.shake - dt * 1.6);
 
   // audio
@@ -6132,6 +6266,8 @@ function updateTraffic(dt) {
 
     // ---- microbus and tuk behaviour: unpredictable
     if (c.type === 'microbus' && Math.random() < dt * 0.12) c.brakeSpurt = 1.2;
+    if (Math.random() < dt * 0.02) c.brakeSpurt = rnd(0.6, 1.6);   // someone brakes for nothing
+    if (Math.random() < dt * 0.08) c.baseSpeed = clamp(c.baseSpeed + rnd(-6, 6), c.def.min, c.def.max);
     if (c.brakeSpurt > 0) { c.brakeSpurt -= dt; want = Math.min(want, 4); }
 
     c.speed = lerp(c.speed, want, Math.min(1, dt * (want < c.speed ? 2.4 : 0.9)));
@@ -6146,7 +6282,9 @@ function updateTraffic(dt) {
     } else if (c.laneTimer <= 0 && c.type !== 'tuk') {
       c.laneTimer = rnd(5, 14);
       const dir = Math.random() < 0.5 ? -1 : 1;
-      const nl = c.lane + dir;
+      let nl = c.lane + dir;
+      // a microbus will cut across two lanes, because of course it will
+      if (c.type === 'microbus' && Math.random() < 0.25) nl = c.lane + dir * 2;
       if (nl >= 0 && nl < 4 && laneFree(nl, c.z, 22, c)) {
         c.toLane = nl; c.fromX = c.x; c.toX = LANES[nl];
         c.changing = 1.15;
@@ -6156,6 +6294,10 @@ function updateTraffic(dt) {
     // ---- move along the road (treadmill: world slides by the difference)
     c.z += (ps - c.speed) * dt;
     c.mesh.position.set(c.x, 0, c.z);
+    c.mesh.renderOrder = 1;
+    // every sprite is painted from the left rear, so a car on the left of the
+    // road is mirrored to show its right flank instead of a stuck-on cut-out
+    c.mesh.scale.x = c.x < 0 ? -1 : 1;
     c.mesh.rotation.y = (c.changing > 0) ? clamp((c.toX - c.fromX) * 0.06, -0.12, 0.12) : 0;
     // slight suspension bob
     c.mesh.position.y = Math.sin((G.timeAcc + c.wobble) * 6) * 0.012;
@@ -6174,6 +6316,13 @@ function updateTraffic(dt) {
     if (dz < (c.len + player.len) / 2 - 0.15 && dx < (c.w + player.w) / 2 - 0.1 && player.invuln <= 0 && !(c.hitCd > 0)) {
       crash(c); c.hitCd = 2.0;
     }
+    // a car must never end up on top of the player: no separation means the
+    // sprite swallows the camera and the screen becomes a truck door
+    const sep = (c.len + player.len) / 2 + 0.6;
+    if (Math.abs(c.z) < sep && dx < (c.w + player.w) / 2 + 0.2) {
+      c.z = c.z <= 0 ? -sep : sep + 0.5;
+      c.mesh.position.z = c.z;
+    }
 
     // ---- near miss
     if (!c.passed && c.z > 1.5) {
@@ -6186,7 +6335,7 @@ function updateTraffic(dt) {
     }
 
     // ---- recycle (out of frame behind the camera, not in front of it)
-    if (c.z > 9) {
+    if (c.z > 3) {
       trafficGroup.remove(c.mesh);
       traffic.splice(i, 1);
     }
@@ -6616,13 +6765,14 @@ function boot() {
 
   // expose a small handle for testing and for the SEO pages
   window.ZAHMA = {
-    ensureSpriteTraffic,
+    ensureSpriteTraffic, roads: ROADS, setRoad: applyRoadTheme, road: () => ROAD,
     start: startGame, state: () => G.state, player, game: G, end: endRun, continueRun,
     setTimeOfDay: (t) => SKY.set(t), save, AD_HOOK,
     renderer, scene, camera, traffic, buildings, ASSET,
     step: (dt) => { updatePlayer(dt); updateTraffic(dt); updateWorld(dt); }
   };
 
+  applyRoadTheme(QS.get('road') || 'ring');
   loadModels();
   preloadSprites().then(() => {
     if (swapBuildingsWithSprites()) {
