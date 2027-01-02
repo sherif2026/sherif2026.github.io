@@ -448,6 +448,56 @@ const MUSIC = {
   }
 };
 
+
+/* ---------------- radio: licensed tracks shipped as files + the code station ----------------
+   The files are decoded once and looped on the AudioBuffer, never on the element,
+   so there is no seam at the join. */
+const RADIO = {
+  stations: [
+    { id: 'moon', name: 'قمر شرقي', file: 'moon.mp3' },
+    { id: 'oud', name: 'عود', file: 'oud.mp3' },
+    { id: 'faiyum', name: 'فيوم', file: 'faiyum.mp3' },
+    { id: 'desert', name: 'صحراوي', file: 'desert.mp3' },
+    { id: 'synth', name: 'راديو الكود', file: null }
+  ],
+  idx: 0, buf: {}, src: null, gain: null, playing: false, loading: false,
+  async load(i) {
+    const st = this.stations[i];
+    if (!st.file) return null;
+    if (this.buf[st.id]) return this.buf[st.id];
+    const res = await fetch(st.file);
+    if (!res.ok) throw new Error('audio ' + res.status);
+    const ab = await res.arrayBuffer();
+    const b = await AUD.ctx.decodeAudioData(ab);
+    this.buf[st.id] = b;
+    return b;
+  },
+  async play(i) {
+    if (!AUD.ready) return;
+    this.stop();
+    this.idx = ((i % this.stations.length) + this.stations.length) % this.stations.length;
+    const st = this.stations[this.idx];
+    if (!st.file) { MUSIC.start(); this.playing = true; return; }
+    try {
+      const b = await this.load(this.idx);
+      if (!b || !AUD.ctx) return;
+      const g = AUD.ctx.createGain();
+      g.gain.value = 0.3;
+      g.connect(AUD.master);
+      const s = AUD.ctx.createBufferSource();
+      s.buffer = b; s.loop = true; s.connect(g); s.start();
+      this.src = s; this.gain = g; this.playing = true;
+    } catch (e) {
+      MUSIC.start(); this.playing = true;   // no file, no silence
+    }
+  },
+  stop() {
+    if (this.src) { try { this.src.stop(); } catch (e) { } this.src = null; }
+    this.playing = false;
+    MUSIC.stop();
+  }
+};
+
 /* ---------------- canvas texture helpers ---------------- */
 function cnv(w, h) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -1491,11 +1541,11 @@ function togglePause() {
     G.state = 'paused';
     $('#paused').classList.remove('hidden');
     AUD.engine(0, false, false);
-    MUSIC.stop();
+    RADIO.stop();
   } else if (G.state === 'paused') {
     G.state = 'playing';
     $('#paused').classList.add('hidden');
-    MUSIC.start();
+    RADIO.play(RADIO.idx);
   }
 }
 
@@ -1860,7 +1910,7 @@ function endRun(reason) {
   if (G.state !== 'playing') return;
   G.state = 'over';
   AUD.engine(0, false, false);
-  MUSIC.stop();
+  RADIO.stop();
   player.speed = 0;
 
   const km = G.km;
@@ -1911,7 +1961,7 @@ function continueRun() {
     player.speed = 6;
     clearTraffic(true);
     G.state = 'playing';
-    MUSIC.start();
+    RADIO.play(RADIO.idx);
     $('#over').classList.add('hidden');
   }, function () {
     toast('الإعلان مخلصش، حاول تاني', '#e4572e');
@@ -2019,7 +2069,7 @@ function startGame(mode) {
   showScreen(null);
   $('#hud').classList.remove('hidden');
   resetRun(mode);
-  MUSIC.start();
+  RADIO.play(save.station || 0);
   G.hintShown = false;
   $('#hint').style.opacity = '1';
 }
@@ -2108,22 +2158,24 @@ function boot() {
   $('#muteBtn').onclick = () => {
     AUD.setMuted(!save.muted);
     $('#muteBtn').textContent = save.muted ? '🔇' : '🔊';
-  MUSIC.track = save.track || 0;
+  RADIO.idx = save.station || 0;
   $('#radioBtn').onclick = () => {
     AUD.init();
-    const tr = MUSIC.setTrack((MUSIC.track + 1));
-    save.track = MUSIC.track; persist();
-    toast('راديو: ' + tr.name, '#3fd0c9');
+    const next = (RADIO.idx + 1) % RADIO.stations.length;
+    save.station = next; persist();
+    RADIO.play(next);
+    toast('راديو: ' + RADIO.stations[next].name, '#3fd0c9');
   };
-    if (save.muted) MUSIC.stop(); else if (G.state === 'playing') MUSIC.start();
+    if (save.muted) RADIO.stop(); else if (G.state === 'playing') RADIO.play(RADIO.idx);
   };
   $('#muteBtn').textContent = save.muted ? '🔇' : '🔊';
-  MUSIC.track = save.track || 0;
+  RADIO.idx = save.station || 0;
   $('#radioBtn').onclick = () => {
     AUD.init();
-    const tr = MUSIC.setTrack((MUSIC.track + 1));
-    save.track = MUSIC.track; persist();
-    toast('راديو: ' + tr.name, '#3fd0c9');
+    const next = (RADIO.idx + 1) % RADIO.stations.length;
+    save.station = next; persist();
+    RADIO.play(next);
+    toast('راديو: ' + RADIO.stations[next].name, '#3fd0c9');
   };
 
   // expose a small handle for testing and for the SEO pages
