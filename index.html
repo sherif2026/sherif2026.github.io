@@ -36,19 +36,27 @@ p{margin:0 0 10px;color:#c7cada}
 .stores a{background:#15171e;border:1px solid #242734;border-radius:8px;padding:9px 12px;font-size:.85rem}
 footer{margin-top:28px;border-top:1px solid #242734;padding-top:14px;font-size:.85rem;color:#9aa0b2}
 @media (max-width:560px){.game{grid-template-columns:1fr}.panel iframe{height:420px}}
+.jump{margin:10px 0 0}
+.ar{display:block;font-size:.8rem;letter-spacing:0;text-transform:none;color:#8d93a6;direction:rtl;font-weight:400;margin-top:3px}
 </style>
 </head>
 <body>
 <div class="wrap">
 
 <h1>Sherif Abdelfattah</h1>
-<p class="lead">I am a developer in Cairo. Thirteen HTML5 games, most of them built with Arabic and a full right-to-left layout, which is rare in web game source. I also sell the source code of three of them as templates, and I publish Android apps. Everything on this page runs here or is bought from a link on it.</p>
+<p class="lead">I am a developer in Cairo. Twelve HTML5 games you can play on this page, most of them built with Arabic and a full right-to-left layout, which is rare in web game source. Six of them are sold as templates with the full source, eleven more templates are on SellAnyCode, and I publish Android apps. Everything on this page runs here or is bought from a link on it.</p>
 <div class="top">
 <a class="btn" href="https://www.paypal.com/paypalme/SherifDev">PayPal</a>
 <a class="btn alt" href="mailto:sherifabdelfattah12@yahoo.com">Email me</a>
 </div>
 
-<h2>Games - press one and it plays here</h2>
+<div class="top jump">
+<a class="btn" href="#play">Play now</a>
+<a class="btn" href="#templates">Templates for sale</a>
+<a class="btn" href="#sellanycode">More templates</a>
+<a class="btn" href="#apps">Android apps</a>
+</div>
+<h2 id="play">Games - press one and it plays here<br><span class="ar">العاب - اضغط على اي لعبة وبتشتغل هنا</span></h2>
 <article class="game">
 <img src="/thumb-bloksu.png" width="360" height="203" loading="lazy" alt="Bloksu, running in a browser">
 <div class="gbody">
@@ -183,8 +191,8 @@ footer{margin-top:28px;border-top:1px solid #242734;padding-top:14px;font-size:.
 </div>
 </article>
 
-<h2>Templates, sold with the full source</h2>
-<p class="lead">Three of these games are also sold as templates: the same file you can play below, plus the source, a reskin map and a commercial licence. You buy them on itch.io; the demo plays here.</p>
+<h2 id="templates">Templates, sold with the full source<br><span class="ar">قوالب للبيع بالسورس كود كامل</span></h2>
+<p class="lead">Six of these games are also sold as templates: the same file you can play here, plus the source, a reskin map and a commercial licence. $14.25 each in the Winter Sale (normally $19) until 5 January. You buy them on itch.io; the demo plays on this page.</p>
 <article class="tpl">
 <h3>Bloksu template</h3>
 <p class="kicker">Block puzzle, full source.</p>
@@ -220,7 +228,42 @@ footer{margin-top:28px;border-top:1px solid #242734;padding-top:14px;font-size:.
 <div class="panel" id="panel-tpl-marble"></div>
 </article>
 
-<h2>Eleven more templates on SellAnyCode</h2>
+<article class="tpl">
+<h3>Hexa Puzzle template</h3>
+<p class="kicker">Hexagon block puzzle, full source.</p>
+<p>One commented index.html: hex blocks on a hex grid, line clears and score, full source, no engine and no build step, Arabic with RTL.</p>
+<div class="price">$14.25 <s>$19</s> in the Winter Sale until 5 January</div>
+<div class="row">
+<a class="btn" href="https://sherif2026.itch.io/hexa-puzzle-html5-template">Buy on itch.io</a>
+<button class="btn alt" data-play="/demo-hexa-puzzle.html" data-target="panel-tpl-hexa" data-name="Hexa Puzzle template">Play the demo here</button>
+<a class="btn alt" href="/demo-hexa-puzzle.html" target="_blank" rel="noopener">Full screen</a>
+</div>
+<div class="panel" id="panel-tpl-hexa"></div>
+</article><article class="tpl">
+<h3>Ball Sort template</h3>
+<p class="kicker">Ball sorting puzzle, full source.</p>
+<p>One commented index.html: sort the coloured balls into matching tubes, full source, one file, Arabic with RTL.</p>
+<div class="price">$14.25 <s>$19</s> in the Winter Sale until 5 January</div>
+<div class="row">
+<a class="btn" href="https://sherif2026.itch.io/ball-sort-html5-template">Buy on itch.io</a>
+<button class="btn alt" data-play="/demo-ball-sort.html" data-target="panel-tpl-ball" data-name="Ball Sort template">Play the demo here</button>
+<a class="btn alt" href="/demo-ball-sort.html" target="_blank" rel="noopener">Full screen</a>
+</div>
+<div class="panel" id="panel-tpl-ball"></div>
+</article><article class="tpl">
+<h3>Color Sort template</h3>
+<p class="kicker">Colour sorting puzzle, full source.</p>
+<p>One commented index.html: pour colours between tubes until every tube is one colour, full source, one file, Arabic with RTL.</p>
+<div class="price">$14.25 <s>$19</s> in the Winter Sale until 5 January</div>
+<div class="row">
+<a class="btn" href="https://sherif2026.itch.io/color-sort-html5-template">Buy on itch.io</a>
+<button class="btn alt" data-play="/demo-color-sort.html" data-target="panel-tpl-color" data-name="Color Sort template">Play the demo here</button>
+<a class="btn alt" href="/demo-color-sort.html" target="_blank" rel="noopener">Full screen</a>
+</div>
+<div class="panel" id="panel-tpl-color"></div>
+</article>
+
+<h2 id="sellanycode">Eight more templates on SellAnyCode<br><span class="ar">8 قوالب كمان على SellAnyCode</span></h2>
 <p class="lead">HTML5 source, $20 each, bought on SellAnyCode.</p>
 <article class="tpl small">
 <h3>Pharaohs Gold</h3>
@@ -264,7 +307,7 @@ footer{margin-top:28px;border-top:1px solid #242734;padding-top:14px;font-size:.
 <div class="row"><a class="btn" href="https://www.sellanycode.com/item/30093/hexa-puzzle-html-hexagon-block-puzzle-template-full-source-code">Buy on SellAnyCode</a></div>
 </article>
 
-<h2>Android apps</h2>
+<h2 id="apps">Android apps<br><span class="ar">تطبيقات اندرويد</span></h2>
 <p>About fifty Android apps and games published under Celia Games, on the Samsung Galaxy Store, Huawei AppGallery and APKPure. Full list on the <a href="/apps/">apps page</a>.</p>
 <div class="stores">
 <a href="/apps/">All apps</a>
