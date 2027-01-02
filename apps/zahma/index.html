@@ -1298,7 +1298,12 @@ function resetRun(daily) {
   R = daily ? mulberry32(dailySeed()) : Math.random;
   clearTraffic(false);
   resetCoins();
-  for (let i = 0; i < TRAFFIC_MAX; i++) spawnTraffic(-40 - i * 18);
+  for (let i = 0; i < TRAFFIC_MAX; i++) {
+    const z = -80 - i * 14;
+    const lane = (R() * 4) | 0;
+    if (z > -190 && lane === 1) continue;      // keep the starting lane clear at the beginning
+    spawnTraffic(z, { lane });
+  }
   for (let i = 0; i < 3; i++) spawnCoinRow();
   radars.forEach((r, i) => { r.z = -SPAN * (0.5 + i * 0.4); r.armed = true; });
   SKY.set(0.25);
@@ -1919,7 +1924,9 @@ function boot() {
   // expose a small handle for testing and for the SEO pages
   window.ZAHMA = {
     start: startGame, state: () => G.state, player, game: G, end: endRun, continueRun,
-    setTimeOfDay: (t) => SKY.set(t), save, AD_HOOK
+    setTimeOfDay: (t) => SKY.set(t), save, AD_HOOK,
+    renderer, scene, camera,
+    step: (dt) => { updatePlayer(dt); updateTraffic(dt); updateWorld(dt); }
   };
 
   showScreen('menu');
