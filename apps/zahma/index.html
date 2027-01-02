@@ -5932,7 +5932,7 @@ const overpasses = [];
   });
   const geo = mergeParts(parts);
   const signGeo = new THREE.PlaneGeometry(9.4, 3.0);
-  [0.26, 0.55, 0.84].forEach((f, i) => {
+  [0.25, 0.5, 0.75].forEach((f, i) => {
     const g = new THREE.Group();
     g.add(new THREE.Mesh(geo, matVertex));
     const sign = new THREE.Mesh(signGeo, new THREE.MeshBasicMaterial({
@@ -6117,8 +6117,15 @@ function applyRoadTheme(id) {
     l.mesh.visible = on;
     if (l.glow && l.glow.mesh) l.glow.mesh.visible = on;
   });
+  // the loop length and the spacing both divide exactly, so the pattern is
+  // rigid: one interchange at the midpoint, two at the thirds, three at the
+  // quarters. Nothing drifts, and the drive never repeats a rhythm.
+  const nB = c.bridges || 0;
+  const fr = nB <= 1 ? [0.5] : (nB === 2 ? [1 / 3, 2 / 3] : [0.25, 0.5, 0.75]);
   overpasses.forEach((o, i) => {
-    o.mesh.visible = i < (c.bridges || 0);
+    const on = i < nB;
+    o.mesh.visible = on;
+    if (on) { o.mesh.position.z = -SPAN * fr[i]; o.z = o.mesh.position.z; }
     if (o.sign) o.sign.material.map = dirSignTexture(c);
   });
   radars.forEach((r) => { r.mesh.visible = !!c.radar; });
@@ -7214,7 +7221,7 @@ function updateWorld(dt) {
   props.forEach((list) => {
     list.forEach((p) => {
       p.mesh.position.z += dz;
-      if (p.mesh.position.z > 40) p.mesh.position.z -= SPAN + 20;
+      if (p.mesh.position.z > 40) p.mesh.position.z -= SPAN;
       if (p.z !== undefined) p.z = p.mesh.position.z;
     });
   });
@@ -7223,7 +7230,7 @@ function updateWorld(dt) {
   KM_POSTS.forEach((p) => {
     p.mesh.position.z += dz;
     if (p.mesh.position.z > 40) {
-      p.mesh.position.z -= SPAN + 20;
+      p.mesh.position.z -= SPAN;
       drawKm(p, Math.max(1, Math.round((player.distance - p.mesh.position.z) / 1000)));
     }
   });
