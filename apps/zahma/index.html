@@ -6775,6 +6775,9 @@ function boot() {
   applyRoadTheme(QS.get('road') || 'ring');
   loadModels();
   preloadSprites().then(() => {
+    // the player may have been built before the painted art arrived: rebuild it
+    // so the car he drives is never the fallback box
+    buildPlayerMesh();
     if (swapBuildingsWithSprites()) {
       traffic.forEach((c) => {
         const spr = carSpriteMesh(c.type);
