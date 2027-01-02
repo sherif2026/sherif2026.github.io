@@ -3,695 +3,123 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Celia Games — games and apps by Sherif Abdelfattah</title>
-<meta name="description" content="Games and Android apps by Sherif Abdelfattah, published as Celia Games. Arabic-first games built in Unity, plus small utilities. Some of them play in the browser.">
+<title>sherif2026 - HTML5 game templates and full source code</title>
+<meta name="description" content="Single-file HTML5 game templates with full source code. Block puzzle, snake arcade, marble shooter. Buy, reskin and ship. New Year sale 25% off until 5 January.">
 <link rel="canonical" href="https://sherif2026.github.io/">
-<link rel="icon" href="/favicon.ico">
-<link rel="stylesheet" href="/site.css">
-<meta name="theme-color" content="#fcfbf8">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Celia Games — games and apps by Sherif Abdelfattah">
-<meta property="og:description" content="Arabic-first games built in Unity, plus small Android utilities. Some of them play in the browser.">
-<meta property="og:url" content="https://sherif2026.github.io/">
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  "name": "Celia Games",
-  "url": "https://sherif2026.github.io/",
-  "email": "sherifabdelfattah12@yahoo.com",
-  "description": "Games and Android apps by Sherif Abdelfattah.",
-  "founder": {
-    "@type": "Person",
-    "name": "Sherif Abdelfattah",
-    "jobTitle": "Game and app developer",
-    "address": { "@type": "PostalAddress", "addressCountry": "EG" }
-  }
-}
-</script>
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:#f6f6f8;color:#15161c;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:14px 14px 40px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+header .brand{font-weight:700;letter-spacing:.02em}
+header .brand span{color:#e4572e}
+header a.navlink{font-size:.85rem;color:#5b6070;text-decoration:none}
+.sale{background:#fff3ed;border:1px solid #f3c9b6;border-radius:10px;padding:9px 12px;margin:0 0 12px}
+.sale strong{color:#b83c14}
+.sale .when{font-size:.82rem;color:#7a5a4b}
+h1{font-size:1.12rem;margin:0 0 4px;line-height:1.3}
+.sub{font-size:.88rem;color:#5b6070;margin:0 0 12px}
+.item{background:#fff;border:1px solid #e3e4ea;border-radius:12px;padding:12px 13px;margin:0 0 10px}
+.item h2{font-size:1rem;margin:0 0 2px;line-height:1.25}
+.item p{margin:0 0 8px;font-size:.87rem;color:#4d5262}
+.price{font-size:1.05rem;font-weight:700;margin:0 0 8px}
+.price s{font-weight:400;color:#8b8f9c;margin-left:6px;font-size:.9rem}
+.price .off{background:#e9f7ee;color:#1c7a43;font-size:.75rem;font-weight:700;padding:2px 6px;border-radius:6px;margin-left:6px;vertical-align:middle}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+a.buy{background:#e4572e;color:#fff;text-decoration:none;font-weight:600;font-size:.9rem;padding:9px 14px;border-radius:8px}
+a.demo{background:#eceef4;color:#242835;text-decoration:none;font-weight:600;font-size:.9rem;padding:9px 14px;border-radius:8px}
+.bundle{background:#fffdf7;border-color:#f0e2c2}
+footer{margin-top:18px;font-size:.82rem;color:#6b7080}
+footer a{color:#3d5ba9}
+</style>
 </head>
 <body>
-<a class="skip" href="#work">Skip to the work</a>
+<div class="wrap">
 
-<header class="site-head">
-  <div class="wrap">
-    <a class="brand" href="/">
-      <span class="mark" aria-hidden="true">C</span>
-      <span class="name">Celia Games</span>
-    </a>
-    <nav class="site-nav" aria-label="Main">
-      <a href="#work">Work</a>
-      <a href="#about">About</a>
-      <a href="/contact.html">Contact</a>
-    </nav>
-  </div>
+<header>
+  <div class="brand">sherif<span>2026</span></div>
+  <a class="navlink" href="https://sherif2026.github.io/games.html">Free games</a>
 </header>
 
-<main>
-  <section class="hero">
-    <div class="wrap">
-      <p class="eyebrow">Solo developer · Egypt</p>
-      <h1>Games and apps by Sherif Abdelfattah.</h1>
-      <p class="lead">I'm a solo developer working in Unity and on Android. I build games, mostly in Arabic with English where it helps, and a handful of small utility apps that do one job well. I publish under the name <strong>Celia Games</strong>.</p>
-      <div class="hero-actions">
-        <a class="btn" href="#work">See the work</a>
-        <a class="btn ghost" href="/contact.html">Contact me</a>
-      </div>
-      <div class="strip">
-        <span class="label">Play in the browser, nothing to install:</span>
-        <a href="/apps/snake-feast/store/">Snake Feast</a>
-        <span aria-hidden="true">·</span>
-        <a href="/apps/bloksu-preview/">Bloksu</a>
-      </div>
-    </div>
-  </section>
+<div class="sale">
+  <strong>New Year sale: 25% off all three templates until 5 January.</strong>
+  <div class="when">$11.25 each instead of $15. All three together for $29 instead of $45.</div>
+</div>
 
-  <section class="section" id="work">
-    <div class="wrap">
-      <div class="section-head">
-        <h2>Games</h2>
-        <span class="count">21 titles</span>
-      </div>
-      <p class="section-note">Most are Arabic-first. Where a game also runs in the browser, there is a Play link.</p>
+<h1>HTML5 game templates with full source code</h1>
+<p class="sub">One self-contained index.html each. No engine, no build step, no dependencies. Reskin it, ship it, keep the source.</p>
 
-      <div class="grid">
-
-        <article class="card">
-          <div class="top">
-            <img src="/apps/icons/blockpuzzle.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Block Puzzle</h3>
-              <span class="ar" lang="ar" dir="rtl">بلوك بازل</span>
-            </div>
-          </div>
-          <p>Fit the pieces onto the grid, clear the rows, and chase a higher score.</p>
-          <div class="links">
-            <a class="chip" href="/apps/blockpuzzle/">App page</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <img src="/apps/icons/snakearena.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Snake Arena</h3>
-              <span class="ar" lang="ar" dir="rtl">تحدي الثعبان</span>
-            </div>
-          </div>
-          <p>The classic snake game, level by level. Grow longer and don't hit anything.</p>
-          <div class="links">
-            <a class="chip" href="/apps/snakearena/">App page</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <img src="/celia-games/crowd-runner3d.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Crowd Runner 3D</h3>
-              <span class="ar" lang="ar" dir="rtl">كراود رانر 3D</span>
-            </div>
-          </div>
-          <p>Run through a neon world, jump the obstacles, and clear each level.</p>
-          <div class="links">
-            <a class="chip play" href="/celia-games/crowd-runner3d.html">Play</a>
-            <a class="chip" href="/apps/crowdrunner/">App page</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <img src="/celia-games/air-hockey.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Air Hockey</h3>
-              <span class="ar" lang="ar" dir="rtl">هوكي الهواء</span>
-            </div>
-          </div>
-          <p>Ten levels, a quick match, and two players on the same device.</p>
-          <div class="links">
-            <a class="chip play" href="/celia-games/air-hockey.html">Play</a>
-            <a class="chip" href="/apps/airhockey/">App page</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <img src="/celia-games/eight-ball.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>8 Ball</h3>
-              <span class="ar" lang="ar" dir="rtl">الثمانية</span>
-            </div>
-          </div>
-          <p>Pool on one device, for two players, with three difficulty levels.</p>
-          <div class="links">
-            <a class="chip play" href="/celia-games/eight-ball.html">Play</a>
-            <a class="chip" href="/apps/eightball/">App page</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <img src="/celia-games/battle-four.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Battle Four</h3>
-              <span class="ar" lang="ar" dir="rtl">معركة الأربعة</span>
-            </div>
-          </div>
-          <p>Play against the computer, or two to four players on the same device.</p>
-          <div class="links">
-            <a class="chip play" href="/celia-games/battle-four.html">Play</a>
-            <a class="chip" href="/apps/battlefour/">App page</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <img src="/celia-games/chess-vs-ai.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Chess vs AI</h3>
-              <span class="ar" lang="ar" dir="rtl">الشطرنج ضد الذكاء</span>
-            </div>
-          </div>
-          <p>A full game of chess against the computer.</p>
-          <div class="links">
-            <a class="chip play" href="/celia-games/chess-vs-ai.html">Play</a>
-            <a class="chip" href="/apps/chessvsai/">App page</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <img src="/celia-games/word-quest.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Word Quest</h3>
-              <span class="ar" lang="ar" dir="rtl">ورد كويست</span>
-            </div>
-          </div>
-          <p>Build the target word from its letters, in Arabic and English.</p>
-          <div class="links">
-            <a class="chip play" href="/celia-games/word-quest.html">Play</a>
-            <a class="chip" href="/apps/wordquest/">App page</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <img src="/celia-games/neon-logic.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Neon Logic</h3>
-              <span class="ar" lang="ar" dir="rtl">نيون لوجيك</span>
-            </div>
-          </div>
-          <p>Colour puzzles in levels, each one opening the next.</p>
-          <div class="links">
-            <a class="chip play" href="/celia-games/neon-logic.html">Play</a>
-            <a class="chip" href="/apps/neonlogic/">App page</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <img src="/apps/icons/goldenwheel.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Lucky Wheel</h3>
-              <span class="ar" lang="ar" dir="rtl">عجلة الحظ</span>
-            </div>
-          </div>
-          <p>A wheel of luck and points, scratch cards, and a daily reward.</p>
-          <div class="links">
-            <a class="chip play" href="/celia-games/lucky-spin.html">Play</a>
-            <a class="chip" href="/apps/golden-wheel/">App page</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <img src="/apps/icons/snowball.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Snowball Run</h3>
-              <span class="ar" lang="ar" dir="rtl">كرة الثلج</span>
-            </div>
-          </div>
-          <p>A snowball that grows as it gathers, and obstacles to dodge on the way to the finish.</p>
-          <div class="links">
-            <a class="chip play" href="/celia-games/snowball-run.html">Play</a>
-            <a class="chip" href="/apps/snowball/">App page</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <img src="/apps/icons/dogrun.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Dog Run</h3>
-              <span class="ar" lang="ar" dir="rtl">جري الكلب</span>
-            </div>
-          </div>
-          <p>Three lanes: jump the barriers, duck under the obstacles, and collect the bones.</p>
-          <div class="links">
-            <a class="chip play" href="/celia-games/dog-run.html">Play</a>
-            <a class="chip" href="/apps/dogrun/">App page</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <img src="/apps/icons/referee.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Referee Call</h3>
-              <span class="ar" lang="ar" dir="rtl">الحكم</span>
-            </div>
-          </div>
-          <p>34 refereeing situations, a season and a cup, and every decision explained by the law.</p>
-          <div class="links">
-            <a class="chip play" href="/celia-games/referee-call.html">Play</a>
-            <a class="chip" href="/apps/referee/">App page</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <img src="/apps/icons/traproad.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Trap Road</h3>
-              <span class="ar" lang="ar" dir="rtl">طريق المقالب</span>
-            </div>
-          </div>
-          <p>Ten levels of pranks: jump, dodge the traps, and finish the road with one hand.</p>
-          <div class="links">
-            <a class="chip" href="/apps/traproad/">App page</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <img src="/apps/icons/villagequest.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Village Life</h3>
-              <span class="ar" lang="ar" dir="rtl">حياة القرية</span>
-            </div>
-          </div>
-          <p>Walk the village, gather apples and firewood, help the villagers, and open the gates to the golden lantern.</p>
-          <div class="links">
-            <a class="chip" href="/apps/villagequest/">App page</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <img src="/apps/icons/westernshots.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Western Shots</h3>
-              <span class="ar" lang="ar" dir="rtl">تصويب الغرب</span>
-            </div>
-          </div>
-          <p>Cans, balloons and stars in waves that speed up, with streaks that multiply your score.</p>
-          <div class="links">
-            <a class="chip" href="/apps/westernshots/">App page</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <img src="/apps/icons/pearlbay.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Pearl Bay</h3>
-              <span class="ar" lang="ar" dir="rtl">خليج اللؤلؤ</span>
-            </div>
-          </div>
-          <p>An island adventure: gather pearls and upgrade your boat.</p>
-          <div class="links">
-            <a class="chip" href="/apps/pearlbay/">App page</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <img src="/apps/icons/mashroui.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Mashroui</h3>
-              <span class="ar" lang="ar" dir="rtl">مشروعي</span>
-            </div>
-          </div>
-          <p>A business game: open your project, run the staff, and grow the shop step by step.</p>
-          <div class="links">
-            <a class="chip" href="/apps/mashroui/">App page</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <img src="/apps/icons/makeordertycoon.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Make Order Tycoon</h3>
-              <span class="ar" lang="ar" dir="rtl">ميك أوردر تايكون</span>
-            </div>
-          </div>
-          <p>Start with a small restaurant, deliver the orders by hand, and grow the fleet.</p>
-          <div class="links">
-            <a class="chip" href="/apps/makeordertycoon/">App page</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <img src="/apps/icons/piano.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Celia Piano</h3>
-              <span class="ar" lang="ar" dir="rtl">بيانو سيليا</span>
-            </div>
-          </div>
-          <p>An 88-key piano on your screen: play freely, or learn a song.</p>
-          <div class="links">
-            <a class="chip play" href="/celia-games/piano.html">Play</a>
-            <a class="chip" href="/apps/piano/">App page</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <img src="/apps/icons/bakht.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Bakht</h3>
-              <span class="ar" lang="ar" dir="rtl">بخت</span>
-            </div>
-          </div>
-          <p>A life game in Arabic: you are born, every year brings a decision, and 295 Egyptian events move the numbers and the story.</p>
-          <div class="links">
-            <a class="chip" href="/apps/bakht/">App page</a>
-          </div>
-        </article>
-
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="apps">
-    <div class="wrap">
-      <div class="section-head">
-        <h2>Apps</h2>
-        <span class="count">7 utilities</span>
-      </div>
-      <p class="section-note">Small Android tools that each do one job, and work without an internet connection where they can.</p>
-
-      <div class="grid">
-
-        <article class="card">
-          <div class="top">
-            <img src="/apps/icons/prayerquran.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Prayer Times &amp; Quran</h3>
-              <span class="ar" lang="ar" dir="rtl">مواقيت الصلاة والقرآن</span>
-            </div>
-          </div>
-          <p>Prayer times worked out on your phone, with adhan, qibla, remembrances, and the full Quran offline.</p>
-          <div class="links">
-            <a class="chip" href="/apps/prayerquran/">App page</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <img src="/apps/icons/masareef.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Masareefi</h3>
-              <span class="ar" lang="ar" dir="rtl">مصاريفي</span>
-            </div>
-          </div>
-          <p>A personal expense book that lives on your device and works without internet.</p>
-          <div class="links">
-            <a class="chip" href="/apps/masareef/">App page</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <img src="/apps/icons/qrscanner.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Barcode &amp; QR Scanner</h3>
-              <span class="ar" lang="ar" dir="rtl">قارئ الباركود و QR</span>
-            </div>
-          </div>
-          <p>Read barcodes and QR codes with the phone camera and get the result straight away.</p>
-          <div class="links">
-            <a class="chip" href="/apps/qrscanner/qrscanner-vc8-dual.apk">Download APK</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <img src="/apps/icons/docscanner.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Document Scanner</h3>
-              <span class="ar" lang="ar" dir="rtl">ماسح المستندات</span>
-            </div>
-          </div>
-          <p>Photograph paper, adjust the edges and the colours, and export a PDF on the device.</p>
-          <div class="links">
-            <a class="chip" href="/apps/docscanner/celiagames-docscanner-1.0.0-vc8-dual.apk">Download APK</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <img src="/apps/icons/unitconverter.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Unit Converter</h3>
-              <span class="ar" lang="ar" dir="rtl">محول الوحدات</span>
-            </div>
-          </div>
-          <p>Convert weight, temperature, length, fuel and currency.</p>
-          <div class="links">
-            <a class="chip" href="/apps/unitconverter/celiagames-unitconverter-1.0.0-vc8-dual.apk">Download APK</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <img src="/apps/icons/goldprice.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Gold &amp; Dollar</h3>
-              <span class="ar" lang="ar" dir="rtl">الذهب والدولار</span>
-            </div>
-          </div>
-          <p>The price of a gram of gold in Egypt and the dollar against the pound, from the central bank.</p>
-          <div class="links">
-            <a class="chip" href="/apps/goldprice/">App page</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <img src="/apps/icons/placesguide.png" alt="" width="52" height="52" loading="lazy" decoding="async">
-            <div>
-              <h3>Places and Services Guide</h3>
-              <span class="ar" lang="ar" dir="rtl">دليل الأماكن والخدمات</span>
-            </div>
-          </div>
-          <p>Pharmacies, hospitals, cash machines, fuel, transport and hotels from OpenStreetMap, offline in nine countries.</p>
-          <div class="links">
-            <a class="chip" href="/apps/placesguide/">App page</a>
-          </div>
-        </article>
-
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="about">
-    <div class="wrap">
-      <div class="section-head">
-        <h2>About</h2>
-      </div>
-      <div class="about">
-        <p>I'm <strong>Sherif Abdelfattah</strong>, a solo developer in Egypt. Celia Games is the name I publish under. I design, build and release everything myself: the games are made in Unity, the utilities are Android apps, and I write them in Arabic and English.</p>
-        <p>My apps are on Samsung Galaxy Store, Huawei AppGallery and APKPure, and some of the games also run in the browser, with nothing to install. I like small, finished things: a game you can learn in ten seconds, or a tool that does one job and works offline.</p>
-        <p>If you want to reach me about any of it, there is one address: <a href="mailto:sherifabdelfattah12@yahoo.com">sherifabdelfattah12@yahoo.com</a>.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="contact">
-    <div class="wrap">
-      <div class="section-head">
-        <h2>Contact</h2>
-      </div>
-      <div class="contact-box">
-        <p>Questions about an app, a bug to report, a store or licensing matter: email is the way to reach me.</p>
-        <a class="mail" href="mailto:sherifabdelfattah12@yahoo.com">sherifabdelfattah12@yahoo.com</a>
-        <p class="small">You can also read the <a href="/contact.html">contact page</a> for what helps me answer faster.</p>
-      </div>
-    </div>
-  </section>
-</main>
-
-<section class="section" id="play">
-    <div class="wrap">
-      <div class="section-head">
-        <h2>Play in your browser</h2>
-        <span class="count">11 games</span>
-      </div>
-      <p class="section-note">Free, no download, and they work on a phone. Every one of these is also sold as full source code if you want to build on it. <a href="/games.html">See all demos with screenshots</a>.</p>
-
-      <div class="grid">
-
-        <article class="card">
-          <div class="top">
-            <div>
-              <h3>Bloksu</h3>
-            </div>
-          </div>
-          <p>Drag blocks onto an 8x12 grid, clear lines and chain streaks.</p>
-          <div class="links">
-            <a class="chip play" href="/play-bloksu.html">Play</a>
-            <a class="chip" href="https://sherif2026.itch.io/bloksu-html5-template">Source on itch.io</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <div>
-              <h3>Snake Feast</h3>
-            </div>
-          </div>
-          <p>Arena snake against seven AI snakes on a hex board.</p>
-          <div class="links">
-            <a class="chip play" href="/play-snake-feast.html">Play</a>
-            <a class="chip" href="https://sherif2026.itch.io/snake-feast-html5-template">Source on itch.io</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <div>
-              <h3>Pharaoh's Gold</h3>
-            </div>
-          </div>
-          <p>Arabic-first 5x3 slot, 20 paylines, free spins. Play money only.</p>
-          <div class="links">
-            <a class="chip play" href="/play-pharaohs-gold.html">Play</a>
-            <a class="chip" href="https://www.sellanycode.com/item/29984/pharaohs-gold-arabic-html5-slot-game-template-rtl">Source on SellAnyCode</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <div>
-              <h3>Blackjack</h3>
-            </div>
-          </div>
-          <p>Arabic-first blackjack with play money.</p>
-          <div class="links">
-            <a class="chip play" href="/play-blackjack.html">Play</a>
-            <a class="chip" href="https://www.sellanycode.com/">Source on SellAnyCode</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <div>
-              <h3>Roulette</h3>
-            </div>
-          </div>
-          <p>European roulette with a spinning wheel and full betting table.</p>
-          <div class="links">
-            <a class="chip play" href="/play-roulette.html">Play</a>
-            <a class="chip" href="https://www.sellanycode.com/">Source on SellAnyCode</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <div>
-              <h3>Video Poker</h3>
-            </div>
-          </div>
-          <p>Jacks or Better with a full hand evaluator. Play money only.</p>
-          <div class="links">
-            <a class="chip play" href="/play-video-poker.html">Play</a>
-            <a class="chip" href="https://www.sellanycode.com/">Source on SellAnyCode</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <div>
-              <h3>Sarrag Bank</h3>
-            </div>
-          </div>
-          <p>Bank management simulation: loans, deposits, certificates, investments.</p>
-          <div class="links">
-            <a class="chip play" href="/play-sarrag-bank.html">Play</a>
-            <a class="chip" href="https://www.sellanycode.com/">Source on SellAnyCode</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <div>
-              <h3>بنك السراج</h3>
-            </div>
-          </div>
-          <p>محاكاة إدارة بنك: ودائع، قروض، شهادات، واستثمارات.</p>
-          <div class="links">
-            <a class="chip play" href="/play-sarrag-bank-ar.html">Play</a>
-            <a class="chip" href="https://www.sellanycode.com/">Source on SellAnyCode</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <div>
-              <h3>Color Sort</h3>
-            </div>
-          </div>
-          <p>Pour colours between tubes until every tube holds one colour.</p>
-          <div class="links">
-            <a class="chip play" href="/play-color-sort.html">Play</a>
-            <a class="chip" href="https://www.sellanycode.com/">Source on SellAnyCode</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <div>
-              <h3>Ball Sort</h3>
-            </div>
-          </div>
-          <p>Sort the balls into matching tubes.</p>
-          <div class="links">
-            <a class="chip play" href="/play-ball-sort.html">Play</a>
-            <a class="chip" href="https://www.sellanycode.com/">Source on SellAnyCode</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="top">
-            <div>
-              <h3>Hexa Puzzle</h3>
-            </div>
-          </div>
-          <p>Drop hex pieces, fill rows and keep the grid clear.</p>
-          <div class="links">
-            <a class="chip play" href="/play-hexa-puzzle.html">Play</a>
-            <a class="chip" href="https://www.sellanycode.com/">Source on SellAnyCode</a>
-          </div>
-        </article>
-
-      </div>
-    </div>
-  </section>
-
-<footer class="site-foot">
-  <div class="wrap">
-    <p>© 2026 Celia Games · Sherif Abdelfattah</p>
-    <nav aria-label="Footer">
-      <a href="/contact.html">Contact</a>
-      <a href="/privacy.html">Privacy</a>
-      <a href="/celia-games/">All games in the browser</a>
-    </nav>
+<div class="item">
+  <h2>Bloksu - block puzzle template</h2>
+  <p>Drag pieces onto an 8x12 grid, clear rows and columns, three modes, coins, trophies. English and Arabic with full RTL.</p>
+  <div class="price">$11.25 <s>$15</s><span class="off">25% off</span></div>
+  <div class="btns">
+    <a class="buy" href="https://sherif2026.itch.io/bloksu-html5-template">Buy on itch.io</a>
+    <a class="demo" href="https://sherif2026.github.io/bloksu.html">Play the demo</a>
   </div>
+</div>
+
+<div class="item">
+  <h2>Snake Feast - arena snake template</h2>
+  <p>You against seven AI snakes with their own steering and aggression, live leaderboard, named courses, seven skins. English and Arabic with full RTL.</p>
+  <div class="price">$11.25 <s>$15</s><span class="off">25% off</span></div>
+  <div class="btns">
+    <a class="buy" href="https://sherif2026.itch.io/snake-feast-html5-template">Buy on itch.io</a>
+    <a class="demo" href="https://sherif2026.github.io/snake-feast.html">Play the demo</a>
+  </div>
+</div>
+
+<div class="item">
+  <h2>Marble Whirl - marble shooter template</h2>
+  <p>Twelve levels with their own board shapes, four skins, achievements, saved progress and a built-in level editor. Arabic with full RTL.</p>
+  <div class="price">$11.25 <s>$15</s><span class="off">25% off</span></div>
+  <div class="btns">
+    <a class="buy" href="https://sherif2026.itch.io/marble-whirl-html5-template">Buy on itch.io</a>
+    <a class="demo" href="https://sherif2026.github.io/marble-whirl.html">Play the demo</a>
+  </div>
+</div>
+
+<div class="item bundle">
+  <h2>All three templates - bundle</h2>
+  <p>Bloksu, Snake Feast and Marble Whirl in one purchase. Same files, same commercial licence.</p>
+  <div class="price">$29 <s>$45</s><span class="off">save $16</span></div>
+  <div class="btns">
+    <a class="buy" href="https://itch.io/s/255048/winter-sale-2026">Buy the bundle</a>
+  </div>
+</div>
+
+<div class="item">
+  <h2>Pharaohs Gold - Arabic HTML5 slot game template</h2>
+  <p>Slot machine game with full source code, built for Arabic and right-to-left layouts.</p>
+  <div class="price">$20</div>
+  <div class="btns">
+    <a class="buy" href="https://www.sellanycode.com/item/29984/pharaohs-gold-arabic-html5-slot-game-template-rtl">Buy on SellAnyCode</a>
+  </div>
+</div>
+
+<div class="item">
+  <h2>Sarrag Bank - HTML5 bank management game</h2>
+  <p>Bank management game with full source code.</p>
+  <div class="price">$20</div>
+  <div class="btns">
+    <a class="buy" href="https://www.sellanycode.com/item/29996/sarrag-bank-html5-bank-management-game-full-source">Buy on SellAnyCode</a>
+  </div>
+</div>
+
+<div class="item">
+  <h2>Convert your HTML5 game into an Android app</h2>
+  <p>I package your HTML5 game into an Android app with ads wired in, ready for the store.</p>
+  <div class="price">$30</div>
+  <div class="btns">
+    <a class="buy" href="https://www.freelancer.com/service/android/convert-html-game-to-android-app-with-ads">Order on Freelancer</a>
+  </div>
+</div>
+
+<footer>
+  <p>Every template is a single HTML5 file that runs in the browser and also runs inside an Android WebView shell if you want to ship an app. <a href="https://sherif2026.github.io/games.html">Free browser games and demos</a>.</p>
 </footer>
 
+</div>
 </body>
 </html>
