@@ -4691,7 +4691,92 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 } )();
 
 </script>
-<script>window.ZAHMA_BYTES={"sprites/cars/bus.webp": 17782, "sprites/cars/bus_red.webp": 17762, "sprites/cars/microbus.webp": 19112, "sprites/cars/police.webp": 16440, "sprites/cars/sedan.webp": 14456, "sprites/cars/taxi.webp": 17310, "sprites/cars/truck.webp": 17744, "sprites/cars/tuk.webp": 24244, "sprites/bld/facade1.webp": 55134, "sprites/bld/facade2.webp": 56456, "sprites/bld/facade3.webp": 53964, "hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr": 1435119};</script>
+<script>window.ZAHMA_BYTES={"sprites/cars/bus.webp": 17782, "sprites/cars/bus_red.webp": 17762, "sprites/cars/microbus.webp": 19112, "sprites/cars/police.webp": 16440, "sprites/cars/sedan.webp": 14456, "sprites/cars/taxi.webp": 17310, "sprites/cars/truck.webp": 17744, "sprites/cars/tuk.webp": 24244, "sprites/bld/facade1.webp": 55134, "sprites/bld/facade2.webp": 56456, "sprites/bld/facade3.webp": 53964, "hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr": 1435119, "hdri/sky_bg.webp": 75370, "hdri/sky_light_256.hdr": 99399};</script>
+<script>
+window.ZAHMA_SPRITES = {
+  "scale": 1.0,
+  "cars": {
+    "sedan": {
+      "file": "sprites/cars/sedan.webp",
+      "w": 1.85,
+      "h": 1.46
+    },
+    "taxi": {
+      "file": "sprites/cars/taxi.webp",
+      "w": 1.8,
+      "h": 1.47
+    },
+    "van": {
+      "file": "sprites/cars/van.webp",
+      "w": 2.0,
+      "h": 2.15
+    },
+    "microbus": {
+      "file": "sprites/cars/microbus.webp",
+      "w": 2.1,
+      "h": 2.2
+    },
+    "truck": {
+      "file": "sprites/cars/truck.webp",
+      "w": 2.55,
+      "h": 3.35
+    },
+    "bus": {
+      "file": "sprites/cars/bus.webp",
+      "w": 2.55,
+      "h": 3.1
+    },
+    "bus_red": {
+      "file": "sprites/cars/bus_red.webp",
+      "w": 2.55,
+      "h": 3.1
+    },
+    "police": {
+      "file": "sprites/cars/police.webp",
+      "w": 1.85,
+      "h": 1.46
+    },
+    "tuk": {
+      "file": "sprites/cars/tuk.webp",
+      "w": 1.35,
+      "h": 1.75,
+      "widthFirst": true
+    },
+    "hatch": {
+      "file": "sprites/cars/hatch.webp",
+      "w": 1.75,
+      "h": 1.5
+    },
+    "suv": {
+      "file": "sprites/cars/suv.webp",
+      "w": 1.9,
+      "h": 1.7
+    },
+    "testcar": {
+      "file": "sprites/cars/van.webp",
+      "w": 2.0,
+      "h": 2.15
+    }
+  },
+  "buildings": {
+    "facade1": {
+      "file": "sprites/bld/facade1.webp",
+      "h": 19.5,
+      "storeys": 6
+    },
+    "facade2": {
+      "file": "sprites/bld/facade2.webp",
+      "h": 13.0,
+      "storeys": 4
+    },
+    "facade3": {
+      "file": "sprites/bld/facade3.webp",
+      "h": 11.8,
+      "storeys": 3
+    }
+  }
+};
+</script>
 <script>
 /* ============================================================
    زحمة · Zahma — a browser driving game on Egyptian roads.
@@ -5208,7 +5293,7 @@ function mergeParts(parts) {
    the fog: a transparent PNG blended normally leaves a dark fringe.
    Fallback order for a car: sprite -> GLB -> procedural box.
    ============================================================ */
-const SPRITE = {
+const SPRITE_BASE = {
   scale: 1.0,
   cars: {
     sedan: { file: 'sprites/cars/sedan.webp', w: 1.85, h: 1.46 },
@@ -5233,6 +5318,19 @@ const SPRITE = {
   },
   tex: {}, failed: {}
 };
+/* The sprite table is data, not code: build.py injects window.ZAHMA_SPRITES
+   from src/sprites.json, and anything listed there is added or replaced here.
+   A new piece of art is one entry in that file. */
+const SPRITE = (function () {
+  const m = (typeof window !== 'undefined' && window.ZAHMA_SPRITES) || {};
+  const out = {
+    scale: m.scale || SPRITE_BASE.scale,
+    cars: Object.assign({}, SPRITE_BASE.cars, m.cars || {}),
+    buildings: Object.assign({}, SPRITE_BASE.buildings, m.buildings || {}),
+    tex: {}, failed: {}
+  };
+  return out;
+})();
 /* ---- first-load progress, counted in real bytes ---- */
 const LOAD = {
   got: 0, total: 0, fill: null, pct: null, done: false,
@@ -5437,7 +5535,8 @@ function loadEnvUrl() {
    missing, so the game never waits on an asset that will not come.
    ============================================================ */
 const ASSET = {
-  hdr: 'hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr',
+  hdr: 'hdri/sky_light_256.hdr',
+  sky: 'hdri/sky_bg.webp',
   road: null,
   // no GLB vehicles or blocks any more: the painted sprites are the only
   // path, so nothing requests files that are not there
@@ -5771,24 +5870,81 @@ function refreshKmPosts(distance) {
   });
 }
 
-/* ---- overpasses ---- */
-const overpasses = [];
-for (let i = 0; i < 2; i++) {
-  const g = new THREE.Group();
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(48, 1.1, 6),
-    new THREE.MeshLambertMaterial({ color: 0xc9c6bd }));
-  deck.position.y = 9.2; g.add(deck);
-  const rail = new THREE.Mesh(new THREE.BoxGeometry(48, 0.85, 0.22),
-    new THREE.MeshLambertMaterial({ color: 0xdedad0 }));
-  rail.position.set(0, 10.1, -2.9); g.add(rail);
-  [-1, 1].forEach((s) => {
-    const p = new THREE.Mesh(new THREE.BoxGeometry(2.2, 9.2, 2.2),
-      new THREE.MeshLambertMaterial({ color: 0xb8b4a9 }));
-    p.position.set(s * (ROAD_W / 2 + 5), 4.6, 0); g.add(p);
-  });
-  g.position.z = -SPAN * (0.32 + i * 0.5);
-  scene.add(g); overpasses.push({ mesh: g, z: g.position.z });
+/* ---- grade separations: a cross road on piers, its ramps, and a
+   direction sign facing the driver. This is the Ring Road treatment;
+   every road gets it with its own destinations on the sign. ---- */
+const signTexCache = {};
+function dirSignTexture(road) {
+  if (signTexCache[road.id]) return signTexCache[road.id];
+  const W = 512, H = 192;
+  const c = cnv(W, H), x = c.getContext('2d');
+  x.fillStyle = '#0c6b3f'; x.fillRect(0, 0, W, H);
+  x.strokeStyle = '#f4f4ee'; x.lineWidth = 7; x.strokeRect(9, 9, W - 18, H - 18);
+  x.fillStyle = '#f7f7f2';
+  x.textAlign = 'right'; x.textBaseline = 'middle';
+  x.font = '900 50px "Noto Kufi Arabic", Tahoma, Arial, sans-serif';
+  x.fillText(road.signA || 'المعادي', W - 92, 60, W - 190);
+  x.fillText(road.signB || 'مدينة نصر', W - 92, 132, W - 190);
+  x.beginPath(); x.moveTo(48, 58); x.lineTo(94, 96); x.lineTo(48, 134); x.closePath(); x.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.anisotropy = 4;
+  signTexCache[road.id] = t;
+  return t;
 }
+
+const DECK_Y = 9.3;                 // clearance under the deck, metres
+const overpasses = [];
+(function buildCrossings() {
+  const parts = [];
+  const HW = ROAD_W / 2;
+  const UNDER = 8.3;                       // soffit height, metres
+  const TOP = UNDER + 2.0;                 // deck top
+  // girder: deep enough to read as a bridge from a distance
+  parts.push({ w: 62, h: 2.0, d: 7.6, y: UNDER + 1.0, c: '#c4c1b8' });
+  // cornice along the girder top, catches the light
+  parts.push({ w: 62.4, h: 0.34, d: 7.9, y: TOP + 0.15, c: '#dcd8cc' });
+  // parapets
+  [-1, 1].forEach((s) => parts.push({ w: 62, h: 1.05, d: 0.3, y: TOP + 0.85, z: s * 3.55, c: '#e4e0d4' }));
+  // the cross road's own asphalt on top of the deck
+  parts.push({ w: 62, h: 0.08, d: 5.4, y: TOP + 0.34, c: '#6d6d6b' });
+  // piers either side of the carriageway, two rows deep
+  [-1, 1].forEach((s) => {
+    [HW + 4.6, HW + 16].forEach((dx) => {
+      parts.push({ w: 2.6, h: UNDER, d: 2.8, x: s * dx, y: UNDER / 2, c: '#bcb8ad' });
+    });
+    // abutment closing the far end of the bridge
+    parts.push({ w: 3.4, h: UNDER, d: 8.4, x: s * (HW + 21.4), y: UNDER / 2, c: '#b4b0a5' });
+  });
+  // lamp poles standing on the deck
+  [-1, 1].forEach((s) => {
+    [-1, 1].forEach((t) => {
+      parts.push({ w: 0.2, h: 4.8, d: 0.2, x: s * 20, y: TOP + 2.9, z: t * 3.3, c: '#9aa0a4' });
+      parts.push({ w: 1.5, h: 0.16, d: 0.2, x: s * 20 - s * 0.7, y: TOP + 5.3, z: t * 3.3, c: '#9aa0a4' });
+    });
+  });
+  // ramps: the cross road climbing down to grade on both sides
+  const RL = 48, RISE = TOP + 0.34, ang = Math.atan(RISE / RL);
+  [-1, 1].forEach((s) => {
+    const cx = s * (HW + 21.4 + (RL / 2) * Math.cos(ang));
+    parts.push({ w: RL, h: 0.9, d: 6.4, x: cx, y: RISE / 2, rz: s * ang, c: '#6f6f6d' });
+    parts.push({ w: RL, h: 0.9, d: 0.35, x: cx, y: RISE / 2 + 0.8, rz: s * ang, z: 3.2, c: '#dedad0' });
+    parts.push({ w: RL, h: 0.9, d: 0.35, x: cx, y: RISE / 2 + 0.8, rz: s * ang, z: -3.2, c: '#dedad0' });
+  });
+  const geo = mergeParts(parts);
+  const signGeo = new THREE.PlaneGeometry(9.4, 3.0);
+  [0.26, 0.55, 0.84].forEach((f, i) => {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(geo, matVertex));
+    const sign = new THREE.Mesh(signGeo, new THREE.MeshBasicMaterial({
+      map: dirSignTexture({ id: 'ring', signA: 'المعادي', signB: 'مدينة نصر' }), side: THREE.DoubleSide, fog: true
+    }));
+    sign.position.set(0, 6.6, 3.95);
+    g.add(sign);
+    g.position.z = -SPAN * f;
+    scene.add(g);
+    overpasses.push({ mesh: g, sign, z: g.position.z });
+  });
+})();
 
 /* ---- radar gantries ---- */
 const radarGeo = (function () {
@@ -5884,11 +6040,11 @@ const ROADS = [
   { id: 'ring', name: 'الطريق الدائري', en: 'Ring Road',
     fog: '#CFDDE8', fogDensity: 0.0020, ground: '#b9b0a2', road: '#8f8f8f', barrier: '#d8d4c8',
     buildings: 1.0, palms: 0.15, lamps: 1, boards: 1.0, kiosks: 0.5, overpass: 1, radar: 1, water: 0,
-    limit: 100, mix: ['sedan','sedan','sedan','taxi','microbus','microbus','truck','tuk','bus','bus_red','police','sedan'] },
+    limit: 100, bridges: 2, signA: 'الإسكندرية', signB: 'العلمين', bridges: 3, signA: 'المعادي', signB: 'مدينة نصر', mix: ['sedan','sedan','sedan','taxi','microbus','microbus','truck','tuk','bus','bus_red','police','sedan'] },
   { id: 'nile', name: 'كورنيش النيل', en: 'Nile corniche',
     fog: '#D7E4EA', fogDensity: 0.0022, ground: '#9fae86', road: '#93938f', barrier: '#e6e2d6',
     buildings: 0.85, palms: 0.7, lamps: 1, boards: 0.8, kiosks: 0.8, overpass: 0, radar: 1, water: -1,
-    limit: 80, mix: ['sedan','sedan','taxi','taxi','microbus','bus','tuk','sedan'] },
+    limit: 80, bridges: 2, signA: 'وسط البلد', signB: 'الجيزة', mix: ['sedan','sedan','taxi','taxi','microbus','bus','tuk','sedan'] },
   { id: 'desert', name: 'الصحراوي', en: 'Alexandria desert road',
     fog: '#E8DCC0', fogDensity: 0.0011, ground: '#d9c193', road: '#8d8b86', barrier: '#c9c2ae',
     buildings: 0.06, palms: 0.05, lamps: 0, boards: 0.25, kiosks: 0.1, overpass: 0, radar: 1, water: 0,
@@ -5896,35 +6052,35 @@ const ROADS = [
   { id: 'suez', name: 'القاهرة السويس', en: 'Cairo-Suez road',
     fog: '#D2D6D8', fogDensity: 0.0024, ground: '#a8a49a', road: '#8a8a88', barrier: '#cfcabc',
     buildings: 0.45, palms: 0.1, lamps: 1, boards: 0.7, kiosks: 0.3, overpass: 1, radar: 1, water: 0,
-    limit: 100, mix: ['truck','truck','sedan','bus','sedan','microbus','police'] },
+    limit: 100, bridges: 3, signA: 'السويس', signB: 'العين السخنة', mix: ['truck','truck','sedan','bus','sedan','microbus','police'] },
   { id: 'said', name: 'الصعيد', en: 'Upper Egypt',
     fog: '#E4DCC4', fogDensity: 0.0028, ground: '#93a05f', road: '#8b8880', barrier: '#cdc7b4',
     buildings: 0.35, palms: 1.0, lamps: 0.4, boards: 0.5, kiosks: 0.7, overpass: 0, radar: 1, water: 1,
-    limit: 70, mix: ['tuk','tuk','microbus','sedan','truck','taxi','sedan'] },
+    limit: 70, bridges: 2, signA: 'بني سويف', signB: 'المنيا', mix: ['tuk','tuk','microbus','sedan','truck','taxi','sedan'] },
   { id: 'ismailia', name: 'الإسماعيلية', en: 'Ismailia canal road',
     fog: '#D9E6E0', fogDensity: 0.0022, ground: '#8fa86a', road: '#8f8f8b', barrier: '#d3cfc2',
     buildings: 0.25, palms: 0.85, lamps: 0.7, boards: 0.4, kiosks: 0.4, overpass: 0, radar: 1, water: -1,
-    limit: 90, mix: ['sedan','sedan','truck','microbus','bus','taxi'] },
+    limit: 90, bridges: 2, signA: 'الإسماعيلية', signB: 'بورسعيد', mix: ['sedan','sedan','truck','microbus','bus','taxi'] },
   { id: 'matrouh', name: 'مرسى مطروح', en: 'Marsa Matrouh coast',
     fog: '#DCEBF2', fogDensity: 0.0010, ground: '#dccba4', road: '#8e8e8a', barrier: '#d6d2c4',
     buildings: 0.08, palms: 0.25, lamps: 0, boards: 0.15, kiosks: 0.1, overpass: 0, radar: 0, water: 1,
-    limit: 140, mix: ['sedan','sedan','taxi','microbus'] },
+    limit: 140, bridges: 1, signA: 'العلمين', signB: 'مطروح', mix: ['sedan','sedan','taxi','microbus'] },
   { id: 'sokhna', name: 'طريق السخنة', en: 'Cairo-Ain Sokhna',
     fog: '#C9DCE8', fogDensity: 0.0013, ground: '#c2a888', road: '#8b8b88', barrier: '#cfc9b8',
     buildings: 0.05, palms: 0.05, lamps: 0, boards: 0.15, kiosks: 0.05, overpass: 0, radar: 1, water: 1,
-    limit: 120, mix: ['truck','sedan','sedan','bus','microbus'] },
+    limit: 120, bridges: 2, signA: 'العين السخنة', signB: 'الزعفرانة', mix: ['truck','sedan','sedan','bus','microbus'] },
   { id: 'hurghada', name: 'الغردقة', en: 'Hurghada',
     fog: '#DCE9EE', fogDensity: 0.0012, ground: '#d8c49c', road: '#90908c', barrier: '#ded9cb',
     buildings: 0.3, palms: 0.9, lamps: 0.8, boards: 0.5, kiosks: 0.3, overpass: 0, radar: 0, water: 1,
-    limit: 110, mix: ['bus','bus','microbus','taxi','taxi','sedan'] },
+    limit: 110, bridges: 2, signA: 'الغردقة', signB: 'سفاجا', mix: ['bus','bus','microbus','taxi','taxi','sedan'] },
   { id: 'sinai', name: 'جنوب سيناء', en: 'South Sinai',
     fog: '#C6D8E4', fogDensity: 0.0012, ground: '#b08d6d', road: '#888884', barrier: '#c8c2b2',
     buildings: 0.12, palms: 0.2, lamps: 0.3, boards: 0.2, kiosks: 0.1, overpass: 0, radar: 0, water: 1,
-    limit: 130, mix: ['sedan','sedan','bus','microbus','taxi'] },
+    limit: 130, bridges: 1, signA: 'شرم الشيخ', signB: 'دهب', mix: ['sedan','sedan','bus','microbus','taxi'] },
   { id: 'portsaid', name: 'بورسعيد', en: 'Port Said corniche',
     fog: '#D5E2E6', fogDensity: 0.0020, ground: '#a9a89c', road: '#8f8f8d', barrier: '#e2ded2',
     buildings: 0.8, palms: 0.5, lamps: 1, boards: 0.7, kiosks: 0.5, overpass: 0, radar: 0, water: 1,
-    limit: 80, mix: ['sedan','taxi','microbus','tuk','bus','sedan'] }
+    limit: 80, bridges: 2, signA: 'بورفؤاد', signB: 'الجميل', mix: ['sedan','taxi','microbus','tuk','bus','sedan'] }
 ];
 let ROAD = ROADS[0];
 
@@ -5961,11 +6117,16 @@ function applyRoadTheme(id) {
     l.mesh.visible = on;
     if (l.glow && l.glow.mesh) l.glow.mesh.visible = on;
   });
-  overpasses.forEach((o) => { o.mesh.visible = !!c.overpass; });
+  overpasses.forEach((o, i) => {
+    o.mesh.visible = i < (c.bridges || 0);
+    if (o.sign) o.sign.material.map = dirSignTexture(c);
+  });
   radars.forEach((r) => { r.mesh.visible = !!c.radar; });
   if (typeof G !== 'undefined') G.limit = c.limit;
-  const el = document.getElementById('roadName');
-  if (el) el.textContent = c.name;
+  ['roadName', 'routeName'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = id === 'routeName' ? c.name.replace('الطريق ', '') : c.name;
+  });
   return c;
 }
 
@@ -6076,28 +6237,41 @@ function modelObject(kind, key) {
    Every step is optional. If a file is missing the game keeps the procedural
    version of that thing, so a slow or failed download never leaves a blank road. */
 const ASSET_RAW = {};
-function applyHDR(url) {
-  if (typeof THREE.RGBELoader !== 'function') return;
-  try {
-    new THREE.RGBELoader().load(url, (tex) => {
-      tex.mapping = THREE.EquirectangularReflectionMapping;
-      try {
-        const pm = new THREE.PMREMGenerator(renderer);
-        const rt = pm.fromEquirectangular(tex);
-        scene.environment = rt.texture;
-        pm.dispose();
-      } catch (e) { }
-      // the real sky behind the city, so the horizon is not a brown wash
-      const man = (typeof window !== 'undefined' && window.ZAHMA_BYTES) || {};
-      const key = Object.keys(man).find((k) => url.indexOf(k.split('/').pop()) >= 0);
-      if (key) LOAD.add(man[key]);
-      try {
+function assetBytes(url) {
+  const man = (typeof window !== 'undefined' && window.ZAHMA_BYTES) || {};
+  const key = Object.keys(man).find((k) => url.indexOf(k.split('/').pop()) >= 0);
+  return key ? man[key] : 0;
+}
+
+/* The sky comes in two pieces so the page does not have to carry a megabyte
+   of radiance data: a 256x128 HDR drives the image-based lighting, and a
+   compressed picture of the same sky is what you actually see. */
+function applyHDR(url, skyUrl) {
+  const bytes = assetBytes(url) + (skyUrl ? assetBytes(skyUrl) : 0);
+  if (typeof THREE.RGBELoader === 'function') {
+    try {
+      new THREE.RGBELoader().load(url, (tex) => {
         tex.mapping = THREE.EquirectangularReflectionMapping;
-        scene.background = tex;
-        if ('backgroundIntensity' in scene) scene.backgroundIntensity = 0.85;
-      } catch (e) { }
-    }, undefined, () => { });
-  } catch (e) { }
+        try {
+          const pm = new THREE.PMREMGenerator(renderer);
+          const rt = pm.fromEquirectangular(tex);
+          scene.environment = rt.texture;
+          pm.dispose();
+        } catch (e) { }
+        LOAD.add(bytes);
+      }, undefined, () => LOAD.add(bytes));
+    } catch (e) { }
+  }
+  if (skyUrl && typeof THREE.TextureLoader === 'function') {
+    try {
+      new THREE.TextureLoader().load(skyUrl, (t) => {
+        t.mapping = THREE.EquirectangularReflectionMapping;
+        if ('colorSpace' in t && THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+        scene.background = t;
+        if ('backgroundIntensity' in scene) scene.backgroundIntensity = 1.0;
+      }, undefined, () => { });
+    } catch (e) { }
+  }
 }
 
 function applyRoadTexture(url) {
@@ -6189,7 +6363,7 @@ function rebuildTrafficWithModels() {
 }
 
 function initAssets() {
-  applyHDR(ASSET.hdr);
+  applyHDR(ASSET.hdr, ASSET.sky);
   applyRoadTexture(ASSET.road);
   Promise.all([vehicleGeometries(), buildingGeometries()]).then(() => {
     ASSET.loaded = true;
