@@ -5643,13 +5643,43 @@ const shMat = new THREE.MeshLambertMaterial({ map: asphaltPlain() });
   scene.add(sh);
 });
 
-// continuous concrete barriers with hazard stripes
+// concrete barriers as recyclable segments: an interchange opens a gap in the
+// line and flares its own run around the widened carriageway
 const barMat = new THREE.MeshLambertMaterial({ map: barrierTexture() });
+const BAR_N = 16, BAR_L = SPAN / BAR_N;
+const barGeo = new THREE.BoxGeometry(0.55, 0.95, BAR_L - 0.6);
+const barriers = [];
 [-1, 1].forEach((s) => {
-  const b = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.95, LONG), barMat);
-  b.position.set(s * (ROAD_W / 2 + 4.2), 0.47, LONG_Z);
-  scene.add(b);
+  for (let i = 0; i < BAR_N; i++) {
+    const b = new THREE.Mesh(barGeo, barMat);
+    b.position.set(s * (ROAD_W / 2 + 4.2), 0.47, -SPAN + i * BAR_L + 10);
+    scene.add(b);
+    barriers.push({ mesh: b, side: s, isBarrier: true, z: b.position.z });
+  }
 });
+function interchangeFractions(nB) {
+  return nB <= 1 ? [0.5] : (nB === 2 ? [1 / 3, 2 / 3] : [0.25, 0.5, 0.75]);
+}
+/* is the player inside the widened stretch of an interchange? The player sits
+   at z = 0 and the world moves past it, so this asks about the group's z. */
+function inInterchange() {
+  for (let i = 0; i < overpasses.length; i++) {
+    const o = overpasses[i];
+    if (!o.mesh.visible) continue;
+    const z = o.mesh.position.z;
+    if (z > -58 && z < 74) return true;
+  }
+  return false;
+}
+function interchangeGap(z) {
+  const nB = (typeof ROAD !== 'undefined' && ROAD.bridges) || 0;
+  const fr = interchangeFractions(nB);
+  for (let i = 0; i < nB; i++) {
+    const zi = -SPAN * fr[i];
+    if (z < zi + 62 && z > zi - 44) return true;
+  }
+  return false;
+}
 
 /* ---- sky / time of day ---- */
 const SKY = {
@@ -5892,40 +5922,40 @@ function dirSignTexture(road) {
   return t;
 }
 
-const DECK_Y = 9.3;                 // clearance under the deck, metres
+const DECK_Y = 11.6;                // deck centre height; the soffit sits at 10.6 m
 const overpasses = [];
 (function buildCrossings() {
   const parts = [];
   const HW = ROAD_W / 2;
-  const UNDER = 8.3;                       // soffit height, metres
+  const UNDER = DECK_Y - 1.0;              // soffit height, metres
   const TOP = UNDER + 2.0;                 // deck top
   // girder: deep enough to read as a bridge from a distance
-  parts.push({ w: 62, h: 2.0, d: 7.6, y: UNDER + 1.0, c: '#c4c1b8' });
+  parts.push({ w: 34, h: 1.9, d: 7.2, y: UNDER + 0.95, c: '#c4c1b8' });
   // cornice along the girder top, catches the light
-  parts.push({ w: 62.4, h: 0.34, d: 7.9, y: TOP + 0.15, c: '#dcd8cc' });
+  parts.push({ w: 34.4, h: 0.3, d: 7.5, y: TOP + 0.15, c: '#dcd8cc' });
   // parapets
-  [-1, 1].forEach((s) => parts.push({ w: 62, h: 1.05, d: 0.3, y: TOP + 0.85, z: s * 3.55, c: '#e4e0d4' }));
+  [-1, 1].forEach((s) => parts.push({ w: 34, h: 1.05, d: 0.3, y: TOP + 0.85, z: s * 3.35, c: '#e4e0d4' }));
   // the cross road's own asphalt on top of the deck
-  parts.push({ w: 62, h: 0.08, d: 5.4, y: TOP + 0.34, c: '#6d6d6b' });
+  parts.push({ w: 34, h: 0.08, d: 5.2, y: TOP + 0.34, c: '#6d6d6b' });
   // piers either side of the carriageway, two rows deep
   [-1, 1].forEach((s) => {
-    [HW + 4.6, HW + 16].forEach((dx) => {
+    [HW + 3.4, HW + 11.5].forEach((dx) => {
       parts.push({ w: 2.6, h: UNDER, d: 2.8, x: s * dx, y: UNDER / 2, c: '#bcb8ad' });
     });
     // abutment closing the far end of the bridge
-    parts.push({ w: 3.4, h: UNDER, d: 8.4, x: s * (HW + 21.4), y: UNDER / 2, c: '#b4b0a5' });
+    parts.push({ w: 3.2, h: UNDER, d: 8.0, x: s * (HW + 14.4), y: UNDER / 2, c: '#b4b0a5' });
   });
   // lamp poles standing on the deck
   [-1, 1].forEach((s) => {
     [-1, 1].forEach((t) => {
-      parts.push({ w: 0.2, h: 4.8, d: 0.2, x: s * 20, y: TOP + 2.9, z: t * 3.3, c: '#9aa0a4' });
-      parts.push({ w: 1.5, h: 0.16, d: 0.2, x: s * 20 - s * 0.7, y: TOP + 5.3, z: t * 3.3, c: '#9aa0a4' });
+      parts.push({ w: 0.2, h: 4.8, d: 0.2, x: s * 11, y: TOP + 2.9, z: t * 3.2, c: '#9aa0a4' });
+      parts.push({ w: 1.5, h: 0.16, d: 0.2, x: s * 11 - s * 0.7, y: TOP + 5.3, z: t * 3.2, c: '#9aa0a4' });
     });
   });
   // ramps: the cross road climbing down to grade on both sides
   const RL = 48, RISE = TOP + 0.34, ang = Math.atan(RISE / RL);
   [-1, 1].forEach((s) => {
-    const cx = s * (HW + 21.4 + (RL / 2) * Math.cos(ang));
+    const cx = s * (HW + 14.4 + (RL / 2) * Math.cos(ang));
     parts.push({ w: RL, h: 0.9, d: 6.4, x: cx, y: RISE / 2, rz: s * ang, c: '#6f6f6d' });
     parts.push({ w: RL, h: 0.9, d: 0.35, x: cx, y: RISE / 2 + 0.8, rz: s * ang, z: 3.2, c: '#dedad0' });
     parts.push({ w: RL, h: 0.9, d: 0.35, x: cx, y: RISE / 2 + 0.8, rz: s * ang, z: -3.2, c: '#dedad0' });
@@ -5935,10 +5965,36 @@ const overpasses = [];
   [0.25, 0.5, 0.75].forEach((f, i) => {
     const g = new THREE.Group();
     g.add(new THREE.Mesh(geo, matVertex));
+    // widened carriageway: the road edge opens to +3.6 m from 58 m before the
+    // deck to 44 m past it, with a taper at each end
+    const pad = new THREE.BufferGeometry();
+    pad.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
+      HW, 0, 44, HW, 0, -58, HW + 3.6, 0, -58,
+      HW, 0, 44, HW + 3.6, 0, -58, HW + 3.6, 0, 44,
+      HW, 0, 74, HW, 0, 44, HW + 3.6, 0, 44
+    ]), 3));
+    pad.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(new Array(27).fill(0).map((_, i) => (i % 3 === 1 ? 1 : 0))), 3));
+    pad.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(new Array(18).fill(0)), 2));
+    const padMesh = new THREE.Mesh(pad, roadMat); padMesh.position.y = 0.055; g.add(padMesh);
+    // flared barrier around the widened edge, tapering back to the line
+    const flared = mergeParts([
+      { w: 0.55, h: 0.95, d: 102, x: HW + 3.9, y: 0.47, z: -7, c: '#d8d4c8' },
+      { w: 0.55, h: 0.95, d: 34, x: HW + 2.1, y: 0.47, z: 61, ry: -0.11, c: '#d8d4c8' },
+      { w: 0.55, h: 0.95, d: 20, x: HW + 2.1, y: 0.47, z: -68, ry: 0.18, c: '#d8d4c8' }
+    ]);
+    g.add(new THREE.Mesh(flared, matVertex));
+    // the lane the widened edge adds, marked off with a diverge line
+    const divLine = mergeParts([{ w: 0.18, h: 0.02, d: 102, x: HW + 0.15, y: 0.1, z: -7, c: '#f2f1ea' }]);
+    g.add(new THREE.Mesh(divLine, matVertex));
     const sign = new THREE.Mesh(signGeo, new THREE.MeshBasicMaterial({
       map: dirSignTexture({ id: 'ring', signA: 'المعادي', signB: 'مدينة نصر' }), side: THREE.DoubleSide, fog: true
     }));
     sign.position.set(0, 6.6, 3.95);
+    const hangers = mergeParts([
+      { w: 0.12, h: UNDER - 8.1, d: 0.12, x: -3.6, y: (UNDER + 8.1) / 2, z: 3.95, c: '#9aa0a4' },
+      { w: 0.12, h: UNDER - 8.1, d: 0.12, x: 3.6, y: (UNDER + 8.1) / 2, z: 3.95, c: '#9aa0a4' }
+    ]);
+    g.add(new THREE.Mesh(hangers, matVertex));
     g.add(sign);
     g.position.z = -SPAN * f;
     scene.add(g);
@@ -6121,7 +6177,7 @@ function applyRoadTheme(id) {
   // rigid: one interchange at the midpoint, two at the thirds, three at the
   // quarters. Nothing drifts, and the drive never repeats a rhythm.
   const nB = c.bridges || 0;
-  const fr = nB <= 1 ? [0.5] : (nB === 2 ? [1 / 3, 2 / 3] : [0.25, 0.5, 0.75]);
+  const fr = interchangeFractions(nB);
   overpasses.forEach((o, i) => {
     const on = i < nB;
     o.mesh.visible = on;
@@ -6129,6 +6185,7 @@ function applyRoadTheme(id) {
     if (o.sign) o.sign.material.map = dirSignTexture(c);
   });
   radars.forEach((r) => { r.mesh.visible = !!c.radar; });
+  if (typeof barriers !== 'undefined') barriers.forEach((b) => { b.mesh.visible = !interchangeGap(b.mesh.position.z); });
   if (typeof G !== 'undefined') G.limit = c.limit;
   ['roadName', 'routeName'].forEach((id) => {
     const el = document.getElementById(id);
@@ -6953,7 +7010,7 @@ function updatePlayer(dt) {
   player.x += player.vx * dt;
 
   // barriers and shoulder
-  const limit = ROAD_W / 2 + 3.4;
+  const limit = ROAD_W / 2 - 0.2;   // the carriageway, barrier does the rest
   if (Math.abs(player.x) > limit) {
     player.x = Math.sign(player.x) * limit;
     player.vx *= -0.25;
@@ -7217,12 +7274,13 @@ function updateWorld(dt) {
       b.mesh.rotation.y = b.side * rnd(-0.06, 0.06);
     }
   }
-  const props = [lamps, palms, boards, kiosks, overpasses, radars];
+  const props = [lamps, palms, boards, kiosks, overpasses, radars, barriers];
   props.forEach((list) => {
     list.forEach((p) => {
       p.mesh.position.z += dz;
       if (p.mesh.position.z > 40) p.mesh.position.z -= SPAN;
       if (p.z !== undefined) p.z = p.mesh.position.z;
+      if (p.isBarrier) p.mesh.visible = !interchangeGap(p.mesh.position.z);
     });
   });
 
