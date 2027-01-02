@@ -3,183 +3,269 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sherif Abdelfattah - HTML5 games, templates and Android apps</title>
-<meta name="description" content="Sherif Abdelfattah, developer in Egypt. Free HTML5 browser games with Arabic and RTL support, game templates with full source code, and Android apps on the stores.">
+<title>Sherif Abdelfattah - HTML5 games, templates with source code, Android apps</title>
+<meta name="description" content="Sherif Abdelfattah, developer in Cairo. Thirteen HTML5 browser games, most with Arabic and RTL. Three templates sold with full source, eleven on SellAnyCode, and about fifty Android apps.">
 <link rel="canonical" href="https://sherif2026.github.io/">
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:#0f1014;color:#e9eaf0;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
-.wrap{max-width:960px;margin:0 auto;padding:18px 14px 48px}
+.wrap{max-width:820px;margin:0 auto;padding:18px 14px 48px}
 a{color:#9ec1ff;text-decoration:none}
-h1{font-size:1.5rem;line-height:1.2;margin:0 0 6px}
-h2{font-size:1.05rem;letter-spacing:.02em;margin:26px 0 10px;text-transform:uppercase;color:#a9adbd}
-h3{font-size:.98rem;margin:0 0 4px}
+h1{font-size:1.45rem;line-height:1.2;margin:0 0 6px}
+h2{font-size:.95rem;letter-spacing:.04em;margin:30px 0 10px;text-transform:uppercase;color:#9ba0b2}
+h3{font-size:1rem;margin:0 0 4px}
 p{margin:0 0 10px;color:#c7cada}
-.bio{color:#c7cada;max-width:60ch}
-.top{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
-.btn{display:inline-block;background:#e4572e;color:#fff;font-weight:600;font-size:.88rem;padding:9px 14px;border-radius:8px}
+.lead{color:#d6d8e2;max-width:62ch}
+.top{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+.btn{display:inline-block;background:#e4572e;color:#fff;font:600 .88rem/1 system-ui,sans-serif;padding:10px 14px;border-radius:8px;border:0;cursor:pointer}
 .btn.alt{background:#23252f;color:#e9eaf0}
-.hero{background:#15171e;border:1px solid #242734;border-radius:12px;padding:14px;margin:12px 0 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.game{display:flex;flex-direction:column;background:#15171e;border:1px solid #242734;border-radius:10px;overflow:hidden}
-.game img{width:100%;height:auto;display:block;aspect-ratio:16/9;object-fit:cover;background:#0b0c10}
-.gname{font-weight:600;padding:8px 9px 0;font-size:.9rem}
-.gdesc{font-size:.78rem;color:#a4a8b8;padding:2px 9px 0;flex:1}
-.gcta{font-size:.8rem;color:#ff9b7a;padding:6px 9px 9px}
-.tpl{background:#15171e;border:1px solid #242734;border-radius:10px;padding:12px;margin:0 0 10px}
-.tpl p{font-size:.86rem;margin:0 0 8px}
-.price{font-weight:700;margin:0 0 8px}
-.price s{color:#8b8f9c;font-weight:400;font-size:.85rem;margin-left:6px}
+.game,.tpl{background:#15171e;border:1px solid #242734;border-radius:12px;padding:12px;margin:0 0 12px}
+.game{display:grid;grid-template-columns:220px 1fr;gap:12px;align-items:start}
+.game img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#0b0c10;display:block}
+.game p,.tpl p{font-size:.88rem;margin:0 0 9px}
+.kicker{color:#9ba0b2;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;margin:0 0 6px}
+.price{font-weight:700;margin:0 0 9px;font-size:.95rem}
+.price s{color:#8b8f9c;font-weight:400;margin-left:4px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
-.stores{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 0}
-.stores a{background:#15171e;border:1px solid #242734;border-radius:8px;padding:8px 12px;font-size:.85rem}
-footer{margin-top:30px;border-top:1px solid #242734;padding-top:14px;font-size:.85rem;color:#9aa0b2}
-@media (max-width:420px){.grid{grid-template-columns:1fr 1fr}}
+.panel{display:none;margin-top:10px;border-top:1px solid #242734;padding-top:10px}
+.panel.open{display:block}
+.panel .bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:.82rem;color:#9ba0b2}
+.panel iframe{width:100%;height:520px;border:0;border-radius:8px;background:#0b0c10;display:block}
+.stores{display:flex;gap:8px;flex-wrap:wrap}
+.stores a{background:#15171e;border:1px solid #242734;border-radius:8px;padding:9px 12px;font-size:.85rem}
+footer{margin-top:28px;border-top:1px solid #242734;padding-top:14px;font-size:.85rem;color:#9aa0b2}
+@media (max-width:560px){.game{grid-template-columns:1fr}.panel iframe{height:420px}}
 </style>
 </head>
 <body>
 <div class="wrap">
 
 <h1>Sherif Abdelfattah</h1>
-<p class="bio">I build HTML5 games and Android apps in Egypt. Most of them ship with Arabic and a full right-to-left layout, which is rare in web game source. Everything below is mine and playable or buyable from this page.</p>
+<p class="lead">I am a developer in Cairo. Thirteen HTML5 games, most of them built with Arabic and a full right-to-left layout, which is rare in web game source. I also sell the source code of three of them as templates, and I publish Android apps. Everything on this page runs here or is bought from a link on it.</p>
 <div class="top">
-<a class="btn" href="https://playgama.ai/play/c7wmjljiyhdzcr">Play Snake Feast</a>
-<a class="btn alt" href="https://www.paypal.com/paypalme/SherifDev">PayPal</a>
+<a class="btn" href="https://www.paypal.com/paypalme/SherifDev">PayPal</a>
 <a class="btn alt" href="mailto:sherifabdelfattah12@yahoo.com">Email me</a>
 </div>
 
-<h2>Free games, playable now</h2>
-<div class="grid">
-<a class="game" href="https://playgama.ai/play/c7wmjljiyhdzcr">
-<img src="/thumb-snake-feast.png" width="360" height="203" loading="lazy" alt="Snake Feast gameplay screenshot">
-<span class="gname">Snake Feast</span>
-<span class="gdesc">Arena snake against AI rivals. 60 chapters, six unlockable snakes. Arabic RTL.</span>
-<span class="gcta">Play free →</span>
-</a><a class="game" href="https://sherif2026.github.io/play-bloksu.html">
-<img src="/thumb-bloksu.png" width="360" height="203" loading="lazy" alt="Bloksu gameplay screenshot">
-<span class="gname">Bloksu</span>
-<span class="gdesc">Block puzzle with three modes, coins and themes. Arabic RTL.</span>
-<span class="gcta">Play free →</span>
-</a><a class="game" href="https://sherif2026.github.io/play-marble-whirl.html">
-<img src="/thumb-marble-whirl.png" width="360" height="203" loading="lazy" alt="Marble Whirl gameplay screenshot">
-<span class="gname">Marble Whirl</span>
-<span class="gdesc">Marble shooter, twelve levels and a level editor. Arabic RTL.</span>
-<span class="gcta">Play free →</span>
-</a><a class="game" href="https://sherif2026.itch.io/redline-garage">
-<img src="/thumb-redline-garage.png" width="360" height="203" loading="lazy" alt="Redline Garage gameplay screenshot">
-<span class="gname">Redline Garage</span>
-<span class="gdesc">3D arcade racer demo in the browser.</span>
-<span class="gcta">Play free →</span>
-</a><a class="game" href="https://sherif2026.github.io/play-pharaohs-gold.html">
-<img src="/thumb-pharaohs-gold.png" width="360" height="203" loading="lazy" alt="Pharaoh's Gold gameplay screenshot">
-<span class="gname">Pharaoh's Gold</span>
-<span class="gdesc">Arabic slot machine game with RTL layout.</span>
-<span class="gcta">Play free →</span>
-</a><a class="game" href="https://sherif2026.github.io/play-sarrag-bank.html">
-<img src="/thumb-sarrag-bank.png" width="360" height="203" loading="lazy" alt="Sarrag Bank gameplay screenshot">
-<span class="gname">Sarrag Bank</span>
-<span class="gdesc">Bank management game.</span>
-<span class="gcta">Play free →</span>
-</a><a class="game" href="https://sherif2026.github.io/play-sarrag-bank-ar.html">
-<img src="/thumb-sarrag-bank-ar.png" width="360" height="203" loading="lazy" alt="Sarrag Bank Arabic gameplay screenshot">
-<span class="gname">Sarrag Bank Arabic</span>
-<span class="gdesc">The same bank game built Arabic-first with RTL.</span>
-<span class="gcta">Play free →</span>
-</a><a class="game" href="https://sherif2026.github.io/play-blackjack.html">
-<img src="/thumb-blackjack.png" width="360" height="203" loading="lazy" alt="Blackjack gameplay screenshot">
-<span class="gname">Blackjack</span>
-<span class="gdesc">Card game against the dealer.</span>
-<span class="gcta">Play free →</span>
-</a><a class="game" href="https://sherif2026.github.io/play-roulette.html">
-<img src="/thumb-roulette.png" width="360" height="203" loading="lazy" alt="Roulette gameplay screenshot">
-<span class="gname">Roulette</span>
-<span class="gdesc">Roulette table with betting.</span>
-<span class="gcta">Play free →</span>
-</a><a class="game" href="https://sherif2026.github.io/play-video-poker.html">
-<img src="/thumb-video-poker.png" width="360" height="203" loading="lazy" alt="Video Poker gameplay screenshot">
-<span class="gname">Video Poker</span>
-<span class="gdesc">Jacks or better video poker.</span>
-<span class="gcta">Play free →</span>
-</a><a class="game" href="https://sherif2026.github.io/play-color-sort.html">
-<img src="/thumb-color-sort.png" width="360" height="203" loading="lazy" alt="Color Sort gameplay screenshot">
-<span class="gname">Color Sort</span>
-<span class="gdesc">Colour sorting puzzle.</span>
-<span class="gcta">Play free →</span>
-</a><a class="game" href="https://sherif2026.github.io/play-ball-sort.html">
-<img src="/thumb-ball-sort.png" width="360" height="203" loading="lazy" alt="Ball Sort gameplay screenshot">
-<span class="gname">Ball Sort</span>
-<span class="gdesc">Ball sorting puzzle.</span>
-<span class="gcta">Play free →</span>
-</a><a class="game" href="https://sherif2026.github.io/play-hexa-puzzle.html">
-<img src="/thumb-hexa-puzzle.png" width="360" height="203" loading="lazy" alt="Hexa Puzzle gameplay screenshot">
-<span class="gname">Hexa Puzzle</span>
-<span class="gdesc">Hexagon block puzzle.</span>
-<span class="gcta">Play free →</span>
-</a>
+<h2>Games - press one and it plays here</h2>
+<article class="game">
+<img src="/thumb-bloksu.png" width="360" height="203" loading="lazy" alt="Bloksu, running in a browser">
+<div class="gbody">
+<h3>Bloksu</h3>
+<p>Block puzzle. Drag three pieces at a time onto an 8x12 grid, clear a row or column to score, chain clears for streaks, and survive the waves. Three modes: Classic, Adventure and Rush. Coins, unlockable colour themes, trophies and a daily streak. English and Arabic with a full right-to-left layout.</p>
+<div class="row">
+<button class="btn" data-play="/bloksu.html" data-target="panel-bloksu" data-name="Bloksu">Play here</button>
+<a class="btn alt" href="/bloksu.html" target="_blank" rel="noopener">Full screen</a>
 </div>
+<div class="panel" id="panel-bloksu"></div>
+</div>
+</article><article class="game">
+<img src="/thumb-snake-feast.png" width="360" height="203" loading="lazy" alt="Snake Feast, running in a browser">
+<div class="gbody">
+<h3>Snake Feast</h3>
+<p>Arena snake. You against seven AI snakes with their own steering and aggression, sixty chapters across six worlds, six unlockable snakes, a live leaderboard and daily challenges. English and Arabic with a full right-to-left layout. Also free on Playgama.</p>
+<div class="row">
+<button class="btn" data-play="/snake-feast.html" data-target="panel-snakefeast" data-name="Snake Feast">Play here</button>
+<a class="btn alt" href="/snake-feast.html" target="_blank" rel="noopener">Full screen</a>
+</div>
+<div class="panel" id="panel-snakefeast"></div>
+</div>
+</article><article class="game">
+<img src="/thumb-marble-whirl.png" width="360" height="203" loading="lazy" alt="Marble Whirl, running in a browser">
+<div class="gbody">
+<h3>Marble Whirl</h3>
+<p>Marble shooter. Twelve levels, each with its own room and board shape. Fire a marble into the chain, match three or more of the same colour, and clear the board before the chain reaches the hole. Four skins with unlock gates, achievements, saved progress, and a level editor for building your own boards. Arabic with a full right-to-left layout.</p>
+<div class="row">
+<button class="btn" data-play="/marble-whirl.html" data-target="panel-marblewhirl" data-name="Marble Whirl">Play here</button>
+<a class="btn alt" href="/marble-whirl.html" target="_blank" rel="noopener">Full screen</a>
+</div>
+<div class="panel" id="panel-marblewhirl"></div>
+</div>
+</article><article class="game">
+<img src="/thumb-pharaohs-gold.png" width="360" height="203" loading="lazy" alt="Pharaoh's Gold, running in a browser">
+<div class="gbody">
+<h3>Pharaoh's Gold</h3>
+<p>Slot machine game built Arabic-first: the interface is Arabic with a right-to-left layout, not a translation on top of an English one. Free to play in the browser.</p>
+<div class="row">
+<button class="btn" data-play="/pharaohs-gold.html" data-target="panel-pharaohsgold" data-name="Pharaoh's Gold">Play here</button>
+<a class="btn alt" href="/pharaohs-gold.html" target="_blank" rel="noopener">Full screen</a>
+</div>
+<div class="panel" id="panel-pharaohsgold"></div>
+</div>
+</article><article class="game">
+<img src="/thumb-sarrag-bank.png" width="360" height="203" loading="lazy" alt="Sarrag Bank, running in a browser">
+<div class="gbody">
+<h3>Sarrag Bank</h3>
+<p>Bank management game. Run the bank, take deposits, issue loans and keep it solvent. English build.</p>
+<div class="row">
+<button class="btn" data-play="/demo-sarrag-bank-en.html" data-target="panel-sarragbank" data-name="Sarrag Bank">Play here</button>
+<a class="btn alt" href="/demo-sarrag-bank-en.html" target="_blank" rel="noopener">Full screen</a>
+</div>
+<div class="panel" id="panel-sarragbank"></div>
+</div>
+</article><article class="game">
+<img src="/thumb-sarrag-bank-ar.png" width="360" height="203" loading="lazy" alt="Sarrag Bank, Arabic, running in a browser">
+<div class="gbody">
+<h3>Sarrag Bank, Arabic</h3>
+<p>The same bank management game built Arabic-first, with the whole interface mirrored for right-to-left.</p>
+<div class="row">
+<button class="btn" data-play="/demo-sarrag-bank-ar.html" data-target="panel-sarragbankar" data-name="Sarrag Bank, Arabic">Play here</button>
+<a class="btn alt" href="/demo-sarrag-bank-ar.html" target="_blank" rel="noopener">Full screen</a>
+</div>
+<div class="panel" id="panel-sarragbankar"></div>
+</div>
+</article><article class="game">
+<img src="/thumb-blackjack.png" width="360" height="203" loading="lazy" alt="Blackjack, running in a browser">
+<div class="gbody">
+<h3>Blackjack</h3>
+<p>Blackjack against the dealer, with betting and the usual table rules.</p>
+<div class="row">
+<button class="btn" data-play="/demo-blackjack.html" data-target="panel-blackjack" data-name="Blackjack">Play here</button>
+<a class="btn alt" href="/demo-blackjack.html" target="_blank" rel="noopener">Full screen</a>
+</div>
+<div class="panel" id="panel-blackjack"></div>
+</div>
+</article><article class="game">
+<img src="/thumb-roulette.png" width="360" height="203" loading="lazy" alt="Roulette, running in a browser">
+<div class="gbody">
+<h3>Roulette</h3>
+<p>Roulette table with a betting board and inside and outside bets.</p>
+<div class="row">
+<button class="btn" data-play="/demo-roulette.html" data-target="panel-roulette" data-name="Roulette">Play here</button>
+<a class="btn alt" href="/demo-roulette.html" target="_blank" rel="noopener">Full screen</a>
+</div>
+<div class="panel" id="panel-roulette"></div>
+</div>
+</article><article class="game">
+<img src="/thumb-video-poker.png" width="360" height="203" loading="lazy" alt="Video Poker, running in a browser">
+<div class="gbody">
+<h3>Video Poker</h3>
+<p>Jacks or better video poker: hold, draw, get paid on the hand.</p>
+<div class="row">
+<button class="btn" data-play="/demo-video-poker.html" data-target="panel-videopoker" data-name="Video Poker">Play here</button>
+<a class="btn alt" href="/demo-video-poker.html" target="_blank" rel="noopener">Full screen</a>
+</div>
+<div class="panel" id="panel-videopoker"></div>
+</div>
+</article><article class="game">
+<img src="/thumb-color-sort.png" width="360" height="203" loading="lazy" alt="Color Sort, running in a browser">
+<div class="gbody">
+<h3>Color Sort</h3>
+<p>Colour sorting puzzle. Pour colour between tubes until every tube holds one colour and nothing else.</p>
+<div class="row">
+<button class="btn" data-play="/demo-color-sort.html" data-target="panel-colorsort" data-name="Color Sort">Play here</button>
+<a class="btn alt" href="/demo-color-sort.html" target="_blank" rel="noopener">Full screen</a>
+</div>
+<div class="panel" id="panel-colorsort"></div>
+</div>
+</article><article class="game">
+<img src="/thumb-ball-sort.png" width="360" height="203" loading="lazy" alt="Ball Sort, running in a browser">
+<div class="gbody">
+<h3>Ball Sort</h3>
+<p>Ball sorting puzzle. Move balls between tubes, one colour per tube, without running out of space.</p>
+<div class="row">
+<button class="btn" data-play="/demo-ball-sort.html" data-target="panel-ballsort" data-name="Ball Sort">Play here</button>
+<a class="btn alt" href="/demo-ball-sort.html" target="_blank" rel="noopener">Full screen</a>
+</div>
+<div class="panel" id="panel-ballsort"></div>
+</div>
+</article><article class="game">
+<img src="/thumb-hexa-puzzle.png" width="360" height="203" loading="lazy" alt="Hexa Puzzle, running in a browser">
+<div class="gbody">
+<h3>Hexa Puzzle</h3>
+<p>Hexagon block puzzle. Place hex pieces on the grid, fill lines, and keep the board from filling up.</p>
+<div class="row">
+<button class="btn" data-play="/demo-hexa-puzzle.html" data-target="panel-hexapuzzle" data-name="Hexa Puzzle">Play here</button>
+<a class="btn alt" href="/demo-hexa-puzzle.html" target="_blank" rel="noopener">Full screen</a>
+</div>
+<div class="panel" id="panel-hexapuzzle"></div>
+</div>
+</article>
 
-<h2>Templates for sale</h2>
-<div class="tpl">
+<h2>Templates, sold with the full source</h2>
+<p class="lead">Three of these games are also sold as templates: the same file you can play below, plus the source, a reskin map and a commercial licence. You buy them on itch.io; the demo plays here.</p>
+<article class="tpl">
 <h3>Bloksu template</h3>
-<p>Block puzzle, full source, Arabic RTL.</p>
-<div class="price">$14.25 <s>$19</s></div>
-<div class="row"><a class="btn" href="https://sherif2026.itch.io/bloksu-html5-template">Buy on itch.io</a><a class="btn alt" href="https://sherif2026.github.io/bloksu.html">Play demo</a></div>
-</div><div class="tpl">
-<h3>Snake Feast template</h3>
-<p>Arena snake, full source, Arabic RTL.</p>
-<div class="price">$14.25 <s>$19</s></div>
-<div class="row"><a class="btn" href="https://sherif2026.itch.io/snake-feast-html5-template">Buy on itch.io</a><a class="btn alt" href="https://sherif2026.github.io/snake-feast.html">Play demo</a></div>
-</div><div class="tpl">
-<h3>Marble Whirl template</h3>
-<p>Marble shooter with level editor, full source.</p>
-<div class="price">$14.25 <s>$19</s></div>
-<div class="row"><a class="btn" href="https://sherif2026.itch.io/marble-whirl-html5-template">Buy on itch.io</a><a class="btn alt" href="https://sherif2026.github.io/marble-whirl.html">Play demo</a></div>
+<p class="kicker">Block puzzle, full source.</p>
+<p>The whole game in one commented index.html, no engine, no build step, no dependencies. Three modes, coins, themes, trophies, English and Arabic with RTL. README with the reskin map and ad hook, and a licence that lets you reskin it and ship your own builds with no royalty and no attribution.</p>
+<div class="price">$14.25 <s>$19</s> in the Winter Sale until 5 January</div>
+<div class="row">
+<a class="btn" href="https://sherif2026.itch.io/bloksu-html5-template">Buy on itch.io</a>
+<button class="btn alt" data-play="/bloksu.html" data-target="panel-tpl-bloksu" data-name="Bloksu template">Play the demo here</button>
+<a class="btn alt" href="/bloksu.html" target="_blank" rel="noopener">Full screen</a>
 </div>
-<div class="tpl small">
+<div class="panel" id="panel-tpl-bloksu"></div>
+</article><article class="tpl">
+<h3>Snake Feast template</h3>
+<p class="kicker">Arena snake, full source.</p>
+<p>One commented index.html: seven AI snakes with their own steering, sixty chapters, six unlockable snakes, leaderboard, seven skins, four abilities, English and Arabic with RTL. README with the reskin map and the six ad adapter methods, and a commercial licence.</p>
+<div class="price">$14.25 <s>$19</s> in the Winter Sale until 5 January</div>
+<div class="row">
+<a class="btn" href="https://sherif2026.itch.io/snake-feast-html5-template">Buy on itch.io</a>
+<button class="btn alt" data-play="/snake-feast.html" data-target="panel-tpl-snake" data-name="Snake Feast template">Play the demo here</button>
+<a class="btn alt" href="/snake-feast.html" target="_blank" rel="noopener">Full screen</a>
+</div>
+<div class="panel" id="panel-tpl-snake"></div>
+</article><article class="tpl">
+<h3>Marble Whirl template</h3>
+<p class="kicker">Marble shooter with a level editor, full source.</p>
+<p>One commented index.html: twelve levels, four skins with unlock gates, achievements, saved progress, a built-in level editor, Arabic with RTL. README with the reskin map and level editor notes, and a commercial licence with no royalty and no attribution.</p>
+<div class="price">$14.25 <s>$19</s> in the Winter Sale until 5 January</div>
+<div class="row">
+<a class="btn" href="https://sherif2026.itch.io/marble-whirl-html5-template">Buy on itch.io</a>
+<button class="btn alt" data-play="/marble-whirl.html" data-target="panel-tpl-marble" data-name="Marble Whirl template">Play the demo here</button>
+<a class="btn alt" href="/marble-whirl.html" target="_blank" rel="noopener">Full screen</a>
+</div>
+<div class="panel" id="panel-tpl-marble"></div>
+</article>
+
+<h2>Eleven more templates on SellAnyCode</h2>
+<p class="lead">HTML5 source, $20 each, bought on SellAnyCode.</p>
+<article class="tpl small">
 <h3>Pharaohs Gold</h3>
 <p>Arabic HTML5 slot machine template, full source</p>
 <div class="price">$20</div>
 <div class="row"><a class="btn" href="https://www.sellanycode.com/item/30086/pharaohs-gold-html-slot-machine-game-template-full-source-code">Buy on SellAnyCode</a></div>
-</div><div class="tpl small">
+</article><article class="tpl small">
 <h3>Sarrag Bank</h3>
 <p>HTML5 bank management simulation template, English and Arabic</p>
 <div class="price">$20</div>
 <div class="row"><a class="btn" href="https://www.sellanycode.com/item/30094/sarrag-bank-html-bank-management-simulation-template-english-arabic">Buy on SellAnyCode</a></div>
-</div><div class="tpl small">
+</article><article class="tpl small">
 <h3>Blackjack</h3>
 <p>HTML5 card game template, full source</p>
 <div class="price">$20</div>
 <div class="row"><a class="btn" href="https://www.sellanycode.com/item/30087/blackjack-html-card-game-template-full-source-code">Buy on SellAnyCode</a></div>
-</div><div class="tpl small">
+</article><article class="tpl small">
 <h3>Roulette</h3>
 <p>HTML5 roulette table template, full source</p>
 <div class="price">$20</div>
 <div class="row"><a class="btn" href="https://www.sellanycode.com/item/30088/roulette-html-roulette-table-game-template-full-source-code">Buy on SellAnyCode</a></div>
-</div><div class="tpl small">
+</article><article class="tpl small">
 <h3>Video Poker</h3>
 <p>HTML5 video poker template, full source</p>
 <div class="price">$20</div>
 <div class="row"><a class="btn" href="https://www.sellanycode.com/item/30089/video-poker-html-video-poker-machine-template-full-source-code">Buy on SellAnyCode</a></div>
-</div><div class="tpl small">
+</article><article class="tpl small">
 <h3>Color Sort</h3>
 <p>HTML5 colour sorting puzzle template, full source</p>
 <div class="price">$20</div>
 <div class="row"><a class="btn" href="https://www.sellanycode.com/item/30091/color-sort-html-colour-sorting-puzzle-template-full-source-code">Buy on SellAnyCode</a></div>
-</div><div class="tpl small">
+</article><article class="tpl small">
 <h3>Ball Sort</h3>
 <p>HTML5 ball sorting puzzle template, full source</p>
 <div class="price">$20</div>
 <div class="row"><a class="btn" href="https://www.sellanycode.com/item/30092/ball-sort-html-ball-sorting-puzzle-template-full-source-code">Buy on SellAnyCode</a></div>
-</div><div class="tpl small">
+</article><article class="tpl small">
 <h3>Hexa Puzzle</h3>
 <p>HTML5 hexagon block puzzle template, full source</p>
 <div class="price">$20</div>
 <div class="row"><a class="btn" href="https://www.sellanycode.com/item/30093/hexa-puzzle-html-hexagon-block-puzzle-template-full-source-code">Buy on SellAnyCode</a></div>
-</div>
+</article>
 
 <h2>Android apps</h2>
-<p>Around fifty Android apps and games published under Celia Games, on the Samsung Galaxy Store, Huawei AppGallery and APKPure. Full list with store links on the <a href="/apps/">apps page</a>.</p>
+<p>About fifty Android apps and games published under Celia Games, on the Samsung Galaxy Store, Huawei AppGallery and APKPure. Full list on the <a href="/apps/">apps page</a>.</p>
 <div class="stores">
 <a href="/apps/">All apps</a>
 <a href="https://sherif2026.itch.io/">itch.io</a>
@@ -188,10 +274,30 @@ footer{margin-top:30px;border-top:1px solid #242734;padding-top:14px;font-size:.
 </div>
 
 <footer>
-<p>Sherif Abdelfattah, Cairo, Egypt (UTC+2). <a href="mailto:sherifabdelfattah12@yahoo.com">sherifabdelfattah12@yahoo.com</a> · <a href="/contact.html">Contact</a> · <a href="/games.html">Full games list</a></p>
+<p>Sherif Abdelfattah, Cairo, Egypt (UTC+2). <a href="mailto:sherifabdelfattah12@yahoo.com">sherifabdelfattah12@yahoo.com</a> · <a href="/contact.html">Contact</a> · <a href="/games.html">Games list</a> · <a href="/studio.html">Earlier version of this page</a></p>
 <p>Every image on this page is a screenshot of the game running.</p>
 </footer>
 
 </div>
+<script>
+document.addEventListener("click",function(e){
+  var b=e.target.closest("[data-play]"); if(!b) return;
+  var panel=document.getElementById(b.getAttribute("data-target"));
+  if(!panel) return;
+  if(panel.classList.contains("open") && panel.dataset.loaded===b.getAttribute("data-play")){
+    panel.classList.remove("open"); panel.innerHTML=""; panel.dataset.loaded=""; b.textContent=b.dataset.label||b.textContent; return;
+  }
+  if(!b.dataset.label) b.dataset.label=b.textContent;
+  var src=b.getAttribute("data-play"), name=b.getAttribute("data-name")||"";
+  panel.innerHTML='<div class="bar"><span>'+name+'</span><button class="btn alt" data-close>Close</button></div><iframe src="'+src+'" title="'+name+'" loading="lazy" allow="fullscreen"></iframe>';
+  panel.classList.add("open"); panel.dataset.loaded=src;
+  b.textContent="Close";
+});
+document.addEventListener("click",function(e){
+  if(!e.target.closest("[data-close]")) return;
+  var panel=e.target.closest(".panel");
+  panel.classList.remove("open"); panel.innerHTML=""; panel.dataset.loaded="";
+});
+</script>
 </body>
 </html>
